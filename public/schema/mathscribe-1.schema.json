@@ -86,6 +86,15 @@
           "$ref": "#/$defs/node.constants"
         },
         {
+          "$ref": "#/$defs/node.functionOpener"
+        },
+        {
+          "$ref": "#/$defs/node.functionReturn"
+        },
+        {
+          "$ref": "#/$defs/node.function"
+        },
+        {
           "$ref": "#/$defs/node.importLine"
         },
         {
@@ -768,6 +777,87 @@
       "properties": {
         "kind": {
           "const": "constants"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.functionOpener": {
+      "description": "A function’s block’s opener: its head and its {, f(x, y) = { (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "functionOpener"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.functionReturn": {
+      "description": "What a function’s block gives back, if it gives anything back: return z (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "functionReturn"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.function": {
+      "description": "A function’s block: its opener, its lines (any a { } block holds), and its } (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "function"
         },
         "parts": {
           "type": "array",

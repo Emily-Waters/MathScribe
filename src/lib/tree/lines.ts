@@ -105,6 +105,19 @@ const openerBody: BodyReader = (text, into) => {
 }
 
 /**
+ * A function's block's opener's body: its head as an expression's tokens, with
+ * what it assigns to (`f(x, y) =`, a functionHead), then its `{` at the end.
+ */
+const functionOpenerBody: BodyReader = (text, into) => {
+  const brace = OPENING_BRACE.exec(text)
+  expressionBody(brace ? text.slice(0, brace.index) : text, into)
+  if (brace) {
+    into.push(token(TOKEN_KIND.blockOpen, BLOCK_OPEN))
+    spaced(TOKEN_KIND.space, brace[0].slice(BLOCK_OPEN.length), into)
+  }
+}
+
+/**
  * Content with a note, as tokens, from its pieces as readNoted reads them:
  * `m = 2.0 kg  // mass` → body, space, note. Its body is read by `body`: as it
  * is, as an expression, or as a block's opener.
@@ -185,6 +198,7 @@ const BODY_READER = {
   [CONTENT.expression]: expressionBody,
   [CONTENT.continuation]: continuationBody,
   [CONTENT.opener]: openerBody,
+  [CONTENT.functionOpener]: functionOpenerBody,
 } as const satisfies Partial<Record<Content, BodyReader>>
 
 /** The kinds of content read as a noted line: a body, then a note. */

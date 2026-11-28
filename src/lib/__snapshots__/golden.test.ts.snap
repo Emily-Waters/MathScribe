@@ -435,6 +435,22 @@ exports[`the Reference tab’s examples > Functions: f(x) = 2 * x^2 + 1 1`] = `
 2: y = 2\\times 3.0^2+ 1 = 19"
 `;
 
+exports[`the Reference tab’s examples > Functions: f(x, y) = { 1`] = `
+"2: a = x^2
+3: z = a+ y
+4: f(x, y) = z
+2: a = x^2 = 1.0^2 = 1.0
+3: z = a+ y = 1.0+ 2.0 = 3.0
+4: f(1.0, 2.0) = z = 3.0
+6: z = f(1.0, 2.0) = 3.0"
+`;
+
+exports[`the Reference tab’s examples > Functions: fact(n) = { 1`] = `
+"2: fact(n) = \\begincases 1, \\quad\\textif \\; n\\leq 1 n fact(n- 1), \\quad\\textotherwise\\endcases
+2: fact(5) = \\begincases 1, \\quad\\textif \\; n\\leq 1 n fact(n- 1), \\quad\\textotherwise\\endcases = \\begincases 1, \\quad\\textif \\; 5\\leq 1 5 fact(5- 1), \\quad\\textotherwise\\endcases = 120
+4: r = fact(5) = 120"
+`;
+
 exports[`the Reference tab’s examples > Functions: polar(x, y) = @tuple(sqrt(x^2 + y^2), atan2(y, x)) 1`] = `
 "1: polar(x, y) = (\\sqrtx^2+y^2, atan2(y, x))
 2: P = (\\sqrt(1.00 m)^2+(1.00 m)^2, atan2(1.00 m, 1.00 m)) = (1.41 m, 0.785)"

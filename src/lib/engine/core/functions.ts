@@ -1,6 +1,6 @@
 /** What's kept about the sheet's functions and constants. */
 import { type Contributions } from '../../sheet/values.ts'
-import { type Notation } from '../../syntax.ts'
+import { KEYWORD, type Notation } from '../../syntax.ts'
 import type { TupleLook } from './module.ts'
 import type { ParameterDelta } from './propagation.ts'
 import { type Variables } from './scope.ts'
@@ -10,8 +10,10 @@ export interface UserFunction {
   params: string[]
   /** Each parameter's cast unit (`m to kg` → 'kg'), if it has one. */
   casts: (string | undefined)[]
-  /** What it works out, as typed: `a * b + 1`. */
+  /** What it works out, as typed: `a * b + 1` (none for a function's block: its `body` says). */
   expression: string
+  /** A function's block's lines, read at each call (none for a one-line function). */
+  body?: FunctionBody
   definedIn: Variables
   /** Defined in @layout.multiline: every line that calls it is laid out one = per row. */
   multiline: boolean
@@ -27,6 +29,15 @@ export interface UserFunction {
   deltas: readonly ParameterDelta[]
 }
 
+/**
+ * A function's block's lines (`f(x, y) = { … }`), read at a call by the reader
+ * that defined the function, in the scope the Calculator has made for the call
+ * (its parameters set, its return line's to fill: Calculator.returnLine): what
+ * they show, a block of the reader's own, titled by the call as LaTeX
+ * (`title`), which the Calculator only hands on (CalcResult.calls).
+ */
+export type FunctionBody = (title: string) => unknown
+
 /** A constant defined in an `@constants { }` block. */
 export interface CustomConstant {
   value: unknown
@@ -40,3 +51,41 @@ export interface CustomConstant {
 
 /** How deep to show working for functions that call functions. */
 export const MAX_TRACE_DEPTH = 6
+
+/** How deep calls to functions' blocks can go, one inside another (a function calling itself), before it's taken to never stop. */
+export const MAX_CALL_DEPTH = 200
+
+/** What's kept about a call to a function's block while it's made (Calculator.runBody). */
+export interface CallFrame {
+  def: UserFunction
+  /** The call as LaTeX, as written where it's made (`f(p, 2.0)`): its return line is shown as it. */
+  title: string
+  /** What its return line gave back. */
+  returned?: Returned
+  /** What went wrong with its return line. */
+  failed?: string
+}
+
+/** What a function's block's return line gives back: its value, with its sig figs and uncertainty. */
+export interface Returned {
+  value: unknown
+  sf: number
+  contributions?: Contributions
+}
+
+/** What's said of a return line read outside a call to its function's block (or in a block inside it). */
+export const RETURN_OUTSIDE = `${KEYWORD.return} says what a function's block gives back, on a line of its own block: f(x) = { … ${KEYWORD.return} x^2 }.`
+
+/** What's said of a return line with nothing after `return`. */
+export const RETURN_WITHOUT_VALUE = `Say what the function gives back after ${KEYWORD.return}: ${KEYWORD.return} z (or leave the line out, to give nothing back).`
+
+/** What's said of a call, in an expression or given a name, to a function's block that gives nothing back. */
+export const givesNothing = (name: string) =>
+  `${name} gives nothing back (its block has no ${KEYWORD.return} line), so it can only be called on a line of its own: ${name}(…).`
+
+/** What's said of calls to a function's block that go too deep, one inside another. */
+export const tooDeep = (name: string) =>
+  `${name} was called more than ${MAX_CALL_DEPTH} times, each inside the last: does it call itself without ever stopping?`
+
+/** Between a call's arguments, as text, in what tells one call from another (no value's text has it). */
+export const ARGUMENT_KEY_SEPARATOR = '\u0000'

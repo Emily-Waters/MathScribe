@@ -105,6 +105,12 @@ export interface CalcResult {
    * the line itself.
    */
   trace?: TraceLine[]
+  /**
+   * What each call on this line to a function's block shows, `f(1, 2)` with its
+   * lines worked out: blocks made by the reader that defined the function
+   * (FunctionBody), in the order called, for it to place before the line.
+   */
+  calls?: unknown[]
   error?: string
   warning?: string
   /** Something worth knowing that isn't a problem, e.g. other solutions of an equation. */

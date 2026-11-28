@@ -4,11 +4,15 @@
  */
 import {
   BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_BLOCK, DISPLAY_MODE, EXACT_SETTING, IMPORT, LATEX_BLOCK, LATEX_OPENER, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL,
-  PARAGRAPH_MARK, COMMENT_START, HEADING_MARK, HEADING_MARKS, bracesBalance, splitNote, type SplitLine,
+  PARAGRAPH_MARK, COMMENT_START, HEADING_MARK, HEADING_MARKS, KEYWORD, RETURN_LINE, bracesBalance, splitNote, type SplitLine,
 } from '../syntax.ts'
-import { BLOCK_KIND, HEADING_LEVEL, SYMBOL_KIND, type CardBlock, type CardEntry, type DefinedName, type GroupBlock, type HeadingLevel, type SectionTitle, type ImportBlock, type LayoutBlock } from '../sheet/blocks.ts'
+import {
+  BLOCK_KIND, HEADING_LEVEL, SYMBOL_KIND, type Block, type CalcBlock, type CardBlock, type CardEntry, type DefinedName, type GroupBlock, type HeadingLevel,
+  type SectionTitle, type ImportBlock, type LayoutBlock,
+} from '../sheet/blocks.ts'
 import { NODE_KIND, TOKEN_KIND, statementOf } from '../tree/index.ts'
 import { lineShape } from '../tree/shapes.ts'
+import { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, type FunctionBody } from '../engine/index.ts'
 import { parseConstantDeclaration, readCsv } from './lineSyntax.ts'
 import { NodeReader, SheetWideReader, bodyLines, type Line, type TreeItem } from './reader.ts'
 import { MarkdownReader } from './markdown.ts'
@@ -358,6 +362,108 @@ function openGroup(sheet: SheetReader, line: Line, parts: SplitLine, section?: S
   sheet.calc.pushScope()
 }
 
+/**
+ * `f(x, y) = { … }`: a function's block (see SheetFunctions' defineBlock), a
+ * `{ }` block with a name and parameters. Where it's written, it's a card
+ * titled by its head, its calculations as written (its parameters have no
+ * values yet), its return line as what the function is: `f(x, y) = z`. At each
+ * call its lines are read as a block's are, into a card of the call's own,
+ * which the calling line shows before it (CalcReader).
+ */
+class FunctionReader extends NodeReader {
+  readonly kinds = [NODE_KIND.function]
+
+  read(item: TreeItem, sheet: SheetReader): void {
+    const { line } = item
+    const { body: opener, note } = line.parts
+    const head = opener.slice(0, -BLOCK_OPEN.length).trim()
+    // Its return line ends it: what's after it is never read.
+    const end = item.body.findIndex((b) => b.node.kind === NODE_KIND.functionReturn)
+    const read = end < 0 ? item.body : item.body.slice(0, end + 1)
+    const body: FunctionBody = (title) => {
+      const call: GroupBlock = {
+        kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: `$${title}$`, children: [], locals: [],
+        display: sheet.inheritedHidden, called: true,
+      }
+      const outer = sheet.functionCall
+      const depth = sheet.open.length
+      sheet.functionCall = call
+      sheet.open.push(call)
+      try {
+        sheet.readItems(read)
+      } finally {
+        // (A block in it left open closes with it.)
+        sheet.open.length = depth
+        sheet.functionCall = outer
+      }
+      return call
+    }
+    const { tex: signature, error } = sheet.calc.defineFunctionBlock(head, body, sheet.inheritedMultiline)
+    const written = new Written(sheet, signature, end < 0 ? undefined : item.body[end])
+    sheet.add({
+      kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: `$${signature}$`, note, children: written.blocks(item.body), locals: [],
+      display: sheet.inheritedHidden, defines: { head, tex: signature },
+      error: error ?? (item.closer ? undefined : `${head} ${BLOCK_OPEN} on line ${line.number} is missing its closing ${BLOCK_CLOSE}.`),
+    })
+  }
+}
+
+/**
+ * A function's block's lines as its definition shows them: each calculation
+ * typeset as written, its return line as what the function is, a `{ }` block
+ * in it as a card of these; anything else as typed (it's read at each call).
+ */
+class Written {
+  private readonly sheet: SheetReader
+  private readonly signature: string
+  /** Its return line, which ends it (none if it gives nothing back). */
+  private readonly returns: TreeItem | undefined
+  private after = false
+
+  constructor(sheet: SheetReader, signature: string, returns: TreeItem | undefined) {
+    this.sheet = sheet
+    this.signature = signature
+    this.returns = returns
+  }
+
+  blocks(items: readonly TreeItem[]): Block[] {
+    return items.flatMap((item): Block[] => {
+      const { kind } = item.node
+      if (kind === NODE_KIND.comment || kind === NODE_KIND.blank) return []
+      const { line } = item
+      const { body, note } = line.parts
+      if (kind === NODE_KIND.block) {
+        return [{
+          kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: body.slice(0, -BLOCK_OPEN.length).trim(), note,
+          children: this.blocks(item.body), locals: [],
+        }]
+      }
+      const shown = (tex: string, error?: string): CalcBlock => ({
+        kind: BLOCK_KIND.calc, line: line.number, source: body, note, tex, error: error ?? (this.after ? AFTER_RETURN : undefined),
+      })
+      if (kind === NODE_KIND.functionReturn) {
+        const returned = returnedBy(body)
+        if (item !== this.returns) return [shown('', NESTED_RETURN)]
+        const block = returned ? shown(`${this.signature} = ${this.sheet.calc.writtenTex(returned)}`) : shown('', RETURN_WITHOUT_VALUE)
+        this.after = true
+        return [block]
+      }
+      const tex = kind === NODE_KIND.calc || kind === NODE_KIND.continued ? this.sheet.calc.writtenTex(body) : ''
+      return [shown(tex)]
+    })
+  }
+}
+
+/** What a return line gives back, as typed: `z` of `return z` ('' if it says nothing). */
+const returnedBy = (body: string) => RETURN_LINE.exec(body)?.groups?.value?.trim() ?? ''
+
+/** What's said of a return line that isn't its function's block's own line (in a block inside it). */
+const NESTED_RETURN = `${KEYWORD.return} goes on a line of the function's block itself, not in a block inside it.`
+
+/** What's said of a line in a function's block after its return line. */
+const AFTER_RETURN = `A function's block ends with its ${KEYWORD.return} line: this line is never read. Move it above, or take it out.`
+
+
 // ---------------------------------------------------------------------------
 // Everything else: a calculation
 // ---------------------------------------------------------------------------
@@ -366,9 +472,14 @@ function openGroup(sheet: SheetReader, line: Line, parts: SplitLine, section?: S
 const STRAY_HEADING_MARK = `${HEADING_MARK} only starts a heading, at the start of a line: write a note after ${COMMENT_START}, `
   + `m = 2.00 kg  ${COMMENT_START} mass.`
 
-/** `m = 2.0 kg  // note`: a calculation, shown as the blocks around it say. */
+/**
+ * `m = 2.0 kg  // note`: a calculation, shown as the blocks around it say; and
+ * a function's block's return line, `return z`, read in a call (FunctionReader).
+ * What a call on it to a function's block shows comes before it; a call that
+ * gives nothing back, on a line of its own, is only that.
+ */
 class CalcReader extends NodeReader {
-  readonly kinds = [NODE_KIND.calc]
+  readonly kinds = [NODE_KIND.calc, NODE_KIND.functionReturn]
 
   read({ node, line, last }: TreeItem, sheet: SheetReader): void {
     const { body, note } = line.parts
@@ -381,8 +492,16 @@ class CalcReader extends NodeReader {
     const inherited = sheet.inheritedDisplay
     const effective = inherited ?? DISPLAY_MODE.full
     const mode = effective === DISPLAY.hidden ? DISPLAY_MODE.full : effective
-    const result = sheet.calc.evaluate(body, mode, inherited !== undefined, sheet.inheritedMultiline, { block: sheet.inheritedNotation })
-    const into = sheet.open.at(-1)?.children ?? sheet.root
+    const settings = [mode, inherited !== undefined, sheet.inheritedMultiline, { block: sheet.inheritedNotation }] as const
+    const open = sheet.open.at(-1)
+    const { calls, ...result } = node.kind !== NODE_KIND.functionReturn ? sheet.calc.evaluate(body, ...settings)
+      // (A return line counts on its function's block's own lines in a call, not in a block inside it, nor elsewhere.)
+      : open && open === sheet.functionCall ? sheet.calc.returnLine(returnedBy(body), ...settings)
+        : { tex: '', error: RETURN_OUTSIDE }
+    const into = open?.children ?? sheet.root
+    // (Each call's block is titled by the call, and goes to the line it's on.)
+    for (const call of calls ?? []) into.push({ ...(call as GroupBlock), line: line.number })
+    if (calls?.length && !result.tex && !result.error) return
     const hidden = effective === DISPLAY.hidden
     const warning = sheet.duplicateDeclarations.get(line.number) ?? result.warning
     // A line a module shows as a block of its own kind (a table), with the line's note and messages.
@@ -418,5 +537,6 @@ export const lineReaders = (): NodeReader[] => [
   new ProseLayoutReader(),
   new LayoutReader(),
   new GroupReader(),
+  new FunctionReader(),
   new CalcReader(),
 ]

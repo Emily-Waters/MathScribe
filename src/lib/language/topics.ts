@@ -543,7 +543,8 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
       {
         explain: 'A one-line function, written as in maths.',
         rules: [
-          'A function is one line, f(x) = …; it can use variables defined above it. There are no loops.',
+          'A function is one line, f(x) = …, or a block of lines (below); it can use variables defined above it. '
+            + 'There are no loops.',
           'A function reads variables from where it\'s defined; one defined in a { } block is only seen in that '
             + 'block.',
           'Units, sig figs and uncertainties carry through a call. A variable the body reads from outside '
@@ -556,6 +557,45 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
             'y = f(3.0)',
           ].join('\n'),
         }],
+      },
+      {
+        explain: 'A function over several lines is a { } block with a name and parameters: its head, = and {, then any '
+          + 'lines a block holds, and last, if it gives something back, return with what that is.',
+        terms: [
+          { kind: TERM_KIND.keyword, name: KEYWORD.return, summary: 'What a function\'s block gives back, on its last line: return z' },
+        ],
+        rules: [
+          'A call reads its lines as a { } block written where it\'s called: they see the variables there, and their '
+            + 'names are the call\'s own, gone after it, so z = f(1, 2) is a z of its own.',
+          'A variable passed in is that variable, shown by its own name: given K, delta A works out and reads as delta K '
+            + 'does. A value passed in, f(3), keeps the parameter\'s name: y = x^2 = 3^2.',
+          'Where it\'s written, its lines are shown as written, return z as f(x, y) = z. Each call shows its lines worked '
+            + 'out with the arguments, as a block titled by the call, before the calling line.',
+          'Without return it gives nothing back: call it on a line of its own, show(3), to show its lines.',
+          'It can call itself, with a condition to stop: return n <= 1 ? 1 : n * fact(n - 1). Those calls are worked '
+            + 'out, not shown.',
+          'Settings for what it gives back go on its head, f(x):3 = {, as on a one-line function.',
+        ],
+        examples: [
+          {
+            source: [
+              'f(x, y) = {',
+              '    a = x^2',
+              '    z = a + y',
+              '    return z',
+              '}',
+              'z = f(1.0, 2.0)',
+            ].join('\n'),
+          },
+          {
+            source: [
+              'fact(n) = {',
+              '    return n <= 1 ? 1 : n * fact(n - 1)',
+              '}',
+              'r = fact(5)',
+            ].join('\n'),
+          },
+        ],
       },
       {
         explain: 'A series can be given to a function: its parameter is then that series, so the body can use its values, '

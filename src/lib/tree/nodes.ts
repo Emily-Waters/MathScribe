@@ -149,6 +149,12 @@ export const NODE_KIND = {
   constantLine: 'constantLine',
   /** An `@constants` block: its opener, its lines, and its `}`. */
   constants: 'constants',
+  /** `f(x, y) = {`: a function's block's opener, its head and its brace. */
+  functionOpener: 'functionOpener',
+  /** What a function's block gives back, if it gives anything back: `return z`. */
+  functionReturn: 'functionReturn',
+  /** A function's block: its opener, its lines (any a `{ }` block holds), and its `}`. */
+  function: 'function',
   /** `@import("run1.csv")`. */
   importLine: 'importLine',
   /** Imported data's rows, indented under it, as one node. */
@@ -190,7 +196,7 @@ export const isCallKind = (kind: string): boolean => kind === NODE_KIND.call || 
 
 /** The core's contexts: what a line can be inside, which decides how it's read. */
 export const LINE_CONTEXT = {
-  /** The sheet, or a `{ }` or `@layout` block in it. */
+  /** The sheet, or a `{ }`, `@layout` or function's block in it. */
   sheet: 'sheet',
   /** An `@layout.text` or `@layout.titlepage` block. */
   prose: 'prose',

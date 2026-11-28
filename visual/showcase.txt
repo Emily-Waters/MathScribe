@@ -41,6 +41,12 @@ E = 1/2 * m * v_f^2 + m * g * d * sin(theta) - 1/2 * m * (0.50 m/s)^2 + m * g * 
 ## Functions, constants and solving
 KE(mass, speed) = 1/2 * mass * speed^2
 E_k = KE(m, v_f)
+range(speed, theta) = {  // on level ground
+    v_y = speed * sin(theta)
+    t_flight = 2 * v_y / @g
+    return speed * cos(theta) * t_flight
+}
+R = range(v_f, 30 deg)
 @constants {
     rho_w = 998 kg/m^3  // water at 20 °C
 }

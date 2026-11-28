@@ -173,7 +173,10 @@ export class WorkingTex {
    * name (`delta a`, `t.avg`) made from that name's display name, if it has one.
    */
   nameTex(name: string): string {
-    return this.host.shownName(name) ?? symbolTex(name, (n) => this.host.shownName(n))
+    // (A parameter given a variable is shown as that variable: ∂K/∂m, not ∂A/∂m.)
+    const alias = this.paramAliases.get(name)
+    const shown = alias && isSymbol(alias) ? alias.name : name
+    return this.host.shownName(shown) ?? symbolTex(shown, (n) => this.host.shownName(n))
   }
 
   /** An expression as the working shows it, its numbers as typed (`literals`). */

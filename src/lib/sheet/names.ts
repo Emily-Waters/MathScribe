@@ -40,6 +40,8 @@ export const HIDDEN_PREFIX = {
   argument: 'argument',
   /** What a call to a sheet's function given a series comes to, worked out by its body (`f(t)`): called__1. */
   called: 'called',
+  /** What a function's block's return line gives back, while it's worked out: returned__value. */
+  returned: 'returned',
 } as const
 
 /** A constant held at full precision: `@c:exact` → at__c__x. */
@@ -95,6 +97,9 @@ export const calledName = (id: number) => `${HIDDEN_PREFIX.called}${JOIN}${id}`
 
 /** A value in text while it's worked out (there's only ever one at a time). */
 export const INLINE_VALUE_NAME = `${HIDDEN_PREFIX.inline}${JOIN}value`
+
+/** What a function's block's return line gives back, while it's worked out (in the call's own scope). */
+export const RETURNED_NAME = `${HIDDEN_PREFIX.returned}${JOIN}value`
 
 /** A namespace's member: `a.x_1` → a__x_1. */
 export const memberName = (namespace: string, member: string) => `${namespace}${JOIN}${member}`

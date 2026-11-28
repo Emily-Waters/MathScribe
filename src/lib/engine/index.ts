@@ -7,6 +7,7 @@
  */
 
 export { Calculator } from './core/calculator.ts'
+export { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, type FunctionBody } from './core/functions.ts'
 export {
   AUTO_PRECISION, UNCERTAINTY_WORKING, unexpectedError,
   type CalcOptions, type UncertaintyWorking, type CalcResult, type DataColumn, type Definition, type LineNotation, type LineValue,

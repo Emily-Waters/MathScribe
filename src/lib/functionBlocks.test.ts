@@ -1,0 +1,163 @@
+/**
+ * A function's block, `f(x, y) = { … }`: a `{ }` block with a name and
+ * parameters, shown where it's written with its lines as written, and read
+ * again at each call, in a scope of the call's own, into a block of its own.
+ */
+import { describe, expect, it } from 'vitest'
+import { BLOCK_KIND, type Block, type GroupBlock } from './sheet/blocks.ts'
+import { collectDefinitions, collectResults, collectSymbols } from './sheet/sheetIndex.ts'
+import { lineAt, readable, sheet, value } from '../test/helpers.ts'
+
+/** The example: two parameters, a line that uses another's name, and a return line. */
+const F = [
+  'f(x, y) = {',
+  '    a = x^2',
+  '    z = a + y',
+  '',
+  '    // what it gives back',
+  '    return z',
+  '}',
+].join('\n')
+
+/** A block as text: a calculation's equation (or source, with its error), a block's title and lines. */
+type Shown = string | { title: string; lines: Shown[] }
+const shownOf = (b: Block): Shown => {
+  if (b.kind === BLOCK_KIND.calc) return b.error ? `${b.source} ! ${b.error}` : b.tex ? readable(b.tex) : b.source
+  if (b.kind === BLOCK_KIND.group) return { title: readable(b.title), lines: b.children.map(shownOf) }
+  return b.kind
+}
+
+/** A sheet's top-level blocks, as text. */
+const shown = (source: string) => sheet(source).blocks.map(shownOf)
+
+describe('a function\'s block', () => {
+  it('gives back what its return line says', () => {
+    expect(value(`${F}\nz = f(1, 2)`)).toBe('3')
+  })
+
+  it('is shown where it\'s written as a card titled by its head, its lines as written', () => {
+    expect(shown(F)).toEqual([{ title: '$f(x, y)$', lines: ['a = x^2', 'z = a+ y', 'f(x, y) = z'] }])
+    expect((sheet(F).blocks[0] as GroupBlock).error).toBeUndefined()
+  })
+
+  it('shows each call as a block of its own before the calling line, its lines worked out', () => {
+    expect(shown(`${F}\np = 3.0\nw = f(p, 2.0)`).slice(1)).toEqual([
+      'p = 3.0',
+      { title: '$f(p, 2.0)$', lines: ['a = p^2 = 3.0^2 = 9.0', 'z = a+ y = 9.0+ 2.0 = 11.0', 'f(p, 2.0) = z = 11.0'] },
+      'w = f(p, 2.0) = 11.0',
+    ])
+  })
+
+  it('reads its lines as the sheet would where it\'s called, a variable passed in as that variable', () => {
+    const measured = 'm = 2.00 kg pm 0.05 kg\nv = 3.0 m/s pm 0.1 m/s\nK = m * v^2 / 2'
+    const inSheet = sheet(`${measured}\ndelta K\ndelta K / K`).blocks.slice(3).map(shownOf)
+    const source = `UncertaintyCalc(A) = {\n    delta A\n    delta A / A\n}\n${measured}\nUncertaintyCalc(K)`
+    expect(shown(source).at(-1)).toEqual({ title: '$UncertaintyCalc(K)$', lines: inSheet })
+  })
+
+  it('keeps the names its lines give values to its own, gone after each call', () => {
+    const source = `${F}\nz = f(1, 2)\nq = a`
+    expect(lineAt(source, 8).error).toBeUndefined()
+    expect(lineAt(source, 9).error).toMatch(/a/)
+  })
+
+  it('reads variables from where it\'s defined, and carries units, sig figs and settings through', () => {
+    expect(value('g = 9.81 m/s^2\nfall(t) = {\n    v = g * t\n    return v * t / 2\n}\nh = fall(2.0 s)')).toBe('20. m')
+    expect(value('area(r):2 = {\n    s = r^2\n    return pi * s\n}\nA = area(1.234)')).toBe('4.8')
+  })
+
+  it('is worked out inside an expression, and from inside a one-line function', () => {
+    expect(value(`${F}\nw = 2 * f(1.0, 2.0)`)).toBe('6.0')
+    expect(value(`${F}\nk(u) = f(u, u) + 1\nw = k(2.0)`)).toBe('7.0')
+  })
+
+  it('holds anything a { } block does: text, blocks, functions of its own', () => {
+    const source = [
+      'report(m) = {',
+      '    > The mass is {{m}}.',
+      '    Inside {',
+      '        w = m * 9.81 m/s^2',
+      '    }',
+      '    double(u) = 2 * u',
+      '    return double(m)',
+      '}',
+      'd = report(2.00 kg)',
+    ].join('\n')
+    expect(value(source)).toBe('4.00 kg')
+    const call = sheet(source).blocks[1] as GroupBlock
+    expect(call.called).toBe(true)
+    expect(call.children.map((b) => b.kind)).toEqual([BLOCK_KIND.text, BLOCK_KIND.group, BLOCK_KIND.calc, BLOCK_KIND.calc])
+  })
+
+  it('shows a call to another function\'s block inside it as a block of its own, inside its own', () => {
+    const source = `${F}\ng(u) = {\n    return f(u, 1)\n}\nr = g(2)`
+    expect(value(source)).toBe('5')
+    const call = sheet(source).blocks[2] as GroupBlock
+    expect(shownOf(call)).toEqual({
+      title: '$g(2)$',
+      lines: [{ title: '$f(u, 1)$', lines: ['a = u^2 = 2^2 = 4', 'z = a+ y = 4+ 1 = 5', 'f(u, 1) = z = 5'] }, 'g(2) = f(u, 1) = 5'],
+    })
+  })
+
+  describe('without a return line', () => {
+    const SHOW = 'show(x) = {\n    y = 2 * x\n}'
+
+    it('gives nothing back: called on a line of its own, the line is its block', () => {
+      expect(shown(`${SHOW}\nshow(3)`).slice(1)).toEqual([{ title: '$show(3)$', lines: ['y = 2 x = 2\\times 3 = 6'] }])
+    })
+
+    it('can\'t be used in an expression, or given a name', () => {
+      expect(lineAt(`${SHOW}\nk = show(3)`, 4).error).toMatch(/gives nothing back/)
+      expect(lineAt(`${SHOW}\nk = 1 + show(3)`, 4).error).toMatch(/gives nothing back/)
+    })
+  })
+
+  describe('calling itself', () => {
+    const FACT = 'fact(n) = {\n    return n <= 1 ? 1 : n * fact(n - 1)\n}'
+
+    it('works itself out, each call inside the last', () => {
+      expect(value(`${FACT}\nr = fact(5)`)).toBe('120')
+      expect(value(`${FACT}\nr = fact(1)`)).toBe('1')
+      expect(value('fib(n) = {\n    a = n < 2 ? n : fib(n - 1) + fib(n - 2)\n    return a\n}\nr = fib(10)')).toBe('55')
+    })
+
+    it('says when it never stops', () => {
+      expect(lineAt('loop(n) = {\n    return loop(n + 1)\n}\nr = loop(1)', 4).error).toMatch(/without ever stopping/)
+    })
+  })
+
+  describe('what\'s wrong with one', () => {
+    it('a return line with nothing after return, or in a block inside it', () => {
+      expect(shown('f(x) = {\n    return\n}')[0]).toMatchObject({ lines: [expect.stringMatching(/after return/)] })
+      expect(shown('f(x) = {\n    B {\n        return x\n    }\n}')[0]).toMatchObject({
+        lines: [{ lines: [expect.stringMatching(/not in a block inside it/)] }],
+      })
+    })
+
+    it('a line after its return line, never read', () => {
+      const source = 'f(x) = {\n    return x\n    a = 2\n}\nr = f(3)'
+      expect(shown(source)[0]).toMatchObject({ lines: ['f(x) = x', expect.stringMatching(/never read/)] })
+      expect(value(source)).toBe('3')
+    })
+
+    it('a return line outside a function\'s block', () => {
+      expect(lineAt('return 2', 1).error).toMatch(/function's block/)
+    })
+
+    it('a missing }', () => {
+      expect((sheet('f(x) = {\n    return x').blocks[0] as GroupBlock).error).toMatch(/missing its closing/)
+    })
+  })
+
+  it('tells the editor where the function is, and where its parameters and names are seen (not its calls\' lines)', () => {
+    const source = `${F}\nz = f(1, 2)`
+    const evaluated = sheet(source)
+    expect(collectDefinitions(evaluated.blocks).get('f')).toEqual([1])
+    const symbols = collectSymbols(evaluated, source)
+    const named = (name: string) => symbols.filter((s) => s.name === name).map(({ kind, line, from, to }) => ({ kind, line, from, to }))
+    expect(named('f')).toEqual([{ kind: 'function', line: 1, from: 1, to: 8 }])
+    expect(named('x')).toEqual([{ kind: 'parameter', line: 1, from: 1, to: 7 }])
+    expect(named('a')).toEqual([{ kind: 'variable', line: 2, from: 3, to: 7 }])
+    expect([...collectResults(evaluated.blocks).keys()]).toEqual([8])
+  })
+})

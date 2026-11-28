@@ -159,6 +159,20 @@ export interface GroupBlock extends ContainerBlock {
   locals: VariableSummary[]
   /** Its title as a section (`# Kinematics {`): its level, and number, as a heading's. */
   section?: SectionTitle
+  /** The function it defines, if it's a function's block (`f(x, y) = { … }`), for the editor. */
+  defines?: DefinedFunction
+  /**
+   * A call to a function's block, `f(1, 2)`: its lines, read for the call
+   * (shown before the line calling it). Its lines are the definition's, so
+   * the editor's results, names and messages for them are the definition's own.
+   */
+  called?: boolean
+}
+
+/** A function a function's block defines: its head as written (`f(x, m to kg):3 =`), and as its definition shows it. */
+export interface DefinedFunction {
+  head: string
+  tex: string
 }
 
 /** A block's title written as a heading, `## Energy {`: numbered with the headings, and set as one in its title bar. */

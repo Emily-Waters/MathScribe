@@ -64,6 +64,8 @@ export const CONTENT = {
   heading: 'heading',
   /** A block's opener: its `@` name if it has one, its title and its `{`, then its note (`@layout.list Steps {  // to do`, `Forces {`). */
   opener: 'opener',
+  /** A function's block's opener: its head read as an expression is, then its `{`, then its note (`f(x, y) = {  // speed`). */
+  functionOpener: 'functionOpener',
   /** A heading's `#`s, then the rest as an `opener` (`# Kinematics {  // part 1`). */
   headedOpener: 'headedOpener',
   /** A raw block's opener: its `@` name and its `{`, then its text all one token (`@latex { \frac{a}{b} }`, on one line). */

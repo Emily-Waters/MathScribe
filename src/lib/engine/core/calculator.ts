@@ -7,7 +7,7 @@ import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
 import { ASSIGN, RELATIVE_MARK, regex, src, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, DISPLAY_MODE, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, UNCERTAINTY_WORDS, type DisplayMode, type Precision } from '../../syntax.ts'
-import { INLINE_VALUE_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
+import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
 import { SheetConstants } from './sheetConstants.ts'
 import { DisplayNames } from './displayNames.ts'
@@ -42,7 +42,9 @@ import { lexExpression } from '../../tree/lexer.ts'
 import { assignedOf, lineShape, type LineShape } from '../../tree/shapes.ts'
 import { normalise } from './normalise.ts'
 import { Scope, Views, type Variables, Values, innerValues } from './scope.ts'
-import { MAX_TRACE_DEPTH } from './functions.ts'
+import {
+  ARGUMENT_KEY_SEPARATOR, MAX_CALL_DEPTH, MAX_TRACE_DEPTH, RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, givesNothing, tooDeep, type CallFrame, type FunctionBody, type Returned, type UserFunction,
+} from './functions.ts'
 import { isAngleUnit, toDisplayUnit, type Declaration, type TupleName, parseTupleName, declarationOf, isDisplayNameSetting } from './declarations.ts'
 import { withRows } from './rows.ts'
 import { PERCENT_SCALE, isValidUnit, castArgument } from './numbers.ts'
@@ -118,6 +120,7 @@ export class Calculator {
     lookOfWritten: (expression) => this.modules.map((m) => m.lookOfWritten(expression)).find((l) => l !== undefined),
     valueOf: (node) => evaluate(node, this.scope),
     uncertaintyOf: (node, value) => this.uncertainty.uncertaintyOf(node, value),
+    callQuietly: (name, def, args) => this.callQuietly(name, def, args),
   })
   /** Nesting depth while replaying function bodies to show their working. */
   private traceDepth = 0
@@ -365,6 +368,7 @@ export class Calculator {
    * `x:sci`), and `to` converts (`V to mL`); any expression works.
    */
   inlineValue(source: string): { tex?: string; error?: string } {
+    if (!this.evaluating) this.quietCalls.clear()
     const text = expandDots(this.rewriteLine(source.trim()))
     const settings = NAME_THEN_SETTINGS.exec(text)
     // A name on its own is read as a line of its own, so it shows as the variable
@@ -410,6 +414,130 @@ export class Calculator {
     }
   }
 
+  /**
+   * Define a function's block (sheetFunctions.ts defineBlock): `opener` is its
+   * head and its `=` (`f(x, y) =`), `body` reads its lines at each call.
+   * `multiline`: it's inside an `@layout.multiline` block, so every line
+   * calling it is laid out that way. Its result: the function's signature as
+   * LaTeX, or what's wrong with its head.
+   */
+  defineFunctionBlock(opener: string, body: FunctionBody, multiline: boolean): LineResult {
+    const { target } = lineShape(opener)
+    // (The tree opens a function's block only after a function's head: this is a safeguard.)
+    if (target?.kind !== NODE_KIND.functionHead) return { tex: '', error: `${opener} isn't a function's head: f(x, y) =.` }
+    return this.functions.defineBlock(target.name, target.entries!.filter(Boolean), body, multiline, target.settings)
+  }
+
+  /**
+   * A line as written, typeset and not worked out: a function's block's, shown
+   * where it's defined, when its parameters have no values (`a = x^2`). Empty
+   * if it isn't a calculation that can be typeset so (it's then shown as typed).
+   */
+  writtenTex(line: string): string {
+    const { target, value } = lineShape(expandDots(this.rewriteLine(line)))
+    if (target && target.kind !== NODE_KIND.assigned) return ''
+    try {
+      const expanded = this.constants.expand(value)
+      if (expanded.error) return ''
+      const tex = this.working.tex(parse(preprocess(expanded.text, this.isVariable).text), typedNumbers(value))
+      return nestBrackets(target ? `${symbolTex(target.name)} = ${tex}` : tex)
+    } catch {
+      return ''
+    }
+  }
+
+  /**
+   * A function's block's return line, `return z`, worked out in the call being
+   * made: what it gives back is the call's, shown as the call is
+   * (`f(1, 2) = z = 3`). An error outside a call (the reader only reads a
+   * return line in a call's block), or with nothing after `return`.
+   */
+  returnLine(expression: string, mode: DisplayMode = DISPLAY_MODE.full, explicit = false, multiline = false, notation: LineNotation = {}): CalcResult {
+    const frame = this.callStack.at(-1)
+    if (!frame) return { tex: '', error: RETURN_OUTSIDE }
+    if (!expression) {
+      frame.failed = RETURN_WITHOUT_VALUE
+      return { tex: '', error: RETURN_WITHOUT_VALUE }
+    }
+    this.lhsOverride = frame.title
+    try {
+      const result = this.evaluate(`${RETURNED_NAME} ${ASSIGN} ${expression}`, mode, explicit, multiline, notation)
+      const returned = this.vars.get(RETURNED_NAME)
+      if (result.error || !returned) frame.failed = result.error ?? RETURN_WITHOUT_VALUE
+      else {
+        const { returnUnit } = frame.def
+        frame.returned = { value: returnUnit ? toDisplayUnit(returned.value, returnUnit) : returned.value, sf: returned.sf, contributions: returned.contributions }
+      }
+      return { ...result, assigned: undefined }
+    } finally {
+      this.lhsOverride = undefined
+      this.forget(RETURNED_NAME)
+    }
+  }
+
+  /** The calls to functions' blocks being made, innermost last: what each gives back is its return line's. */
+  private readonly callStack: CallFrame[] = []
+
+  /**
+   * Read a function's block's lines for a call (the parameters set already, in
+   * the call's scope): what they show, and what its return line gave back, if
+   * it has one, or what went wrong with it.
+   */
+  private runBody(name: string, def: UserFunction, title: string): { shown: unknown; returned?: Returned; failed?: string } {
+    if (this.callStack.length >= MAX_CALL_DEPTH) throw new ExplainedError(tooDeep(name))
+    const frame: CallFrame = { def, title }
+    this.callStack.push(frame)
+    try {
+      return { shown: def.body!(title), returned: frame.returned, failed: frame.failed }
+    } finally {
+      this.callStack.pop()
+    }
+  }
+
+  /**
+   * A call to a function's block that isn't shown (from inside an expression
+   * mathjs works out: a call the function makes to itself, or from a one-line
+   * function's body): its lines read in a scope of their own, nothing in them
+   * shown, for what it gives back. A function that gives nothing back can't be
+   * used so.
+   */
+  private callQuietly(name: string, def: UserFunction, args: readonly unknown[]): unknown {
+    // A line works its expression out more than once (its value, sig figs, uncertainty), and a function calling
+    // itself twice (fib(n - 1) + fib(n - 2)) calls itself again with the same arguments: each is worked out once a line.
+    const key = args.map(String).join(ARGUMENT_KEY_SEPARATOR)
+    const known = this.quietCalls.get(def) ?? new Map<string, unknown>()
+    this.quietCalls.set(def, known)
+    if (known.has(key)) return known.get(key)
+    const value = this.callQuietlyNow(name, def, args)
+    known.set(key, value)
+    return value
+  }
+
+  /** What each call to a function's block worked out quietly on this line gave back, by its arguments (callQuietly). */
+  private readonly quietCalls = new Map<UserFunction, Map<string, unknown>>()
+
+  /** A call worked out quietly (callQuietly), now. */
+  private callQuietlyNow(name: string, def: UserFunction, args: readonly unknown[]): unknown {
+    const caller = this.vars
+    const depth = this.traceDepth
+    // (Inside the scope it's called from, as a { } block written there: see traceCall.)
+    this.enter(new Scope(caller))
+    this.views.push()
+    // (Nothing inside it shows its working: calls in it are worked out quietly too.)
+    this.traceDepth = MAX_TRACE_DEPTH
+    try {
+      def.params.forEach((p, i) => this.store(p, { value: castArgument(p, def.casts[i], args[i]), sf: EXACT }))
+      const { returned, failed } = this.runBody(name, def, '')
+      if (failed) throw new ExplainedError(failed)
+      if (!returned) throw new ExplainedError(givesNothing(name))
+      return returned.value
+    } finally {
+      this.traceDepth = depth
+      this.views.pop()
+      this.enter(caller)
+    }
+  }
+
   // -------------------------------------------------------------------------
   // A call's working (the sheet's functions themselves: sheetFunctions.ts)
   // -------------------------------------------------------------------------
@@ -426,6 +554,10 @@ export class Calculator {
 
     // A series given whole, f(t): its parameter is that series (the variables it is, t__1, t__2, …), not a value.
     const series = call.args.map((a) => this.seriesGiven(a))
+    // (A function's block takes values only; a call it makes to itself is worked out, not shown: callQuietly.)
+    if (def.body && (series.some(Boolean) || this.callStack.some((f) => f.def === def))) return null
+    // (A function's block's call is shown titled as it's written here, in the caller's terms.)
+    const title = def.body ? this.working.tex(call, literals) : ''
     // Arguments are worked out in the calling scope.
     let args: ({ value: unknown; sf: number; contributions: Contributions; shown?: string } | undefined)[]
     try {
@@ -466,12 +598,24 @@ export class Calculator {
 
     // A tuple passed in (a vector) is shown inside the function as it is outside.
     const argLooks = call.args.map((a) => this.lookOf(a))
-    // The body runs in a scope of its own, inside the one the function was defined in.
+    // A function's block is read as its lines would be where it's called: a variable passed in is that variable,
+    // everything kept about it (how it was worked out, for δK's working), under the parameter's name, and shown
+    // by its own (y = v^2); a parameter given a value or an expression (no cast) is its own name (y = x^2 = 3^2).
+    const passed = def.body ? call.args.map((a, i) => passedVariable(unwrap(a), def.casts[i], this.vars)) : []
+    const blockAliases = new Map<string, Expr>()
+    passed.forEach((v, i) => {
+      if (!v) return
+      const [p, given] = [def.params[i], (unwrap(call.args[i]) as SymbolExpr).name]
+      blockAliases.set(p, symbol(given))
+      for (const letter of UNCERTAINTY_WORDS) blockAliases.set(uncertaintyName(letter, p), symbol(uncertaintyName(letter, given)))
+    })
+    // The body runs in a scope of its own: inside the one the function was defined in, or a function's block's,
+    // inside the calling line's, as a { } block written there.
     const caller = this.vars
-    this.enter(new Scope(def.definedIn))
+    this.enter(new Scope(def.body ? caller : def.definedIn))
     this.views.push()
     this.traceDepth++
-    this.working.paramAliases = aliases
+    this.working.paramAliases = def.body ? blockAliases : aliases
     this.working.seriesAliases = seriesAliases
     try {
       def.params.forEach((p, i) => {
@@ -481,6 +625,8 @@ export class Calculator {
           // (The sheet's own series of the parameter's name, if it has one, is hidden in here.)
           this.vars.shadowSeries(p)
           this.views.set(p, given, caller)
+        } else if (passed[i]) {
+          this.vars.set(p, passed[i]!)
         } else if (arg) {
           this.store(p, {
             value: arg.value, sf: arg.sf, contributions: arg.contributions, shown: arg.shown,
@@ -488,6 +634,15 @@ export class Calculator {
           })
         }
       })
+      // A function's block: its lines read as a block's are, shown as a block before the calling line (what it
+      // gives back stands for the call there, as a call given a series does, so it isn't worked out again).
+      if (def.body) {
+        const { shown, returned, failed } = this.runBody(call.fn.name, def, title)
+        const calls = [shown]
+        if (failed) return { lines: [], calls, error: `In ${call.fn.name}: ${failed}` }
+        if (!returned) return { lines: [], calls, procedure: true }
+        return { lines: [], calls, retSf: def.returnSf ?? returned.sf, result: { ...returned, sf: def.returnSf ?? returned.sf } }
+      }
       // The function's own .multiline lays out its working too.
       const outerMultiline = this.multiline
       this.multiline = outerMultiline || def.multiline
@@ -501,7 +656,7 @@ export class Calculator {
         this.multiline = outerMultiline
       }
       const result = held && !r.error ? this.vars.get(held) : undefined
-      return { lines: r.trace ?? [], ret: r.parts, retSf: def.returnSf ?? r.sf, result, error: held ? r.error : undefined }
+      return { lines: r.trace ?? [], calls: r.calls, ret: r.parts, retSf: def.returnSf ?? r.sf, result, error: held ? r.error : undefined }
     } finally {
       this.working.paramAliases = callerAliases
       this.working.seriesAliases = callerSeriesAliases
@@ -543,14 +698,22 @@ export class Calculator {
   }
 
   evaluate(input: string, mode: DisplayMode = DISPLAY_MODE.full, explicit = false, multiline = false, notation: LineNotation = {}): CalcResult {
+    // A line can be worked out while another is (a function's block's, read for a call on it): what's set for
+    // the line it's in is put back after it, and the modules hear only of the outermost line.
+    const outer = { multiline: this.multiline, notation: this.lineNotation }
+    const nested = this.evaluating++ > 0
     this.multiline = multiline
     this.lineNotation = notation
-    for (const m of this.modules) m.beginLine()
+    if (!nested) {
+      // (What a call worked out to on another line may not be what it works out to on this one.)
+      this.quietCalls.clear()
+      for (const m of this.modules) m.beginLine()
+    }
     try {
       // (A module's own member, typed: what to write instead. What a module writes for the engine can use it.)
       const internal = internalTyped(input)
       if (internal) return { tex: '', error: internal }
-      const { tex, error, warning, info, trace, figure, block, defines, parts } = this.evaluateLine(this.rewriteLine(input), mode, explicit)
+      const { tex, error, warning, info, trace, calls, figure, block, defines, parts } = this.evaluateLine(this.rewriteLine(input), mode, explicit)
       // Messages name a namespace's members as typed, a.x_1 (not a__x_1), and a module's inside names as the sheet does.
       // (And it's explained in a module's terms, if one has something to say: a named plot's missing p.slope; one of
       // MathScribe's functions written without its @; a series where a value was wanted.)
@@ -558,7 +721,7 @@ export class Calculator {
         : builtinCallHint(moduleReadableMessage(this.seriesHint(moduleExplainedMessage(s.includes(JOIN) ? readableMembers(s) : s)))))
       // Brackets by nesting, ( ) inside [ ] inside { }, once each equation is finished.
       return {
-        tex: nestBrackets(tex), error: readable(error), warning: readable(warning), info: readable(info), figure, block, defines,
+        tex: nestBrackets(tex), error: readable(error), warning: readable(warning), info: readable(info), calls, figure, block, defines,
         assigned: error ? undefined : this.assignedBy(input),
         // (Its result alone, if it works one out: a value typed as it is has none.)
         result: !error && parts?.result ? { tex: nestBrackets(parts.result), approx: parts.approx === true } : undefined,
@@ -569,11 +732,15 @@ export class Calculator {
       // (A problem that's explained already, such as a species', is shown as it is.)
       return { tex: '', error: moduleReadableMessage(readableMembers(e instanceof ExplainedError ? e.message : unexpectedError(e))) }
     } finally {
-      this.multiline = false
-      this.lineNotation = {}
-      for (const m of this.modules) m.endLine()
+      this.multiline = outer.multiline
+      this.lineNotation = outer.notation
+      if (!nested) for (const m of this.modules) m.endLine()
+      this.evaluating--
     }
   }
+
+  /** How many lines are being worked out, one inside another (see evaluate). */
+  private evaluating = 0
 
   /** A line's text as the modules read it before anything else does (a species' name as its formula). */
   private rewriteLine(text: string): string {
@@ -906,6 +1073,14 @@ export class Calculator {
    * sig figs, uncertainty, and storing the result.
    */
   private evaluateParsed(node: Expr, ctx: ParsedLine): LineResult {
+    // (What calls to functions' blocks show, however the line turns out.)
+    const calls: unknown[] = []
+    const result = this.workParsed(node, ctx, calls)
+    return calls.length ? { ...result, calls: [...calls, ...(result.calls ?? [])] } : result
+  }
+
+  /** A parsed line, worked out (evaluateParsed), with what calls to functions' blocks in it show put in `calls`. */
+  private workParsed(node: Expr, ctx: ParsedLine, calls: unknown[]): LineResult {
     const { uncNode, percent, literals, warnings, explicit, mode } = ctx
     const assigned = isAssign(node) ? node.object.name : undefined
     const expr = isAssign(node) ? node.value : node
@@ -951,7 +1126,13 @@ export class Calculator {
     for (const call of this.functions.callsIn(shown)) {
       const t = this.traceCall(call, literals, mode, explicit)
       if (!t) continue
+      calls.push(...(t.calls ?? []))
       if (t.error) return { tex: layoutEquation(DISPLAY_MODE.full, fullParts(), multiline), error: t.error, trace, info: ctx.info }
+      // A function's block that gives nothing back: called on a line of its own, the line is what it shows.
+      if (t.procedure) {
+        if (call === bare && !assigned) return { tex: '' }
+        return { tex: layoutEquation(DISPLAY_MODE.full, fullParts(), multiline), error: givesNothing(call.fn.name), trace, info: ctx.info }
+      }
       if (t.result) {
         const name = calledName(seriesCalls.size + 1)
         this.store(name, { value: t.result.value, sf: t.result.sf, contributions: t.result.contributions })
@@ -1297,6 +1478,14 @@ export class Calculator {
   }
 }
 
+
+/**
+ * The variable an argument to a function's block is, if it's one's name and the
+ * parameter takes it as it is (no cast): the parameter is then that variable.
+ */
+function passedVariable(arg: Expr, cast: string | undefined, vars: Variables): Variable | undefined {
+  return isSymbol(arg) && cast === undefined ? vars.get(arg.name) : undefined
+}
 
 /** The first `@` member in a line that's a module's own (Member.internal), as what to write instead; undefined if none is. */
 function internalTyped(input: string): string | undefined {

@@ -3,11 +3,12 @@
  * is offered them (after any module's), as the reading layer reads them.
  */
 import {
-  BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_OPENER, IMPORT, LATEX_OPENER, PARAGRAPH_MARK, PROSE_LAYOUTS,
+  BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_OPENER, IMPORT, LATEX_OPENER, PARAGRAPH_MARK, PROSE_LAYOUTS, RETURN_LINE,
 } from '../syntax.ts'
 import { HEADING_MARKS, LAYOUT_SYNTAX, splitNote } from '../syntax.ts'
 import { BODY_END, CONTENT, GRAMMAR_CORE, declareContexts, declareLineSyntaxes, type LineSyntax } from './grammar.ts'
 import { LINE_CONTEXT, NODE_KIND } from './nodes.ts'
+import { lineShape } from './shapes.ts'
 
 // (A heading's `#`s at the start of a line are the language's: syntax/text.ts.)
 export { HEADING_MARKS }
@@ -17,6 +18,13 @@ const SHEET = [LINE_CONTEXT.sheet] as const
 
 /** Whether a line ends with a block's `{` (before its note). */
 const opensBlock = (body: string) => body.endsWith(BLOCK_OPEN)
+
+/** Whether a line opens a function's block: a function's head, its `=`, and nothing after it but the `{` (`f(x, y) = {`). */
+function opensFunction(body: string): boolean {
+  if (!opensBlock(body)) return false
+  const shape = lineShape(body.slice(0, -BLOCK_OPEN.length))
+  return shape.target?.kind === NODE_KIND.functionHead && shape.value === ''
+}
 
 const SYNTAXES: LineSyntax[] = [
   {
@@ -58,10 +66,18 @@ const SYNTAXES: LineSyntax[] = [
     opens: { node: NODE_KIND.layout, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
   {
+    // `f(x, y) = {`: a function written over several lines, a block whose lines are worked out at each call.
+    kind: NODE_KIND.functionOpener, contexts: SHEET, content: CONTENT.functionOpener,
+    matches: (_, split) => opensFunction(split().body),
+    opens: { node: NODE_KIND.function, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
+  },
+  {
     kind: NODE_KIND.blockOpener, contexts: SHEET, content: CONTENT.opener,
     matches: (_, split) => opensBlock(split().body),
     opens: { node: NODE_KIND.block, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
+  // (What a function gives back, `return z`; anywhere else, its reader says it belongs in a function.)
+  { kind: NODE_KIND.functionReturn, contexts: SHEET, content: CONTENT.expression, matches: (_, split) => RETURN_LINE.test(split().body) },
 ]
 
 /** A heading line's body, after its `#`s and before its note: `# Kinematics {  // part 1` → `Kinematics {`. */

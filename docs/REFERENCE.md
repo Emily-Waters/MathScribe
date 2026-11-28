@@ -930,7 +930,7 @@ x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.00
 
 A one-line function, written as in maths.
 
-- A function is one line, f(x) = …; it can use variables defined above it. There are no loops.
+- A function is one line, f(x) = …, or a block of lines (below); it can use variables defined above it. There are no loops.
 - A function reads variables from where it's defined; one defined in a \{ \} block is only seen in that block.
 - Units, sig figs and uncertainties carry through a call. A variable the body reads from outside gives its value but not its uncertainty: pass it as a parameter if that matters.
 - Your function wins over a built-in of the same name: sum(a, b) = ….
@@ -938,6 +938,35 @@ A one-line function, written as in maths.
 ```
 f(x) = 2 * x^2 + 1
 y = f(3.0)
+```
+
+A function over several lines is a \{ \} block with a name and parameters: its head, = and \{, then any lines a block holds, and last, if it gives something back, return with what that is.
+
+| Written | Does |
+| --- | --- |
+| `return` | What a function's block gives back, on its last line: return z |
+
+- A call reads its lines as a \{ \} block written where it's called: they see the variables there, and their names are the call's own, gone after it, so z = f(1, 2) is a z of its own.
+- A variable passed in is that variable, shown by its own name: given K, delta A works out and reads as delta K does. A value passed in, f(3), keeps the parameter's name: y = x^2 = 3^2.
+- Where it's written, its lines are shown as written, return z as f(x, y) = z. Each call shows its lines worked out with the arguments, as a block titled by the call, before the calling line.
+- Without return it gives nothing back: call it on a line of its own, show(3), to show its lines.
+- It can call itself, with a condition to stop: return n \<= 1 ? 1 : n \* fact(n - 1). Those calls are worked out, not shown.
+- Settings for what it gives back go on its head, f(x):3 = \{, as on a one-line function.
+
+```
+f(x, y) = {
+    a = x^2
+    z = a + y
+    return z
+}
+z = f(1.0, 2.0)
+```
+
+```
+fact(n) = {
+    return n <= 1 ? 1 : n * fact(n - 1)
+}
+r = fact(5)
 ```
 
 A series can be given to a function: its parameter is then that series, so the body can use its values, x\[1\], its statistics, x.avg, and work it out row by row, \[(x - x.avg)^2\].sum.

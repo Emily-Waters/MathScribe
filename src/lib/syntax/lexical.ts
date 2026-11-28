@@ -32,8 +32,11 @@ export const IS_NAME = regex(src`^${NAME}$`)
 
 // (Numbers are numbers.ts's.)
 
-/** Words with a meaning of their own in a line: a conversion, `2.0 m to cm`; an uncertainty, `2.0 kg pm 0.1 kg`. */
-export const KEYWORD = words({ to: 'to', pm: 'pm' })
+/**
+ * Words with a meaning of their own in a line: a conversion, `2.0 m to cm`; an
+ * uncertainty, `2.0 kg pm 0.1 kg`; what a function's block gives back, `return z`.
+ */
+export const KEYWORD = words({ to: 'to', pm: 'pm', return: 'return' })
 export type Keyword = WordOf<typeof KEYWORD>
 
 /**

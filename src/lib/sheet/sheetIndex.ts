@@ -7,7 +7,7 @@
 import type { VariableSummary } from './values.ts'
 import type { LineValue } from '../engine/index.ts'
 import { NODE_KIND } from '../tree/nodes.ts'
-import { assignedOf, lineShape } from '../tree/shapes.ts'
+import { assignedOf, lineShape, type Target } from '../tree/shapes.ts'
 import { BLOCK_KIND, SYMBOL_KIND, isContainer, type Block, type CalcBlock, type SymbolKind } from './blocks.ts'
 import type { Sheet } from '../reading/sheetReader.ts'
 import { MEMBER_DOT, NAME, NEWLINE, SETTING_MARK, inClass, regex, src, words, type WordOf } from '../syntax.ts'
@@ -22,11 +22,15 @@ export function collectResults(blocks: readonly Block[]): Map<number, LineValue>
   const out = new Map<number, LineValue>()
   const visit = (b: Block) => {
     if (b.kind === BLOCK_KIND.calc && b.result && !b.error) out.set(b.line, b.result)
-    else if (isContainer(b)) b.children.forEach(visit)
+    // (A call's block isn't: its lines are its function's, which has no results of its own.)
+    else if (isContainer(b) && !isCall(b)) b.children.forEach(visit)
   }
   blocks.forEach(visit)
   return out
 }
+
+/** Whether a block is a call to a function's block (GroupBlock.called): its lines are the function's. */
+const isCall = (b: Block) => b.kind === BLOCK_KIND.group && b.called === true
 
 /** Where each function is defined, by name: its `f(…) = …` lines, in order. (For go-to-definition in the editor.) */
 export function collectDefinitions(blocks: Block[]): Map<string, number[]> {
@@ -36,7 +40,10 @@ export function collectDefinitions(blocks: Block[]): Map<string, number[]> {
     if (b.kind === BLOCK_KIND.calc) {
       const { target } = lineShape(b.source)
       if (target?.kind === NODE_KIND.functionHead) put(target.name, b.line)
-    } else if (isContainer(b)) b.children.forEach(visit)
+    } else if (b.kind === BLOCK_KIND.group && b.defines) {
+      const { target } = lineShape(b.defines.head)
+      if (target?.kind === NODE_KIND.functionHead) put(target.name, b.line)
+    } else if (isContainer(b) && !isCall(b)) b.children.forEach(visit)
   }
   blocks.forEach(visit)
   for (const lines of out.values()) lines.sort((a, b) => a - b)
@@ -120,15 +127,7 @@ export function collectSymbols(sheet: Sheet, source: string): SheetSymbol[] {
             break
           }
           if (target?.kind === NODE_KIND.functionHead) {
-            out.push({
-              name: target.name, kind: SYMBOL_KIND.function, line: b.line, from: b.line, to,
-              tex: b.tex.split(' = ')[0], params: (target.entries ?? []).filter(Boolean).join(', '),
-            })
-            const parameterName = regex(src`^(${NAME})(?=$|[${inClass(SETTING_MARK)}\s])`)
-            for (const entry of target.entries ?? []) {
-              const name = parameterName.exec(entry)?.[1]
-              if (name) out.push({ name, kind: SYMBOL_KIND.parameter, line: b.line, from: b.line, to: b.line })
-            }
+            out.push(...functionSymbols(target, b.line, b.line, to, b.tex.split(' = ')[0]))
             break
           }
           // A line that says what it defines (a series, a selection, a named plot, a reaction): those, t_1, a.x_1,
@@ -167,9 +166,15 @@ export function collectSymbols(sheet: Sheet, source: string): SheetSymbol[] {
             if (c.count > 1) out.push(variable(`${c.name}_${c.last}`, b.line, b.endLine + 1, to, scope, 1))
           }
           break
-        case BLOCK_KIND.group:
+        case BLOCK_KIND.group: {
+          // (A call's block names nothing the definition doesn't.)
+          if (b.called) break
+          // A function's block: the function, from its head on, and its parameters, in its block.
+          const { target } = b.defines ? lineShape(b.defines.head) : {}
+          if (b.defines && target?.kind === NODE_KIND.functionHead) out.push(...functionSymbols(target, b.line, b.endLine ?? lines.length, to, b.defines.tex))
           visit(b.children, b.endLine ?? lines.length, () => b.locals)
           break
+        }
         case BLOCK_KIND.layout:
           // Layout blocks don't scope their variables.
           visit(b.children, to, scope)
@@ -180,6 +185,23 @@ export function collectSymbols(sheet: Sheet, source: string): SheetSymbol[] {
   visit(sheet.blocks, lines.length, () => sheet.variables)
   return out
 }
+
+/**
+ * A function's symbol, defined on `line` (`f(x, y) = …`, or a function's block's
+ * opener) and visible to `to`, and its parameters', visible to `body` (its
+ * line, or its block's last).
+ */
+function functionSymbols(head: Target, line: number, body: number, to: number, tex: string): SheetSymbol[] {
+  const fn: SheetSymbol = { name: head.name, kind: SYMBOL_KIND.function, line, from: line, to, tex, params: (head.entries ?? []).filter(Boolean).join(', ') }
+  const parameters = (head.entries ?? []).flatMap((entry): SheetSymbol[] => {
+    const name = PARAMETER_NAME.exec(entry)?.[1]
+    return name ? [{ name, kind: SYMBOL_KIND.parameter, line, from: line, to: body }] : []
+  })
+  return [fn, ...parameters]
+}
+
+/** A parameter's name, before its settings or its cast: `m` of `m to kg`. */
+const PARAMETER_NAME = regex(src`^(${NAME})(?=$|[${inClass(SETTING_MARK)}\s])`)
 
 /** What a line that defines names says it defines (a series' members, a namespace's). */
 type Defined = readonly { name: string; members?: number }[]

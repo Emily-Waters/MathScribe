@@ -1,8 +1,8 @@
 /**
  * The sheet's own functions, as the Calculator keeps them: defining one
- * (`f(a, b) = a * b + 1`, with its parameters' casts and its result's
- * settings), what's kept about each, and finding the calls to them in an
- * expression. (Showing a call's working runs the Calculator's line evaluator
+ * (`f(a, b) = a * b + 1`, or a function's block, `f(x, y) = { … }`, with its
+ * parameters' casts and its result's settings), what's kept about each, and
+ * finding the calls to them in an expression. (Showing a call's working runs the Calculator's line evaluator
  * again, inside the function, so that stays in the Calculator: traceCall.)
  */
 import {
@@ -18,7 +18,7 @@ import { SETTING_PLACE, moduleSettingProblem, type TupleLook } from './module.ts
 import type { LineResult } from './results.ts'
 import { symbolTex, unitTex, resultUnitTex } from './tex.ts'
 import { innerValues, type Variables } from './scope.ts'
-import type { UserFunction } from './functions.ts'
+import type { FunctionBody, UserFunction } from './functions.ts'
 import { toDisplayUnit, declarationOf } from './declarations.ts'
 import { parseParam, isValidUnit, castArgument } from './numbers.ts'
 
@@ -44,6 +44,8 @@ export interface SheetFunctionsHost {
   valueOf(node: Expr): unknown
   /** The uncertainty of an expression worked out as `value` (a zero like it if none). */
   uncertaintyOf(node: Expr, value: unknown): unknown
+  /** A call to a function's block that isn't being shown (from inside a mathjs expression: a recursive one), worked out: what it gives back. */
+  callQuietly(name: string, def: UserFunction, args: readonly unknown[]): unknown
 }
 
 export class SheetFunctions {
@@ -117,35 +119,10 @@ export class SheetFunctions {
    * call's result is shown (and kept) that way.
    */
   define(name: string, paramSpecs: readonly string[], expression: string, multiline: boolean, returnSettings: readonly string[]): LineResult {
-    // `m to kg`: the argument is converted to kg on the way in.
-    const parsed = paramSpecs.map(parseParam)
-    const params = parsed.map((p) => p?.name ?? '')
-    const casts = parsed.map((p) => p?.unit)
-    const ret = returnSettings.length ? declarationOf(name, returnSettings) : null
-    const settings = ret && !('error' in ret) ? ret : null
-    const shownUnit = settings?.unit && settings.unit !== PERCENT ? settings.unit : undefined
-    const signature = `${symbolTex(name)}\\left(${parsed.map((p, i) => (p
-      ? `${symbolTex(p.name)}${p.unit ? `\\,[${unitTex(p.unit)}]` : ''}`
-      : paramSpecs[i])).join(', ')}\\right)`
-    // (The unit its results are shown in is said after the equation: `… = tan⁻¹(y/x)   in °`.)
-    const inUnit = shownUnit ? resultUnitTex(unitTex(shownUnit)) : ''
+    const head = this.head(name, paramSpecs, returnSettings, expression)
+    if ('failed' in head) return head.failed
+    const { params, signature, inUnit } = head
     const fail = (error: string): LineResult => ({ tex: signature, error })
-    if (ret && 'error' in ret) return fail(ret.error)
-    if (settings?.unit === PERCENT) return fail(`${name}:percent isn't available on a function; show a result as a percentage where it's used.`)
-    for (const setting of settings?.moduleSettings ?? []) {
-      const problem = moduleSettingProblem(name, setting, SETTING_PLACE.functionResult)
-      if (problem) return fail(problem)
-    }
-    const returnUnit = shownUnit
-    const returnSf = settings?.sf === EXACT_SETTING ? EXACT : settings?.sf
-    const returnNotation = settings?.notation
-    const returnLook = this.host.lookSetting(settings?.moduleSettings) ?? this.host.lookOfWritten(expression)
-    const bad = paramSpecs.find((_, i) => !parsed[i])
-    if (bad !== undefined) return fail(`"${bad}" isn't a valid parameter: write a name, or "name to unit".`)
-    const badUnit = casts.find((u) => u !== undefined && !isValidUnit(u))
-    if (badUnit) return fail(`"${badUnit}" isn't a unit MathScribe knows.`)
-    const duplicate = params.find((p, i) => params.indexOf(p) !== i)
-    if (duplicate) return fail(`The parameter "${duplicate}" is listed twice.`)
 
     let code: CompiledExpr
     let tex: string
@@ -168,20 +145,105 @@ export class SheetFunctions {
     const fn = (...given: unknown[]) => {
       const withUncertainties = deltas.length > 0 && given.length === params.length + deltas.length
       const args = withUncertainties ? given.slice(0, params.length) : given
-      if (args.length !== params.length) {
-        throw new Error(`${name} takes ${params.length} argument${params.length === 1 ? '' : 's'}, `
-          + `but was given ${args.length}.`)
-      }
-      const local = innerValues(definedIn)
-      params.forEach((p, i) => local.set(p, castArgument(p, casts[i], args[i])))
+      const local = this.callScope(name, head, definedIn, args)
       deltas.forEach((d, k) => local.set(d.hidden, withUncertainties
         ? given[params.length + k]
         : multiply(args[d.param] as Value, 0)))
-      const v = evaluateCompiled(code, local)
-      return returnUnit ? toDisplayUnit(v, returnUnit) : v
+      return shownResult(evaluateCompiled(code, local), head)
     }
-    this.defs.set(fn, { params, casts, expression, definedIn, multiline, returnSf, returnNotation, returnLook, returnUnit, deltas })
-    this.host.store(name, { value: fn, sf: EXACT })
+    this.keep(name, fn, { ...head, expression, definedIn, multiline, deltas })
     return { tex: nestBrackets(tex) }
   }
+
+  /**
+   * Define a function's block: a `{ }` block with a name and parameters,
+   * whose lines (any a block holds) are read again at each call, by the reader
+   * that defined it (`body`), in a scope of the call's own inside the one it's
+   * defined in; it can call itself. A call gives back what its `return` line
+   * says, or nothing (it only shows its working, on a line of its own). The
+   * Calculator makes each call (traceCall, and callQuietly for a call it isn't
+   * showing); what the definition shows is the reader's. Its result:
+   * the function's signature as LaTeX, or what's wrong with its head.
+   */
+  defineBlock(name: string, paramSpecs: readonly string[], body: FunctionBody, multiline: boolean, returnSettings: readonly string[]): LineResult {
+    const head = this.head(name, paramSpecs, returnSettings, '')
+    if ('failed' in head) return head.failed
+    const definedIn = this.host.variables()
+    const fn = (...args: unknown[]) => {
+      if (args.length !== head.params.length) throw new Error(wrongArguments(name, head.params, args))
+      return this.host.callQuietly(name, this.of(fn)!, args)
+    }
+    this.keep(name, fn, { ...head, expression: '', body, definedIn, multiline, deltas: [] })
+    return { tex: head.signature }
+  }
+
+  /** A call's own scope, inside the one its function was defined in, with each parameter set to its argument (cast). */
+  private callScope(name: string, head: FunctionHead, definedIn: Variables, args: readonly unknown[]) {
+    const { params, casts } = head
+    if (args.length !== params.length) throw new Error(wrongArguments(name, params, args))
+    const local = innerValues(definedIn)
+    params.forEach((p, i) => local.set(p, castArgument(p, casts[i], args[i])))
+    return local
+  }
+
+  /** Keep a function: what's kept about it, and the callable itself, in scope by its name. */
+  private keep(name: string, fn: (...given: unknown[]) => unknown, def: UserFunction & Partial<FunctionHead>): void {
+    const { signature: _signature, inUnit: _inUnit, ...kept } = def
+    this.defs.set(fn, kept)
+    this.host.store(name, { value: fn, sf: EXACT })
+  }
+
+  /**
+   * A function's head, checked (`f(x, m to kg):3`): its parameters and their
+   * casts, its signature as LaTeX, and how every call's result is shown; or,
+   * `failed`, what's wrong with it. `written`: what it gives back, as typed,
+   * which may give the tuples it returns a look.
+   */
+  private head(name: string, paramSpecs: readonly string[], returnSettings: readonly string[], written: string): FunctionHead | { failed: LineResult } {
+    // `m to kg`: the argument is converted to kg on the way in.
+    const parsed = paramSpecs.map(parseParam)
+    const params = parsed.map((p) => p?.name ?? '')
+    const casts = parsed.map((p) => p?.unit)
+    const ret = returnSettings.length ? declarationOf(name, returnSettings) : null
+    const settings = ret && !('error' in ret) ? ret : null
+    const shownUnit = settings?.unit && settings.unit !== PERCENT ? settings.unit : undefined
+    const signature = `${symbolTex(name)}\\left(${parsed.map((p, i) => (p
+      ? `${symbolTex(p.name)}${p.unit ? `\\,[${unitTex(p.unit)}]` : ''}`
+      : paramSpecs[i])).join(', ')}\\right)`
+    // (The unit its results are shown in is said after the equation: `… = tan⁻¹(y/x)   in °`.)
+    const inUnit = shownUnit ? resultUnitTex(unitTex(shownUnit)) : ''
+    const fail = (error: string) => ({ failed: { tex: signature, error } })
+    if (ret && 'error' in ret) return fail(ret.error)
+    if (settings?.unit === PERCENT) return fail(`${name}:percent isn't available on a function; show a result as a percentage where it's used.`)
+    for (const setting of settings?.moduleSettings ?? []) {
+      const problem = moduleSettingProblem(name, setting, SETTING_PLACE.functionResult)
+      if (problem) return fail(problem)
+    }
+    const returnUnit = shownUnit
+    const returnSf = settings?.sf === EXACT_SETTING ? EXACT : settings?.sf
+    const returnNotation = settings?.notation
+    const returnLook = this.host.lookSetting(settings?.moduleSettings) ?? this.host.lookOfWritten(written)
+    const bad = paramSpecs.find((_, i) => !parsed[i])
+    if (bad !== undefined) return fail(`"${bad}" isn't a valid parameter: write a name, or "name to unit".`)
+    const badUnit = casts.find((u) => u !== undefined && !isValidUnit(u))
+    if (badUnit) return fail(`"${badUnit}" isn't a unit MathScribe knows.`)
+    const duplicate = params.find((p, i) => params.indexOf(p) !== i)
+    if (duplicate) return fail(`The parameter "${duplicate}" is listed twice.`)
+    return { params, casts, signature, inUnit, returnUnit, returnSf, returnNotation, returnLook }
+  }
 }
+
+/** A function's head, checked (SheetFunctions.head): what's kept of it, and its signature as LaTeX. */
+type FunctionHead = Pick<UserFunction, 'params' | 'casts' | 'returnUnit' | 'returnSf' | 'returnNotation' | 'returnLook'> & {
+  /** `f(x, m\,[kg])`, as its definition shows it. */
+  signature: string
+  /** The unit its results are shown in, said after its equation, if it declares one. */
+  inUnit: string
+}
+
+/** A call's result, in the unit its function declares for it, if any. */
+const shownResult = (value: unknown, { returnUnit }: FunctionHead) => (returnUnit ? toDisplayUnit(value, returnUnit) : value)
+
+/** What's said of a call given the wrong number of arguments. */
+const wrongArguments = (name: string, params: readonly string[], given: readonly unknown[]) =>
+  `${name} takes ${params.length} argument${params.length === 1 ? '' : 's'}, but was given ${given.length}.`

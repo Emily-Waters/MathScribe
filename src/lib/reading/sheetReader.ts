@@ -32,6 +32,8 @@ export class SheetReader {
   readonly root: Block[] = []
   /** Blocks currently open, innermost last: `{ }` groups, `@layout.list { }` layout blocks, and the sub-lists indented inside lists. */
   readonly open: OpenBlock[] = []
+  /** The block a call to a function's block is being read into, while it is: its own lines' return line gives the call's value. */
+  functionCall: GroupBlock | undefined
   /** Consecutive blank lines just before the line being read. */
   blankRun = 0
   /** Sections and subsections so far, as LaTeX numbers them. */

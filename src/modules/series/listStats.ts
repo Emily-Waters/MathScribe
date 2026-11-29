@@ -21,9 +21,9 @@
  */
 import {
   LINE_STAGE, type LineInProgress, type LineResult, LineStep, MEMBER_DOT, MEMBER_INDEX, OP, ROUND_BRACKETS, SEPARATOR, SLICE_COLON,
-  SERIES_STAT_SUFFIX, TOKEN_KIND, closesBracket, constant, isCall, isConstant, isOp, isOperator, isParen, lexExpression, lineTokens,
+  SERIES_STAT_SUFFIX, TOKEN_KIND, constant, isCall, isConstant, isOp, isOperator, isParen, isToken, lexExpression, readExpression, textOf,
   NODE_KIND, SETTING_MARK, SUBSCRIPT, lineShape, operator, paren, parseSliceName, symbolsIn, transform, typedName, whereOf,
-  type ModuleHost, closingIndex, splitWithin,
+  type ModuleHost, type Part, type SyntaxNode,
   type CallExpr, type Expr,
 } from '../../lib/plugin.ts'
 import { LIST_STAT_FUNCTION, SPREAD, type ListStat } from './syntax.ts'
@@ -44,15 +44,6 @@ const ROWS_WRITTEN_OUT = 3
 /** Between a list's values as LaTeX, as a series line shows them. */
 const LIST_SEPARATOR_TEX = ',\\ '
 
-/** A token of a line's expression. */
-type Token = ReturnType<typeof lineTokens>[number]['token']
-
-const isDelimiter = (t: Token | undefined, text: string) => t?.t === TOKEN_KIND.delimiter && t.text === text
-
-/** Tokens after which `[` is a member's number (t[2], f(x)[1], t[2:3][1]), not a list's. */
-const isIndexed = (t: Token | undefined) =>
-  t !== undefined && (t.t === TOKEN_KIND.symbol || t.t === TOKEN_KIND.number || (t.t === TOKEN_KIND.delimiter && closesBracket(t.text)))
-
 /**
  * A function's parameters, if the line defines one: `f(x, y:m) = …` → x, y. In its
  * definition they're not series, whatever the sheet has of the same name; given
@@ -64,31 +55,85 @@ function parametersOf(text: string): ReadonlySet<string> {
   return new Set((target.entries ?? []).map((e) => e.split(SETTING_MARK)[0].trim()))
 }
 
+/** Whether a part is the delimiter `text`. */
+const isDelimiterPart = (p: Part | undefined, text: string) => !!p && isToken(p) && p.t === TOKEN_KIND.delimiter && p.text === text
+
+/** Nodes with brackets of their own: what's inside them isn't at the top of what they're in. */
+const BRACKETED: ReadonlySet<string> = new Set([NODE_KIND.group, NODE_KIND.list, NODE_KIND.index, NODE_KIND.call, NODE_KIND.openCall])
+
+/** Parts at the top of a run (not inside brackets of their own): through an expression's operators, not into a group, list, index or call. */
+const atTop = (parts: readonly Part[]): Part[] =>
+  parts.flatMap((p) => (isToken(p) || BRACKETED.has(p.kind) ? [p] : [p, ...atTop(p.parts)]))
+
+/** Parts split at their commas (each run between them, as typed). */
+function splitAtCommas(parts: readonly Part[]): Part[][] {
+  const runs: Part[][] = [[]]
+  for (const p of parts) {
+    if (isDelimiterPart(p, SEPARATOR)) runs.push([])
+    else runs.at(-1)!.push(p)
+  }
+  return runs
+}
+
+/** Parts' text, as typed, trimmed. */
+const typedOf = (parts: readonly Part[]) => parts.map(textOf).join('').trim()
+
+/**
+ * A list followed by `.sum` or `.avg`, as read (a member node: the list, its dot
+ * and the statistic's name, nothing between): its values' parts, and which
+ * statistic. Not a list with a spread or a range in it (`[...x].sum`,
+ * `[0:5].sum`), nor one with a value missing or not closed.
+ */
+function listStatOf(member: SyntaxNode): { values: Part[][]; stat: ListStat } | undefined {
+  const [list, dot, name] = member.parts
+  if (member.parts.length !== 3 || isToken(list) || list.kind !== NODE_KIND.list) return undefined
+  if (!isDelimiterPart(dot, MEMBER_DOT) || !isToken(name) || name.t !== TOKEN_KIND.symbol || !(name.text in LIST_STAT_FUNCTION)) return undefined
+  if (!isDelimiterPart(list.parts.at(-1), MEMBER_INDEX.close)) return undefined
+  const inside = list.parts.slice(1, -1)
+  if (atTop(inside).some((p) => isDelimiterPart(p, SPREAD) || isDelimiterPart(p, SLICE_COLON) || (!isToken(p) && p.kind === NODE_KIND.range))) return undefined
+  const values = splitAtCommas(inside)
+  return values.some((v) => !typedOf(v)) ? undefined : { values, stat: name.text as ListStat }
+}
+
 /**
  * Text with each list followed by `.sum` or `.avg` written as the call that
  * stands for it (lists in its values too); the text as it was if it has none.
- * (`params`: a function's being defined, which aren't series here: parametersOf.)
+ * (`params`: a function's being defined, which aren't series here: parametersOf.
+ * `parts`: the text's, read, if they're to hand: a line's.)
  */
-export function writeListStats(text: string, host: ModuleHost, params: ReadonlySet<string> = new Set()): string | { error: string } {
+export function writeListStats(text: string, host: ModuleHost, params: ReadonlySet<string> = new Set(), parts?: readonly Part[]): string | { error: string } {
   // (A function's body, worked out for a call: its rules are lists again, over the series it's given now.)
-  if (!params.size) text = definedRulesAsLists(text)
+  if (!params.size) {
+    const lists = definedRulesAsLists(text)
+    if (lists !== text) {
+      text = lists
+      parts = undefined
+    }
+  }
   if (!text.includes(MEMBER_INDEX.open)) return text
-  const tokens = lineTokens(lexExpression(text)).map((l) => l.token)
+  return writeListStatsIn(parts ?? readExpression(lexExpression(text)), host, params)
+}
+
+/** Parts written as text, each list followed by `.sum` or `.avg` as the call that stands for it (writeListStats). */
+function writeListStatsIn(parts: readonly Part[], host: ModuleHost, params: ReadonlySet<string>): string | { error: string } {
   let out = ''
-  let before: Token | undefined
-  for (let i = 0; i < tokens.length; i++) {
-    const t = tokens[i]
-    const list = isDelimiter(t, MEMBER_INDEX.open) && !isIndexed(before) ? listAt(tokens, i) : undefined
+  for (const p of parts) {
+    if (isToken(p)) {
+      out += p.text
+      continue
+    }
+    const list = p.kind === NODE_KIND.member ? listStatOf(p) : undefined
     if (!list) {
-      out += t.text
-      if (t.t !== TOKEN_KIND.space) before = t
+      const inner = writeListStatsIn(p.parts, host, params)
+      if (typeof inner !== 'string') return inner
+      out += inner
       continue
     }
     const values: string[] = []
     for (const v of list.values) {
-      const written = writeListStats(v, host, params)
+      const written = writeListStatsIn(v, host, params)
       if (typeof written !== 'string') return written
-      values.push(written)
+      values.push(written.trim())
     }
     const rows = values.length === 1 ? rowsOf(values[0], host, params) : undefined
     if (rows && 'error' in rows) return rows
@@ -99,14 +144,9 @@ export function writeListStats(text: string, host: ModuleHost, params: ReadonlyS
     const inside = divides ? `${ROUND_BRACKETS.open}${added}${ROUND_BRACKETS.close} / ${terms.length}` : added
     const rule = rows ? `${JSON.stringify(rows.rule)}${SEPARATOR} ${rows.count}${SEPARATOR} ` : ''
     out += `${LIST_STAT_FUNCTION[list.stat]}${ROUND_BRACKETS.open}${rule}${inside}${ROUND_BRACKETS.close}`
-    i = list.end
-    before = tokens[i]
   }
   return out
 }
-
-/** The rows of a rule in a function's definition: as many as the series its call is given has, not known yet. */
-const SOME_ROWS = 0
 
 /**
  * Text with each rule written in a function's definition (its rows not known,
@@ -116,38 +156,23 @@ const SOME_ROWS = 0
  */
 function definedRulesAsLists(text: string): string {
   if (![...STAT_OF.keys()].some((f) => text.includes(f))) return text
-  const tokens = lineTokens(lexExpression(text)).map((l) => l.token)
-  let out = ''
-  for (let i = 0; i < tokens.length; i++) {
-    const t = tokens[i]
-    const stat = t.t === TOKEN_KIND.symbol ? STAT_OF.get(t.text) : undefined
-    const call = stat && isDelimiter(tokens[i + 1], ROUND_BRACKETS.open) ? argumentsAt(tokens, i + 1) : undefined
-    const [, count, value] = call?.args ?? []
-    if (!stat || !call || call.args.length !== 3 || count !== String(SOME_ROWS)) {
-      out += t.text
-      continue
-    }
+  const written = (parts: readonly Part[]): string => parts.map((p) => {
+    if (isToken(p)) return p.text
+    const [callee, open] = p.parts
+    const stat = p.kind === NODE_KIND.call && isToken(callee) && callee.t === TOKEN_KIND.symbol ? STAT_OF.get(callee.text) : undefined
+    const args = stat && isDelimiterPart(open, ROUND_BRACKETS.open) && isDelimiterPart(p.parts.at(-1), ROUND_BRACKETS.close)
+      ? splitAtCommas(p.parts.slice(2, -1)).map(typedOf) : undefined
+    const [, count, value] = args ?? []
+    if (!stat || !args || args.length !== 3 || count !== String(SOME_ROWS)) return written(p.parts)
     // (The value is in the brackets the list put round it.)
     const bare = value.startsWith(ROUND_BRACKETS.open) && value.endsWith(ROUND_BRACKETS.close) ? value.slice(1, -1) : value
-    out += `${MEMBER_INDEX.open}${definedRulesAsLists(bare)}${MEMBER_INDEX.close}${MEMBER_DOT}${stat}`
-    i = call.close
-  }
-  return out
+    return `${MEMBER_INDEX.open}${definedRulesAsLists(bare)}${MEMBER_INDEX.close}${MEMBER_DOT}${stat}`
+  }).join('')
+  return written(readExpression(lexExpression(text)))
 }
 
-/** A call's arguments as typed, from its `(` at token `open`, and its `)`. */
-function argumentsAt(tokens: readonly Token[], open: number): { args: string[]; close: number } | undefined {
-  const close = closingIndex(tokens, open)
-  if (close < 0) return undefined
-  return { args: splitWithin(tokens, open, close, isSeparator).map(typedText), close }
-}
-
-/** Whether a token is a `,` between values, or a spread or range's mark (which makes a list more than its values). */
-const isSeparator = (t: Token) => isDelimiter(t, SEPARATOR)
-const isSpreadOrRange = (t: Token) => isDelimiter(t, SPREAD) || isDelimiter(t, SLICE_COLON)
-
-/** Some tokens' text, as typed, trimmed. */
-const typedText = (tokens: readonly Token[]) => tokens.map((t) => t.text).join('').trim()
+/** The rows of a rule in a function's definition: as many as the series its call is given has, not known yet. */
+const SOME_ROWS = 0
 
 /** A rule's series, each as its value in row i: x → x_i (a slice's or condition's as its series': F[2:4] → F_i). */
 const inRowI = (ids: Iterable<string>) =>
@@ -173,23 +198,6 @@ function rowsOf(value: string, host: ModuleHost, params: ReadonlySet<string>):
 }
 
 /**
- * The list whose `[` is token `open`, if `.sum` or `.avg` follows its `]`: its
- * values as typed, which statistic, and its last token. Not a list with a
- * spread or a range in it (`[...x].sum`, `[0:5].sum`), nor one with a value missing.
- */
-function listAt(tokens: readonly Token[], open: number): { values: string[]; stat: ListStat; end: number } | undefined {
-  const close = closingIndex(tokens, open)
-  if (close < 0 || !isDelimiter(tokens[close], MEMBER_INDEX.close)) return undefined
-  if (splitWithin(tokens, open, close, isSpreadOrRange).length > 1) return undefined
-  const trimmed = splitWithin(tokens, open, close, isSeparator).map(typedText)
-  if (trimmed.some((v) => !v)) return undefined
-  // `].sum`: the dot, then the statistic's name, right after the bracket.
-  const [dot, name] = [tokens[close + 1], tokens[close + 2]]
-  if (!isDelimiter(dot, MEMBER_DOT) || name?.t !== TOKEN_KIND.symbol || !(name.text in LIST_STAT_FUNCTION)) return undefined
-  return { values: trimmed, stat: name.text as ListStat, end: close + 2 }
-}
-
-/**
  * The step, at its stage: `settings` for every line but a function's definition,
  * which the core takes whole before then (at `shape`), so a definition's lists
  * are written at `members`, just before.
@@ -204,7 +212,7 @@ export class ListStatStep extends LineStep {
   run(line: LineInProgress, host: ModuleHost): LineResult | undefined {
     const params = parametersOf(line.text)
     if ((this.stage === LINE_STAGE.members) !== (params.size > 0)) return undefined
-    const written = writeListStats(line.text, host, params)
+    const written = writeListStats(line.text, host, params, line.parts)
     if (typeof written !== 'string') return { tex: '', error: written.error }
     line.text = written
     return undefined

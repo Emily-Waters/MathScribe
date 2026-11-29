@@ -67,6 +67,9 @@ export {
   type LevelledPart, type TokenOf,
 } from './tree/topLevel.ts'
 export { closesBracket, lexExpression, node, opensBracket, token, withUnit, type LexRule } from './tree/lexer.ts'
+// (readExpression: an expression's parts with its structure read, what applies to what, for text that isn't a line's
+// own: a value inside a list, an argument; a line's step has its line's already, LineInProgress.parts.)
+export { readExpression } from './tree/expressions.ts'
 export type { TextRule } from './tree/lines.ts'
 // (encode: a sheet's text as its tree, for a module's part of the editor that finds its lines in it, as the series' ⚙ does;
 // statementNodeOf: an entry's statement, its node of its line's kind; blockParts: a block's head, body and closer;

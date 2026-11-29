@@ -64,6 +64,17 @@ describe('a function\'s block', () => {
     expect(shown(source).at(-2)).toMatchObject({ lines: [expect.stringMatching(/= x = 1000 km$/)] })
   })
 
+  it('looks names up where it’s written, as they are when it’s called: not in the block the call is in', () => {
+    const F_K = 'f(x) = {\n    return x + k\n}'
+    // (A name assigned after it, before the call, where it's written: seen, as it is at each call.)
+    expect(value(`${F_K}\nk = 2\nw = f(1)`)).toBe('3')
+    expect(value(`${F_K}\nk = 2\nw = f(1)\nk = 5\nw = f(1)`)).toBe('6')
+    // (A name only in the block the call is in isn't seen.)
+    expect(lineAt(`${F_K}\nBox {\n    k = 2\n    w = f(1)\n}`, 6).error).toMatch(/k/)
+    // (A one-line function, the same.)
+    expect(lineAt('g(x) = x + k\nBox {\n    k = 2\n    w = g(1)\n}', 4).error).toMatch(/k/)
+  })
+
   it('shows a call’s lines as the lines around the call are shown, wherever the function is written', () => {
     /** The first line of the first call's card, anywhere in the sheet. */
     const callLine = (source: string): string => {

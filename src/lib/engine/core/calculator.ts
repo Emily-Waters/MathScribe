@@ -541,8 +541,8 @@ export class Calculator {
   private callQuietlyNow(name: string, def: UserFunction, args: readonly unknown[]): unknown {
     const caller = this.vars
     const depth = this.traceDepth
-    // (Inside the scope it's called from, as a { } block written there: see traceCall.)
-    this.enter(new Scope(caller))
+    // (Inside the scope it's defined in: see traceCall.)
+    this.enter(new Scope(def.definedIn))
     this.views.push()
     // (Nothing inside it shows its working: calls in it are worked out quietly too.)
     this.traceDepth = MAX_TRACE_DEPTH
@@ -633,7 +633,9 @@ export class Calculator {
     // The body runs in a scope of its own: inside the one the function was defined in, or a function's block's,
     // inside the calling line's, as a { } block written there.
     const caller = this.vars
-    this.enter(new Scope(def.body ? caller : def.definedIn))
+    // (Inside the scope it's defined in, a one-line function's or a block's: names are looked up where it's written,
+    // as they are now, when it's called: lexical and live, as in JavaScript.)
+    this.enter(new Scope(def.definedIn))
     this.views.push()
     this.traceDepth++
     this.working.paramAliases = def.body ? blockAliases : aliases

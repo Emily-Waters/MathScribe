@@ -480,6 +480,9 @@ renamed, change it there too.
   statement carried over several lines one entry, and a block as its head (its
   opener's entry), its body (a node of its entries and blocks) and its closer
   (its `}`'s entry), read with `blockParts`; `statements.ts`: a statement read as one line;
+  `expressions.ts`: an expression's structure (what applies to what, as mathjs
+  reads it, with `delta`, `pm` and an equation's `=`), each term a node of the
+  parts it was read from (`readExpression`; not in the tree yet);
   `check.ts`: checking a tree from elsewhere;
   `schema.ts`: everything declared, listed (`introspect`) and as a JSON Schema
   (`jsonSchema`), published at `public/schema/mathscribe-2.schema.json`; `migrations.ts`: the

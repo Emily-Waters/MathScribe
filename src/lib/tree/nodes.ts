@@ -170,6 +170,33 @@ export const NODE_KIND = {
   entry: 'entry',
   /** A block's body, between its head and its closer: its entries, the blocks inside it, and rows. */
   body: 'body',
+  // An expression's structure (expressions.ts): each holds the run of parts it was read from.
+  /** Two terms and the operator between them (none for a product written without one, `2 x`): `a + b`, `v to km/h`. */
+  binary: 'binary',
+  /** An operator and the term after it: `-x`, `not a`. */
+  prefix: 'prefix',
+  /** A term and the operator after it: `5!`, `A'`. */
+  postfix: 'postfix',
+  /** A term in round brackets: `(a + b)`. */
+  group: 'group',
+  /** Values in square brackets, separated by commas (rows by semicolons): `[1, 2, 3]`. */
+  list: 'list',
+  /** A term and what's picked from it in square brackets: `t[2]`, `t[1:3]`. */
+  index: 'index',
+  /** A term and a name after a dot: `t.avg`, `a.x`. */
+  member: 'member',
+  /** A condition, `?`, a value, `:`, and another value: `x > 0 ? x : 0`. */
+  conditional: 'conditional',
+  /** A range, `start:end` or `start:step:end`: `1:3` in `t[1:3]`. */
+  range: 'range',
+  /** An uncertainty asked for, `delta` and what it's of: `delta x`. */
+  delta: 'delta',
+  /** A value and its uncertainty: `2.0 m pm 0.1 m`. */
+  uncertainty: 'uncertainty',
+  /** Parts that fit nowhere in an expression, kept as written (a stray `)`, text after what was said). */
+  error: 'error',
+  /** Where a term should be and isn't, holding nothing (`2 +`, at its end). */
+  missing: 'missing',
   /** A line carrying on a line whose brackets are open: `    5678,` in `val = [`. */
   continuation: 'continuation',
 

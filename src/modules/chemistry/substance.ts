@@ -22,10 +22,12 @@
  */
 import {
   DISPLAY_MODE, expandDots, type FormLine, isToken, JOIN, lexExpression, LINE_STAGE, LineForm, type LineResult, isQuantity,
-  MEMBER_DOT, memberName, type ModuleHost, NAME, NODE_KIND, NUMBER, SIGIL, UNIT, unitParts, ASSIGN, ROUND_BRACKETS, lit, regex, src,
+  MEMBER_DOT, memberName, type ModuleHost, NODE_KIND, NUMBER, SIGIL, UNIT, unitParts, ASSIGN, ROUND_BRACKETS, regex, src,
+  TOKEN_KIND, textOf, type Part,
 } from '../../lib/plugin.ts'
+import { CHEM_TOKEN } from './grammar.ts'
 import { formulaTex, isSpeciesUnit, molarMassSum, parseFormula, speciesKey, splitCoefficient, type AtomCounts } from './chemistry.ts'
-import { BRACED_SPECIES, CHEM_FUNCTION, CHEM_NAMESPACE, CHEM_PREFIX, SPECIES_BRACES, SPECIES_FUNCTION } from './syntax.ts'
+import { CHEM_FUNCTION, CHEM_NAMESPACE, SPECIES_BRACES, SPECIES_FUNCTION } from './syntax.ts'
 import type { ElementSymbol } from './elements.ts'
 
 /** A substance's own members: its amount, mass and molar mass. */
@@ -36,15 +38,73 @@ export const ELEMENT_MEMBER = { amount: 'n', mass: 'm', molarMass: 'M', massFrac
 /** The amount a substance has until one is set: 1 mol, exact. */
 const DEFAULT_AMOUNT = '1'
 
-/** `H2SO4 = @chem.substance({H2SO4})` (1: the name, 2: what's in the brackets, the formula in braces). */
-export const SUBSTANCE_DEFINITION = regex(
-  src`^(${NAME})\s*${ASSIGN}\s*${CHEM_PREFIX}${CHEM_FUNCTION.substance}${lit(ROUND_BRACKETS.open)}(.*)${lit(ROUND_BRACKETS.close)}\s*$`)
 
-/** A formula in braces, as the whole of what's in the brackets: `{CuSO4*5H2O}` (1: the formula). */
-const FORMULA_ARGUMENT = regex(src`^\s*${BRACED_SPECIES}\s*$`)
+/** The call that makes a substance, as typed: `@chem.substance`. */
+const SUBSTANCE_CALL = `${SIGIL}${CHEM_NAMESPACE}${MEMBER_DOT}${CHEM_FUNCTION.substance}`
 
-/** A member of a substance, set or on its own: `H2SO4.H.m = 0.10 g`, `H2SO4.m` (1: the name, 2: the path, dots first, 3: what it's set to). */
-const MEMBER_LINE = regex(src`^(${NAME})((?:${lit(MEMBER_DOT)}${NAME}){1,2})\s*(?:${ASSIGN}(?!${ASSIGN})\s*(.*))?$`)
+/** Tokens that only lay a line out. */
+const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
+const said = (parts: readonly Part[]) => parts.filter((p) => !(isToken(p) && LAYOUT.has(p.t)))
+
+/** Whether a part is the token `text`. */
+const isText = (p: Part | undefined, text: string) => !!p && isToken(p) && p.text === text
+
+/**
+ * A substance's definition, read from its line's parts: a name node of a plain
+ * name, its `=`, and a call of `@chem.substance` ending in its `)` and nothing
+ * else: the name, and its formula if what's in the call's brackets is one, in
+ * braces. (A formula with a bracket of its own not closed, `{Ca(OH2}`, leaves
+ * the lexer's call open, though its `)` is there: still the definition, whose
+ * formula then says what's wrong with it.)
+ */
+function substanceDefinitionOf(parts: readonly Part[]): { name: string; written?: string } | undefined {
+  const top = said(parts)
+  if (top.length !== 3) return undefined
+  const [target, assign, call] = top
+  if (isToken(target) || target.kind !== NODE_KIND.assigned || target.parts.length !== 1 || !isToken(target.parts[0])) return undefined
+  if (!isText(assign, ASSIGN) || isToken(call) || (call.kind !== NODE_KIND.call && call.kind !== NODE_KIND.openCall)) return undefined
+  if (!isText(call.parts[0], SUBSTANCE_CALL)) return undefined
+  if (!isText(call.parts[1], ROUND_BRACKETS.open) || !isText(call.parts.at(-1), ROUND_BRACKETS.close)) return undefined
+  const inside = said(call.parts.slice(2, -1))
+  const [formula] = inside
+  const written = inside.length === 1 && isToken(formula) && formula.t === CHEM_TOKEN.species ? formula.text.slice(1, -1) : undefined
+  return { name: target.parts[0].text, written }
+}
+
+/** A chain of one or two members on a plain name, `H2SO4.m`, `H2SO4.H.n`: the name and its path; undefined if it isn't one. */
+function memberChainOf(part: Part): { name: string; path: string[] } | undefined {
+  if (isToken(part)) return undefined
+  const path: string[] = []
+  let at: Part = part
+  while (!isToken(at) && at.kind === NODE_KIND.member) {
+    if (at.parts.length !== 3) return undefined
+    const [of, dot, member]: readonly Part[] = at.parts
+    if (!isText(dot, MEMBER_DOT) || !isToken(member) || member.t !== TOKEN_KIND.symbol) return undefined
+    path.unshift(member.text)
+    at = of
+  }
+  if (!isToken(at) || at.t !== TOKEN_KIND.symbol || path.length < 1 || path.length > 2) return undefined
+  return { name: at.text, path }
+}
+
+/**
+ * A substance's member's line, read from its parts: the member on its own,
+ * `H2SO4.m`, or set, `H2SO4.H.m = 0.10 g`: the substance, the member's path,
+ * and what it's set to, as typed.
+ */
+function memberLineOf(parts: readonly Part[]): { name: string; path: string[]; value?: string } | undefined {
+  const top = said(parts)
+  if (top.length !== 1) return undefined
+  const [line] = top
+  const alone = memberChainOf(line)
+  if (alone) return alone
+  if (isToken(line) || line.kind !== NODE_KIND.binary) return undefined
+  const at = line.parts.findIndex((p) => isText(p, ASSIGN))
+  const chain = at > 0 && said(line.parts.slice(0, at)).length === 1 ? memberChainOf(said(line.parts.slice(0, at))[0]) : undefined
+  if (!chain) return undefined
+  const value = line.parts.slice(at + 1).map(textOf).join('').trim()
+  return value ? { ...chain, value } : chain
+}
 
 /** A plain number, which a set amount or mass is read as mol or g of. */
 const PLAIN_NUMBER = regex(src`^${NUMBER}$`)
@@ -142,21 +202,20 @@ export class SubstanceForm extends LineForm {
   }
 
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
-    const definition = SUBSTANCE_DEFINITION.exec(line.text)
-    if (definition) return this.define(definition[1], definition[2], line, host)
-    const member = MEMBER_LINE.exec(line.text)
+    // (Its parts read only for a line with a substance's call, or a member, in it at all.)
+    if (!line.text.includes(MEMBER_DOT)) return undefined
+    const definition = substanceDefinitionOf(line.parts)
+    const member = definition ? undefined : memberLineOf(line.parts)
+    if (definition) return this.define(definition.name, definition.written, line, host)
     if (!member) return undefined
-    const [, name, typedPath, value] = member
-    const s = this.substances.get(name, host)
+    const s = this.substances.get(member.name, host)
     if (!s) return undefined
-    const path = typedPath.slice(MEMBER_DOT.length).split(MEMBER_DOT)
-    return value?.trim() ? this.set(name, s, path, value.trim(), line, host) : this.show(name, s, path, line, host)
+    return member.value ? this.set(member.name, s, member.path, member.value, line, host) : this.show(member.name, s, member.path, line, host)
   }
 
-  /** `H2SO4 = @chem.substance({H2SO4})`: its molar mass worked out, an amount of 1 mol, and every member. */
-  private define(name: string, argument: string, line: FormLine, host: ModuleHost): LineResult {
+  /** `H2SO4 = @chem.substance({H2SO4})`: its molar mass worked out, an amount of 1 mol, and every member. (`written`: its formula, if what's in its brackets is one, in braces.) */
+  private define(name: string, written: string | undefined, line: FormLine, host: ModuleHost): LineResult {
     const usage = `${name} = ${SIGIL}${CHEM_NAMESPACE}.${CHEM_FUNCTION.substance}({H2SO4})`
-    const written = FORMULA_ARGUMENT.exec(argument)?.[1]
     if (written === undefined) return { tex: '', error: `A substance is one formula, in braces: ${usage}.` }
     const { coefficient, compound } = splitCoefficient(written.trim())
     const tex = formulaTex(written)

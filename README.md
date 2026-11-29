@@ -536,7 +536,10 @@ renamed, change it there too.
   `npm run docs` writes it again after the tree changes
 - `src/lib/content/sample.ts`: the example sheet shown the first time
 - `*.test.ts` beside the code they test; `src/test/helpers.ts`: shared test
-  helpers (evaluate a sheet, read a result as plain text)
+  helpers (evaluate a sheet, read a result as plain text); `src/test/sheets.ts`:
+  the golden sheets and the corpus (every sheet MathScribe ships or tests whole);
+  `src/test/sideBySide.ts`: two ways of reading a sheet run over the corpus,
+  every difference reported, and sheets cut short as while being typed
 - `src/lib/data/files.ts`, `src/useSheets.ts`: the open sheets (tabs), opening, saving,
   auto-saving and the browser's copy; `src/components/SheetTabs.tsx`: the tab bar
 - `src/editor/language.ts`: the MathScribe language for CodeMirror (highlighting,

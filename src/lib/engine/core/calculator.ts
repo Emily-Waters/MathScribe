@@ -260,13 +260,18 @@ export class Calculator {
    * name; or a subscript on a series with one, not a name of its own (its row in
    * a rule, t_i), on that display name.
    */
-  private shownName(name: string): string | undefined {
+  shownName(name: string): string | undefined {
     const v = this.vars.get(name)
     const own = v?.label ?? v?.symbol ?? this.seriesNames.get(name)?.tex
     if (own !== undefined || v) return own
     const at = name.indexOf(SUBSCRIPT)
     const series = at > 0 && !name.startsWith(JOIN, at) ? this.seriesNames.get(name.slice(0, at)) : undefined
     return series && withSubscriptTex(series.tex, subscriptPart(name.slice(at + SUBSCRIPT.length)))
+  }
+
+  /** A name (the engine's, a hidden one too: t__2, delta__x) as the working draws it: by its display name, or one made from another's (see WorkingTex.nameTex). */
+  nameTex(name: string): string {
+    return this.working.nameTex(name)
   }
 
   /** A name as LaTeX, as a variable holding a tuple in this look has it (a vector's, F⃗), else as usual. */

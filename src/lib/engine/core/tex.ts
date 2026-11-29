@@ -1,7 +1,7 @@
 /** Names, numbers and units as LaTeX. */
 import { AGGREGATE_KIND } from '../../sheet/values.ts'
 import { builtinConstant } from '../../builtins.ts'
-import { GREEK_BY_CHAR, GREEK_BY_NAME, GREEK_CHARS, IS_DIGITS, SCIENTIFIC, SERIES_SUFFIXES, inClass, lit, regex, src } from '../../syntax.ts'
+import { GREEK_BY_CHAR, GREEK_BY_NAME, GREEK_CHARS, IS_DIGITS, SCIENTIFIC, SERIES_SUFFIXES, inClass, lit, regex, src, type SeriesSuffix } from '../../syntax.ts'
 import {
   ENDS_IN_SUBSCRIPT, SUBSCRIPT_TAIL, TEX_GROUP, TEX_LIST, TEX_SUPERSCRIPT, TEX_THIN_SPACE, TEX_TIE,
 } from '../../latex/syntax.ts'
@@ -84,29 +84,8 @@ export function symbolTex(name: string, shown?: ShownName): string {
   // Statistics of a series: a.avg → ā, a.std → σ_a, a.sem → σ_ā, a.count → n_a, a.sum → Σa
   const stat = parseSeriesStatName(name)
   if (stat) {
-    // A series with a display name: its statistics are made from it, the mean's bar over the whole of it.
     const named = shown?.(stat.base)
-    if (named !== undefined) {
-      switch (SERIES_SUFFIXES[stat.suffix]) {
-        case AGGREGATE_KIND.std: return `\\sigma_{${named}}`
-        case AGGREGATE_KIND.sem: return `\\sigma_{\\overline{${named}}}`
-        case AGGREGATE_KIND.count: return `n_{${named}}`
-        case AGGREGATE_KIND.sum: return `\\Sigma ${named}`
-        case AGGREGATE_KIND.mean: return `\\overline{${named}}`
-      }
-    }
-    const base = symbolTex(stat.base, shown)
-    switch (SERIES_SUFFIXES[stat.suffix]) {
-      case AGGREGATE_KIND.std: return `\\sigma_{${base}}`
-      case AGGREGATE_KIND.sem: return `\\sigma_{\\bar{${base}}}`
-      case AGGREGATE_KIND.count: return `n_{${base}}`
-      case AGGREGATE_KIND.sum: return `\\Sigma ${base}`
-      case AGGREGATE_KIND.mean: {
-        // A series with a subscript keeps it outside the bar: t_down.avg → t̄_down, a.x.avg → x̄_a.
-        const sub = SUBSCRIPT_TAIL.exec(base)
-        return sub ? `\\bar{${sub[1]}}${sub[2]}` : `\\bar{${base}}`
-      }
-    }
+    return statisticTex(stat.suffix, named ?? symbolTex(stat.base, shown), named !== undefined)
   }
   // A namespace's member, a.x_1: the namespace goes first in the subscript, x_{a,1}.
   const member = parseMemberName(name)
@@ -138,6 +117,26 @@ export function symbolTex(name: string, shown?: ShownName): string {
   // (A module's notation first: a formula, `n_H2O`, drawn as chemistry.)
   const sub = (s: string) => moduleNameSubscriptTex(s) ?? subscriptPart(s)
   return subs.length ? `${namePart(base)}_{${subs.map(sub).join(TEX_LIST)}}` : namePart(base)
+}
+
+/**
+ * A series' statistic, made from the series as it's shown (`base`): ā, σ_a,
+ * σ_ā, n_a, Σa. From a display name (`named`), the mean's bar goes over the
+ * whole of it; from a name with a subscript, the subscript stays outside the
+ * bar (t_down.avg → t̄_down, a.x.avg → x̄_a).
+ */
+export function statisticTex(suffix: SeriesSuffix, base: string, named: boolean): string {
+  switch (SERIES_SUFFIXES[suffix]) {
+    case AGGREGATE_KIND.std: return `\\sigma_{${base}}`
+    case AGGREGATE_KIND.sem: return named ? `\\sigma_{\\overline{${base}}}` : `\\sigma_{\\bar{${base}}}`
+    case AGGREGATE_KIND.count: return `n_{${base}}`
+    case AGGREGATE_KIND.sum: return `\\Sigma ${base}`
+    case AGGREGATE_KIND.mean: {
+      if (named) return `\\overline{${base}}`
+      const sub = SUBSCRIPT_TAIL.exec(base)
+      return sub ? `\\bar{${sub[1]}}${sub[2]}` : `\\bar{${base}}`
+    }
+  }
 }
 
 /** One letter, then a number and letters, without an underscore: `v1x` (1: the letter, 2: the rest). */

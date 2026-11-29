@@ -4,18 +4,20 @@
  * tabs, trailing spaces, lines that don't read as anything are kept as they are).
  * A tree is plain data, so it goes through JSON (or an HTTP request) and back unchanged.
  *
- * The tree's top level is the sheet's statements; a line that opens a body
- * (`Title {`, `@import(…)`) is a node holding the line, the statements of
- * its body (blocks inside it as nodes of their own), and its closing line. A
- * statement is one line's node, or, for one carried over several lines while
- * its brackets are open, one node of its first line's kind holding all its
- * lines' parts in order, their indentation and line endings among them. It's
- * built from the sheet's lines read one at a time (stream.ts), as the editor
- * reads them, each line's read cached: only the grouping is done here.
+ * The tree's top level is the sheet's entries; a line that opens a body
+ * (`Title {`, `@import(…)`) is a node holding the line, the entries of its
+ * body (blocks inside it as nodes of their own), and its closing line. An
+ * entry is one thing a body says: its indentation, its statement, and the
+ * spaces, note and line ending after it. A statement is a node of its line's
+ * kind holding what the line says; for one carried over several lines while its
+ * brackets are open, of its first line's kind, holding all its lines' parts in
+ * order, the indentation and line endings inside it among them. It's built from
+ * the sheet's lines read one at a time (stream.ts), as the editor reads them,
+ * each line's read cached: only the grouping is done here.
  */
 import { STATEMENT_BODY, contextInfo } from './grammar.ts'
-import { SCHEMA, TOKEN_KIND, isToken, schemaId, type Part, type SheetTree, type SyntaxNode } from './nodes.ts'
-import { keepStatementLines, splitLines } from './lines.ts'
+import { NODE_KIND, SCHEMA, TOKEN_KIND, isToken, schemaId, type Part, type SheetTree, type SyntaxNode } from './nodes.ts'
+import { AFTER_SAID, keepStatementLines, splitLines } from './lines.ts'
 import { LINE_ROLE, TOP, stepLine } from './stream.ts'
 import { upgrade } from './migrations.ts'
 import './core.ts'
@@ -36,7 +38,7 @@ export function encode(source: string): SheetTree {
     const builder = open.pop()!
     flushRows(builder)
     open.at(-1)!.parts.push(builder.kind === STATEMENT_BODY
-      ? statementNode(builder.parts as SyntaxNode[])
+      ? entryOf(builder.parts as SyntaxNode[], true)
       : Object.freeze({ kind: builder.kind!, parts: Object.freeze(builder.parts) }))
   }
   for (const line of splitLines(source)) {
@@ -51,7 +53,9 @@ export function encode(source: string): SheetTree {
     } else {
       flushRows(top)
       // (An opener is the first part of the node it opens; a closer, the last of the one it closes.)
+      // (A line is an entry of its body; a statement's lines stay lines, until they're one entry.)
       if (step.role === LINE_ROLE.opener) open.push({ kind: step.body!.node, parts: [step.node] })
+      else if (step.role === LINE_ROLE.line && top.kind !== STATEMENT_BODY) top.parts.push(entryOfLine(step.node))
       else top.parts.push(step.node)
       if (step.role === LINE_ROLE.closer) finish()
     }
@@ -64,15 +68,46 @@ export function encode(source: string): SheetTree {
 }
 
 /**
- * A statement carried over several lines, as one node: its first line's kind
- * (a calculation, a constant), and its lines' parts in order, so a node can
- * later span them. The lines are kept with it (keepStatementLines), each as it was read.
+ * Each line's entry, by the line's node: a line's node is read once and shared
+ * between trees (lines.ts), so its entry is made once and shared too.
  */
-function statementNode(lines: readonly SyntaxNode[]): SyntaxNode {
-  const node = Object.freeze({ kind: lines[0].kind, parts: Object.freeze(lines.flatMap((line) => line.parts)) })
-  keepStatementLines(node, lines)
-  return node
+const entries = new WeakMap<SyntaxNode, SyntaxNode>()
+
+/** A line on its own, as an entry (made once for each line's node). */
+function entryOfLine(line: SyntaxNode): SyntaxNode {
+  let entry = entries.get(line)
+  if (!entry) {
+    entry = entryOf([line], false)
+    entries.set(line, entry)
+  }
+  return entry
 }
+
+/**
+ * Lines as one entry: their indentation, then their statement, a node of the
+ * first line's kind holding their parts in order up to what follows what they
+ * say (the spaces, note and line ending after it), which are the entry's. A
+ * statement carried over several lines (`carried`) holds the indentation, line
+ * endings and notes inside it. The lines are kept with the entry and with its
+ * statement (keepStatementLines), each as it was read.
+ */
+function entryOf(lines: readonly SyntaxNode[], carried: boolean): SyntaxNode {
+  const parts = lines.flatMap((line) => line.parts)
+  const [first] = parts
+  const start = first && isToken(first) && first.t === TOKEN_KIND.indent ? 1 : 0
+  const followsSaid = (p: Part) => isToken(p) && AFTER_SAID.has(p.t)
+  let end = parts.length
+  while (end > start && followsSaid(parts[end - 1])) end--
+  const statement = Object.freeze({ kind: lines[0].kind, parts: Object.freeze(parts.slice(start, end)) })
+  const entry = Object.freeze({ kind: NODE_KIND.entry, parts: Object.freeze([...parts.slice(0, start), statement, ...parts.slice(end)]) })
+  const kept = { lines, carried }
+  keepStatementLines(entry, kept)
+  keepStatementLines(statement, kept)
+  return entry
+}
+
+/** An entry's statement: the one node among its parts. */
+export const statementNodeOf = (entry: SyntaxNode): SyntaxNode => entry.parts.find((p): p is SyntaxNode => !isToken(p))!
 
 /** Rows gathered in a node being built, as one node in its parts. */
 function flushRows(builder: Builder): void {

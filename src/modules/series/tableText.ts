@@ -16,7 +16,7 @@
  */
 import {
   ASSIGN, BLOCK_CLOSE, BLOCK_OPEN, CELL_SEPARATOR, INDENT, LEADING_SPACES, MATHS_MARK, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, encode, isToken,
-  closingIndex, outsideMaths, sheetStatements, splitArgs, textOf, type Part, type SheetStatement,
+  NODE_KIND, closingIndex, outsideMaths, sheetStatements, splitArgs, statementNodeOf, textOf, type Part, type SheetStatement, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { SERIES_NODE } from './grammar.ts'
 import { CALLS_WITH_SETTINGS, SERIES_CALL, type CallWithSettings as CallKind } from './syntax.ts'
@@ -168,7 +168,10 @@ export function readTypedTable(text: string): TypedTableModel {
   const tokenOf = (t: string) => openerParts.find((p) => isToken(p) && p.t === t)
   const name = tokenOf(TOKEN_KIND.blockName)
   const note = tokenOf(TOKEN_KIND.note)
-  const written = (block?.parts ?? []).filter((p) => !isToken(p) && p.kind === SERIES_NODE.tableRow).map((p) => rowCells((p as { parts: readonly Part[] }).parts))
+  // (Each row is an entry's statement.)
+  const written = (block?.parts ?? [])
+    .flatMap((p): SyntaxNode[] => (isToken(p) ? [] : [p.kind === NODE_KIND.entry ? statementNodeOf(p) : p]))
+    .filter((p) => p.kind === SERIES_NODE.tableRow).map((p) => rowCells(p.parts))
   const columns = Math.max(1, ...written.map((cells) => cells.length))
   const rows = (written.length ? written : [[]]).map((cells) => Array.from({ length: columns }, (_, i) => cells[i] ?? ''))
   return { settings: (name && openerSettingsText(textOf(name))) ?? '', note: note && textOf(note), rows }

@@ -149,17 +149,24 @@ const notedLines = new WeakMap<SyntaxNode, NotedLine>()
 export const notedOf = (node: SyntaxNode): NotedLine | undefined => notedLines.get(node)
 
 /**
- * The lines a statement written over several was read from (codec.ts builds it
- * from them), by the statement's node: each line as it was read, its note
- * included, so what's worked out from them isn't read again.
+ * The lines an entry and its statement were built from (codec.ts): each line as
+ * it was read, its note included, so what's worked out from them isn't read
+ * again; and whether they're a statement carried over several lines (read as
+ * one, statements.ts), rather than a line on its own.
  */
-const statementLines = new WeakMap<SyntaxNode, readonly SyntaxNode[]>()
+export interface KeptLines {
+  readonly lines: readonly SyntaxNode[]
+  readonly carried: boolean
+}
 
-/** Keep the lines a statement's node was built from. */
-export const keepStatementLines = (node: SyntaxNode, lines: readonly SyntaxNode[]) => statementLines.set(node, lines)
+/** The lines each entry, and each entry's statement, was built from, by its node. */
+const statementLines = new WeakMap<SyntaxNode, KeptLines>()
 
-/** The lines a statement's node was built from (undefined for a line's node, or a node made elsewhere, from JSON). */
-export const statementLinesOf = (node: SyntaxNode): readonly SyntaxNode[] | undefined => statementLines.get(node)
+/** Keep the lines a node (an entry, or its statement) was built from. */
+export const keepStatementLines = (node: SyntaxNode, kept: KeptLines) => statementLines.set(node, kept)
+
+/** The lines a node was built from (undefined for a line's node, or a node made elsewhere, from JSON). */
+export const statementLinesOf = (node: SyntaxNode): KeptLines | undefined => statementLines.get(node)
 
 /**
  * A line's content as tokens, read as its kind reads it (`noted`: its content
@@ -389,7 +396,7 @@ function parseLine(line: SourceLine, context: string, said?: string): ReadLine {
 }
 
 /** The kinds of token after what a line says: its note, the spaces before it, and its ending. */
-const AFTER_SAID: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.note, TOKEN_KIND.eol])
+export const AFTER_SAID: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.note, TOKEN_KIND.eol])
 
 /**
  * Where in a line's parts the `,` is that what it says ends with (before any

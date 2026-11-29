@@ -57,7 +57,7 @@ export {
 } from './sheet/names.ts'
 
 // The tree: nodes and tokens, and the rules a module adds to it.
-export { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, isToken, type Part } from './tree/nodes.ts'
+export { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from './tree/nodes.ts'
 export { TOKEN_ROLE } from './tree/registry.ts'
 export { BODY_END, CONTENT } from './tree/grammar.ts'
 // (opensBracket, closesBracket: whether a delimiter opens or closes a bracket, for following a call's depth over its tokens.)
@@ -69,8 +69,9 @@ export {
 export { closesBracket, lexExpression, node, opensBracket, token, withUnit, type LexRule } from './tree/lexer.ts'
 export type { TextRule } from './tree/lines.ts'
 // (encode: a sheet's text as its tree, for a module's part of the editor that finds its lines in it, as the series' ⚙ does;
+// statementNodeOf: an entry's statement, its node of its line's kind;
 // sheetStatements: each thing it says, as one line over however many it's written, every token where it is.)
-export { encode, textOf } from './tree/codec.ts'
+export { encode, statementNodeOf, textOf } from './tree/codec.ts'
 export { sheetStatements, type PlacedToken, type SheetStatement, type Statement } from './tree/statements.ts'
 // (The punctuation a line is built from, `=`, `:`, `,`, brackets, is the language's: syntax/punctuation.ts, above.)
 export { lineShape, soleCall } from './tree/shapes.ts'

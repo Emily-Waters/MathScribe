@@ -5,7 +5,7 @@ import { treeExamples } from '../language/tree.ts'
 import { LIBRARY } from '../content/library.ts'
 import {
   NODE_KIND, SCHEMA, TOKEN_KIND, declareNodeKinds, isBlockKind, declaredNodeKinds, decode, encode, isCallKind, isSheetTree, isToken, schemaId, splitLines,
-  statementOf, textOf, treeProblems, type Part, type SheetTree, type SyntaxNode,
+  statementNodeOf, statementOf, textOf, treeProblems, type Part, type SheetTree, type SyntaxNode,
 } from './index.ts'
 import { SERIES_TOKEN } from '../../modules/series/grammar.ts'
 import { clearLineCache, notedOf } from './lines.ts'
@@ -74,23 +74,36 @@ describe('a sheet as a tree', () => {
     }
   })
 
-  it('reads a line into its parts', () => {
-    const [line, blank, comment] = encode('  m = 2.0 kg  \r\n\t\n// note').body
+  it('reads a line into an entry: its indentation, its statement, and what follows what it says', () => {
+    const [line, blank, comment, noted] = encode('  m = 2.0 kg  \r\n\t\n// note\nx = 1  // one').body
     expect(line).toEqual({
-      kind: NODE_KIND.calc,
+      kind: NODE_KIND.entry,
       parts: [
         { t: TOKEN_KIND.indent, text: '  ' },
-        // (What it says, as an expression: lexer.test.ts.)
-        // (What it assigns to, before its `=`: shapes.ts.)
-        { kind: NODE_KIND.assigned, parts: [{ t: TOKEN_KIND.symbol, text: 'm' }] },
-        { t: TOKEN_KIND.space, text: ' ' }, { t: TOKEN_KIND.delimiter, text: '=' },
-        { t: TOKEN_KIND.space, text: ' ' },
-        { kind: NODE_KIND.quantity, parts: [{ t: TOKEN_KIND.number, text: '2.0' }, { t: TOKEN_KIND.space, text: ' ' }, { t: TOKEN_KIND.unit, text: 'kg' }] },
+        {
+          kind: NODE_KIND.calc,
+          parts: [
+            // (What it says, as an expression: lexer.test.ts.)
+            // (What it assigns to, before its `=`: shapes.ts.)
+            { kind: NODE_KIND.assigned, parts: [{ t: TOKEN_KIND.symbol, text: 'm' }] },
+            { t: TOKEN_KIND.space, text: ' ' }, { t: TOKEN_KIND.delimiter, text: '=' },
+            { t: TOKEN_KIND.space, text: ' ' },
+            { kind: NODE_KIND.quantity, parts: [{ t: TOKEN_KIND.number, text: '2.0' }, { t: TOKEN_KIND.space, text: ' ' }, { t: TOKEN_KIND.unit, text: 'kg' }] },
+          ],
+        },
         { t: TOKEN_KIND.space, text: '  ' }, { t: TOKEN_KIND.eol, text: '\r\n' },
       ],
     })
-    expect(blank).toEqual({ kind: NODE_KIND.blank, parts: [{ t: TOKEN_KIND.indent, text: '\t' }, { t: TOKEN_KIND.eol, text: '\n' }] })
-    expect(comment.kind).toBe(NODE_KIND.comment)
+    expect(blank).toEqual({ kind: NODE_KIND.entry, parts: [{ t: TOKEN_KIND.indent, text: '\t' }, { kind: NODE_KIND.blank, parts: [] }, { t: TOKEN_KIND.eol, text: '\n' }] })
+    expect(statementNodeOf(comment).kind).toBe(NODE_KIND.comment)
+    // (A note is the entry's, after its statement.)
+    expect(noted.parts.slice(1).map((p) => (isToken(p) ? `${p.t}:${p.text}` : p.kind))).toEqual([`${TOKEN_KIND.space}:  `, `${TOKEN_KIND.note}:// one`])
+  })
+
+  it('makes each line’s entry once, shared between trees as its line is', () => {
+    const [a] = encode('m = 2.0 kg\nx = 1').body
+    const [b] = encode('m = 2.0 kg\ny = 2').body
+    expect(a).toBe(b)
   })
 
   it('splits text into lines that join back into it', () => {
@@ -117,12 +130,14 @@ describe('statements', () => {
     expect(lines.map((_, i) => tokens.filter((t) => t.line === i).map((t) => t.token.text).join(''))).toEqual(lines.map((l) => textOf(l)))
   })
 
-  it('is one node over several lines, of its first line’s kind, holding its lines’ parts in order', () => {
+  it('is one entry over several lines, its statement of its first line’s kind holding its lines’ parts in order', () => {
     const source = 'val = [  // readings\n    1234,\n    // the second\n    5678,\n]  // in mm\nw = 1'
-    const [node, next] = encode(source).body
-    expect(node.kind).toBe(NODE_KIND.calc)
-    expect(node.parts).toEqual(statementOf(node).lines.flatMap((l) => l.parts))
-    expect(node.parts.filter((p) => isToken(p) && p.t === TOKEN_KIND.eol)).toHaveLength(5)
+    const [entry, next] = encode(source).body
+    const statement = statementNodeOf(entry)
+    expect(statement.kind).toBe(NODE_KIND.calc)
+    // (The entry's parts, its statement's in place of it, are its lines'; the last line's note and ending are the entry's.)
+    expect(entry.parts.flatMap((p) => (p === statement ? statement.parts : [p]))).toEqual(statementOf(entry).lines.flatMap((l) => l.parts))
+    expect(statement.parts.filter((p) => isToken(p) && p.t === TOKEN_KIND.eol)).toHaveLength(4)
     expect(textOf(next)).toBe('w = 1')
   })
 
@@ -208,7 +223,8 @@ describe('the schema', () => {
 /** A tree's shape: each node's kind, indented by depth, its lines' first token's text after it (for the lines). */
 function shape(nodes: readonly SyntaxNode[], depth = 0): string[] {
   return nodes.flatMap((n) => {
-    const own = `${'  '.repeat(depth)}${n.kind}`
+    // (An entry is shown as its statement, the node of its line's kind, as the readers read it.)
+    const own = `${'  '.repeat(depth)}${n.kind === NODE_KIND.entry ? statementNodeOf(n).kind : n.kind}`
     // (A block's lines, and those of a statement over several; a line's own nodes, its expression's, aren't part of the sheet's shape.)
     const lines = statementOf(n).lines
     const children = isBlockKind(n.kind) ? n.parts.filter((p): p is SyntaxNode => !isToken(p)) : lines.length > 1 ? lines : []
@@ -275,8 +291,10 @@ describe('the kinds of line, and the blocks they open', () => {
 
   it('gives a line’s reader its note as the tree read it, so it isn’t read again', () => {
     const tree = encode('m = 2.0 kg  // mass')
-    const line = tree.body[0]
+    // (The line the entry was made from, as it was read.)
+    const [line] = statementOf(tree.body[0]).lines
     expect(notedOf(line)).toMatchObject({ body: 'm = 2.0 kg', note: 'mass' })
+    expect(statementOf(tree.body[0]).noted).toMatchObject({ body: 'm = 2.0 kg', note: 'mass' })
     // (The same as reading it from the text: the one reader, syntax/notes.ts.)
     const { pieces: _pieces, ...said } = notedOf(line)!
     expect(said).toEqual(splitNote('m = 2.0 kg  // mass'))

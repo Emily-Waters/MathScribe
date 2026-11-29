@@ -161,6 +161,13 @@ export const NODE_KIND = {
   data: 'data',
   /** An import: its line, and its data. */
   import: 'import',
+  /**
+   * One thing a body says (the sheet's, a block's): its indentation, then its
+   * statement (a node of the line's kind: a calculation, a comment, a blank
+   * line, a line of prose; over several lines if its brackets were open), then
+   * the spaces, note and line ending after it.
+   */
+  entry: 'entry',
   /** A line carrying on a line whose brackets are open: `    5678,` in `val = [`. */
   continuation: 'continuation',
 

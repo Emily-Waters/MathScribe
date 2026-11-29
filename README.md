@@ -476,7 +476,10 @@ renamed, change it there too.
   `shapes.ts`: what a line assigns to, before its `=`, as a node (a name with
   its settings, a one-line function's head, names to unpack into), read the
   same way by the engine and the editor (`lineShape`); `stream.ts`: reading one line at a time, in its place (`stepLine`), as the editor does too; `codec.ts`: the tree, built from those steps, with
-  blocks as nodes holding their lines; `check.ts`: checking a tree from elsewhere;
+  each line an entry (its indentation, its statement, its note and ending), a
+  statement carried over several lines one entry, and blocks as nodes holding
+  their opener, entries and `}`; `statements.ts`: a statement read as one line;
+  `check.ts`: checking a tree from elsewhere;
   `schema.ts`: everything declared, listed (`introspect`) and as a JSON Schema
   (`jsonSchema`), published at `public/schema/mathscribe-2.schema.json`; `migrations.ts`: the
   schema's version, and bringing an older tree up to date

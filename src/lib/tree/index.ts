@@ -9,7 +9,7 @@ import './registry.ts'
 import './core.ts'
 
 export { LINE_CONTEXT, NODE_KIND, SCHEMA, TOKEN_KIND, isCallKind, isToken, schemaId, type Part, type SheetTree, type SyntaxNode, type Token } from './nodes.ts'
-export { decode, encode, textOf } from './codec.ts'
+export { decode, encode, statementNodeOf, textOf } from './codec.ts'
 export { notedOf, readLine, splitLines, trailingSeparatorAt, type ReadLine, type SourceLine } from './lines.ts'
 export { startsByClosing } from './lexer.ts'
 export {

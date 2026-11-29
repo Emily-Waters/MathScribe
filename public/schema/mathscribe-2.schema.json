@@ -104,6 +104,9 @@
           "$ref": "#/$defs/node.import"
         },
         {
+          "$ref": "#/$defs/node.entry"
+        },
+        {
           "$ref": "#/$defs/node.continuation"
         },
         {
@@ -936,6 +939,33 @@
       "properties": {
         "kind": {
           "const": "import"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.entry": {
+      "description": "One thing a body says: its indentation, its statement (a node of its line’s kind, over several lines if its brackets were open), then its note and line ending (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "entry"
         },
         "parts": {
           "type": "array",

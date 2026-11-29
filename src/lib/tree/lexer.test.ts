@@ -1,7 +1,7 @@
 /** The expression lexer: what an expression says, as tokens and nodes (and nothing lost). */
 import { describe, expect, it } from 'vitest'
 import { isToken, NODE_KIND, TOKEN_KIND, type Part } from './nodes.ts'
-import { encode, textOf } from './codec.ts'
+import { encode, statementNodeOf, textOf } from './codec.ts'
 import { declaredLexRules, lexExpression, LEXER_CORE } from './lexer.ts'
 import { VECTOR_NODE } from '../../modules/vectors/grammar.ts'
 import { VectorModule } from '../../modules/vectors/module.ts'
@@ -97,7 +97,7 @@ describe('the expression lexer', () => {
   })
 
   it('reads a value in text as a node holding its expression (not one in $…$ maths)', () => {
-    const line = (text: string) => shape(encode(text).body[0].parts)
+    const line = (text: string) => shape(statementNodeOf(encode(text).body[0]).parts)
     expect(line('> V is {{V:4 to mL}}, $x_{{1}}$.')).toBe(
       // (The shape's parts are joined with a space, after the text's own.)
       `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:V is  ${NODE_KIND.value}(${TOKEN_KIND.delimiter}:{{ ${TOKEN_KIND.symbol}:V ${TOKEN_KIND.delimiter}:: ${TOKEN_KIND.number}:4 ${TOKEN_KIND.keyword}:to ${TOKEN_KIND.unit}:mL ${TOKEN_KIND.delimiter}:}}) ${TOKEN_KIND.text}:,  ${TOKEN_KIND.maths}:$x_{{1}}$ ${TOKEN_KIND.text}:.`,

@@ -51,6 +51,7 @@ export class Line {
  * the lines of its body as items, and its closing line).
  */
 export interface TreeItem {
+  /** Its node: an entry's statement (a node of its line's kind), or a block's, or rows'. */
   readonly node: SyntaxNode
   /** Its first line: the line itself, or a block's opener (or a block of rows' first row). */
   readonly line: Line

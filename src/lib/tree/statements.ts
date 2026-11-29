@@ -59,16 +59,31 @@ export const rawOf = (node: SyntaxNode, leaving = -1): string =>
 /** Each statement read, by its node (nodes are frozen and shared, so a statement read once is read for every sheet with it). */
 const statements = new WeakMap<SyntaxNode, Statement>()
 
-/** The statement a node is: a line's, or one carried over several lines (its lines as one). */
+/**
+ * The statement a node is: an entry's, or its statement node's (the same: a
+ * line's, or one carried over several lines, its lines as one), or a line's.
+ */
 export function statementOf(node: SyntaxNode): Statement {
   let statement = statements.get(node)
   if (!statement) {
     const kept = statementLinesOf(node)
-    const lines = kept ?? linesOf(node)
-    statement = kept || lines.length > 1 ? statementOfLines(lines) : line(node)
+    if (kept) statement = kept.carried ? statementOfLines(kept.lines) : line(kept.lines[0])
+    else {
+      // (A node made elsewhere, from JSON: an entry's lines are its parts with its statement's in place of it.)
+      const flat = node.kind === NODE_KIND.entry ? lineOfEntry(node) : node
+      const lines = linesOf(flat)
+      statement = lines.length > 1 ? statementOfLines(lines) : line(flat)
+    }
     if (Object.isFrozen(node)) statements.set(node, statement)
   }
   return statement
+}
+
+/** An entry as the line (or lines, in order) it was read from: its parts, its statement's in place of its statement, of its statement's kind. */
+function lineOfEntry(entry: SyntaxNode): SyntaxNode {
+  const statement = entry.parts.find((p): p is SyntaxNode => !isToken(p))
+  if (!statement) return entry
+  return { kind: statement.kind, parts: entry.parts.flatMap((p) => (p === statement ? statement.parts : [p])) }
 }
 
 /** A line's statement: the line as it is. */

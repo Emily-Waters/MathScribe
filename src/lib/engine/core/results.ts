@@ -1,6 +1,6 @@
 /** What evaluating a line gives back, and how its equation is laid out. */
 import { TEX_RELATION } from '../../latex/syntax.ts'
-import { DISPLAY_MODE, SIGIL, STEP_KIND, regex, src, words, type DisplayMode, type Notation, type Precision, type StepKind, type WordOf } from '../../syntax.ts'
+import { DISPLAY_MODE, SIGIL, STEP_KIND, regex, src, words, type DisplayMode, type Notation, type Precision, type StepKind, type StepWord, UNCERTAINTY_SHOWN, type WordOf } from '../../syntax.ts'
 import { seriesMemberName } from '../../sheet/names.ts'
 import { FunctionMember, builtinAt } from '../../builtins.ts'
 import type { VariableSummary } from '../../sheet/values.ts'
@@ -73,22 +73,44 @@ export interface EquationParts {
   approx?: boolean
 }
 
-/** Join the parts of a calculation with `=`, keeping only what `mode` asks for. */
-export function layoutEquation(mode: DisplayMode, p: EquationParts, multiline = false): string {
-  let parts: (string | undefined)[]
-  if (mode === DISPLAY_MODE.sym) {
-    // With a bare name's defining formula (δF = √(…), t̄ = (1/n)Σ tᵢ), or a call's function's (KE(m, v) = ½mv²).
-    parts = [p.lhs, p.expr, ...p.steps.filter((s) => s.kind === STEP_KIND.sym).map((s) => s.tex)]
-  } else if (mode === DISPLAY_MODE.val) {
-    const name = p.lhs ?? (p.bareSymbol ? p.expr : undefined)
-    parts = p.result === undefined ? [p.lhs, p.expr] : [name, p.result]
-  } else {
-    parts = [p.lhs, p.expr, ...p.steps.map((s) => s.tex), p.result]
-  }
-  const shown = parts.filter((s): s is string => !!s)
+/**
+ * What a line shows (`@steps`): the kinds of step (STEP_KIND), and `unc` if
+ * its values carry their ± (UNCERTAINTY_SHOWN).
+ */
+export type ShownSteps = ReadonlySet<StepWord>
+
+/** Every step, as a line in error shows; and only the name and value, as a table's cells and a series' values are worked out. */
+export const SHOWN_STEPS = {
+  every: new Set<StepWord>([...STEP_KIND.words, UNCERTAINTY_SHOWN]) as ShownSteps,
+  value: new Set<StepWord>([STEP_KIND.name, STEP_KIND.val, UNCERTAINTY_SHOWN]) as ShownSteps,
+}
+
+/** Today's display modes as the steps they show (until `@steps` replaces them). */
+export const STEPS_OF_MODE: Record<DisplayMode, ShownSteps> = {
+  [DISPLAY_MODE.full]: SHOWN_STEPS.every,
+  [DISPLAY_MODE.sym]: new Set<StepWord>([STEP_KIND.name, STEP_KIND.sym, UNCERTAINTY_SHOWN]),
+  [DISPLAY_MODE.val]: SHOWN_STEPS.value,
+}
+
+/** Whether a line shows any of its working (in names, values put in, or between), so it's worth working out. */
+export const showsWorking = (shown: ShownSteps) =>
+  shown.has(STEP_KIND.sym) || shown.has(STEP_KIND.sub) || shown.has(STEP_KIND.sim)
+
+/** Join the parts of a calculation with `=`, keeping the steps `shown`. */
+export function layoutEquation(shown: ShownSteps, p: EquationParts, multiline = false): string {
+  // (A bare name with nothing assigned, `delta F`, `t.avg`: its expression is the line's name.)
+  const expressionIsName = p.bareSymbol === true && p.lhs === undefined
+  const parts = [
+    shown.has(STEP_KIND.name) ? p.lhs : undefined,
+    // (With no result, a value typed as it is, the expression is the value.)
+    shown.has(STEP_KIND.sym) || p.result === undefined || (expressionIsName && shown.has(STEP_KIND.name)) ? p.expr : undefined,
+    ...p.steps.filter((s) => shown.has(s.kind)).map((s) => s.tex),
+    shown.has(STEP_KIND.val) ? p.result : undefined,
+  ]
+  const shownParts = parts.filter((s): s is string => !!s)
   // Steps that differ only in spacing (`- 2.0` vs `-2.0`) look the same, so show one.
   const key = (s: string) => s.replace(ALL_SPACE, '')
-  const steps = shown.filter((s, i) => i === 0 || key(s) !== key(shown[i - 1]))
+  const steps = shownParts.filter((s, i) => i === 0 || key(s) !== key(shownParts[i - 1]))
   // The relation before each step after the first: =, or ≈ before a rounded result.
   const rels = steps.slice(1).map((s, i) =>
     p.approx && i === steps.length - 2 && s === p.result ? TEX_RELATION.approx : TEX_RELATION.equals)
@@ -234,7 +256,8 @@ export interface ParsedLine {
   percent: boolean
   literals: Map<number, string>
   warnings: string[]
-  mode: DisplayMode
+  /** What the line shows (`@steps`). */
+  shown: ShownSteps
   explicit: boolean
   /** Left-hand side to show when the line isn't an assignment (`@solve(…, d)` shows `d = …`). */
   lhs?: string

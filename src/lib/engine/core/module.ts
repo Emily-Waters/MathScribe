@@ -25,9 +25,9 @@ import type { PartWriter } from './writer.ts'
 import type { BuiltinConstant, NamespaceConstant } from '../../constants.ts'
 import type { Contributions, Variable, VariableFields } from '../../sheet/values.ts'
 import type { PlacedTopic } from '../../language/tree.ts'
-import type { DisplayMode, Notation, Precision } from '../../syntax.ts'
+import type { Notation, Precision } from '../../syntax.ts'
 import type { formatWithUncertainty } from '../../maths/sigfigs.ts'
-import type { LineResult, ParsedLine } from './results.ts'
+import type { LineResult, ParsedLine, ShownSteps } from './results.ts'
 import type { ReactNode } from 'react'
 import type { Extension } from '@codemirror/state'
 import type { Construct } from '../../output/constructs/construct.ts'
@@ -92,7 +92,7 @@ export interface ModuleHost {
 
   // Working out
   /** Work out a line, as the sheet would (in the scope here). */
-  evaluateLine(text: string, mode: DisplayMode): LineResult
+  evaluateLine(text: string, shown: ShownSteps): LineResult
   /** Work out a parsed line (an assignment or expression) the core's way: sig figs, uncertainty, working, how it's shown. */
   evaluateParsed(node: Expr, line: ParsedLine): LineResult
   /** Text as a line's expression reads it (unit literals and all), parsed. */
@@ -174,8 +174,9 @@ export interface LineInProgress {
    * for, again only if a step has changed the text.
    */
   readonly parts: readonly Part[]
-  mode: DisplayMode
-  /** Whether the mode was asked for (on the line, or by its block). */
+  /** What it shows (`@steps`). */
+  shown: ShownSteps
+  /** Whether what it shows was asked for (by a block around it). */
   explicit: boolean
   /** By the `expression` stage: what the core has read of it. */
   prepared?: PreparedLine
@@ -213,8 +214,9 @@ export interface FormLine {
   text: string
   /** What it says, read, as its text stands at the form's stage (see LineInProgress.parts). */
   readonly parts: readonly Part[]
-  mode: DisplayMode
-  /** Whether the mode was asked for (on the line, or by its block). */
+  /** What it shows (`@steps`). */
+  shown: ShownSteps
+  /** Whether what it shows was asked for (by a block around it). */
   explicit: boolean
   /** At the `expression` stage: what the core has read of it. */
   prepared?: PreparedLine
@@ -244,7 +246,7 @@ export abstract class LineForm extends LineStep {
   run(line: LineInProgress, host: ModuleHost): LineResult | undefined {
     // (Its parts the line's own, read only if the form asks for them.)
     const result = this.evaluate({
-      text: line.text.trim(), mode: line.mode, explicit: line.explicit, prepared: line.prepared,
+      text: line.text.trim(), shown: line.shown, explicit: line.explicit, prepared: line.prepared,
       get parts() {
         return line.parts
       },

@@ -23,7 +23,7 @@
  * them, as a selection does. A series made again replaces the one before.
  */
 import {
-  ASSIGN, type Definition, DISPLAY_MODE, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
+  ASSIGN, type Definition, SHOWN_STEPS, showsWorking, STEP_KIND, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
   SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, lexExpression, lineShape, lineTokens, magnitude,
   quantity, parseSliceName, regex, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
   ROW_SEPARATOR, TERNARY, closingIndex, splitTopLevel, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
@@ -296,7 +296,7 @@ export class SeriesForm extends LineForm {
     const made: number[] = []
     const errors: string[] = []
     const work = (n: number, value: string, label: string) => {
-      const result = host.evaluateLine(`${assigned(n)} = ${value}`, DISPLAY_MODE.val)
+      const result = host.evaluateLine(`${assigned(n)} = ${value}`, SHOWN_STEPS.value)
       if (result.error) errors.push(`${label}: ${result.error}`)
       else made.push(n)
     }
@@ -347,8 +347,8 @@ export class SeriesForm extends LineForm {
     // (A rule's left-hand side is the series' member in row i, v_i, by its display name if it has one.)
     const lhs = rule ? withSubscriptTex(nameTex, ROW_INDEX) : nameTex
     const pieces = !rule ? [nameTex, values]
-      : line.mode === DISPLAY_MODE.sym ? [lhs, rule]
-        : line.mode === DISPLAY_MODE.val ? [nameTex, values]
+      : !line.shown.has(STEP_KIND.val) ? [lhs, rule]
+        : !showsWorking(line.shown) ? [nameTex, values]
           : [lhs, rule, values]
     return {
       tex: `${pieces.join(SERIES_TEX.equals)}${count}`,
@@ -391,7 +391,7 @@ export class UnpackedSeriesForm extends LineForm {
     const shown: string[] = []
     const defines: Definition[] = []
     for (const [i, name] of single.entries()) {
-      const result = host.evaluateLine(`${name} = ${members[i]}`, DISPLAY_MODE.val)
+      const result = host.evaluateLine(`${name} = ${members[i]}`, SHOWN_STEPS.value)
       if (result.error) return { tex: '', error: `${name}: ${result.error}` }
       // (Kept as the value itself, as a spread value is: name − x[1] is exactly 0.)
       const source = host.variable(members[i])

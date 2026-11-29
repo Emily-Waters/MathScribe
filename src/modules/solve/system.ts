@@ -122,7 +122,7 @@ function solveSystem(entries: readonly string[], equationsText: string, line: Fo
   for (const { x, expr } of steps.reverse()) {
     const target = targets[names.indexOf(x)]
     const result = host.evaluateParsed(assign(symbol(x), expr), {
-      percent: false, literals, warnings: [], mode: line.mode, explicit: line.explicit,
+      percent: false, literals, warnings: [], shown: line.shown, explicit: line.explicit,
       declaredSf: target.sf, displayUnit: target.unit, notation: target.notation,
     })
     trace.push(...(result.trace ?? []), { tex: result.tex })

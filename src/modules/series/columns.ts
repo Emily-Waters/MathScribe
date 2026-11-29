@@ -3,7 +3,7 @@
  * one worked out row by row from the series it uses (`v = x / t`).
  */
 import {
-  ASSIGN, DISPLAY_MODE, type DisplayName, IS_NAME, type ModuleHost, MEMBER_DOT, NAME, NAME_CHAR, ROUND_BRACKETS, SIGIL, inClass, lit, regex,
+  ASSIGN, SHOWN_STEPS, type DisplayName, IS_NAME, type ModuleHost, MEMBER_DOT, NAME, NAME_CHAR, ROUND_BRACKETS, SIGIL, inClass, lit, regex,
   seriesMemberName, src, symbolsIn, symbolTex, unpackedColumnName, DECIMAL_POINT,
 } from '../../lib/plugin.ts'
 
@@ -94,7 +94,7 @@ export function seriesColumns(host: ModuleHost, args: string[], purpose: string)
     const rows = new Map<number, string>()
     for (const n of numbers) {
       const target = name ? seriesMemberName(name, n) : unpackedColumnName(i, n)
-      const result = host.evaluateLine(`${target} = ${withRowValues(expr, used, n)}`, DISPLAY_MODE.val)
+      const result = host.evaluateLine(`${target} = ${withRowValues(expr, used, n)}`, SHOWN_STEPS.value)
       if (result.error) {
         errors.push(`Row ${n}: ${result.error}`)
         continue

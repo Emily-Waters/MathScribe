@@ -12,7 +12,7 @@ import {
 } from '../sheet/blocks.ts'
 import { NODE_KIND, TOKEN_KIND, statementOf } from '../tree/index.ts'
 import { lineShape } from '../tree/shapes.ts'
-import { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, type FunctionBody } from '../engine/index.ts'
+import { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, SHOWN_STEPS, STEPS_OF_MODE, type FunctionBody } from '../engine/index.ts'
 import { parseConstantDeclaration, readCsv } from './lineSyntax.ts'
 import { NodeReader, SheetWideReader, bodyLines, declaredIn, type Line, type LineContext, type TreeItem } from './reader.ts'
 import { MarkdownReader } from './markdown.ts'
@@ -80,7 +80,7 @@ class ConstantsReader extends SheetWideReader<CardBlock> {
       }
       for (const k of declarations) {
         const e = entries[k]
-        const result = calc.evaluate(e.source, DISPLAY_MODE.full)
+        const result = calc.evaluate(e.source, SHOWN_STEPS.every)
         entries[k] = {
           ...e, ...result,
           info: result.error ? undefined : sheet.declarationInfo(e.source, e.line),
@@ -496,7 +496,7 @@ class CalcReader extends NodeReader {
     const inherited = sheet.context.display
     const effective = inherited ?? DISPLAY_MODE.full
     const mode = effective === DISPLAY.hidden ? DISPLAY_MODE.full : effective
-    const settings = [mode, inherited !== undefined, sheet.context.multiline, { block: sheet.context.notation }] as const
+    const settings = [STEPS_OF_MODE[mode], inherited !== undefined, sheet.context.multiline, { block: sheet.context.notation }] as const
     const open = sheet.open.at(-1)
     const { calls, ...result } = node.kind !== NODE_KIND.functionReturn ? sheet.calc.evaluate(body, ...settings)
       // (A return line counts on its function's block's own lines in a call, not in a block inside it, nor elsewhere.)

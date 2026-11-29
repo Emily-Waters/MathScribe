@@ -157,7 +157,7 @@ function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: Mo
     const shown = convert(expr, value)
     const node = target ? assign(symbol(target), shown) : shown
     return host.evaluateParsed(node, {
-      percent: false, literals, warnings: [], mode: line.mode, explicit: line.explicit,
+      percent: false, literals, warnings: [], shown: line.shown, explicit: line.explicit,
       lhs: target ? undefined : symbolTex(x), prelude, info, declaredSf, displayUnit, notation,
     })
   }

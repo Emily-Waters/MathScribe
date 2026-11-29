@@ -28,3 +28,6 @@ export type StepKind = WordOf<typeof STEP_KIND>
  * same words (a `delta F` line ignores it: its value is the uncertainty).
  */
 export const UNCERTAINTY_SHOWN = 'unc'
+
+/** A word of what a line shows: a kind of step, or `unc`. */
+export type StepWord = StepKind | typeof UNCERTAINTY_SHOWN

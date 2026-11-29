@@ -21,7 +21,7 @@
  * species units are the core's, as on any line.
  */
 import {
-  DISPLAY_MODE, expandDots, type FormLine, isToken, JOIN, lexExpression, LINE_STAGE, LineForm, type LineResult, isQuantity,
+  SHOWN_STEPS, expandDots, type FormLine, isToken, JOIN, lexExpression, LINE_STAGE, LineForm, type LineResult, isQuantity,
   MEMBER_DOT, memberName, type ModuleHost, NODE_KIND, NUMBER, SIGIL, UNIT, unitParts, ASSIGN, ROUND_BRACKETS, regex, src,
   TOKEN_KIND, textOf, type Part,
 } from '../../lib/plugin.ts'
@@ -226,7 +226,7 @@ export class SubstanceForm extends LineForm {
     this.substances.define(name, s)
     const defs = definitions(name, s)
     const M = inside(name, SUBSTANCE_MEMBER.molarMass)
-    const shown = host.evaluateLine(`${M} = ${defs.get(M)}`, line.mode)
+    const shown = host.evaluateLine(`${M} = ${defs.get(M)}`, line.shown)
     if (shown.error) return { tex, error: shown.error }
     const error = this.setAmount(name, `${DEFAULT_AMOUNT} ${UNIT.mole} {${s.formula}}`, host) ?? this.recompute(name, s, host, [M])
     const elements = [...atoms.keys()]
@@ -249,7 +249,7 @@ export class SubstanceForm extends LineForm {
       return { tex: '', error: this.unknownMember(name, s, path, true) }
     }
     const target = inside(name, ...path)
-    const shown = host.evaluateLine(`${target} = ${setValue(value, member, element ?? s.formula, host)}`, line.mode)
+    const shown = host.evaluateLine(`${target} = ${setValue(value, member, element ?? s.formula, host)}`, line.shown)
     if (shown.error) return shown
     // The substance's amount, from what was set.
     const n = inside(name, SUBSTANCE_MEMBER.amount)
@@ -271,12 +271,12 @@ export class SubstanceForm extends LineForm {
       if (target === inside(name, SUBSTANCE_MEMBER.amount)) return undefined
       return { tex: '', error: this.unknownMember(name, s, path, false) }
     }
-    return host.evaluateLine(`${target} = ${definition}`, line.mode)
+    return host.evaluateLine(`${target} = ${definition}`, line.shown)
   }
 
   /** The substance's amount, worked out from `amount` (an expression of its members, or a value). */
   private setAmount(name: string, amount: string, host: ModuleHost): string | undefined {
-    const result = host.evaluateLine(`${inside(name, SUBSTANCE_MEMBER.amount)} = ${amount}`, DISPLAY_MODE.full)
+    const result = host.evaluateLine(`${inside(name, SUBSTANCE_MEMBER.amount)} = ${amount}`, SHOWN_STEPS.every)
     return result.error ? `${name}.n: ${result.error}` : undefined
   }
 
@@ -284,7 +284,7 @@ export class SubstanceForm extends LineForm {
   private recompute(name: string, s: Substance, host: ModuleHost, keep: string[]): string | undefined {
     for (const [member, definition] of definitions(name, s)) {
       if (keep.includes(member)) continue
-      const result = host.evaluateLine(`${member} = ${definition}`, DISPLAY_MODE.full)
+      const result = host.evaluateLine(`${member} = ${definition}`, SHOWN_STEPS.every)
       if (result.error) return result.error
     }
     return undefined

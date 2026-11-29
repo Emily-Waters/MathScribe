@@ -6,7 +6,7 @@
 import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
-import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, DISPLAY_MODE, STEP_KIND, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type DisplayMode, type Precision } from '../../syntax.ts'
+import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, STEP_KIND, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type Precision } from '../../syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
 import { SheetConstants } from './sheetConstants.ts'
@@ -33,7 +33,7 @@ import {
 } from './module.ts'
 import { strayLineFormCall } from './builtinCalls.ts'
 import { formulaSides, preprocess, typedNumbers } from './writer.ts'
-import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, stepOf, type Step, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError } from './results.ts'
+import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, SHOWN_STEPS, showsWorking, type ShownSteps, stepOf, type Step, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError } from './results.ts'
 import { NAME_THEN_SETTINGS, expandParenPm, splitPm } from './uncertainty.ts'
 import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
@@ -201,7 +201,7 @@ export class Calculator {
     nameSeries: (base, settings) => this.nameSeries(base, settings),
     seriesName: (base) => this.seriesNames.get(base),
     newSource: () => this.nextSource++,
-    evaluateLine: (text, mode) => this.evaluateLine(text, mode, false),
+    evaluateLine: (text, shown) => this.evaluateLine(text, shown, false),
     evaluateParsed: (node, line) => this.evaluateParsed(node, line),
     parse: (text) => parse(preprocess(text, this.isVariable).text),
     evaluateNode: (node) => evaluate(node, this.scope) as unknown,
@@ -402,7 +402,7 @@ export class Calculator {
         ? `${INLINE_VALUE_NAME}${settings[2]} = ${settings[1]}${settings[3]}`
         : `${INLINE_VALUE_NAME} = ${text}`
     try {
-      const result = this.evaluateLine(line, DISPLAY_MODE.val, true)
+      const result = this.evaluateLine(line, SHOWN_STEPS.value, true)
       if (result.error) return { error: readableMembers(result.error) }
       return { tex: nestBrackets(result.parts?.result ?? result.tex) }
     } finally {
@@ -475,7 +475,7 @@ export class Calculator {
    * (`f(1, 2) = z = 3`). An error outside a call (the reader only reads a
    * return line in a call's block), or with nothing after `return`.
    */
-  returnLine(expression: string, mode: DisplayMode = DISPLAY_MODE.full, explicit = false, multiline = false, notation: LineNotation = {}): CalcResult {
+  returnLine(expression: string, shown: ShownSteps = SHOWN_STEPS.every, explicit = false, multiline = false, notation: LineNotation = {}): CalcResult {
     const frame = this.callStack.at(-1)
     if (!frame) return { tex: '', error: RETURN_OUTSIDE }
     if (!expression) {
@@ -486,7 +486,7 @@ export class Calculator {
     try {
       // (With the settings on the function's head, `f(x):dec:km`, as a variable's line has its own: shown as every call's result is.)
       const settings = frame.def.returnSettings.map((s) => `${SETTING_MARK}${s}`).join('')
-      const result = this.evaluate(`${RETURNED_NAME}${settings} ${ASSIGN} ${expression}`, mode, explicit, multiline, notation)
+      const result = this.evaluate(`${RETURNED_NAME}${settings} ${ASSIGN} ${expression}`, shown, explicit, multiline, notation)
       const returned = this.vars.get(RETURNED_NAME)
       if (result.error || !returned) frame.failed = result.error ?? RETURN_WITHOUT_VALUE
       else {
@@ -573,7 +573,7 @@ export class Calculator {
    * parameter bound to its argument's value, sig figs and uncertainty. Returns
    * the working of the calls inside it, and the pieces of its expression.
    */
-  private traceCall(call: CallExpr, literals: Map<number, string>, mode: DisplayMode, explicit: boolean) {
+  private traceCall(call: CallExpr, literals: Map<number, string>, shown: ShownSteps, explicit: boolean) {
     const def = this.functions.named(call.fn.name)
     if (!def || def.params.length !== call.args.length || this.traceDepth >= MAX_TRACE_DEPTH) return null
 
@@ -678,7 +678,7 @@ export class Calculator {
       const held = series.some(Boolean) ? calledName(0) : undefined
       let r: LineResult
       try {
-        r = this.evaluateLine(held ? `${held} ${ASSIGN} ${def.expression}` : def.expression, mode, explicit)
+        r = this.evaluateLine(held ? `${held} ${ASSIGN} ${def.expression}` : def.expression, shown, explicit)
       } finally {
         this.multiline = outerMultiline
       }
@@ -711,7 +711,7 @@ export class Calculator {
   // -------------------------------------------------------------------------
 
   /**
-   * Evaluate one line. `explicit` says the mode was asked for by an `@layout`
+   * Evaluate one line. `explicit` says what it shows was asked for by a block
    * block around it, so it isn't overridden by a called function's return
    * line's. `notation`: `.sci` or `.dec` on a block around it.
    */
@@ -724,7 +724,7 @@ export class Calculator {
     return count ? seriesInMaths(expandDots(typed), count) : message
   }
 
-  evaluate(input: string, mode: DisplayMode = DISPLAY_MODE.full, explicit = false, multiline = false, notation: LineNotation = {}): CalcResult {
+  evaluate(input: string, shown: ShownSteps = SHOWN_STEPS.every, explicit = false, multiline = false, notation: LineNotation = {}): CalcResult {
     // A line can be worked out while another is (a function's block's, read for a call on it): what's set for
     // the line it's in is put back after it, and the modules hear only of the outermost line.
     const outer = { multiline: this.multiline, notation: this.lineNotation }
@@ -740,7 +740,7 @@ export class Calculator {
       // (A module's own member, typed: what to write instead. What a module writes for the engine can use it.)
       const internal = internalTyped(input)
       if (internal) return { tex: '', error: internal }
-      const { tex, error, warning, info, trace, calls, shownByCall, figure, block, defines, parts } = this.evaluateLine(this.rewriteLine(input), mode, explicit)
+      const { tex, error, warning, info, trace, calls, shownByCall, figure, block, defines, parts } = this.evaluateLine(this.rewriteLine(input), shown, explicit)
       // Messages name a namespace's members as typed, a.x_1 (not a__x_1), and a module's inside names as the sheet does.
       // (And it's explained in a module's terms, if one has something to say: a named plot's missing p.slope; one of
       // MathScribe's functions written without its @; a series where a value was wanted.)
@@ -790,7 +790,7 @@ export class Calculator {
    * `@tuple(a, b, c) = expr`: work out the tuple on the right (shown as
    * (a, b, c) = …), then store each of its values as a variable of its own.
    */
-  private evaluateUnpack(entries: readonly string[], rhs: string, mode: DisplayMode, explicit: boolean): LineResult {
+  private evaluateUnpack(entries: readonly string[], rhs: string, showing: ShownSteps, explicit: boolean): LineResult {
     const parsed = entries.map(parseTupleName)
     const lhs = `\\left(${entries.map((n, i) => {
       const p = parsed[i]
@@ -808,7 +808,7 @@ export class Calculator {
     this.unpackDeclaredSf = targets.map((t) => t.sf !== undefined)
     let result: LineResult
     try {
-      result = this.evaluateLine(`${hidden} = ${rhs}`, mode, explicit)
+      result = this.evaluateLine(`${hidden} = ${rhs}`, showing, explicit)
     } finally {
       this.lhsOverride = undefined
       this.unpackDeclaredSf = undefined
@@ -843,7 +843,7 @@ export class Calculator {
     // With settings on the names, the result shows each value that way.
     if (!targets.some((t) => t.sf !== undefined || t.unit || t.notation) || !result.parts) return result
     const parts = { ...result.parts, result: this.display.valuesTex(converted, shown), approx: false }
-    return { ...result, parts, tex: layoutEquation(mode, parts, this.multiline) }
+    return { ...result, parts, tex: layoutEquation(showing, parts, this.multiline) }
   }
 
   /** An expression as typed, as TeX (an unnamed table column's header). */
@@ -894,12 +894,12 @@ export class Calculator {
   private pipeline: readonly LineStep[] | undefined
 
   /** Work a line out: through its pipeline, until a step gives its result (`work`, the last, always does). */
-  private evaluateLine(input: string, requestedMode: DisplayMode, explicit = false): LineResult {
+  private evaluateLine(input: string, shown: ShownSteps, explicit = false): LineResult {
     // (Its parts read from its text when first asked for, and again only once a step has changed the text.)
     let readFrom: string | undefined
     let read: readonly Part[] = []
     const line: CoreLine = {
-      text: input, mode: requestedMode, explicit,
+      text: input, shown, explicit,
       get parts() {
         if (readFrom !== this.text) {
           readFrom = this.text
@@ -953,7 +953,7 @@ export class Calculator {
     line.shape = shape
     const { target } = shape
     // `@tuple(a, b, c) = …` unpacks a tuple.
-    if (target?.kind === NODE_KIND.unpack && shape.value) return this.evaluateUnpack(target.entries!, shape.value, line.mode, line.explicit)
+    if (target?.kind === NODE_KIND.unpack && shape.value) return this.evaluateUnpack(target.entries!, shape.value, line.shown, line.explicit)
     if (target?.kind === NODE_KIND.functionHead && shape.value) {
       // (Bad parameters, like `g(x y)`, get defineFunction's error rather than mathjs's.)
       const params = target.entries!.filter(Boolean)
@@ -1072,10 +1072,10 @@ export class Calculator {
     }
 
     const result = this.evaluateParsed(node, {
-      uncNode, percent, literals, warnings, mode: line.mode, explicit: line.explicit, declaredSf, asPercent: line.asPercent, displayUnit,
+      uncNode, percent, literals, warnings, shown: line.shown, explicit: line.explicit, declaredSf, asPercent: line.asPercent, displayUnit,
       notation: declaration?.notation, look: this.lookSettingOf(declaration?.moduleSettings), label: line.label,
     })
-    return declaration?.moduleSettings && !result.error ? this.withDerived(declaration.name, result, line.mode, declaration.moduleSettings) : result
+    return declaration?.moduleSettings && !result.error ? this.withDerived(declaration.name, result, line.shown, declaration.moduleSettings) : result
   }
 
   /**
@@ -1084,7 +1084,7 @@ export class Calculator {
    * its sig figs and notation, and shown under its line (except in @layout.sym,
    * which shows only the equation).
    */
-  private withDerived(name: string, result: LineResult, mode: DisplayMode, settings: readonly string[]): LineResult {
+  private withDerived(name: string, result: LineResult, shown: ShownSteps, settings: readonly string[]): LineResult {
     let derived: DerivedVariable[]
     try {
       derived = this.derivedVariables(name, this.scope.get(name), settings)
@@ -1100,7 +1100,7 @@ export class Calculator {
     const typed = declared ? undefined : this.display.typedSfs.get(this.scope.get(name) as object)
     const sfs = derived.map((d) => (d.component === undefined ? undefined : typed?.[d.component]) ?? sf)
     derived.forEach((c, i) => this.store(c.name, { value: c.value, sf: sfs[i], declared, notation }))
-    if (mode === DISPLAY_MODE.sym) return result
+    if (!shown.has(STEP_KIND.val)) return result
     const rows = derived.map((c, i) =>
       `${symbolTex(c.name)} &= ${this.display.inNotation(result.notation, () => this.display.valueTex(c.value, sfs[i], undefined, undefined, declared))}`)
     // (Under its name as the line shows it: F⃗, or its display name.)
@@ -1121,7 +1121,7 @@ export class Calculator {
 
   /** A parsed line, worked out (evaluateParsed), with what calls to functions' blocks in it show put in `calls`. */
   private workParsed(node: Expr, ctx: ParsedLine, calls: unknown[]): LineResult {
-    const { uncNode, percent, literals, warnings, explicit, mode } = ctx
+    const { uncNode, percent, literals, warnings, explicit, shown: showing } = ctx
     const assigned = isAssign(node) ? node.object.name : undefined
     const expr = isAssign(node) ? node.value : node
     // .multiline on a block around the line, or a call to a function defined in one.
@@ -1144,9 +1144,9 @@ export class Calculator {
     const steps: Step[] = []
     // Where only the value's shown (a table's cells, a series' values), the steps are worked out
     // only if an error shows the line in full: a sheet's many such lines would otherwise make them all.
-    const showsWorking = mode !== DISPLAY_MODE.val
+    const worksOut = showsWorking(showing)
     const later: (() => Step[])[] = []
-    const step = (make: () => Step[]) => (showsWorking ? steps.push(...make()) : later.push(make))
+    const step = (make: () => Step[]) => (worksOut ? steps.push(...make()) : later.push(make))
     const parts = (result?: string): EquationParts =>
       ({ lhs: lhsTex, expr: exprTex, steps, result, bareSymbol: isSymbol(bare) })
     /** The line in full, as an error shows it: with its steps, the ones left for later too. */
@@ -1156,7 +1156,7 @@ export class Calculator {
     // When the whole right-hand side is one call, the line itself then reads
     // `r = f(y, z) = <its expression> = … = result`.
     // Lines shown before this one (e.g. the equation being solved), except in @layout.val.
-    const trace: TraceLine[] = mode === DISPLAY_MODE.val ? [] : [...(ctx.prelude ?? [])]
+    const trace: TraceLine[] = !worksOut ? [] : [...(ctx.prelude ?? [])]
     let wholeLineTraced = false
     /** For a line that's just a function call: the sig figs of what it returns. */
     let returnSf: number | undefined
@@ -1167,14 +1167,14 @@ export class Calculator {
     /** Whether the line is only a call to a function's block, which its block shows (CalcResult.shownByCall). */
     let shownByCall = false
     for (const call of this.functions.callsIn(shown)) {
-      const t = this.traceCall(call, literals, mode, explicit)
+      const t = this.traceCall(call, literals, showing, explicit)
       if (!t) continue
       calls.push(...(t.calls ?? []))
-      if (t.error) return { tex: layoutEquation(DISPLAY_MODE.full, fullParts(), multiline), error: t.error, trace, info: ctx.info }
+      if (t.error) return { tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), error: t.error, trace, info: ctx.info }
       // A function's block that gives nothing back: called on a line of its own, the line is what it shows.
       if (t.procedure) {
         if (call === bare && !assigned) return { tex: '' }
-        return { tex: layoutEquation(DISPLAY_MODE.full, fullParts(), multiline), error: givesNothing(call.fn.name), trace, info: ctx.info }
+        return { tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), error: givesNothing(call.fn.name), trace, info: ctx.info }
       }
       // (Not given a name, converted or shown as a percentage: then the line says more than its block.)
       if (call === bare && shown === expr && !assigned && !ctx.asPercent && t.calls?.length && t.result) shownByCall = true
@@ -1186,7 +1186,7 @@ export class Calculator {
       // (Cleared when there's none: a call written the same way on another line is the same parsed call.)
       if (t.retSf !== undefined) this.callSigFigs.set(call, t.retSf)
       else this.callSigFigs.delete(call)
-      if (mode !== DISPLAY_MODE.val) {
+      if (worksOut) {
         trace.push(...t.lines)
         // A line that's a call to a one-line function: the call, then its body with the arguments in, worked out (y = sq(3.0) = 3.0² = 9.0).
         if (call === bare && t.ret) {
@@ -1291,13 +1291,13 @@ export class Calculator {
       const message = e instanceof RangeError
         ? 'A function here calls itself without end, so it never finishes.'
         : readableUnitError(e)
-      return { tex: layoutEquation(DISPLAY_MODE.full, fullParts(), multiline), error: message, warning, trace, info: ctx.info }
+      return { tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), error: message, warning, trace, info: ctx.info }
     }
     if (ctx.asPercent && isQuantity(value)) {
       const u = value
       if (!sameDimension(u, quantity('m/m'))) {
         return {
-          tex: layoutEquation(DISPLAY_MODE.full, fullParts(), multiline), warning, trace, info: ctx.info,
+          tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), warning, trace, info: ctx.info,
           error: `This has units of ${unitText(u)}, so it can't be a percent: only a unitless `
             + 'fraction can. (A density like 4πr²ψ² needs multiplying by a Δr first.)',
         }
@@ -1313,7 +1313,7 @@ export class Calculator {
           contributions = new Map([...contributions].map(([k, c]) => [k, quantity(c as number, UNIT.radian)]))
         }
       } catch (e) {
-        return { tex: layoutEquation(DISPLAY_MODE.full, fullParts(), multiline), warning, trace, info: ctx.info, error: (e as Error).message }
+        return { tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), warning, trace, info: ctx.info, error: (e as Error).message }
       }
     }
     const unc = this.uncertainty.total(contributions, value)
@@ -1378,9 +1378,9 @@ export class Calculator {
     }
 
     if (assigned) {
-      // Defined in @layout.sym: later substitutions keep the
+      // Defined in a block that shows no values (`@layout.sym`): later substitutions keep the
       // symbol instead of the value. Otherwise, constant-only values stay symbolic.
-      const keepSymbol = ctx.mode === DISPLAY_MODE.sym && explicit
+      const keepSymbol = !ctx.shown.has(STEP_KIND.val) && explicit
       this.store(assigned, {
         value, sf: shownSf, contributions, uncSf: declaredUncSf, declared: declaredSf !== undefined, notation: kept, look, label: ctx.label,
         shown: keepSymbol ? assignedTex : this.working.constantForm(expr, literals),
@@ -1416,7 +1416,7 @@ export class Calculator {
     }))
     const finalParts = { ...parts(result), approx }
     return {
-      tex: layoutEquation(mode, finalParts, multiline), parts: finalParts, warning, trace,
+      tex: layoutEquation(showing, finalParts, multiline), parts: finalParts, warning, trace,
       info: ctx.info, sf: shownSf, notation, shownByCall: shownByCall || undefined,
     }
   }

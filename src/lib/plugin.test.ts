@@ -12,11 +12,10 @@ import {
   type CustomBlock, type LineInProgress, type LineResult, type Member, type ModuleBlockKind, type ModuleGrammar,
   type NodeReader as Reader, type ReadsLines, type SheetReader, type TreeItem,
 } from './plugin.ts'
-import { Calculator, moduleSettingWords, sheetModules } from './engine/index.ts'
+import { Calculator, SHOWN_STEPS, moduleSettingWords, sheetModules } from './engine/index.ts'
 import { evaluateSheet } from './sheet/document.ts'
 import { toLatexDocument } from './output/latex.ts'
 import { RenderedBlock } from '../components/blocks/index.tsx'
-import { DISPLAY_MODE } from './syntax.ts'
 import { OPTIONS } from '../test/helpers.ts'
 
 /** Its kind of line, `@mars.orbit Phobos`, and its kind of block. */
@@ -116,27 +115,27 @@ describe('a module of one’s own', () => {
   const modules = () => [...sheetModules(), new MarsModule()]
 
   it('adds what it says, through the hooks alone', () => {
-    const line = new Calculator(OPTIONS, modules()).evaluate('w = 2.0 kg * @g_mars', DISPLAY_MODE.val)
+    const line = new Calculator(OPTIONS, modules()).evaluate('w = 2.0 kg * @g_mars', SHOWN_STEPS.value)
     expect(line.error).toBeUndefined()
     expect(line.tex).toContain('7.4')
   })
 
   it('can add a step to a line’s pipeline, which changes the line on its way', () => {
-    const line = new Calculator(OPTIONS, modules()).evaluate('t = 2 * sol to h', DISPLAY_MODE.val)
+    const line = new Calculator(OPTIONS, modules()).evaluate('t = 2 * sol to h', SHOWN_STEPS.value)
     expect(line.error).toBeUndefined()
     expect(line.tex).toContain('49.3')
     // (It reads the line's parts, its expression's structure read: a name inside brackets too.)
-    expect(new Calculator(OPTIONS, modules()).evaluate('t = (sol + 0 s) * 2 to h', DISPLAY_MODE.val).tex).toContain('49.3')
+    expect(new Calculator(OPTIONS, modules()).evaluate('t = (sol + 0 s) * 2 to h', SHOWN_STEPS.value).tex).toContain('49.3')
   })
 
   it('adds its units and functions to the maths library, and units of its own as a sheet needs them', () => {
     const calc = new Calculator(OPTIONS, modules())
-    expect(calc.evaluate('y = 1.00 marsyear to day', DISPLAY_MODE.val).tex).toContain('687')
-    expect(calc.evaluate('w = marsWeight(2.00 kg)', DISPLAY_MODE.val).tex).toContain('7.44')
+    expect(calc.evaluate('y = 1.00 marsyear to day', SHOWN_STEPS.value).tex).toContain('687')
+    expect(calc.evaluate('w = marsWeight(2.00 kg)', SHOWN_STEPS.value).tex).toContain('7.44')
     // A unit of its own, a new kind of quantity (as chemistry's species are), declared when it's first needed.
     declareUnit({ name: 'regolith' })
-    expect(calc.evaluate('r = 2.0 regolith + 3.0 regolith', DISPLAY_MODE.val).tex).toContain('5.0')
-    expect(calc.evaluate('q = 2.0 regolith + 3.0 kg', DISPLAY_MODE.val).error).toMatch(/units don't match/)
+    expect(calc.evaluate('r = 2.0 regolith + 3.0 regolith', SHOWN_STEPS.value).tex).toContain('5.0')
+    expect(calc.evaluate('q = 2.0 regolith + 3.0 kg', SHOWN_STEPS.value).error).toMatch(/units don't match/)
   })
 
   it('is known to the editor too, once installed', () => {

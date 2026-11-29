@@ -11,7 +11,7 @@
  * grid editor in the Output pane (tableEditor.tsx) writes the whole of it.
  */
 import {
-  BLOCK_CLOSE, BLOCK_KIND, CELL_SEPARATOR, NODE_KIND, NodeReader, ROUND_BRACKETS, SIGIL, TOKEN_KIND, isToken, textOf,
+  BLOCK_CLOSE, BLOCK_KIND, CELL_SEPARATOR, NODE_KIND, NodeReader, ROUND_BRACKETS, SIGIL, TOKEN_KIND, blockParts, isToken, statementNodeOf, textOf,
   type Part, type SheetReader, type TreeItem,
 } from '../../lib/plugin.ts'
 import { SERIES_NODE } from './grammar.ts'
@@ -44,8 +44,8 @@ export function rowCells(parts: readonly Part[]): string[] {
 
 /** A typed table's settings text (what's in its opener's brackets), from its tree item. */
 export function typedTableSettingsText(item: TreeItem): string | undefined {
-  const opener = item.node.parts[0]
-  const name = opener && !isToken(opener) ? opener.parts.find((p) => isToken(p) && p.t === TOKEN_KIND.blockName) : undefined
+  // (Its opener: its head's statement.)
+  const name = statementNodeOf(blockParts(item.node).head).parts.find((p) => isToken(p) && p.t === TOKEN_KIND.blockName)
   return name ? openerSettingsText(textOf(name)) : undefined
 }
 

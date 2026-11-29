@@ -148,7 +148,8 @@ export function sheetStatements(body: readonly SyntaxNode[]): SheetStatement[] {
   let at = 0
   const visit = (nodes: readonly SyntaxNode[]) => {
     for (const node of nodes) {
-      if (isBlockKind(node.kind)) {
+      // (A block's head, its body's entries and blocks, and its closer, in order.)
+      if (isBlockKind(node.kind) || node.kind === NODE_KIND.body) {
         visit(node.parts.filter((p): p is SyntaxNode => !isToken(p)))
         continue
       }

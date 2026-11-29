@@ -5,7 +5,7 @@ import { treeExamples } from '../language/tree.ts'
 import { LIBRARY } from '../content/library.ts'
 import {
   NODE_KIND, SCHEMA, TOKEN_KIND, declareNodeKinds, isBlockKind, declaredNodeKinds, decode, encode, isCallKind, isSheetTree, isToken, schemaId, splitLines,
-  statementNodeOf, statementOf, textOf, treeProblems, type Part, type SheetTree, type SyntaxNode,
+  blockParts, statementNodeOf, statementOf, textOf, treeProblems, type Part, type SheetTree, type SyntaxNode,
 } from './index.ts'
 import { SERIES_TOKEN } from '../../modules/series/grammar.ts'
 import { clearLineCache, notedOf } from './lines.ts'
@@ -225,9 +225,11 @@ function shape(nodes: readonly SyntaxNode[], depth = 0): string[] {
   return nodes.flatMap((n) => {
     // (An entry is shown as its statement, the node of its line's kind, as the readers read it.)
     const own = `${'  '.repeat(depth)}${n.kind === NODE_KIND.entry ? statementNodeOf(n).kind : n.kind}`
-    // (A block's lines, and those of a statement over several; a line's own nodes, its expression's, aren't part of the sheet's shape.)
-    const lines = statementOf(n).lines
-    const children = isBlockKind(n.kind) ? n.parts.filter((p): p is SyntaxNode => !isToken(p)) : lines.length > 1 ? lines : []
+    // (A block's head, its body's entries and blocks, and its closer; and the lines of a statement over several.
+    // A line's own nodes, its expression's, aren't part of the sheet's shape.)
+    const block = isBlockKind(n.kind) ? blockParts(n) : undefined
+    const children = block ? [block.head, ...block.body, ...(block.closer ? [block.closer] : [])]
+      : statementOf(n).lines.length > 1 ? statementOf(n).lines : []
     return children.length ? [own, ...shape(children, depth + 1)] : [own]
   })
 }
@@ -271,18 +273,21 @@ describe('the kinds of line, and the blocks they open', () => {
   it('keeps imported data’s rows as one node, up to the first line not indented under it', () => {
     const tree = encode('@import("run.csv")\n    t (s), x (m)\n    0.1, 0.2\n\nx_avg')
     expect(shape(tree.body)).toEqual([NODE_KIND.import, `  ${NODE_KIND.importLine}`, `  ${NODE_KIND.data}`, NODE_KIND.blank, NODE_KIND.calc])
-    const data = (tree.body[0].parts[1] as SyntaxNode).parts
-    expect(data).toEqual([{ t: TOKEN_KIND.rows, text: '    t (s), x (m)\n    0.1, 0.2\n' }])
+    const [data] = blockParts(tree.body[0]).body
+    expect(data.parts).toEqual([{ t: TOKEN_KIND.rows, text: '    t (s), x (m)\n    0.1, 0.2\n' }])
   })
 
   it('reads a line’s note as a token of its own, from its first // to the end', () => {
     // (A block's title isn't an expression: what it says is one token, before its note. A # after
     // the title, or a second // in the note, is the note's.)
-    const opener = (encode('Forces {  // the force #val // is shown').body[0].parts[0] as SyntaxNode).parts
+    // (The block's head: its opener's statement, then the spaces and note after what it says.)
+    const { head } = blockParts(encode('Forces {  // the force #val // is shown').body[0])
+    const opener = head.parts.flatMap((p) => (isToken(p) ? [p] : p.parts))
     expect(opener.map((p) => (isToken(p) ? `${p.t}:${p.text}` : ''))).toEqual([
       `${TOKEN_KIND.title}:Forces`, `${TOKEN_KIND.space}: `, `${TOKEN_KIND.blockOpen}:{`, `${TOKEN_KIND.space}:  `,
       `${TOKEN_KIND.note}:// the force #val // is shown`,
     ])
+    expect(statementNodeOf(head).kind).toBe(NODE_KIND.blockOpener)
   })
 
   it('reads a // in a quoted string as the string’s, not a note', () => {
@@ -298,6 +303,18 @@ describe('the kinds of line, and the blocks they open', () => {
     // (The same as reading it from the text: the one reader, syntax/notes.ts.)
     const { pieces: _pieces, ...said } = notedOf(line)!
     expect(said).toEqual(splitNote('m = 2.0 kg  // mass'))
+  })
+
+  it('makes a block of its head, its body and its closer: the opener’s and closer’s entries, and a node of what’s between', () => {
+    const [block] = encode('Box {  // forces\n    a = 1\n    Inner {\n        b = 2\n    }\n}  // end').body
+    expect(block.parts.map((p) => (isToken(p) ? p.t : p.kind))).toEqual([NODE_KIND.entry, NODE_KIND.body, NODE_KIND.entry])
+    const { head, body, closer } = blockParts(block)
+    expect(statementNodeOf(head).kind).toBe(NODE_KIND.blockOpener)
+    expect(body.map((p) => p.kind)).toEqual([NODE_KIND.entry, NODE_KIND.block])
+    expect(statementNodeOf(closer!).kind).toBe(NODE_KIND.blockCloser)
+    expect(textOf(closer!)).toBe('}  // end')
+    // (One not closed has no closer: it runs to the end.)
+    expect(blockParts(encode('Open {\n  a = 1').body[0]).closer).toBeUndefined()
   })
 
   it('reads a block that isn’t closed to the end, and a } with none open as a line', () => {

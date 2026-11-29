@@ -5,8 +5,9 @@
  * A tree is plain data, so it goes through JSON (or an HTTP request) and back unchanged.
  *
  * The tree's top level is the sheet's entries; a line that opens a body
- * (`Title {`, `@import(…)`) is a node holding the line, the entries of its
- * body (blocks inside it as nodes of their own), and its closing line. An
+ * (`Title {`, `@import(…)`) makes a block: its head (the opener's entry), its
+ * body (a node of the entries in it, blocks inside it as nodes of their own,
+ * and rows), and its closer (the closing line's entry), if it has one. An
  * entry is one thing a body says: its indentation, its statement, and the
  * spaces, note and line ending after it. A statement is a node of its line's
  * kind holding what the line says; for one carried over several lines while its
@@ -22,11 +23,17 @@ import { LINE_ROLE, TOP, stepLine } from './stream.ts'
 import { upgrade } from './migrations.ts'
 import './core.ts'
 
-/** A node being built: its kind (none: the sheet's top), its parts so far, and rows being gathered. */
+/**
+ * A node being built: its kind (none: the sheet's top), its parts so far (a
+ * block's body; a statement's lines), rows being gathered, and a block's head
+ * and closer, each an entry.
+ */
 interface Builder {
   readonly kind?: string
   readonly parts: Part[]
   rows?: { kind: string; text: string }
+  readonly head?: SyntaxNode
+  closer?: SyntaxNode
 }
 
 /** A sheet's text as a tree, in the current schema. */
@@ -37,9 +44,7 @@ export function encode(source: string): SheetTree {
   const finish = () => {
     const builder = open.pop()!
     flushRows(builder)
-    open.at(-1)!.parts.push(builder.kind === STATEMENT_BODY
-      ? entryOf(builder.parts as SyntaxNode[], true)
-      : Object.freeze({ kind: builder.kind!, parts: Object.freeze(builder.parts) }))
+    open.at(-1)!.parts.push(builder.kind === STATEMENT_BODY ? entryOf(builder.parts as SyntaxNode[], true) : blockOf(builder))
   }
   for (const line of splitLines(source)) {
     const step = stepLine(state, line)
@@ -52,11 +57,14 @@ export function encode(source: string): SheetTree {
       top.rows.text += textOf(step.node)
     } else {
       flushRows(top)
-      // (An opener is the first part of the node it opens; a closer, the last of the one it closes.)
-      // (A line is an entry of its body; a statement's lines stay lines, until they're one entry.)
-      if (step.role === LINE_ROLE.opener) open.push({ kind: step.body!.node, parts: [step.node] })
-      else if (step.role === LINE_ROLE.line && top.kind !== STATEMENT_BODY) top.parts.push(entryOfLine(step.node))
-      else top.parts.push(step.node)
+      // A block's opener is its head, and its closer its closer, each an entry; a line, an entry of its body.
+      // (A statement's lines stay lines, until they're one entry: its opener the first, its closing line the last.)
+      if (step.role === LINE_ROLE.opener) {
+        const kind = step.body!.node
+        open.push(kind === STATEMENT_BODY ? { kind, parts: [step.node] } : { kind, parts: [], head: entryOfLine(step.node) })
+      } else if (top.kind === STATEMENT_BODY) top.parts.push(step.node)
+      else if (step.role === LINE_ROLE.closer) top.closer = entryOfLine(step.node)
+      else top.parts.push(entryOfLine(step.node))
       if (step.role === LINE_ROLE.closer) finish()
     }
     state = step.state
@@ -108,6 +116,26 @@ function entryOf(lines: readonly SyntaxNode[], carried: boolean): SyntaxNode {
 
 /** An entry's statement: the one node among its parts. */
 export const statementNodeOf = (entry: SyntaxNode): SyntaxNode => entry.parts.find((p): p is SyntaxNode => !isToken(p))!
+
+/** A block, built: its head, its body (the entries and blocks in it, and rows), and its closer if it has one (one not closed runs to the end). */
+function blockOf(builder: Builder): SyntaxNode {
+  const body = Object.freeze({ kind: NODE_KIND.body, parts: Object.freeze(builder.parts) })
+  const parts = builder.closer ? [builder.head!, body, builder.closer] : [builder.head!, body]
+  return Object.freeze({ kind: builder.kind!, parts: Object.freeze(parts) })
+}
+
+/** The parts of a block: its head (the entry of its opener), its body's parts, and its closer (the entry of its closing line), if it has one. */
+export interface BlockParts {
+  readonly head: SyntaxNode
+  readonly body: readonly SyntaxNode[]
+  readonly closer?: SyntaxNode
+}
+
+/** A block's parts (see BlockParts). */
+export function blockParts(block: SyntaxNode): BlockParts {
+  const [head, body, closer] = block.parts as readonly SyntaxNode[]
+  return { head, body: body.parts as readonly SyntaxNode[], closer }
+}
 
 /** Rows gathered in a node being built, as one node in its parts. */
 function flushRows(builder: Builder): void {

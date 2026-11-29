@@ -69,9 +69,9 @@ export {
 export { closesBracket, lexExpression, node, opensBracket, token, withUnit, type LexRule } from './tree/lexer.ts'
 export type { TextRule } from './tree/lines.ts'
 // (encode: a sheet's text as its tree, for a module's part of the editor that finds its lines in it, as the series' ⚙ does;
-// statementNodeOf: an entry's statement, its node of its line's kind;
+// statementNodeOf: an entry's statement, its node of its line's kind; blockParts: a block's head, body and closer;
 // sheetStatements: each thing it says, as one line over however many it's written, every token where it is.)
-export { encode, statementNodeOf, textOf } from './tree/codec.ts'
+export { blockParts, encode, statementNodeOf, textOf, type BlockParts } from './tree/codec.ts'
 export { sheetStatements, type PlacedToken, type SheetStatement, type Statement } from './tree/statements.ts'
 // (The punctuation a line is built from, `=`, `:`, `,`, brackets, is the language's: syntax/punctuation.ts, above.)
 export { lineShape, soleCall } from './tree/shapes.ts'

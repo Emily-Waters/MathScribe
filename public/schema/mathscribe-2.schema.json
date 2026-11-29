@@ -107,6 +107,9 @@
           "$ref": "#/$defs/node.entry"
         },
         {
+          "$ref": "#/$defs/node.body"
+        },
+        {
           "$ref": "#/$defs/node.continuation"
         },
         {
@@ -966,6 +969,33 @@
       "properties": {
         "kind": {
           "const": "entry"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.body": {
+      "description": "A block’s body, between its head and its closer: its entries, the blocks inside it, and rows (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "body"
         },
         "parts": {
           "type": "array",

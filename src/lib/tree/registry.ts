@@ -96,6 +96,7 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.data]: 'Imported data’s rows, as one node',
   [NODE_KIND.import]: 'An import: its line, and its data',
   [NODE_KIND.entry]: 'One thing a body says: its indentation, its statement (a node of its line’s kind, over several lines if its brackets were open), then its note and line ending',
+  [NODE_KIND.body]: 'A block’s body, between its head and its closer: its entries, the blocks inside it, and rows',
   [NODE_KIND.continuation]: 'A line carrying on a line whose brackets are open: 5678, in val = [',
   [NODE_KIND.quantity]: 'A number (or a module’s value, a vector) with its unit: 5.00 g',
   [NODE_KIND.call]: 'A call: what’s called, and its arguments in brackets, f(x), @chem.substance({H2O})',

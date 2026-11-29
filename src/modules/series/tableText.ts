@@ -16,7 +16,7 @@
  */
 import {
   ASSIGN, BLOCK_CLOSE, BLOCK_OPEN, CELL_SEPARATOR, INDENT, LEADING_SPACES, MATHS_MARK, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, encode, isToken,
-  NODE_KIND, closingIndex, outsideMaths, sheetStatements, splitArgs, statementNodeOf, textOf, type Part, type SheetStatement, type SyntaxNode,
+  NODE_KIND, blockParts, closingIndex, outsideMaths, sheetStatements, splitArgs, statementNodeOf, textOf, type Part, type SheetStatement, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { SERIES_NODE } from './grammar.ts'
 import { CALLS_WITH_SETTINGS, SERIES_CALL, type CallWithSettings as CallKind } from './syntax.ts'
@@ -123,9 +123,9 @@ function typedTables(text: string): SheetTable[] {
       if (!isToken(p)) {
         if (p.kind === SERIES_NODE.table) {
           const said = textOf(p).trimEnd()
-          const closer = p.parts.at(-1)
+          const { head, closer } = blockParts(p)
           if (closer && textOf(closer).trimStart().startsWith(BLOCK_CLOSE)) {
-            const opener = textOf(p.parts[0])
+            const opener = textOf(head)
             found.push({
               kind: TABLE_KIND.typed, start: at, end: at + said.length, line: lineAt(text, at), indent: indentAt(text, at),
               button: at + opener.indexOf(BLOCK_OPEN) + BLOCK_OPEN.length,
@@ -163,14 +163,14 @@ export interface TypedTableModel {
 /** A typed table's text (from its opener to its `}`) as the grid shows it: every row as many cells as the longest, and at least one. */
 export function readTypedTable(text: string): TypedTableModel {
   const block = encode(text.trimStart()).body[0]
-  const opener = block?.parts[0]
-  const openerParts = opener && !isToken(opener) ? opener.parts : []
-  const tokenOf = (t: string) => openerParts.find((p) => isToken(p) && p.t === t)
-  const name = tokenOf(TOKEN_KIND.blockName)
-  const note = tokenOf(TOKEN_KIND.note)
+  const parts = block?.kind === SERIES_NODE.table ? blockParts(block) : undefined
+  // (Its name is its opener's, its head's statement's; its note its head's, after what the opener says.)
+  const tokenIn = (within: readonly Part[], t: string) => within.find((p) => isToken(p) && p.t === t)
+  const name = parts && tokenIn(statementNodeOf(parts.head).parts, TOKEN_KIND.blockName)
+  const note = parts && tokenIn(parts.head.parts, TOKEN_KIND.note)
   // (Each row is an entry's statement.)
-  const written = (block?.parts ?? [])
-    .flatMap((p): SyntaxNode[] => (isToken(p) ? [] : [p.kind === NODE_KIND.entry ? statementNodeOf(p) : p]))
+  const written = (parts?.body ?? [])
+    .flatMap((p): SyntaxNode[] => (p.kind === NODE_KIND.entry ? [statementNodeOf(p)] : []))
     .filter((p) => p.kind === SERIES_NODE.tableRow).map((p) => rowCells(p.parts))
   const columns = Math.max(1, ...written.map((cells) => cells.length))
   const rows = (written.length ? written : [[]]).map((cells) => Array.from({ length: columns }, (_, i) => cells[i] ?? ''))

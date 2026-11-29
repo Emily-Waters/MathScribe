@@ -8,7 +8,7 @@ import { Calculator, markupText, outsideMaths, sheetModules, type CalcOptions, t
 import type { VariableSummary } from '../sheet/values.ts'
 import { BLOCK_CLOSE, CURLY_BRACKETS, EXACT_SETTING, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL, SUB_LIST_MARKER, VALUE_IN_TEXT, closesBlock, type Notation } from '../syntax.ts'
 import { BLOCK_KIND, type Block, type Display, type GroupBlock, type LayoutBlock } from '../sheet/blocks.ts'
-import { NODE_KIND, TOKEN_KIND, encode, isBlockKind, isToken, splitLines, statementNodeOf, statementOf, type SyntaxNode } from '../tree/index.ts'
+import { NODE_KIND, blockParts, encode, isBlockKind, isToken, splitLines, statementNodeOf, statementOf, type SyntaxNode } from '../tree/index.ts'
 import { parseConstantDeclaration } from './lineSyntax.ts'
 import { Line, readsLines, type NodeReader, type TreeItem } from './reader.ts'
 import { lineReaders } from './readers.ts'
@@ -266,7 +266,6 @@ const lineOf = (node: SyntaxNode, index: number): Line => {
 /** Nodes as items, where each is in the sheet: `cursor.at` is the index of the next line, moved on past theirs. */
 function itemsOf(nodes: readonly SyntaxNode[], cursor: { at: number }): TreeItem[] {
   return nodes.map((node): TreeItem => {
-    const children = node.parts.filter((p): p is SyntaxNode => !isToken(p))
     // An entry: its statement (the nodes in it, if any, are its expression's), a line or one
     // carried over the lines after it, ending at its last line. (Its readers read its statement's kind.)
     if (node.kind === NODE_KIND.entry) {
@@ -274,21 +273,16 @@ function itemsOf(nodes: readonly SyntaxNode[], cursor: { at: number }): TreeItem
       cursor.at += statementOf(node).lines.length
       return { node: statementNodeOf(node), line, body: [], rows: [], last: cursor.at - 1 }
     }
-    // Rows (imported data's), or a line that isn't an entry (a block's opener or closer).
+    // Rows (imported data's), one node.
     if (!isBlockKind(node.kind)) {
-      if (node.parts.some((p) => isToken(p) && p.t === TOKEN_KIND.rows)) {
-        const rows = rowsOf(node).map((text) => new Line(cursor.at++, text))
-        return { node, line: rows[0], body: [], rows, last: cursor.at - 1 }
-      }
-      const line = lineOf(node, cursor.at++)
-      return { node, line, body: [], rows: [], last: line.index }
+      const rows = rowsOf(node).map((text) => new Line(cursor.at++, text))
+      return { node, line: rows[0], body: [], rows, last: cursor.at - 1 }
     }
-    // A block: its opener, its body, and its closing line if its last part is one.
-    const [opener, ...rest] = children
-    const closerNode = rest.at(-1)?.kind === NODE_KIND.blockCloser ? rest.pop() : undefined
-    const line = lineOf(opener, cursor.at++)
-    const body = itemsOf(rest, cursor)
-    const closer = closerNode ? lineOf(closerNode, cursor.at++) : undefined
+    // A block: its head (its opener), its body, and its closer if it has one.
+    const parts = blockParts(node)
+    const line = lineOf(parts.head, cursor.at++)
+    const body = itemsOf(parts.body, cursor)
+    const closer = parts.closer ? lineOf(parts.closer, cursor.at++) : undefined
     return { node, line, body, closer, rows: [], last: cursor.at - 1 }
   })
 }

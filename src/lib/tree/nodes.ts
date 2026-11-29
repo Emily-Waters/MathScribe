@@ -168,6 +168,8 @@ export const NODE_KIND = {
    * the spaces, note and line ending after it.
    */
   entry: 'entry',
+  /** A block's body, between its head and its closer: its entries, the blocks inside it, and rows. */
+  body: 'body',
   /** A line carrying on a line whose brackets are open: `    5678,` in `val = [`. */
   continuation: 'continuation',
 

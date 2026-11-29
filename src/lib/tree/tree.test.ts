@@ -9,6 +9,7 @@ import {
 } from './index.ts'
 import { SERIES_TOKEN } from '../../modules/series/grammar.ts'
 import { clearLineCache, notedOf } from './lines.ts'
+import { unreadExpression } from './expressions.ts'
 import { splitNote } from '../syntax.ts'
 import { CHEM_NODE } from '../../modules/chemistry/grammar.ts'
 // (The engine installs its modules as it loads: chemistry's kinds of line are then the tree's.)
@@ -135,9 +136,13 @@ describe('statements', () => {
     const [entry, next] = encode(source).body
     const statement = statementNodeOf(entry)
     expect(statement.kind).toBe(NODE_KIND.calc)
-    // (The entry's parts, its statement's in place of it, are its lines'; the last line's note and ending are the entry's.)
-    expect(entry.parts.flatMap((p) => (p === statement ? statement.parts : [p]))).toEqual(statementOf(entry).lines.flatMap((l) => l.parts))
-    expect(statement.parts.filter((p) => isToken(p) && p.t === TOKEN_KIND.eol)).toHaveLength(4)
+    // (The entry's parts, its statement's in place of it, its expression's structure taken out, are its lines';
+    // the last line's note and ending are the entry's.)
+    const unread = unreadExpression(statement.parts)
+    expect(entry.parts.flatMap((p) => (p === statement ? unread : [p]))).toEqual(statementOf(entry).lines.flatMap((l) => l.parts))
+    expect(unread.filter((p) => isToken(p) && p.t === TOKEN_KIND.eol)).toHaveLength(4)
+    // (Its expression read across its lines: one list.)
+    expect(statement.parts.filter((p) => !isToken(p)).map((p) => (p as SyntaxNode).kind)).toEqual([NODE_KIND.assigned, NODE_KIND.list])
     expect(textOf(next)).toBe('w = 1')
   })
 

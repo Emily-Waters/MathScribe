@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { readExpression } from './expressions.ts'
 import { lexExpression } from './lexer.ts'
-import { textOf } from './codec.ts'
+import { encode, statementNodeOf, textOf } from './codec.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part } from './nodes.ts'
 import { ASSIGN, KEYWORD, ROW_SEPARATOR, SEPARATOR, UNCERTAINTY_WORDS } from '../syntax.ts'
 import { isParen, parse, transform, exprText, type Expr } from '../maths/library/index.ts'
@@ -78,6 +78,15 @@ describe('an expression read into nodes', () => {
     expect(read('2 +')).toBe('binary(2 + missing())')
     expect(read('a + b)')).toBe('binary(a + b) error())')
     expect(read('(a + b')).toBe('group(( binary(a + b))')
+  })
+
+  it('is read into the tree: each statement that says one, its name and = kept before it, half-typed too', () => {
+    const statement = (text: string) => shape(statementNodeOf(encode(text).body[0]).parts)
+    expect(statement('m:3 = 2.0 kg * g')).toBe('assigned(m : 3) = binary(quantity(2.0 kg) * g)')
+    expect(statement('m = 2.0 kg +')).toBe('assigned(m) = binary(quantity(2.0 kg) + missing())')
+    expect(statement('f(x) = x^2')).toBe('functionHead(call(f ( x ))) = binary(x ^ 2)')
+    // (Prose isn't an expression.)
+    expect(statement('> a + b')).not.toContain('binary')
   })
 
   it('gives back every expression in every sheet exactly', () => {

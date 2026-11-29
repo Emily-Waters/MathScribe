@@ -482,7 +482,8 @@ renamed, change it there too.
   (its `}`'s entry), read with `blockParts`; `statements.ts`: a statement read as one line;
   `expressions.ts`: an expression's structure (what applies to what, as mathjs
   reads it, with `delta`, `pm` and an equation's `=`), each term a node of the
-  parts it was read from (`readExpression`; not in the tree yet);
+  parts it was read from (`readExpression`), read into each statement that
+  says one (`readStatement`, as the grammar declares: `readsExpression`);
   `check.ts`: checking a tree from elsewhere;
   `schema.ts`: everything declared, listed (`introspect`) and as a JSON Schema
   (`jsonSchema`), published at `public/schema/mathscribe-2.schema.json`; `migrations.ts`: the

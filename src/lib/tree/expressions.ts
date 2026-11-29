@@ -69,6 +69,42 @@ export function readExpression(parts: readonly Part[]): Part[] {
   return new ExpressionReader(parts).read()
 }
 
+/** What a line names before its `=`: a name and its settings, a one-line function's head, names to unpack into (shapes.ts). */
+const TARGETS: ReadonlySet<string> = new Set([NODE_KIND.assigned, NODE_KIND.functionHead, NODE_KIND.unpack])
+
+/**
+ * A statement's parts with its expression read (readExpression): what's after
+ * the `=` following what it names (`m = 2.0 kg`), or after `return` (`return
+ * x^2`), or all of it (`delta x / x`). What comes before is kept as it is.
+ */
+export function readStatement(parts: readonly Part[]): Part[] {
+  const said = parts.flatMap((p, i) => (isLayout(p) ? [] : [i]))
+  const [first, second] = said
+  const firstPart = parts[first]
+  let start = 0
+  if (firstPart !== undefined && !isToken(firstPart) && TARGETS.has(firstPart.kind) && isDelimiterPart(parts[second], ASSIGN)) start = second + 1
+  else if (firstPart !== undefined && isToken(firstPart) && firstPart.t === TOKEN_KIND.keyword && firstPart.text === KEYWORD.return) start = first + 1
+  return [...parts.slice(0, start), ...readExpression(parts.slice(start))]
+}
+
+/** Whether a part is the delimiter `d`. */
+const isDelimiterPart = (p: Part | undefined, d: string) => !!p && isToken(p) && p.t === TOKEN_KIND.delimiter && p.text === d
+
+/** The kinds of node an expression's structure is read into (the lexer's own nodes, a call, a quantity, aren't among them). */
+export const EXPRESSION_KINDS: ReadonlySet<string> = new Set([
+  NODE_KIND.binary, NODE_KIND.prefix, NODE_KIND.postfix, NODE_KIND.group, NODE_KIND.list, NODE_KIND.index, NODE_KIND.member,
+  NODE_KIND.conditional, NODE_KIND.range, NODE_KIND.delta, NODE_KIND.uncertainty, NODE_KIND.error, NODE_KIND.missing,
+])
+
+/** Parts with their expression's structure taken out again: as the lexer read them, each call's arguments too. */
+export function unreadExpression(parts: readonly Part[]): Part[] {
+  return parts.flatMap((p): Part[] => {
+    if (isToken(p)) return [p]
+    if (EXPRESSION_KINDS.has(p.kind)) return unreadExpression(p.parts)
+    return CALLS.has(p.kind) ? [{ kind: p.kind, parts: unreadExpression(p.parts) }] : [p]
+  })
+}
+
 /** Reading one run of parts (an expression, or a call's arguments) into spans, then nodes. */
 class ExpressionReader {
   private readonly parts: readonly Part[]

@@ -171,3 +171,15 @@ export const isBlockKind = (kind: string) => kind === CONTINUED.node || syntaxes
 
 /** Every context declared (for the schema's listing). */
 export const declaredContexts = (): readonly ContextInfo[] => [...contexts.values()]
+
+/** The ways of reading a line's content that read it as an expression. */
+const EXPRESSION_CONTENTS: ReadonlySet<Content> = new Set([CONTENT.expression, CONTENT.continuation])
+
+/**
+ * Whether a kind of line says an expression (a calculation, a constant, a
+ * return line, a module's formula line), so its statement reads its expression
+ * into nodes (expressions.ts): as its syntax, or the context it's a line of, declares.
+ */
+export const readsExpression = (kind: string): boolean =>
+  syntaxes.some(({ syntax }) => syntax.kind === kind && EXPRESSION_CONTENTS.has(syntax.content))
+  || [...contexts.values()].some((c) => c.lineKind === kind && EXPRESSION_CONTENTS.has(c.content))

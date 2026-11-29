@@ -23,6 +23,7 @@ import { notedOf, statementLinesOf, trailingSeparatorAt } from './lines.ts'
 import { startsByClosing } from './lexer.ts'
 import { textOf } from './codec.ts'
 import { isBlockKind } from './grammar.ts'
+import { unreadExpression } from './expressions.ts'
 
 /** A token of a statement, and where it is: which of its lines (from 0), and where in that line's text. */
 export interface PlacedToken {
@@ -79,11 +80,15 @@ export function statementOf(node: SyntaxNode): Statement {
   return statement
 }
 
-/** An entry as the line (or lines, in order) it was read from: its parts, its statement's in place of its statement, of its statement's kind. */
+/**
+ * An entry as the line (or lines, in order) it was read from: its parts, its
+ * statement's in place of its statement (its expression's structure taken out
+ * again, so the line endings inside it are its own), of its statement's kind.
+ */
 function lineOfEntry(entry: SyntaxNode): SyntaxNode {
   const statement = entry.parts.find((p): p is SyntaxNode => !isToken(p))
   if (!statement) return entry
-  return { kind: statement.kind, parts: entry.parts.flatMap((p) => (p === statement ? statement.parts : [p])) }
+  return { kind: statement.kind, parts: entry.parts.flatMap((p) => (p === statement ? unreadExpression(statement.parts) : [p])) }
 }
 
 /** A line's statement: the line as it is. */

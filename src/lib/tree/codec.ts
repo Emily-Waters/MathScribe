@@ -16,7 +16,8 @@
  * the sheet's lines read one at a time (stream.ts), as the editor reads them,
  * each line's read cached: only the grouping is done here.
  */
-import { STATEMENT_BODY, contextInfo } from './grammar.ts'
+import { STATEMENT_BODY, contextInfo, readsExpression } from './grammar.ts'
+import { readStatement } from './expressions.ts'
 import { NODE_KIND, SCHEMA, TOKEN_KIND, isToken, schemaId, type Part, type SheetTree, type SyntaxNode } from './nodes.ts'
 import { AFTER_SAID, keepStatementLines, splitLines } from './lines.ts'
 import { LINE_ROLE, TOP, stepLine } from './stream.ts'
@@ -96,8 +97,9 @@ function entryOfLine(line: SyntaxNode): SyntaxNode {
  * first line's kind holding their parts in order up to what follows what they
  * say (the spaces, note and line ending after it), which are the entry's. A
  * statement carried over several lines (`carried`) holds the indentation, line
- * endings and notes inside it. The lines are kept with the entry and with its
- * statement (keepStatementLines), each as it was read.
+ * endings and notes inside it. A statement that says an expression (a
+ * calculation, a constant) has it read into nodes (expressions.ts). The lines
+ * are kept with the entry and with its statement (keepStatementLines), each as it was read.
  */
 function entryOf(lines: readonly SyntaxNode[], carried: boolean): SyntaxNode {
   const parts = lines.flatMap((line) => line.parts)
@@ -106,7 +108,10 @@ function entryOf(lines: readonly SyntaxNode[], carried: boolean): SyntaxNode {
   const followsSaid = (p: Part) => isToken(p) && AFTER_SAID.has(p.t)
   let end = parts.length
   while (end > start && followsSaid(parts[end - 1])) end--
-  const statement = Object.freeze({ kind: lines[0].kind, parts: Object.freeze(parts.slice(start, end)) })
+  // (A statement that says an expression has it read into nodes: what applies to what.)
+  const said = parts.slice(start, end)
+  const kind = lines[0].kind
+  const statement = Object.freeze({ kind, parts: Object.freeze(readsExpression(kind) ? readStatement(said) : said) })
   const entry = Object.freeze({ kind: NODE_KIND.entry, parts: Object.freeze([...parts.slice(0, start), statement, ...parts.slice(end)]) })
   const kept = { lines, carried }
   keepStatementLines(entry, kept)

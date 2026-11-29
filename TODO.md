@@ -323,14 +323,26 @@ tests, or the Create prompt:
          (reading/reader.ts), each block's opener adding what it declares; a
          function's block, read at a call, is drawn in the call's context.
       5. Scopes, bindings and symbols; function blocks switch to the defining
-         scope (a language change).
-      6. Text rewrites and hidden-name parsing removed: `expandDots`,
-         `rewriteLine` (as a per-kind node hook), constants' expansion,
-         `expandParenPm`, `expandDeltaRefs`, built-in calls written out,
-         `bareTuple`, `withRowValues`, `returnLine`'s text, the `parse…Name`
-         functions, and the `LineStep`s that read `line.text`.
+         scope (a language change). Done 2026-11-29: function blocks look names
+         up where they're written (lexical and live); `engine/core/symbols.ts`
+         works a name's symbol out from its node (`bindingOf`, `symbolOf`),
+         checked side by side with the engine's for every name in the corpus.
+         The engine still draws names from mathjs's (hidden) names: step 7.
+      6. Text rewrites and hidden-name parsing removed. Done 2026-11-29, as far
+         as it goes before step 7: a line's steps and forms get its nodes
+         (`LineInProgress.parts`, `FormLine.parts`); every module's step reads
+         them (series where, extremes, brackets, list statistics; @solve;
+         chemistry's reaction and substance lines); the expand stage's regexes
+         are gone (`delta F`, `to percent`, `(a pm b)`, a prompt's `=`), each run
+         side by side first. Still text, each read through the lexer's tokens:
+         `expandDots`, constants' expansion, built-in calls written out, a
+         module's `rewriteLine`, `withRowValues`, `returnLine`, a solve
+         system's arguments. The `parse…Name` functions (9 of them, in 1 to 9
+         files each) turn mathjs's hidden names back into what was written: they
+         go once mathjs's nodes trace back to ours, in step 7.
       7. Later: the working, sig figs, uncertainty and LaTeX walk our nodes;
-         the adapter builds the library's nodes directly.
+         the adapter builds the library's nodes directly (so each traces back to
+         one of ours, and the hidden names stop carrying meaning).
       Formatting rules on expression nodes can land any time after step 2.
 - [ ] `[low]` **The maths adapter's loose ends** (left from "Core, modules and
       the maths library", in CHANGELOG.md): the adapter throwing typed errors

@@ -101,9 +101,8 @@ export class SheetReader {
     if (item.node.kind === NODE_KIND.comment) return
     this.beforeLine(line)
     // (A kind with no reader, which the sheet's grammar doesn't put here, is read as a calculation.)
-    // (A line carried on over several is read as its statement's kind, its first line's: a calculation, a constant.)
-    const kind = item.node.kind === NODE_KIND.continued ? statementOf(item.node).kind : item.node.kind
-    ;(this.readerOf.get(kind) ?? this.readerOf.get(NODE_KIND.calc)!).read(item, this)
+    // (A statement carried over several lines has its first line's kind: a calculation, a constant.)
+    ;(this.readerOf.get(item.node.kind) ?? this.readerOf.get(NODE_KIND.calc)!).read(item, this)
   }
 
   /** Before a line that's read (not blank, not a comment): sub-lists that end or start at it, and the gap blank lines before it leave. */
@@ -268,20 +267,16 @@ const lineOf = (node: SyntaxNode, index: number): Line => {
 function itemsOf(nodes: readonly SyntaxNode[], cursor: { at: number }): TreeItem[] {
   return nodes.map((node): TreeItem => {
     const children = node.parts.filter((p): p is SyntaxNode => !isToken(p))
-    // A line carried on over the lines after it: one statement, ending at its last line.
-    if (node.kind === NODE_KIND.continued) {
-      const line = lineOf(node, cursor.at)
-      cursor.at += statementOf(node).lines.length
-      return { node, line, body: [], rows: [], last: cursor.at - 1 }
-    }
-    // A line (the nodes in it, if any, are its expression's).
+    // A statement (the nodes in it, if any, are its expression's): a line, or one carried
+    // over the lines after it, ending at its last line.
     if (!isBlockKind(node.kind)) {
       if (node.parts.some((p) => isToken(p) && p.t === TOKEN_KIND.rows)) {
         const rows = rowsOf(node).map((text) => new Line(cursor.at++, text))
         return { node, line: rows[0], body: [], rows, last: cursor.at - 1 }
       }
-      const line = lineOf(node, cursor.at++)
-      return { node, line, body: [], rows: [], last: line.index }
+      const line = lineOf(node, cursor.at)
+      cursor.at += statementOf(node).lines.length
+      return { node, line, body: [], rows: [], last: cursor.at - 1 }
     }
     // A block: its opener, its body, and its closing line if its last part is one.
     const [opener, ...rest] = children

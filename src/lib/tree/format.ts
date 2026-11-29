@@ -25,7 +25,7 @@
  * Formatting a formatted sheet changes nothing.
  */
 import { ASSIGN, INDENT_WIDTH, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR, SQUARE_BRACKETS, TERNARY, indentOf, isComment } from '../syntax.ts'
-import { CONTENT, contextInfo, type Content } from './grammar.ts'
+import { CONTENT, STATEMENT_BODY, contextInfo, type Content } from './grammar.ts'
 import { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { splitLines, startsClosing, type SourceLine } from './lines.ts'
 import { closesBracket, opensBracket } from './lexer.ts'
@@ -98,7 +98,7 @@ export function formatChanges(source: string): TextChange[] {
       const relative = RELATIVE_BODIES.has(step.body!.node)
       levels.push({ opener, indent: opener + INDENT_WIDTH, moved: opener - indentOf(line.text), relative })
       // A continued line: its lines, up to the one closing it, one thing to a line.
-      if (step.body!.node === NODE_KIND.continued) {
+      if (step.body!.node === STATEMENT_BODY) {
         let last = n
         while (steps[last + 1]?.context === LINE_CONTEXT.continued) last++
         changes.push(...continuedChanges(lines, steps, starts, n, last, opener))

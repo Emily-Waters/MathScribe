@@ -149,6 +149,19 @@ const notedLines = new WeakMap<SyntaxNode, NotedLine>()
 export const notedOf = (node: SyntaxNode): NotedLine | undefined => notedLines.get(node)
 
 /**
+ * The lines a statement written over several was read from (codec.ts builds it
+ * from them), by the statement's node: each line as it was read, its note
+ * included, so what's worked out from them isn't read again.
+ */
+const statementLines = new WeakMap<SyntaxNode, readonly SyntaxNode[]>()
+
+/** Keep the lines a statement's node was built from. */
+export const keepStatementLines = (node: SyntaxNode, lines: readonly SyntaxNode[]) => statementLines.set(node, lines)
+
+/** The lines a statement's node was built from (undefined for a line's node, or a node made elsewhere, from JSON). */
+export const statementLinesOf = (node: SyntaxNode): readonly SyntaxNode[] | undefined => statementLines.get(node)
+
+/**
  * A line's content as tokens, read as its kind reads it (`noted`: its content
  * read as a noted line, if it was already; `said`: for a continuation line,
  * what the line it carries on has said so far).

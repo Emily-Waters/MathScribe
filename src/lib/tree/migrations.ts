@@ -2,8 +2,10 @@
  * Bringing a tree from an older schema up to date. When the sheet's syntax
  * changes (as `tuple(…)` became `@tuple(…)`), the schema's version goes up, and
  * a migration here rewrites a tree in the old version to the new one, so a sheet
- * saved (or sent) before the change still reads. There are none yet: version 1
- * is the first.
+ * saved (or sent) before the change still reads. There are none yet: while
+ * MathScribe is a prototype, a new version needs none (version 2, a statement
+ * carried over several lines as one node, reads no tree in version 1). Share
+ * links hold a sheet's text, not its tree, so they don't depend on the version.
  */
 import { SCHEMA, schemaId, type SheetTree } from './nodes.ts'
 import { SCHEMA_VERSION_MARK } from './syntax.ts'

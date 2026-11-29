@@ -478,7 +478,7 @@ renamed, change it there too.
   same way by the engine and the editor (`lineShape`); `stream.ts`: reading one line at a time, in its place (`stepLine`), as the editor does too; `codec.ts`: the tree, built from those steps, with
   blocks as nodes holding their lines; `check.ts`: checking a tree from elsewhere;
   `schema.ts`: everything declared, listed (`introspect`) and as a JSON Schema
-  (`jsonSchema`), published at `public/schema/mathscribe-1.schema.json`; `migrations.ts`: the
+  (`jsonSchema`), published at `public/schema/mathscribe-2.schema.json`; `migrations.ts`: the
   schema's version, and bringing an older tree up to date
 - `src/lib/language/`: MathScribe's language described once, from which what
   reads it and what documents it are made. `tree.ts`: the language tree, its

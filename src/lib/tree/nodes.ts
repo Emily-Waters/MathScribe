@@ -39,9 +39,9 @@ export const isToken = (part: Part): part is Token => 't' in part
  * The schema a tree is written in, by version: a tree from an older one is
  * brought up to date (migrations.ts) before it's read.
  */
-export const SCHEMA = { name: 'mathscribe', version: 1 } as const
+export const SCHEMA = { name: 'mathscribe', version: 2 } as const
 
-/** The schema's version as a tree carries it: `mathscribe/1`. */
+/** The schema's version as a tree carries it: `mathscribe/2`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`
 
 /** A whole sheet: the schema it's in, and its lines. */
@@ -161,8 +161,6 @@ export const NODE_KIND = {
   data: 'data',
   /** An import: its line, and its data. */
   import: 'import',
-  /** A line carried on over the lines after it while its brackets are open: its first line, its continuation lines, and the one closing them. */
-  continued: 'continued',
   /** A line carrying on a line whose brackets are open: `    5678,` in `val = [`. */
   continuation: 'continuation',
 

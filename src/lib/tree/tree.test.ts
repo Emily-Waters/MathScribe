@@ -117,6 +117,26 @@ describe('statements', () => {
     expect(lines.map((_, i) => tokens.filter((t) => t.line === i).map((t) => t.token.text).join(''))).toEqual(lines.map((l) => textOf(l)))
   })
 
+  it('is one node over several lines, of its first line’s kind, holding its lines’ parts in order', () => {
+    const source = 'val = [  // readings\n    1234,\n    // the second\n    5678,\n]  // in mm\nw = 1'
+    const [node, next] = encode(source).body
+    expect(node.kind).toBe(NODE_KIND.calc)
+    expect(node.parts).toEqual(statementOf(node).lines.flatMap((l) => l.parts))
+    expect(node.parts.filter((p) => isToken(p) && p.t === TOKEN_KIND.eol)).toHaveLength(5)
+    expect(textOf(next)).toBe('w = 1')
+  })
+
+  it('reads a statement from JSON as it does one just read', () => {
+    for (const source of ['val = [  // readings\n    1234,\n    // the second\n    5678,\n]  // in mm\nw = 1', 'y = max(\n    1,\n    2\n)', '@table(\n    t,\n    v = x / t\n)']) {
+      const [node] = encode(source).body
+      const [fromJson] = (JSON.parse(JSON.stringify(encode(source))) as SheetTree).body
+      const { lines: _lines, ...read } = statementOf(node)
+      const { lines, ...again } = statementOf(fromJson)
+      expect(again).toEqual(read)
+      expect(lines.map((l) => l.kind)).toEqual(statementOf(node).lines.map((l) => l.kind))
+    }
+  })
+
   it('reads a line as itself, and each statement once', () => {
     const [node] = encode('  m = 2.0 kg  // mass\n').body
     expect(statementOf(node)).toMatchObject({ text: '  m = 2.0 kg  // mass', noted: { body: 'm = 2.0 kg', note: 'mass' } })
@@ -189,8 +209,9 @@ describe('the schema', () => {
 function shape(nodes: readonly SyntaxNode[], depth = 0): string[] {
   return nodes.flatMap((n) => {
     const own = `${'  '.repeat(depth)}${n.kind}`
-    // (A block's lines; a line's own nodes, its expression's, aren't part of the sheet's shape.)
-    const children = isBlockKind(n.kind) ? n.parts.filter((p): p is SyntaxNode => !isToken(p)) : []
+    // (A block's lines, and those of a statement over several; a line's own nodes, its expression's, aren't part of the sheet's shape.)
+    const lines = statementOf(n).lines
+    const children = isBlockKind(n.kind) ? n.parts.filter((p): p is SyntaxNode => !isToken(p)) : lines.length > 1 ? lines : []
     return children.length ? [own, ...shape(children, depth + 1)] : [own]
   })
 }
@@ -270,7 +291,7 @@ describe('the kinds of line, and the blocks they open', () => {
     const source = 'val = [\n    1234,\n    5678\n]\nw = val_2'
     roundTrips(source)
     expect(shape(encode(source).body)).toEqual([
-      NODE_KIND.continued, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.continuation}`, `  ${NODE_KIND.continuation}`, `  ${NODE_KIND.continuation}`,
+      NODE_KIND.calc, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.continuation}`, `  ${NODE_KIND.continuation}`, `  ${NODE_KIND.continuation}`,
       NODE_KIND.calc,
     ])
   })
@@ -278,11 +299,11 @@ describe('the kinds of line, and the blocks they open', () => {
   it('counts round and square brackets, nested, but not those in strings, notes or closed calls', () => {
     const lines = (source: string) => shape(encode(source).body)
     expect(lines('M = [\n    [1, 2],\n    [3, 4]\n]\nx = 1')).toEqual([
-      NODE_KIND.continued, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.continuation}`, `  ${NODE_KIND.continuation}`, `  ${NODE_KIND.continuation}`,
+      NODE_KIND.calc, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.continuation}`, `  ${NODE_KIND.continuation}`, `  ${NODE_KIND.continuation}`,
       NODE_KIND.calc,
     ])
     expect(lines('y = f(a, g(\n    b\n))\nx = 1')).toEqual([
-      NODE_KIND.continued, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.continuation}`, `  ${NODE_KIND.continuation}`, NODE_KIND.calc,
+      NODE_KIND.calc, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.continuation}`, `  ${NODE_KIND.continuation}`, NODE_KIND.calc,
     ])
     expect(lines('a = f(1)\nb = "("  // (\n    c = 2')).toEqual([NODE_KIND.calc, NODE_KIND.calc, NODE_KIND.calc])
   })
@@ -290,19 +311,19 @@ describe('the kinds of line, and the blocks they open', () => {
   it('carries on a line in a block, closing it at the block’s indentation, and the block’s } still closes the block', () => {
     expect(shape(encode('Box {\n    val = [\n        1,\n        2\n    ]\n}\nx = 1').body)).toEqual([
       NODE_KIND.block, `  ${NODE_KIND.blockOpener}`,
-      `  ${NODE_KIND.continued}`, `    ${NODE_KIND.calc}`, `    ${NODE_KIND.continuation}`, `    ${NODE_KIND.continuation}`, `    ${NODE_KIND.continuation}`,
+      `  ${NODE_KIND.calc}`, `    ${NODE_KIND.calc}`, `    ${NODE_KIND.continuation}`, `    ${NODE_KIND.continuation}`, `    ${NODE_KIND.continuation}`,
       `  ${NODE_KIND.blockCloser}`,
       NODE_KIND.calc,
     ])
   })
 
   it('ends a bracket never closed where the indentation does, or at a blank line, not at the end of the sheet', () => {
-    expect(shape(encode('x = sin(\ny = 2').body)).toEqual([NODE_KIND.continued, `  ${NODE_KIND.calc}`, NODE_KIND.calc])
+    expect(shape(encode('x = sin(\ny = 2').body)).toEqual([NODE_KIND.calc, NODE_KIND.calc])
     expect(shape(encode('x = sin(\n    1\n\n    y = 2').body)).toEqual([
-      NODE_KIND.continued, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.continuation}`, NODE_KIND.blank, NODE_KIND.calc,
+      NODE_KIND.calc, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.continuation}`, NODE_KIND.blank, NODE_KIND.calc,
     ])
     expect(shape(encode('Box {\n    x = sin(\n}\ny = 2').body)).toEqual([
-      NODE_KIND.block, `  ${NODE_KIND.blockOpener}`, `  ${NODE_KIND.continued}`, `    ${NODE_KIND.calc}`, `  ${NODE_KIND.blockCloser}`,
+      NODE_KIND.block, `  ${NODE_KIND.blockOpener}`, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.blockCloser}`,
       NODE_KIND.calc,
     ])
   })
@@ -319,13 +340,13 @@ describe('the kinds of line, and the blocks they open', () => {
       ['val = [\n    sqrt(4),\n    5678\n]', 'val = [sqrt(4), 5678]'],
     ]
     for (const [multiline, oneLine] of cases) {
-      const [continued] = encode(multiline).body
-      expect(said(continued.parts.filter((p) => !isToken(p)).flatMap((l) => (l as SyntaxNode).parts)).filter((t) => t !== 'call'))
+      const [statement] = encode(multiline).body
+      expect(said(statement.parts).filter((t) => t !== 'call'))
         .toEqual(said(encode(oneLine).body[0].parts).filter((t) => t !== 'call'))
       // (Its first line's callee is in a call, open on that line; a series' bracket is the line's own.)
-      if (!oneLine.startsWith('val = [')) expect(said((continued.parts[0] as SyntaxNode).parts)).toContain('call')
+      if (!oneLine.startsWith('val = [')) expect(said(statementOf(statement).lines[0].parts)).toContain('call')
     }
-    const settings = (encode(cases[0][0]).body[0].parts[3] as SyntaxNode).parts.find((p) => isToken(p) && p.t === SERIES_TOKEN.settings)
+    const settings = statementOf(encode(cases[0][0]).body[0]).lines[3].parts.find((p) => isToken(p) && p.t === SERIES_TOKEN.settings)
     expect(settings).toEqual({ t: SERIES_TOKEN.settings, text: 'rows 2-3, lines grid' })
   })
 
@@ -333,20 +354,20 @@ describe('the kinds of line, and the blocks they open', () => {
     const source = 'Box {\n    Fs = [\n0.231 N pm 0.0041 N,\n        0.300 N pm 0.0028 N\n    ]\n}'
     expect(shape(encode(source).body)).toEqual([
       NODE_KIND.block, `  ${NODE_KIND.blockOpener}`,
-      `  ${NODE_KIND.continued}`, `    ${NODE_KIND.calc}`, `    ${NODE_KIND.continuation}`, `    ${NODE_KIND.continuation}`, `    ${NODE_KIND.continuation}`,
+      `  ${NODE_KIND.calc}`, `    ${NODE_KIND.calc}`, `    ${NODE_KIND.continuation}`, `    ${NODE_KIND.continuation}`, `    ${NODE_KIND.continuation}`,
       `  ${NODE_KIND.blockCloser}`,
     ])
     // (A line assigning a name, a block's `}` and a heading each stand alone; nor does a line carry on what doesn't expect more.)
-    expect(shape(encode('x = sin(\ny = 2').body)).toEqual([NODE_KIND.continued, `  ${NODE_KIND.calc}`, NODE_KIND.calc])
+    expect(shape(encode('x = sin(\ny = 2').body)).toEqual([NODE_KIND.calc, NODE_KIND.calc])
     expect(shape(encode('Box {\n    x = sin(\n}').body)).toEqual([
-      NODE_KIND.block, `  ${NODE_KIND.blockOpener}`, `  ${NODE_KIND.continued}`, `    ${NODE_KIND.calc}`, `  ${NODE_KIND.blockCloser}`,
+      NODE_KIND.block, `  ${NODE_KIND.blockOpener}`, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.blockCloser}`,
     ])
-    expect(shape(encode('x = f(1\n2').body)).toEqual([NODE_KIND.continued, `  ${NODE_KIND.calc}`, NODE_KIND.calc])
+    expect(shape(encode('x = f(1\n2').body)).toEqual([NODE_KIND.calc, NODE_KIND.calc])
   })
 
   it('reads a continuation line’s tokens as they are, not for what it assigns', () => {
-    const [continued] = encode('@table(\n    t,\n    v = x / t\n)').body
-    const column = continued.parts[2] as SyntaxNode
+    const [statement] = encode('@table(\n    t,\n    v = x / t\n)').body
+    const column = statementOf(statement).lines[2]
     expect(column.kind).toBe(NODE_KIND.continuation)
     expect(column.parts.some((p) => !isToken(p) && p.kind === NODE_KIND.assigned)).toBe(false)
   })

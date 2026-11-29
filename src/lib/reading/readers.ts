@@ -448,7 +448,7 @@ class Written {
         this.after = true
         return [block]
       }
-      const tex = kind === NODE_KIND.calc || kind === NODE_KIND.continued ? this.sheet.calc.writtenTex(body) : ''
+      const tex = kind === NODE_KIND.calc ? this.sheet.calc.writtenTex(body) : ''
       return [shown(tex)]
     })
   }

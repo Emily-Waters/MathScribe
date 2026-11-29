@@ -997,6 +997,145 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[high]` **Core, modules and the maths library, in three steps**
+      (2026-11-23, Emily). Decided: series are core (a kind of value, as
+      tuples are; their notation and `@table`/`@plot` the series module's);
+      the maths library goes behind one adapter with MathScribe's own types
+      ("layers 1 and 2": not our own syntax tree yet); the module API exposes
+      only that interface, never mathjs's types. In this order, so code moves
+      once; each step behaviour-neutral, the golden tests proving it, checked
+      in with Emily between steps:
+      1. **The core stops naming modules' concepts** (CLAUDE.md: "The core
+         asks; modules answer"), one at a time:
+         - ~~plots~~ (done 2026-11-23): a plot is a module's *figure* now, a
+           drawing above its line's equations (`CalcResult.figure`,
+           `EngineModule.figureKinds`, `ModuleFigureKind`: view, LaTeX,
+           preamble, picture). The line stays a calculation, so its fits'
+           equations, a named plot's `defines` and the editor's hovers are
+           unchanged. output/plot.ts, latexKit's `plotToLatex` and the plot
+           view moved into the series module (plotGraph.ts, plotLatex.ts,
+           plotView.tsx, plotFigure.ts); plotImage.ts became the generic
+           figures.ts; Word's pictures are named Figure n (media/figureN.png).
+           Golden tests and the visual check's pages unchanged.
+         - ~~fits~~ (done 2026-11-23): `FIT`, the missing-fit message and
+           R²/χ²'s typesetting are the series module's (syntax.ts,
+           fitNames.ts), through two new hooks, `EngineModule.explainMessage`
+           and `memberTex`. (fitNames.ts still matches mathjs's "Undefined
+           symbol" text: step 2's typed errors replace that.)
+         - ~~solved names~~ (done 2026-11-23): no hook needed. The core's
+           hidden name is generic now, a value a module holds for itself and
+           shows as the name it stands for (`heldName`, held__x; `solved` no
+           longer a reserved namespace, `held` is). @solve uses it.
+         - ~~the "square brackets make a series" error~~ (done 2026-11-23): a
+           series module step at the `check` stage (brackets.ts). It now runs
+           after the core's two checks at that stage, so a line that's wrong
+           both ways (`w = t * [1, 2]`) gets the series-as-value message.
+           (`seriesHint`, statistics and lookups stay core: series are.)
+         - ~~caption kinds~~ (done 2026-11-23): `CAPTION_KIND.table` was the
+           core's; `CaptionKind` is a string now, `Table` the series module's
+           (`TABLE_CAPTION`).
+         Left, for step 2: `src/lib/maths/solve.ts` (the `Solver`, polynomials,
+         isolating an unknown) is maths the solve module uses, built on mathjs's
+         `simplify`/`derivative`; it moves with the adapter.
+      2. Decided 2026-11-23 (Emily, all four): the folder is
+         `src/lib/maths/library/`, `index.ts` the interface and `mathjs.ts` the
+         adapter; an expression keeps mathjs's node shape as MathScribe's
+         contract (our type names, built and checked only through the
+         interface); quantities only through functions (`magnitude(q, 'm')`,
+         not `q.toNumber('m')`); sub-steps (1) the folder, instance, names,
+         types and guards, with the boundary rule and a shrinking list of
+         files still using mathjs, ~~done 2026-11-23~~; (2) typed errors,
+         ~~done 2026-11-23~~ (`mathsError(problem)`: a `MathsError` by kind,
+         undefinedName, undefinedFunction, unitsDiffer, cannotConvert or other;
+         the adapter alone knows mathjs's wording, and library.test.ts runs
+         mathjs so a reworded message fails there. It reads a thrown error or a
+         message, since most errors are text by the time they're explained;
+         once evaluating goes through the interface, in (4), the adapter can
+         throw them typed);
+         (3) values, ~~done 2026-11-23~~ (quantities, tuples, arithmetic,
+         formatting, and adding units and functions to the library, all as
+         the interface's functions: no `Unit`, `Matrix` or `math.*` value call
+         left outside the adapter in src/lib; math.ts's additions use
+         `defineFunctions`/`defineUnit`/`libraryFunction`. Nine files off the
+         list: aggregates, declarations, math, normalise, numbers,
+         sheetConstants, sigFigs, tex, sheet/values);
+         (4) expressions and the writer's `source.*`, ~~done 2026-11-23~~
+         (`parse`, `compile`/`evaluateCompiled`/`evaluate`/`evaluateText`,
+         `findAll`, `transform`, `copyExpr`, `exprText`, `exprTex` with a
+         `TexOptions` handler, builders `symbol`/`call`/`operator`/`constant`/
+         `paren`/`assign`, `Scope`/`ScopeMap`, and `source.quantity`/`unit`/
+         `literal` for the writer; `derivative` and `simplify` too, which
+         propagation needed. No core file imports mathjs now; only
+         maths/solve.ts and the modules are on the list. Still to do there:
+         the adapter throwing typed errors itself as it evaluates, rather
+         than `mathsError` reading messages; about 70 comments in the core
+         that name mathjs; and the tree's lexer, which mirrors mathjs's own
+         reading of characters (its delimiters, `isAlpha`), so is the
+         library's knowledge outside the adapter); (5) algebra, ~~done
+         2026-11-23~~ (the Solver builds and simplifies through the
+         interface, `mapParts` added; it takes no instance now);
+         (6) the module API and the modules, ~~done 2026-11-23~~ (plugin.ts
+         exports the interface, `export *`, and no longer `math`; the hooks
+         take `Expr`/`CallExpr`; chemistry, series, solve and vectors moved
+         over. Emily asked that the core give modules a way to declare and
+         add their own units when needed: `EngineModule.units()` (added when
+         the module's installed, before its functions), `functions()` (its
+         functions by name, `adding` and `replacing`), and `declareUnit` for a
+         unit made as a sheet needs it, with no definition for a unit of its
+         own kind (chemistry's species, each declared the first time it's
+         named). plugin.test.ts's example module shows all three. Only the
+         adapter imports mathjs; the boundary test's list of exceptions is
+         gone. The engine's own molarity is added in math.ts as it loads,
+         with `defineUnit`: through `declareUnit` it would run before
+         module.ts had loaded).
+         **Maths library behind one interface**: a folder (e.g.
+         `src/lib/maths/mathjs/`) the only one importing `mathjs`, enforced in
+         `boundaries.test.ts`. It offers named operations (parse, evaluate,
+         units, node guards and builders, TeX, derivative, simplify) under
+         MathScribe's own type names (`Expr`, `Value`, `Quantity`, …), and turns
+         mathjs's errors into typed ones (`UndefinedSymbol { name }`) so nothing
+         matches message text (results.ts, series' plot.ts and where.ts do
+         now). Found 2026-11-23: 30 files import mathjs (18 core, 10 in
+         modules), about 200 `math.*` calls; `plugin.ts` exports `math` and the
+         EngineModule hooks take `MathNode`/`FunctionNode`. The plugin API
+         changes to the interface's types, and the chemistry, series, solve and
+         vectors modules with it. Also mathjs-shaped, to move behind it: the
+         source text the writer produces (`unit("…")`, `lit("…")`) and hidden
+         names (`chem__mm__Na`, because mathjs names have no dots).
+      3. **Split `src/lib/engine/core/calculator.ts`** (~79 KB, ~1,500 lines,
+         one class) along the seams left, each a typed collaborator with a
+         narrow interface (as `Aggregates` and `SheetConstants` are), not loose
+         functions: formatting and TeX (formatNumber, the uncertainty and
+         value TeX, toTex, formulaTex), first; constants (declareConstant*,
+         defineConstant); scopes and variable summaries. The line pipeline and
+         evaluateParsed stay, as the core of it. Why: a concern can then be
+         read whole (an edit needs only the part read, but understanding one
+         now means piecing it together).
+         ~~Done 2026-11-24~~, as far as is worth it: values shown (sig figs,
+         notation, uncertainty, tuples, as LaTeX) are `ValueTex`'s
+         (valueTex.ts); expressions as the working shows them, a call's
+         parameters as its arguments, and values substituted are
+         `WorkingTex`'s (workingTex.ts); each takes a small host of what it
+         needs of the Calculator. calculator.ts is 63 KB now (from 79). Left
+         where they are, on purpose: the constants (already `SheetConstants`'s;
+         what stays is three one-line pass-throughs and `defineConstant`,
+         which works the line out through the Calculator itself) and the
+         variable summaries (`summary`, `assignedBy`, `describe`, ~50 lines
+         tied to scopes and views): moving either would add a host for little.
+      **Still open** of this item: the adapter throwing typed errors as it
+      evaluates (not `mathsError` reading message text); the ~70 comments in
+      the core that name mathjs; and the tree's lexer, which mirrors mathjs's
+      own reading of characters (its delimiters, `isAlpha`).
+  Resolved (2026-11-23 to 2026-11-24): all three steps done, as each says
+  above. The core no longer names modules' concepts; the maths library sits
+  behind one adapter (`src/lib/maths/library/`, only `mathjs.ts` importing
+  mathjs, enforced by `boundaries.test.ts`), the module API exposing only its
+  interface; calculator.ts split into `ValueTex` and `WorkingTex`. Left open,
+  moved to TODO.md (2026-11-28): the adapter throwing typed errors and the
+  comments naming mathjs ("The maths adapter's loose ends"); the lexer
+  mirroring mathjs's reading of characters ("The syntax tree and semantic
+  layer").
+
 - [x] `[medium]` **Where a calculation ends and a formula begins.** An
   expression with a name that has no value (an `x` in a derivation) has no
   clear home but `@latex`, so AI's sheets fall back to `@latex` for

@@ -255,6 +255,20 @@ tests, or the Create prompt:
       labels, with rules for which order and which combine. Look at keeping
       `name = expr` plain, with how it's shown said after the expression or as
       settings (e.g., `as deg`, `3 sig`).
+- [ ] `[medium]` **Steps a line shows, chosen one by one** (2026-11-28,
+      Emily; design doc's "Steps a line shows"). The engine tags each step of
+      a line's working: `name`, `sym` (symbolic), `sub` (substituted), `sim`
+      (intermediate working), `raw` (unrounded, only when it differs), `val`
+      (the result). Words in the `@layout` chain add steps to what the block
+      inherits, `full` adds every one, and words after `.not` remove theirs:
+      `@layout.raw.not.sub { }`. The sheet default, `name sym sub val`, is a
+      setting replacing `showSubstitution`. Replaces `.sym`, `.val` and `.full`
+      as presets, and the `bareSymbol`/`calledFormula` flags. Errors for `.not`
+      with nothing after it, twice, a step both added and removed, `.not.full`
+      (suggest `.hidden`), a word after `.not` that isn't a step. A
+      declaration's settings (`x:sci:"Distance":km`) stay about the variable,
+      never the steps. Independent of the tree: tag steps first, outputs
+      unchanged, then the words.
 - [ ] `[medium]` **Brackets that don't change meaning with what's around them.**
       `[…]` is a series or a range; `(…)` groups or calls (pairs need `@tuple`);
       `<…>` is a vector only where a value can start and there's a comma
@@ -283,135 +297,39 @@ tests, or the Create prompt:
 
 ## 8. Architecture and polish
 
-- [ ] `[high]` **Core, modules and the maths library, in three steps**
-      (2026-11-23, Emily). Decided: series are core (a kind of value, as
-      tuples are; their notation and `@table`/`@plot` the series module's);
-      the maths library goes behind one adapter with MathScribe's own types
-      ("layers 1 and 2": not our own syntax tree yet); the module API exposes
-      only that interface, never mathjs's types. In this order, so code moves
-      once; each step behaviour-neutral, the golden tests proving it, checked
-      in with Emily between steps:
-      1. **The core stops naming modules' concepts** (CLAUDE.md: "The core
-         asks; modules answer"), one at a time:
-         - ~~plots~~ (done 2026-11-23): a plot is a module's *figure* now, a
-           drawing above its line's equations (`CalcResult.figure`,
-           `EngineModule.figureKinds`, `ModuleFigureKind`: view, LaTeX,
-           preamble, picture). The line stays a calculation, so its fits'
-           equations, a named plot's `defines` and the editor's hovers are
-           unchanged. output/plot.ts, latexKit's `plotToLatex` and the plot
-           view moved into the series module (plotGraph.ts, plotLatex.ts,
-           plotView.tsx, plotFigure.ts); plotImage.ts became the generic
-           figures.ts; Word's pictures are named Figure n (media/figureN.png).
-           Golden tests and the visual check's pages unchanged.
-         - ~~fits~~ (done 2026-11-23): `FIT`, the missing-fit message and
-           R²/χ²'s typesetting are the series module's (syntax.ts,
-           fitNames.ts), through two new hooks, `EngineModule.explainMessage`
-           and `memberTex`. (fitNames.ts still matches mathjs's "Undefined
-           symbol" text: step 2's typed errors replace that.)
-         - ~~solved names~~ (done 2026-11-23): no hook needed. The core's
-           hidden name is generic now, a value a module holds for itself and
-           shows as the name it stands for (`heldName`, held__x; `solved` no
-           longer a reserved namespace, `held` is). @solve uses it.
-         - ~~the "square brackets make a series" error~~ (done 2026-11-23): a
-           series module step at the `check` stage (brackets.ts). It now runs
-           after the core's two checks at that stage, so a line that's wrong
-           both ways (`w = t * [1, 2]`) gets the series-as-value message.
-           (`seriesHint`, statistics and lookups stay core: series are.)
-         - ~~caption kinds~~ (done 2026-11-23): `CAPTION_KIND.table` was the
-           core's; `CaptionKind` is a string now, `Table` the series module's
-           (`TABLE_CAPTION`).
-         Left, for step 2: `src/lib/maths/solve.ts` (the `Solver`, polynomials,
-         isolating an unknown) is maths the solve module uses, built on mathjs's
-         `simplify`/`derivative`; it moves with the adapter.
-      2. Decided 2026-11-23 (Emily, all four): the folder is
-         `src/lib/maths/library/`, `index.ts` the interface and `mathjs.ts` the
-         adapter; an expression keeps mathjs's node shape as MathScribe's
-         contract (our type names, built and checked only through the
-         interface); quantities only through functions (`magnitude(q, 'm')`,
-         not `q.toNumber('m')`); sub-steps (1) the folder, instance, names,
-         types and guards, with the boundary rule and a shrinking list of
-         files still using mathjs, ~~done 2026-11-23~~; (2) typed errors,
-         ~~done 2026-11-23~~ (`mathsError(problem)`: a `MathsError` by kind,
-         undefinedName, undefinedFunction, unitsDiffer, cannotConvert or other;
-         the adapter alone knows mathjs's wording, and library.test.ts runs
-         mathjs so a reworded message fails there. It reads a thrown error or a
-         message, since most errors are text by the time they're explained;
-         once evaluating goes through the interface, in (4), the adapter can
-         throw them typed);
-         (3) values, ~~done 2026-11-23~~ (quantities, tuples, arithmetic,
-         formatting, and adding units and functions to the library, all as
-         the interface's functions: no `Unit`, `Matrix` or `math.*` value call
-         left outside the adapter in src/lib; math.ts's additions use
-         `defineFunctions`/`defineUnit`/`libraryFunction`. Nine files off the
-         list: aggregates, declarations, math, normalise, numbers,
-         sheetConstants, sigFigs, tex, sheet/values);
-         (4) expressions and the writer's `source.*`, ~~done 2026-11-23~~
-         (`parse`, `compile`/`evaluateCompiled`/`evaluate`/`evaluateText`,
-         `findAll`, `transform`, `copyExpr`, `exprText`, `exprTex` with a
-         `TexOptions` handler, builders `symbol`/`call`/`operator`/`constant`/
-         `paren`/`assign`, `Scope`/`ScopeMap`, and `source.quantity`/`unit`/
-         `literal` for the writer; `derivative` and `simplify` too, which
-         propagation needed. No core file imports mathjs now; only
-         maths/solve.ts and the modules are on the list. Still to do there:
-         the adapter throwing typed errors itself as it evaluates, rather
-         than `mathsError` reading messages; about 70 comments in the core
-         that name mathjs; and the tree's lexer, which mirrors mathjs's own
-         reading of characters (its delimiters, `isAlpha`), so is the
-         library's knowledge outside the adapter); (5) algebra, ~~done
-         2026-11-23~~ (the Solver builds and simplifies through the
-         interface, `mapParts` added; it takes no instance now);
-         (6) the module API and the modules, ~~done 2026-11-23~~ (plugin.ts
-         exports the interface, `export *`, and no longer `math`; the hooks
-         take `Expr`/`CallExpr`; chemistry, series, solve and vectors moved
-         over. Emily asked that the core give modules a way to declare and
-         add their own units when needed: `EngineModule.units()` (added when
-         the module's installed, before its functions), `functions()` (its
-         functions by name, `adding` and `replacing`), and `declareUnit` for a
-         unit made as a sheet needs it, with no definition for a unit of its
-         own kind (chemistry's species, each declared the first time it's
-         named). plugin.test.ts's example module shows all three. Only the
-         adapter imports mathjs; the boundary test's list of exceptions is
-         gone. The engine's own molarity is added in math.ts as it loads,
-         with `defineUnit`: through `declareUnit` it would run before
-         module.ts had loaded).
-         **Maths library behind one interface**: a folder (e.g.
-         `src/lib/maths/mathjs/`) the only one importing `mathjs`, enforced in
-         `boundaries.test.ts`. It offers named operations (parse, evaluate,
-         units, node guards and builders, TeX, derivative, simplify) under
-         MathScribe's own type names (`Expr`, `Value`, `Quantity`, …), and turns
-         mathjs's errors into typed ones (`UndefinedSymbol { name }`) so nothing
-         matches message text (results.ts, series' plot.ts and where.ts do
-         now). Found 2026-11-23: 30 files import mathjs (18 core, 10 in
-         modules), about 200 `math.*` calls; `plugin.ts` exports `math` and the
-         EngineModule hooks take `MathNode`/`FunctionNode`. The plugin API
-         changes to the interface's types, and the chemistry, series, solve and
-         vectors modules with it. Also mathjs-shaped, to move behind it: the
-         source text the writer produces (`unit("…")`, `lit("…")`) and hidden
-         names (`chem__mm__Na`, because mathjs names have no dots).
-      3. **Split `src/lib/engine/core/calculator.ts`** (~79 KB, ~1,500 lines,
-         one class) along the seams left, each a typed collaborator with a
-         narrow interface (as `Aggregates` and `SheetConstants` are), not loose
-         functions: formatting and TeX (formatNumber, the uncertainty and
-         value TeX, toTex, formulaTex), first; constants (declareConstant*,
-         defineConstant); scopes and variable summaries. The line pipeline and
-         evaluateParsed stay, as the core of it. Why: a concern can then be
-         read whole (an edit needs only the part read, but understanding one
-         now means piecing it together).
-         ~~Done 2026-11-24~~, as far as is worth it: values shown (sig figs,
-         notation, uncertainty, tuples, as LaTeX) are `ValueTex`'s
-         (valueTex.ts); expressions as the working shows them, a call's
-         parameters as its arguments, and values substituted are
-         `WorkingTex`'s (workingTex.ts); each takes a small host of what it
-         needs of the Calculator. calculator.ts is 63 KB now (from 79). Left
-         where they are, on purpose: the constants (already `SheetConstants`'s;
-         what stays is three one-line pass-throughs and `defineConstant`,
-         which works the line out through the Calculator itself) and the
-         variable summaries (`summary`, `assignedBy`, `describe`, ~50 lines
-         tied to scopes and views): moving either would add a host for little.
-      **Still open** of this item: the adapter throwing typed errors as it
-      evaluates (not `mathsError` reading message text); the ~70 comments in
-      the core that name mathjs; and the tree's lexer, which mirrors mathjs's
-      own reading of characters (its delimiters, `isAlpha`).
+- [ ] `[high]` **The syntax tree and semantic layer** (2026-11-28, Emily;
+      design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).
+      The whole sheet as one lossless tree (text → tree → text exact, half-typed
+      text included), statements as its unit, expressions as nodes read by our
+      own grammar; beside it a semantic layer for scopes, bindings, symbols and
+      contexts, so nothing parses hidden names (`t__2`, `delta__x`) or rewrites
+      text for mathjs. Functions lexical and live, as in JavaScript. mathjs stays
+      the evaluator, fed by a printer in the adapter. No backward compatibility
+      while a prototype. Steps, each behaviour-neutral, checked in with Emily
+      between them (groundwork: a performance baseline before step 1, the
+      editor's tree readers listed for it, a side-by-side harness before step 2):
+      1. Statements own their lines (replacing `continued`); blocks as head,
+         body and closer of entries.
+      2. Expressions as nodes, read by nothing yet; error and missing nodes for
+         half-typed text.
+      3. The engine evaluates our nodes through the printer; `preprocess` goes.
+      4. Contexts on the tree, replacing the readers' `inherited…` threading.
+      5. Scopes, bindings and symbols; function blocks switch to the defining
+         scope (a language change).
+      6. Text rewrites and hidden-name parsing removed: `expandDots`,
+         `rewriteLine` (as a per-kind node hook), constants' expansion,
+         `expandParenPm`, `expandDeltaRefs`, built-in calls written out,
+         `bareTuple`, `withRowValues`, `returnLine`'s text, the `parse…Name`
+         functions, and the `LineStep`s that read `line.text`.
+      7. Later: the working, sig figs, uncertainty and LaTeX walk our nodes;
+         the adapter builds the library's nodes directly.
+      Formatting rules on expression nodes can land any time after step 2.
+- [ ] `[low]` **The maths adapter's loose ends** (left from "Core, modules and
+      the maths library", in CHANGELOG.md): the adapter throwing typed errors
+      as it evaluates, rather than `mathsError` reading message text; and the
+      ~70 comments in the core that name mathjs. (The tree's lexer mirroring
+      mathjs's reading of characters goes with "The syntax tree and semantic
+      layer", whose grammar reads expressions itself.)
 - [ ] `[medium]` **One harmonious structure** (2026-11-17, from the
       codebase-wide audit). Remaining items:
       - Step 5 sub-items: hovers (`BUILTIN_BEFORE`, `UNIT_PLACE`, a namespace
@@ -423,9 +341,10 @@ tests, or the Create prompt:
         file as each is touched.
 - [ ] `[medium]` **MathScribe as a language** (looked over 2026-11-20):
       Remaining items: (3) call signatures with one options syntax, from which
-      the ⚙, parameter hints, argument errors and the Reference come; (4) names
-      and scopes in one pass, with places, when the editor next needs it; new
-      syntax (literal tables) built as declared syntax from the start.
+      the ⚙, parameter hints, argument errors and the Reference come; new
+      syntax (literal tables) built as declared syntax from the start. ((4),
+      names and scopes in one pass, with places, is step 5 of "The syntax tree
+      and semantic layer".)
 - [ ] `[medium]` **Evaluate in a web worker**, if very long sheets still lag once
       typing pauses.
 - [ ] `[low]` **MathScribe in someone else's app** (2026-11-17):
@@ -445,27 +364,6 @@ tests, or the Create prompt:
       Known limit, to document rather than lift: modules install once per page
       (grammar, `@` members, lex rules and the line cache are page-wide), so
       several `<MathScribe />` share them and a module can't be uninstalled.
-
-- [ ] `[medium]` **The engine's line pipeline on the tree's parts, not
-      rewritten text** (2026-11-28, Emily). Today a line is lexed into the tree
-      and then passed through the engine as a string, rewritten step by step
-      (constants expanded, `delta F` made a name, `(2.0 pm 0.1) kg` reshaped to
-      `2.0 kg pm 0.1 kg`, built-in calls written out, bare tuples found), and
-      anything that needs its structure re-lexes the text it's given
-      (`lexExpression`) or scans it by hand. Instead: the pipeline carries the
-      line's parts, each step rewrites parts, and modules handle the node kinds
-      they own through per-kind hooks kept in a typed table, the way they
-      already write their nodes for mathjs (`PartWriter`, `moduleWriters`) and
-      add lex rules (`grammar()`): not a general visitor over every token, so
-      no question of which hook runs first on a token, nor hooks sharing state.
-      Builds on step D's top-level helpers over parts (splitting at a
-      delimiter, a bracket's close), which would then take a node's parts
-      directly: a call's arguments are its parts split at `SEPARATOR`, an
-      equation's sides its parts split at `ASSIGN`. Replaces: `expandParenPm`,
-      `expandDeltaRefs`, the constants' and built-in calls' text expansion,
-      `bareTuple`, and the `LineStep`s that read `line.text`. Its own plan, one
-      rewrite at a time, each run side by side with the text version over the
-      whole suite first.
 - [ ] `[medium]` **Units read from the library's parts, not its text**
       (2026-11-28, Emily; the guard's group C). Code outside the maths adapter
       still parses mathjs's unit strings (`kg*m/s^2`, `(J)/(mol K)`, `mol*molEDTA`)

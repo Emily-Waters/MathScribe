@@ -4,14 +4,18 @@
  * tabs, trailing spaces, lines that don't read as anything are kept as they are).
  * A tree is plain data, so it goes through JSON (or an HTTP request) and back unchanged.
  *
- * The tree's top level is the sheet's lines; a line that opens a body
- * (`Title {`, `@import(…)`) is a node holding the line, the lines of
- * its body (blocks inside it as nodes of their own), and its closing line. It's
- * built from the sheet's lines read one at a time (stream.ts), as the editor reads them.
+ * The tree's top level is the sheet's statements; a line that opens a body
+ * (`Title {`, `@import(…)`) is a node holding the line, the statements of
+ * its body (blocks inside it as nodes of their own), and its closing line. A
+ * statement is one line's node, or, for one carried over several lines while
+ * its brackets are open, one node of its first line's kind holding all its
+ * lines' parts in order, their indentation and line endings among them. It's
+ * built from the sheet's lines read one at a time (stream.ts), as the editor
+ * reads them, each line's read cached: only the grouping is done here.
  */
-import { contextInfo } from './grammar.ts'
+import { STATEMENT_BODY, contextInfo } from './grammar.ts'
 import { SCHEMA, TOKEN_KIND, isToken, schemaId, type Part, type SheetTree, type SyntaxNode } from './nodes.ts'
-import { splitLines } from './lines.ts'
+import { keepStatementLines, splitLines } from './lines.ts'
 import { LINE_ROLE, TOP, stepLine } from './stream.ts'
 import { upgrade } from './migrations.ts'
 import './core.ts'
@@ -31,7 +35,9 @@ export function encode(source: string): SheetTree {
   const finish = () => {
     const builder = open.pop()!
     flushRows(builder)
-    open.at(-1)!.parts.push(Object.freeze({ kind: builder.kind!, parts: Object.freeze(builder.parts) }))
+    open.at(-1)!.parts.push(builder.kind === STATEMENT_BODY
+      ? statementNode(builder.parts as SyntaxNode[])
+      : Object.freeze({ kind: builder.kind!, parts: Object.freeze(builder.parts) }))
   }
   for (const line of splitLines(source)) {
     const step = stepLine(state, line)
@@ -55,6 +61,17 @@ export function encode(source: string): SheetTree {
   while (open.length > 1) finish()
   flushRows(open[0])
   return { schema: schemaId(SCHEMA.version), body: open[0].parts as SyntaxNode[] }
+}
+
+/**
+ * A statement carried over several lines, as one node: its first line's kind
+ * (a calculation, a constant), and its lines' parts in order, so a node can
+ * later span them. The lines are kept with it (keepStatementLines), each as it was read.
+ */
+function statementNode(lines: readonly SyntaxNode[]): SyntaxNode {
+  const node = Object.freeze({ kind: lines[0].kind, parts: Object.freeze(lines.flatMap((line) => line.parts)) })
+  keepStatementLines(node, lines)
+  return node
 }
 
 /** Rows gathered in a node being built, as one node in its parts. */

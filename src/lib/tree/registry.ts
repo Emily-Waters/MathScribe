@@ -95,7 +95,6 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.importLine]: 'An import line: @import("run1.csv")',
   [NODE_KIND.data]: 'Imported data’s rows, as one node',
   [NODE_KIND.import]: 'An import: its line, and its data',
-  [NODE_KIND.continued]: 'A line carried on while its brackets are open: its first line, its continuation lines, and the line closing them',
   [NODE_KIND.continuation]: 'A line carrying on a line whose brackets are open: 5678, in val = [',
   [NODE_KIND.quantity]: 'A number (or a module’s value, a vector) with its unit: 5.00 g',
   [NODE_KIND.call]: 'A call: what’s called, and its arguments in brackets, f(x), @chem.substance({H2O})',

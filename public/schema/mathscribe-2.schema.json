@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "mathscribe/1",
+  "$id": "mathscribe/2",
   "title": "A MathScribe sheet",
   "description": "A sheet as a tree of nodes: every character of its text is in one token, so joining the tokens in order gives the text exactly.",
   "type": "object",
@@ -11,7 +11,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "mathscribe/1",
+      "const": "mathscribe/2",
       "description": "The schema the tree is written in, by version"
     },
     "body": {
@@ -102,9 +102,6 @@
         },
         {
           "$ref": "#/$defs/node.import"
-        },
-        {
-          "$ref": "#/$defs/node.continued"
         },
         {
           "$ref": "#/$defs/node.continuation"
@@ -939,33 +936,6 @@
       "properties": {
         "kind": {
           "const": "import"
-        },
-        "parts": {
-          "type": "array",
-          "items": {
-            "oneOf": [
-              {
-                "$ref": "#/$defs/token"
-              },
-              {
-                "$ref": "#/$defs/node"
-              }
-            ]
-          }
-        }
-      }
-    },
-    "node.continued": {
-      "description": "A line carried on while its brackets are open: its first line, its continuation lines, and the line closing them (core)",
-      "type": "object",
-      "required": [
-        "kind",
-        "parts"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "kind": {
-          "const": "continued"
         },
         "parts": {
           "type": "array",

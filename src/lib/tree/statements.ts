@@ -1,8 +1,9 @@
 /**
  * A sheet's statements: each thing it says, as one line, whatever lines it's
  * written over. Most are a line; a call carried on over several lines while its
- * brackets are open (a `continued` node, stream.ts) is one statement of all of
- * them. A statement is read once, from its lines' nodes, and kept with its node
+ * brackets are open (a continued body, stream.ts) is one statement of all of
+ * them, one node in the tree holding its lines' parts (codec.ts). A statement is
+ * read once, from its lines' nodes, and kept with its node
  * (a WeakMap, as a line's text is), so the reader, the formatter, the editor and
  * anything else reading a sheet take a statement as the tree has it, rather than
  * each joining its lines, or laying out its tokens, again:
@@ -18,7 +19,7 @@
  */
 import { CARRIED_JOIN, joinSplit, splitNote, type SplitLine } from '../syntax.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
-import { notedOf, trailingSeparatorAt } from './lines.ts'
+import { notedOf, statementLinesOf, trailingSeparatorAt } from './lines.ts'
 import { startsByClosing } from './lexer.ts'
 import { textOf } from './codec.ts'
 import { isBlockKind } from './grammar.ts'
@@ -34,7 +35,7 @@ export interface PlacedToken {
 export interface Statement {
   /** The kind of line it's read as: its first line's (a calculation, a constant). */
   readonly kind: string
-  /** Its lines' nodes, in order: one, or a continued line's (comments among them too). */
+  /** Its lines' nodes, in order: one, or a statement carried over several's (comments among them too). */
   readonly lines: readonly SyntaxNode[]
   /** Every token of its lines, at any depth, in order, each where it is. */
   readonly tokens: readonly PlacedToken[]
@@ -58,11 +59,13 @@ export const rawOf = (node: SyntaxNode, leaving = -1): string =>
 /** Each statement read, by its node (nodes are frozen and shared, so a statement read once is read for every sheet with it). */
 const statements = new WeakMap<SyntaxNode, Statement>()
 
-/** The statement a node is: a line's, or a continued line's (its lines as one). */
+/** The statement a node is: a line's, or one carried over several lines (its lines as one). */
 export function statementOf(node: SyntaxNode): Statement {
   let statement = statements.get(node)
   if (!statement) {
-    statement = node.kind === NODE_KIND.continued ? continued(node) : line(node)
+    const kept = statementLinesOf(node)
+    const lines = kept ?? linesOf(node)
+    statement = kept || lines.length > 1 ? statementOfLines(lines) : line(node)
     if (Object.isFrozen(node)) statements.set(node, statement)
   }
   return statement
@@ -73,8 +76,27 @@ function line(node: SyntaxNode): Statement {
   return { kind: node.kind, lines: [node], tokens: placed([node]), text: rawOf(node), noted: notedOf(node) }
 }
 
-/** A continued line's statement: its lines as one (see Statement.text). */
-const continued = (node: SyntaxNode): Statement => statementOfLines(node.parts.filter((p): p is SyntaxNode => !isToken(p)))
+/** Tokens that only lay a line out, which a comment line has besides its comment. */
+const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.indent, TOKEN_KIND.space, TOKEN_KIND.eol])
+
+/**
+ * A statement's node as its lines, for a node made elsewhere (from JSON), whose
+ * lines weren't kept as it was built: its parts split after each line ending,
+ * its first line the statement's kind, a line that's only a comment a comment,
+ * and the rest the lines carrying it on.
+ */
+function linesOf(node: SyntaxNode): SyntaxNode[] {
+  const groups: Part[][] = [[]]
+  for (const part of node.parts) {
+    groups.at(-1)!.push(part)
+    if (isToken(part) && part.t === TOKEN_KIND.eol) groups.push([])
+  }
+  if (!groups.at(-1)!.length) groups.pop()
+  if (groups.length <= 1) return [node]
+  const isComment = (parts: Part[]) => parts.some((p) => isToken(p) && p.t === TOKEN_KIND.comment)
+    && parts.every((p) => isToken(p) && (p.t === TOKEN_KIND.comment || LAYOUT.has(p.t)))
+  return groups.map((parts, i) => ({ kind: i === 0 ? node.kind : isComment(parts) ? NODE_KIND.comment : NODE_KIND.continuation, parts }))
+}
 
 /**
  * The statement some lines are, as one (a continued line's, see Statement.text),
@@ -111,7 +133,7 @@ export function sheetStatements(body: readonly SyntaxNode[]): SheetStatement[] {
   let at = 0
   const visit = (nodes: readonly SyntaxNode[]) => {
     for (const node of nodes) {
-      if (node.kind !== NODE_KIND.continued && isBlockKind(node.kind)) {
+      if (isBlockKind(node.kind)) {
         visit(node.parts.filter((p): p is SyntaxNode => !isToken(p)))
         continue
       }

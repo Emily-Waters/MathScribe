@@ -13,7 +13,7 @@
  * itself and the lines of its body, up to where the body ends.
  */
 import type { NotedLine } from '../syntax.ts'
-import { LINE_CONTEXT, NODE_KIND } from './nodes.ts'
+import { LINE_CONTEXT } from './nodes.ts'
 
 /** A line split into what it says and its note (as syntax/notes.ts reads it): what a syntax needs of it. */
 export type { NotedLine }
@@ -73,9 +73,12 @@ export const CONTENT = {
 } as const
 export type Content = (typeof CONTENT)[keyof typeof CONTENT]
 
+/** What a continued line's body becomes in the tree: one statement's node, not a node holding lines (see CONTINUED). */
+export const STATEMENT_BODY = 'statement'
+
 /** What a line opens: the node that holds it and its body, the body's context, and how the body ends. */
 export interface Body {
-  /** The kind of node holding the line and its body. */
+  /** The kind of node holding the line and its body (for a continued line's, STATEMENT_BODY: they become one statement's node). */
   readonly node: string
   /** What the body's lines are inside. */
   readonly context: string
@@ -91,8 +94,11 @@ export interface Body {
  *       1234,
  *       5678
  *   ]
+ *
+ * Its lines aren't held by a node of their own: they're one statement, whose
+ * node (codec.ts) is its first line's kind and holds all their parts.
  */
-export const CONTINUED: Body = { node: NODE_KIND.continued, context: LINE_CONTEXT.continued, ends: BODY_END.brackets }
+export const CONTINUED: Body = { node: STATEMENT_BODY, context: LINE_CONTEXT.continued, ends: BODY_END.brackets }
 
 /** A kind of line. */
 export interface LineSyntax {

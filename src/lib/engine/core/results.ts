@@ -1,6 +1,6 @@
 /** What evaluating a line gives back, and how its equation is laid out. */
 import { TEX_RELATION } from '../../latex/syntax.ts'
-import { PERCENT, KEYWORD, DISPLAY_MODE, SIGIL, regex, src, words, type DisplayMode, type Notation, type Precision, type WordOf } from '../../syntax.ts'
+import { DISPLAY_MODE, SIGIL, regex, src, words, type DisplayMode, type Notation, type Precision, type WordOf } from '../../syntax.ts'
 import { seriesMemberName } from '../../sheet/names.ts'
 import { FunctionMember, builtinAt } from '../../builtins.ts'
 import type { VariableSummary } from '../../sheet/values.ts'
@@ -247,9 +247,6 @@ export interface ParsedLine {
   /** `n_Na:"Moles of {Na^+}" = …`: its display name, as LaTeX. */
   label?: string
 }
-
-/** `… to percent` at the end of a line. */
-export const TO_PERCENT = regex(src`\s+${KEYWORD.to}\s+${PERCENT}\s*$`)
 
 /** Every run of spaces in some text (to compare steps that differ only in spacing). */
 const ALL_SPACE = regex(src`\s+`, 'g')

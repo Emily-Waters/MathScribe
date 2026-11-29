@@ -6,7 +6,7 @@
 import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
-import { ASSIGN, RELATIVE_MARK, regex, src, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, DISPLAY_MODE, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type DisplayMode, type Precision } from '../../syntax.ts'
+import { ASSIGN, KEYWORD, RELATIVE_MARK, regex, src, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, DISPLAY_MODE, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type DisplayMode, type Precision } from '../../syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
 import { SheetConstants } from './sheetConstants.ts'
@@ -33,7 +33,7 @@ import {
 } from './module.ts'
 import { strayLineFormCall } from './builtinCalls.ts'
 import { formulaSides, preprocess, typedNumbers } from './writer.ts'
-import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, TO_PERCENT, readableUnitError } from './results.ts'
+import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError } from './results.ts'
 import { NAME_THEN_SETTINGS, expandParenPm, splitPm } from './uncertainty.ts'
 import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
@@ -41,6 +41,7 @@ import { NODE_KIND, TOKEN_KIND, isToken, type Part } from '../../tree/nodes.ts'
 import { lexExpression } from '../../tree/lexer.ts'
 import { assignedOf, lexLine, lineShape, type LineShape } from '../../tree/shapes.ts'
 import { readStatement } from '../../tree/expressions.ts'
+import { textOf } from '../../tree/codec.ts'
 import { normalise } from './normalise.ts'
 import { Scope, Views, type Variables, Values, innerValues } from './scope.ts'
 import {
@@ -1024,8 +1025,9 @@ export class Calculator {
     const aggregateError = this.aggregates.defineNamedIn(cleaned, assignedName)
     if (aggregateError) return { tex: '', error: aggregateError }
     // `… to percent` isn't a mathjs unit: take it off and show the result as a percentage.
-    line.asPercent = TO_PERCENT.test(cleaned) || declaration?.unit === PERCENT
-    line.text = expandParenPm(this.uncertainty.expandDeltaRefs(cleaned.replace(TO_PERCENT, '')))
+    const percent = withoutToPercent(readStatement(lexLine(cleaned)))
+    line.asPercent = percent !== undefined || declaration?.unit === PERCENT
+    line.text = expandParenPm(this.uncertainty.expandDeltaRefs(percent ?? cleaned))
     line.prepared = {
       literals: typedNumbers(line.text),
       declaredSf: declaration?.sf,
@@ -1535,6 +1537,28 @@ export class Calculator {
  * The variable an argument to a function's block is, if it's one's name and the
  * parameter takes it as it is (no cast): the parameter is then that variable.
  */
+/** Whether a part only lays a line out: a space, a line break, an indent. */
+const isLayoutPart = (p: Part) => isToken(p) && (p.t === TOKEN_KIND.space || p.t === TOKEN_KIND.eol || p.t === TOKEN_KIND.indent)
+
+/**
+ * A line's text without its `… to percent`, if what it works out is a
+ * conversion to percent, as the tree reads it: the whole of its expression,
+ * a space before its `to` (`ratio = 0.125 to percent` → `ratio = 0.125`;
+ * `a + b to percent`, the sum's). Undefined if it isn't one.
+ */
+function withoutToPercent(parts: readonly Part[]): string | undefined {
+  const at = parts.findLastIndex((p) => !isLayoutPart(p))
+  const value = parts[at]
+  if (!value || isToken(value) || value.kind !== NODE_KIND.binary) return undefined
+  const to = value.parts.findIndex((p) => isToken(p) && p.t === TOKEN_KIND.keyword && p.text === KEYWORD.to)
+  const target = value.parts.slice(to + 1).filter((p) => !isLayoutPart(p))
+  if (to < 0 || target.length !== 1 || !isToken(target[0]) || target[0].text !== PERCENT) return undefined
+  let end = to
+  while (end > 0 && isLayoutPart(value.parts[end - 1])) end--
+  if (end === to) return undefined
+  return [...parts.slice(0, at), ...value.parts.slice(0, end)].map(textOf).join('')
+}
+
 function passedVariable(arg: Expr, cast: string | undefined, vars: Variables): Variable | undefined {
   return isSymbol(arg) && cast === undefined ? vars.get(arg.name) : undefined
 }

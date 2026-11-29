@@ -640,7 +640,8 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         rules: [
           'When the right-hand side is just the call, the line reads K = KE(m, v) = ½mv² = …: the call, then the '
             + 'function\'s expression; a call in a bigger expression is shown as usual.',
-          'In @layout.sym { } the calling line shows the call without values; in @layout.val { }, just the result.',
+          'In @layout.sym { } the calling line shows the call and the function\'s expression, without values; in '
+            + '@layout.val { }, just the result.',
         ],
         examples: [{
           source: [

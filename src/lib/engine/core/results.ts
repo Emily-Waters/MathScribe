@@ -60,6 +60,8 @@ export interface EquationParts {
   result?: string
   /** The expression is a single name (`t.avg`, `delta F`), so it reads as a left-hand side. */
   bareSymbol?: boolean
+  /** The expression is a call to a one-line function, whose expression is the first step (K = KE(m, v) = ½mv²). */
+  calledFormula?: boolean
   /** The result is rounded and follows ≈, not =. */
   approx?: boolean
 }
@@ -68,8 +70,8 @@ export interface EquationParts {
 export function layoutEquation(mode: DisplayMode, p: EquationParts, multiline = false): string {
   let parts: (string | undefined)[]
   if (mode === DISPLAY_MODE.sym) {
-    // For a bare name, its defining formula is the first step (δF = √(…), t̄ = (1/n)Σ tᵢ).
-    parts = p.bareSymbol ? [p.lhs, p.expr, p.steps[0]] : [p.lhs, p.expr]
+    // For a bare name, its defining formula is the first step (δF = √(…), t̄ = (1/n)Σ tᵢ); for a call, its function's (KE(m, v) = ½mv²).
+    parts = p.bareSymbol || p.calledFormula ? [p.lhs, p.expr, p.steps[0]] : [p.lhs, p.expr]
   } else if (mode === DISPLAY_MODE.val) {
     const name = p.lhs ?? (p.bareSymbol ? p.expr : undefined)
     parts = p.result === undefined ? [p.lhs, p.expr] : [name, p.result]

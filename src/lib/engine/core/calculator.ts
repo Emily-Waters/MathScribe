@@ -1128,14 +1128,16 @@ export class Calculator {
     const showsWorking = mode !== DISPLAY_MODE.val
     const later: (() => string[])[] = []
     const step = (make: () => string[]) => (showsWorking ? steps.push(...make()) : later.push(make))
+    /** Whether the line is a call to a one-line function, its expression the first step (EquationParts.calledFormula). */
+    let calledFormula = false
     const parts = (result?: string): EquationParts =>
-      ({ lhs: lhsTex, expr: exprTex, steps, result, bareSymbol: isSymbol(bare) })
+      ({ lhs: lhsTex, expr: exprTex, steps, result, bareSymbol: isSymbol(bare), calledFormula })
     /** The line in full, as an error shows it: with its steps, the ones left for later too. */
     const fullParts = (): EquationParts => ({ ...parts(), steps: [...steps, ...later.flatMap((make) => make())] })
 
     // Calls to the sheet's functions: show the working inside each one first.
     // When the whole right-hand side is one call, the line itself then reads
-    // `r = <return expression> = … = result` instead of `r = f(y, z) = …`.
+    // `r = f(y, z) = <its expression> = … = result`.
     // Lines shown before this one (e.g. the equation being solved), except in @layout.val.
     const trace: TraceLine[] = mode === DISPLAY_MODE.val ? [] : [...(ctx.prelude ?? [])]
     let wholeLineTraced = false
@@ -1171,7 +1173,10 @@ export class Calculator {
         trace.push(...t.lines)
         // A line that's a call to a one-line function: the call, then its body with the arguments in, worked out (y = sq(3.0) = 3.0² = 9.0).
         if (call === bare && t.ret) {
-          if (t.ret.expr !== exprTex) steps.push(t.ret.expr)
+          if (t.ret.expr !== exprTex) {
+            steps.push(t.ret.expr)
+            calledFormula = true
+          }
           steps.push(...t.ret.steps)
           wholeLineTraced = true
           returnSf = t.retSf

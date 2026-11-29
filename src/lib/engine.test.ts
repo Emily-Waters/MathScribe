@@ -327,6 +327,10 @@ describe('functions', () => {
     expect(shown('f(x) = 2.0 m * x\nz = f(-2.0)')).toBe('z = f(-2.0) = 2.0 m\\times (-2.0) = -4.0 m')
   })
 
+  it('shows the call and its expression, without values, in @layout.sym', () => {
+    expect(shown('area(r) = pi * r^2\nr_1 = 2.0 cm\n@layout.sym {\n    A = area(r_1)\n}')).toBe('A = area(r_1) = \\pi r_1^2')
+  })
+
   it('shows the call even when its body is only a parameter', () => {
     expect(shown('f(x):dec:km = x\nz = f(1e6 m)')).toBe('z = f(1e6 m) = 1e6 m = 1000 km')
     expect(shown('f(x) = x\nf(3)')).toBe('f(3) = 3')

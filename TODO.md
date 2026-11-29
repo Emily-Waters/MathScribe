@@ -259,16 +259,23 @@ tests, or the Create prompt:
       Emily; design doc's "Steps a line shows"). The engine tags each step of
       a line's working: `name`, `sym` (symbolic), `sub` (substituted), `sim`
       (intermediate working), `raw` (unrounded, only when it differs), `val`
-      (the result). Words in the `@layout` chain add steps to what the block
-      inherits, `full` adds every one, and words after `.not` remove theirs:
-      `@layout.raw.not.sub { }`. The sheet default, `name sym sub val`, is a
-      setting replacing `showSubstitution`. Replaces `.sym`, `.val` and `.full`
-      as presets, and the `bareSymbol`/`calledFormula` flags. Errors for `.not`
-      with nothing after it, twice, a step both added and removed, `.not.full`
-      (suggest `.hidden`), a word after `.not` that isn't a step. A
-      declaration's settings (`x:sci:"Distance":km`) stay about the variable,
-      never the steps. Independent of the tree: tag steps first, outputs
-      unchanged, then the words.
+      (the result); and `unc`, every step's values with their ± inline (not
+      on a `delta F` line, whose value is the uncertainty). Chosen by a
+      built-in of its own, `@steps` (apart from `@layout`): a chain starts
+      from `full` (every step), `.only` (none but those listed) or `sheet`
+      (the sheet's `steps` setting, default `name sym sub sim val unc`,
+      today's default output, replacing `showSubstitution`), or else from its
+      context; step words add, words after `.not` remove
+      (`@steps.full.not.sub`, `@steps.raw`). Built from the outside in: the
+      sheet setting, then each `@steps` above, outermost first, an explicit
+      start resetting. A function's card adds layers: above the definition
+      (its default), above the call, then in its body (inline,
+      `f(x) = @steps.only.name { x }`, or a block), which no call overrides;
+      the calling line takes its steps from where it sits. Replaces `@layout`'s
+      `.sym`, `.val` and `.full` and the `bareSymbol`/`calledFormula` flags.
+      Errors listed in the design doc. A declaration's settings
+      (`x:sci:"Distance":km`) stay about the variable, never the steps. Tag
+      steps first, outputs unchanged, then the words.
 - [ ] `[medium]` **Brackets that don't change meaning with what's around them.**
       `[…]` is a series or a range; `(…)` groups or calls (pairs need `@tuple`);
       `<…>` is a vector only where a value can start and there's a comma

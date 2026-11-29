@@ -7,13 +7,13 @@
 import { uncertaintySigFigs } from '../../maths/sigfigs.ts'
 import type { Contributions, Variable, VariableFields } from '../../sheet/values.ts'
 import { isArgumentUncertaintyName, isUncertaintyName, uncertaintyName } from '../../sheet/names.ts'
-import type { UncertaintyWord } from '../../syntax.ts'
+import { STEP_KIND, type UncertaintyWord } from '../../syntax.ts'
 import { TEX_PERCENT } from '../../latex/syntax.ts'
 import {
   OP, add, compile, derivative, divide, evaluateCompiled, findAll, isConstant, isOp, isQuantity, isSymbol, multiply, subtract, transform,
   withBaseMagnitude, type CallExpr, type Expr, type ScopeMap, type SymbolExpr, type Value,
 } from '../../maths/library/index.ts'
-import { STEP, UNCERTAINTY_WORKING, type UncertaintyWorking } from './results.ts'
+import { STEP, UNCERTAINTY_WORKING, stepOf, type Step, type UncertaintyWorking } from './results.ts'
 import { isSumOfInputs, powerTex, productPowers } from './uncertaintyForms.ts'
 import { unitTex, attachUnit, unitCallText } from './tex.ts'
 import { unwrap } from './nodes.ts'
@@ -220,7 +220,7 @@ export class Propagation {
    * partial derivatives, and the values substituted in. Skipped when inputs
    * share an uncertainty source, since the simple formula assumes independence.
    */
-  deltaWorking(name: string, letter: UncertaintyWord): string[] {
+  deltaWorking(name: string, letter: UncertaintyWord): Step[] {
     const def = this.host.variable(name)?.def
     if (!def) return []
     const inputs = this.uncertainInputs(def).filter((n) => !isUncertaintyName(n))
@@ -240,16 +240,17 @@ export class Propagation {
     }
     // (∂v/∂d δd, and its values (1/1.21 s) × 0.02 m: × before a number, as in any product.)
     const term = (factor: string, delta: string) => `\\left(${factor}${signBeforeTex(delta)}${delta}\\right)^{2}`
-    const steps = [sqrt(inputs.map((n) =>
-      term(`\\frac{\\partial ${target}}{\\partial ${nameTex(n)}}`, uncOf(n))))]
+    // (The formula, then with its partial derivatives worked out, then with the values in.)
+    const steps = [stepOf(STEP_KIND.sym, sqrt(inputs.map((n) =>
+      term(`\\frac{\\partial ${target}}{\\partial ${nameTex(n)}}`, uncOf(n)))))]
     try {
       const derivs = inputs.map((n) => derivative(def, n))
       const wrap = (d: Expr, tex: string) =>
         (isOp(d, OP.add, OP.subtract, OP.unaryMinus) ? `\\left(${tex}\\right)` : tex)
-      steps.push(sqrt(inputs.map((n, i) =>
-        term(wrap(derivs[i], this.host.tex(derivs[i], new Map())), uncOf(n)))))
+      steps.push(stepOf(STEP_KIND.sim, sqrt(inputs.map((n, i) =>
+        term(wrap(derivs[i], this.host.tex(derivs[i], new Map())), uncOf(n))))))
       if (this.host.showsSubstitution()) {
-        steps.push(sqrt(inputs.map((n, i) => {
+        steps.push(stepOf(STEP_KIND.sub, sqrt(inputs.map((n, i) => {
           const sub = transform(derivs[i], (m, path) => (this.host.isValueSymbol(m, path)
             ? this.host.variableNode((m as SymbolExpr).name)
             : m))
@@ -257,7 +258,7 @@ export class Propagation {
             wrap(derivs[i], this.host.tex(sub, new Map())),
             this.host.uncertaintyTex(this.totalOf(n), this.host.value(n), this.host.variable(n)?.uncSf),
           )
-        })))
+        }))))
       }
     } catch {
       /* no symbolic derivative (units or user functions in the formula): show the general form only */
@@ -272,7 +273,7 @@ export class Propagation {
    * then, if substitution is shown, with the values put in. Undefined for any
    * other formula (its working is by derivatives).
    */
-  private relativeWorking(name: string, def: Expr, inputs: string[], uncOf: (n: string) => string, sqrt: (terms: string[]) => string): string[] | undefined {
+  private relativeWorking(name: string, def: Expr, inputs: string[], uncOf: (n: string) => string, sqrt: (terms: string[]) => string): Step[] | undefined {
     const valueTex = (n: string) => this.host.tex(this.host.variableNode(n), new Map())
     const uncTex = (n: string) => this.host.uncertaintyTex(this.totalOf(n), this.host.value(n), this.host.variable(n)?.uncSf)
     const squared = (tex: string) => `\\left(${tex}\\right)^{2}`
@@ -285,13 +286,13 @@ export class Propagation {
         const factor = Math.abs(power) === 1 ? '' : `${powerTex(power)}\\,`
         return squared(`${factor}\\frac{${delta}}{${of}}`)
       }
-      const steps = [`${this.host.nameTex(name)}\\,${sqrt(inputs.map((n) => term(n, uncOf(n), this.host.nameTex(n))))}`]
-      if (substituted) steps.push(`${valueTex(name)} \\times ${sqrt(inputs.map((n) => term(n, uncTex(n), valueTex(n))))}`)
+      const steps = [stepOf(STEP_KIND.sym, `${this.host.nameTex(name)}\\,${sqrt(inputs.map((n) => term(n, uncOf(n), this.host.nameTex(n))))}`)]
+      if (substituted) steps.push(stepOf(STEP_KIND.sub, `${valueTex(name)} \\times ${sqrt(inputs.map((n) => term(n, uncTex(n), valueTex(n))))}`))
       return steps
     }
     if (isSumOfInputs(def, inputs)) {
-      const steps = [sqrt(inputs.map((n) => squared(uncOf(n))))]
-      if (substituted) steps.push(sqrt(inputs.map((n) => squared(uncTex(n)))))
+      const steps = [stepOf(STEP_KIND.sym, sqrt(inputs.map((n) => squared(uncOf(n)))))]
+      if (substituted) steps.push(stepOf(STEP_KIND.sub, sqrt(inputs.map((n) => squared(uncTex(n))))))
       return steps
     }
     return undefined

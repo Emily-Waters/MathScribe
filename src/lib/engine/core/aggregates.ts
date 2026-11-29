@@ -11,7 +11,8 @@ import {
 import { EXACT, uncertaintySigFigs, lastPlace, sigFigsFromPlace } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, type Aggregate, type Contributions, type VariableFields } from '../../sheet/values.ts'
 import { isUncertaintyName, parseNumberedName, seriesMemberName, seriesStatName, typedName } from '../../sheet/names.ts'
-import { SERIES_STAT_SUFFIX, SUBSCRIPT } from '../../syntax.ts'
+import { SERIES_STAT_SUFFIX, STEP_KIND, SUBSCRIPT } from '../../syntax.ts'
+import { stepOf, type Step } from './results.ts'
 import { BUILTIN_CONSTANT_NAMES } from './literals.ts'
 import { calleesIn, namesPassed, symbolsIn } from './memberAccess.ts'
 import { parseAggregateName } from './series.ts'
@@ -212,11 +213,11 @@ export class SeriesAggregates {
   }
 
   /** Working for a line that is just an aggregate: Σ notation, members, values. */
-  working(agg: Aggregate): string[] {
+  working(agg: Aggregate): Step[] {
     const n = agg.members.length
     // (Names as the working shows them: in a call given a series, its parameter's as the series', x̄ as t̄.)
     const nameTex = (name: string) => this.host.nameTex(name)
-    if (n === 1 && agg.kind !== AGGREGATE_KIND.count) return [nameTex(agg.members[0])]
+    if (n === 1 && agg.kind !== AGGREGATE_KIND.count) return [stepOf(STEP_KIND.sym, nameTex(agg.members[0]))]
     // A long series shows its first two members, ⋯, and its last (only those are typeset).
     const list = (f: (m: string) => string) => (n > LISTED_MEMBERS
       ? [f(agg.members[0]), f(agg.members[1]), '\\cdots', f(agg.members[n - 1])]
@@ -227,13 +228,17 @@ export class SeriesAggregates {
     const ith = baseTex.includes(SUBSCRIPT) ? `\\left(${baseTex}\\right)_{i}` : `${baseTex}_{i}`
     const sum = (body: string) => `\\sum_{i=1}^{${n}} ${body}`
     const sub = this.host.showsSubstitution()
+    // (The formula, then the sum written out in names, then in values.)
     switch (agg.kind) {
       case AGGREGATE_KIND.sum:
-        return [sum(ith), names, ...(sub ? [values] : [])]
+        return [stepOf(STEP_KIND.sym, sum(ith)), stepOf(STEP_KIND.sim, names), ...(sub ? [stepOf(STEP_KIND.sub, values)] : [])]
       case AGGREGATE_KIND.mean:
-        return [`\\frac{1}{${n}}${sum(ith)}`, `\\frac{${names}}{${n}}`, ...(sub ? [`\\frac{${values}}{${n}}`] : [])]
+        return [
+          stepOf(STEP_KIND.sym, `\\frac{1}{${n}}${sum(ith)}`), stepOf(STEP_KIND.sim, `\\frac{${names}}{${n}}`),
+          ...(sub ? [stepOf(STEP_KIND.sub, `\\frac{${values}}{${n}}`)] : []),
+        ]
       case AGGREGATE_KIND.std:
-        return [`\\sqrt{\\frac{1}{${n}-1}${sum(`\\left(${ith}-\\bar{${baseTex}}\\right)^{2}`)}}`]
+        return [stepOf(STEP_KIND.sym, `\\sqrt{\\frac{1}{${n}-1}${sum(`\\left(${ith}-\\bar{${baseTex}}\\right)^{2}`)}}`)]
       case AGGREGATE_KIND.sem:
         return this.standardErrorWorking(agg)
       case AGGREGATE_KIND.count:
@@ -242,17 +247,17 @@ export class SeriesAggregates {
   }
 
   /** σ/√n, then with σ and n substituted (for `a.sem` and `delta a.avg`). */
-  standardErrorWorking(agg: Aggregate): string[] {
+  standardErrorWorking(agg: Aggregate): Step[] {
     const n = agg.members.length
     if (n < 2) return []
     const sigma = this.host.nameTex(seriesStatName(agg.base, SERIES_STAT_SUFFIX.std))
-    const steps = [`\\frac{${sigma}}{\\sqrt{n}}`]
+    const steps = [stepOf(STEP_KIND.sym, `\\frac{${sigma}}{\\sqrt{n}}`)]
     if (this.host.showsSubstitution()) {
       const values = agg.members.map((m) => this.host.value(m))
       const s = stdDev(values)
       // σ to 2 sig figs here, so the division visibly gives the result.
       const sTex = this.host.uncertaintyTex(s, isQuantity(values[0]) ? values[0] : undefined, WORKING_SIGMA_SIG_FIGS)
-      steps.push(`\\frac{${sTex}}{\\sqrt{${n}}}`)
+      steps.push(stepOf(STEP_KIND.sub, `\\frac{${sTex}}{\\sqrt{${n}}}`))
     }
     return steps
   }

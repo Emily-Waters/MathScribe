@@ -6,7 +6,7 @@
 import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
-import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, DISPLAY_MODE, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type DisplayMode, type Precision } from '../../syntax.ts'
+import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, DISPLAY_MODE, STEP_KIND, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type DisplayMode, type Precision } from '../../syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
 import { SheetConstants } from './sheetConstants.ts'
@@ -33,7 +33,7 @@ import {
 } from './module.ts'
 import { strayLineFormCall } from './builtinCalls.ts'
 import { formulaSides, preprocess, typedNumbers } from './writer.ts'
-import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError } from './results.ts'
+import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, stepOf, type Step, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError } from './results.ts'
 import { NAME_THEN_SETTINGS, expandParenPm, splitPm } from './uncertainty.ts'
 import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
@@ -1141,16 +1141,14 @@ export class Calculator {
     let exprTex = uncNode ? this.uncertainty.pmTex(shown, uncNode, percent, literals) : this.working.tex(shown, literals)
     const bare = unwrap(shown)
     /** Intermediate steps between the expression and the result. */
-    const steps: string[] = []
+    const steps: Step[] = []
     // Where only the value's shown (a table's cells, a series' values), the steps are worked out
     // only if an error shows the line in full: a sheet's many such lines would otherwise make them all.
     const showsWorking = mode !== DISPLAY_MODE.val
-    const later: (() => string[])[] = []
-    const step = (make: () => string[]) => (showsWorking ? steps.push(...make()) : later.push(make))
-    /** Whether the line is a call to a one-line function, its expression the first step (EquationParts.calledFormula). */
-    let calledFormula = false
+    const later: (() => Step[])[] = []
+    const step = (make: () => Step[]) => (showsWorking ? steps.push(...make()) : later.push(make))
     const parts = (result?: string): EquationParts =>
-      ({ lhs: lhsTex, expr: exprTex, steps, result, bareSymbol: isSymbol(bare), calledFormula })
+      ({ lhs: lhsTex, expr: exprTex, steps, result, bareSymbol: isSymbol(bare) })
     /** The line in full, as an error shows it: with its steps, the ones left for later too. */
     const fullParts = (): EquationParts => ({ ...parts(), steps: [...steps, ...later.flatMap((make) => make())] })
 
@@ -1192,10 +1190,8 @@ export class Calculator {
         trace.push(...t.lines)
         // A line that's a call to a one-line function: the call, then its body with the arguments in, worked out (y = sq(3.0) = 3.0² = 9.0).
         if (call === bare && t.ret) {
-          if (t.ret.expr !== exprTex) {
-            steps.push(t.ret.expr)
-            calledFormula = true
-          }
+          // (Its function's formula, a step in names.)
+          if (t.ret.expr !== exprTex) steps.push(stepOf(STEP_KIND.sym, t.ret.expr))
           steps.push(...t.ret.steps)
           wholeLineTraced = true
           returnSf = t.retSf
@@ -1219,7 +1215,7 @@ export class Calculator {
 
     // A module's calls written as the names they come to (`\max(t)` as t_3), as a step of its own, which the values go into.
     const named = wholeLineTraced ? shown : this.modules.reduce((n, m) => m.namedWorking(n, this.host) ?? n, shown)
-    if (named !== shown) step(() => [this.working.tex(named, literals)])
+    if (named !== shown) step(() => [stepOf(STEP_KIND.sim, this.working.tex(named, literals))])
     // Substitution and sig figs use the values from before this line runs.
     /** A call given a series, as the hidden name of what it came to (undefined if it isn't one). */
     const calledFor = (n: Expr) => (seriesCalls.size && isCall(n) ? seriesCalls.get(exprText(n)) : undefined)
@@ -1234,7 +1230,7 @@ export class Calculator {
             : n
         })
         // Typed numbers keep their trailing zeros here too (0.250 m, not 0.25 m).
-        return [this.working.tex(substituted, literals)]
+        return [stepOf(STEP_KIND.sub, this.working.tex(substituted, literals))]
       })
     }
     this.sigFigs.lost = false

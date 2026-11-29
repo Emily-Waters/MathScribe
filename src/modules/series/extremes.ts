@@ -12,8 +12,8 @@
  * names (EngineModule.namedWorking).
  */
 import {
-  IS_NAME, LINE_STAGE, type LineInProgress, type LineResult, LineStep, type ModuleHost,
-  ROUND_BRACKETS, TOKEN_KIND, isCall, isQuantity, isSymbol, isTuple, larger, lexExpression, lineTokens, parseNumberedName, smaller, symbol,
+  IS_NAME, LINE_STAGE, type LineInProgress, type LineResult, LineStep, type ModuleHost, NODE_KIND, isToken, type Part, type SyntaxNode,
+  ROUND_BRACKETS, TOKEN_KIND, isCall, isQuantity, isSymbol, isTuple, larger, parseNumberedName, smaller, symbol,
   symbolTex, transform, typedName, type CallExpr, type Expr, type SymbolExpr, type Value,
 } from '../../lib/plugin.ts'
 import { PICKED_FUNCTION, SERIES_EXTREME, type SeriesExtreme } from './syntax.ts'
@@ -60,45 +60,42 @@ export function namedPicks(node: Expr, host: ModuleHost): Expr | undefined {
 export class ExtremeStep extends LineStep {
   readonly stage = LINE_STAGE.settings
 
+  /** Each `max(t)` or `min(t)` of a series on its own, at any depth, as the call standing for the member it picks; or what's wrong. Read from the line's parts. */
   run(line: LineInProgress, host: ModuleHost): LineResult | undefined {
     if (!SERIES_EXTREME.words.some((w) => line.text.includes(w))) return undefined
-    // Without the spaces, so `max( t )` is a call of one name too.
-    const tokens = lineTokens(lexExpression(line.text)).map((l) => l.token)
-    const solid = tokens.filter((t) => t.t !== TOKEN_KIND.space)
-    let out = ''
+    let error: string | undefined
     let changed = false
-    for (let i = 0; i < tokens.length; i++) {
-      const t = tokens[i]
-      const call = this.seriesCall(t, solid, host)
-      if (!call) {
-        out += t.text
-        continue
-      }
+    const written = (parts: readonly Part[]): string => parts.map((p) => {
+      if (isToken(p)) return p.text
+      const call = error === undefined && p.kind === NODE_KIND.call ? this.seriesCallOf(p, host) : undefined
+      if (!call) return written(p.parts)
       const member = pick(call.extreme, call.base, call.rows, host)
-      if ('error' in member) return { tex: '', error: member.error }
-      out += `${PICKED_FUNCTION[call.extreme]}${ROUND_BRACKETS.open}${member.name}${ROUND_BRACKETS.close}`
-      i = tokens.indexOf(call.close)
+      if ('error' in member) {
+        error = member.error
+        return ''
+      }
       changed = true
-    }
+      return `${PICKED_FUNCTION[call.extreme]}${ROUND_BRACKETS.open}${member.name}${ROUND_BRACKETS.close}`
+    }).join('')
+    const out = written(line.parts)
+    if (error !== undefined) return { tex: '', error }
     if (changed) line.text = out
     return undefined
   }
 
-  /** `max(t)` starting at token `t`, given a series on its own (not the sheet's own max): which, the series, and its `)`. */
-  private seriesCall(t: Token, solid: readonly Token[], host: ModuleHost) {
-    if (t.t !== TOKEN_KIND.symbol || !SERIES_EXTREME.has(t.text) || host.isUserFunction(t.text)) return undefined
-    // The function, its bracket, one name, and its bracket (spaces aside: `max( t )`).
-    const at = solid.indexOf(t)
-    const [open, arg, close] = solid.slice(at + 1, at + 4)
-    if (open?.text !== ROUND_BRACKETS.open || arg?.t !== TOKEN_KIND.symbol || close?.text !== ROUND_BRACKETS.close) return undefined
-    if (!IS_NAME.test(arg.text) || host.has(arg.text)) return undefined
+  /** A call `max(t)` given a series on its own (not the sheet's own max): which, and the series; undefined if it isn't one. */
+  private seriesCallOf(call: SyntaxNode, host: ModuleHost) {
+    // (The function, its bracket, one name, and its bracket, spaces aside: `max( t )`.)
+    const said = call.parts.filter((p) => !(isToken(p) && p.t === TOKEN_KIND.space))
+    if (said.length !== 4) return undefined
+    const [fn, open, arg, close] = said
+    if (!isToken(fn) || fn.t !== TOKEN_KIND.symbol || !SERIES_EXTREME.has(fn.text) || host.isUserFunction(fn.text)) return undefined
+    if (!isToken(open) || open.text !== ROUND_BRACKETS.open || !isToken(close) || close.text !== ROUND_BRACKETS.close) return undefined
+    if (!isToken(arg) || arg.t !== TOKEN_KIND.symbol || !IS_NAME.test(arg.text) || host.has(arg.text)) return undefined
     const rows = host.seriesRows(arg.text)
-    return rows.size ? { extreme: t.text, base: arg.text, rows, close } : undefined
+    return rows.size ? { extreme: fn.text, base: arg.text, rows } : undefined
   }
 }
-
-/** A token of a line's expression. */
-type Token = ReturnType<typeof lineTokens>[number]['token']
 
 /** The member of a series with the largest (or smallest) value, the first if two share it; or what's wrong. */
 function pick(extreme: SeriesExtreme, base: string, rows: Map<number, string>, host: ModuleHost): { name: string } | { error: string } {

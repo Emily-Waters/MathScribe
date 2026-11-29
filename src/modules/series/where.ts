@@ -15,9 +15,9 @@
  * (a table, a plot, a statistic, `x[t > 1 s].avg`) takes it as any series.
  */
 import {
-  IS_NAME, LINE_STAGE, type LineInProgress, type LineResult, LineStep, MEMBER_INDEX, type ModuleHost, TOKEN_KIND,
-  closingIndex, describeName, expandDots, isQuantity, isTuple, lexExpression, lineTokens, seriesMemberName, symbolTex,
-  typedName, whereName,
+  IS_NAME, LINE_STAGE, type LineInProgress, type LineResult, LineStep, MEMBER_INDEX, type ModuleHost, NODE_KIND, TOKEN_KIND,
+  describeName, expandDots, isQuantity, isToken, isTuple, seriesMemberName, symbolTex,
+  textOf, typedName, whereName, type Part, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { seriesUsedIn, withRowValues } from './columns.ts'
 
@@ -41,33 +41,44 @@ const isWhole = (value: unknown): value is number => typeof value === 'number' &
 export class WhereStep extends LineStep {
   readonly stage = LINE_STAGE.names
 
+  /**
+   * Each index on a series with a condition in it, `x[t > 0.2 s]`, at any depth
+   * (in a call, before a member), as the series it makes; the first that can't
+   * be worked out, what's wrong with it. Read from the line's parts.
+   */
   run(line: LineInProgress, host: ModuleHost): LineResult | undefined {
     if (!line.text.includes(MEMBER_INDEX.open)) return undefined
-    const tokens = lineTokens(lexExpression(line.text)).map((l) => l.token)
-    let out = ''
+    let error: string | undefined
     let changed = false
-    for (let i = 0; i < tokens.length; i++) {
-      const t = tokens[i]
-      const open = tokens[i + 1]
-      // A series' name with a bracket straight after it, `x[`: what's in it, to its `]`.
-      if (t.t === TOKEN_KIND.symbol && open?.t === TOKEN_KIND.delimiter && open.text === MEMBER_INDEX.open) {
-        const close = closingIndex(tokens, i + 1)
-        const rows = IS_NAME.test(t.text) && !host.has(t.text) ? host.seriesRows(t.text) : new Map<number, string>()
-        if (close > 0 && rows.size) {
-          const condition = tokens.slice(i + 2, close).map((u) => u.text).join('').trim()
-          const made = this.where(t.text, rows, condition, host)
-          if ('error' in made) return { tex: '', error: made.error }
-          out += made.name
-          i = close
+    const written = (parts: readonly Part[]): string => parts.map((p) => {
+      if (isToken(p)) return p.text
+      if (p.kind === NODE_KIND.index && error === undefined) {
+        const made = this.conditionOf(p, host)
+        if (made && 'error' in made) error = made.error
+        else if (made) {
           changed = true
-          continue
+          return made.name
         }
       }
-      out += t.text
-    }
+      return written(p.parts)
+    }).join('')
+    const out = written(line.parts)
+    if (error !== undefined) return { tex: '', error }
     // (What follows a condition's `]`, `.avg`, is read as a member now.)
     if (changed) line.text = expandDots(out)
     return undefined
+  }
+
+  /** An index on a series, its `[` straight after the series' name, with a condition in it: the series it makes, or what's wrong; undefined if it isn't one. */
+  private conditionOf(index: SyntaxNode, host: ModuleHost): { name: string } | { error: string } | undefined {
+    const [base, open] = index.parts
+    const close = index.parts.at(-1)
+    const isBracket = (p: Part | undefined, bracket: string) => !!p && isToken(p) && p.t === TOKEN_KIND.delimiter && p.text === bracket
+    if (!isToken(base) || base.t !== TOKEN_KIND.symbol || !isBracket(open, MEMBER_INDEX.open) || !isBracket(close, MEMBER_INDEX.close)) return undefined
+    const rows = IS_NAME.test(base.text) && !host.has(base.text) ? host.seriesRows(base.text) : new Map<number, string>()
+    if (!rows.size) return undefined
+    const condition = index.parts.slice(2, -1).map(textOf).join('').trim()
+    return this.where(base.text, rows, condition, host)
   }
 
   /** The series of `base`'s rows where `condition` holds (or one member, for a whole number): its name; or what's wrong. */

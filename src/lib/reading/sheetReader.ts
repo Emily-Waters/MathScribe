@@ -6,11 +6,11 @@
  */
 import { Calculator, markupText, outsideMaths, sheetModules, type CalcOptions, type EngineModule } from '../engine/index.ts'
 import type { VariableSummary } from '../sheet/values.ts'
-import { BLOCK_CLOSE, CURLY_BRACKETS, EXACT_SETTING, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL, SUB_LIST_MARKER, VALUE_IN_TEXT, closesBlock, type Notation } from '../syntax.ts'
+import { BLOCK_CLOSE, CURLY_BRACKETS, EXACT_SETTING, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL, SUB_LIST_MARKER, VALUE_IN_TEXT, closesBlock } from '../syntax.ts'
 import { BLOCK_KIND, type Block, type Display, type GroupBlock, type LayoutBlock } from '../sheet/blocks.ts'
 import { NODE_KIND, blockParts, encode, isBlockKind, isToken, splitLines, statementNodeOf, statementOf, type SyntaxNode } from '../tree/index.ts'
 import { parseConstantDeclaration } from './lineSyntax.ts'
-import { Line, readsLines, type NodeReader, type TreeItem } from './reader.ts'
+import { Line, SHEET_CONTEXT, readsLines, type LineContext, type NodeReader, type TreeItem } from './reader.ts'
 import { lineReaders } from './readers.ts'
 
 /** A whole sheet, evaluated: its blocks, and the variables it ends with. */
@@ -78,9 +78,22 @@ export class SheetReader {
     }) as Sheet
   }
 
-  /** Nodes read in order (a block's body, or the sheet's top), each by its kind's reader. */
-  readItems(items: readonly TreeItem[]): void {
-    for (const item of items) this.readItem(item)
+  /** How the item being read is shown, from the blocks it's read in (see LineContext). */
+  context: LineContext = SHEET_CONTEXT
+
+  /**
+   * Nodes read in order (a block's body, or the sheet's top), each by its kind's
+   * reader, in `context` (a block's body: its own, with what its opener declares;
+   * otherwise the context they're read from, a call's for a function's block).
+   */
+  readItems(items: readonly TreeItem[], context: LineContext = this.context): void {
+    const outer = this.context
+    this.context = context
+    try {
+      for (const item of items) this.readItem(item)
+    } finally {
+      this.context = outer
+    }
   }
 
   /** Every item, at any depth, in the order they're written (for what's read before the rest). */
@@ -183,24 +196,9 @@ export class SheetReader {
     return { text: markupText(filled), error }
   }
 
-  /** How the nearest open block that has one shows the lines inside it. */
-  get inheritedDisplay(): Display | undefined {
-    return [...this.open].reverse().find((g) => g.display)?.display
-  }
-
-  /** `.hidden` from the blocks around, if they say it (a block hides what's in it, whatever else it says). */
-  get inheritedHidden(): Display | undefined {
-    return this.inheritedDisplay === DISPLAY.hidden ? DISPLAY.hidden : undefined
-  }
-
-  /** Whether a block around the line puts each = on its own row. */
-  get inheritedMultiline(): boolean {
-    return this.open.some((g) => g.multiline)
-  }
-
-  /** The notation the nearest open block that has one shows the lines inside it. */
-  get inheritedNotation(): Notation | undefined {
-    return [...this.open].reverse().find((g) => g.notation)?.notation
+  /** `.hidden`, if the context says it (a block hides what's in it, whatever else it says), for a block opened here. */
+  get hiddenHere(): Display | undefined {
+    return this.context.display === DISPLAY.hidden ? DISPLAY.hidden : undefined
   }
 
   /** Whether the innermost open block is a sub-list (which ends where its indentation does). */

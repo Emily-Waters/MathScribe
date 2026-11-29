@@ -14,7 +14,7 @@ import { NODE_KIND, TOKEN_KIND, statementOf } from '../tree/index.ts'
 import { lineShape } from '../tree/shapes.ts'
 import { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, type FunctionBody } from '../engine/index.ts'
 import { parseConstantDeclaration, readCsv } from './lineSyntax.ts'
-import { NodeReader, SheetWideReader, bodyLines, type Line, type TreeItem } from './reader.ts'
+import { NodeReader, SheetWideReader, bodyLines, declaredIn, type Line, type LineContext, type TreeItem } from './reader.ts'
 import { MarkdownReader } from './markdown.ts'
 import type { SheetReader } from './sheetReader.ts'
 
@@ -197,7 +197,7 @@ class ImportReader extends NodeReader {
     const endLine = item.last + 1
     const block: ImportBlock = {
       kind: BLOCK_KIND.import, line: line.number, endLine, name: imported.name, file: imported.file, columns: [], rows: 0, note,
-      hidden: sheet.inheritedDisplay === DISPLAY.hidden,
+      hidden: sheet.context.display === DISPLAY.hidden,
     }
     if (rows.length) {
       const csv = readCsv(rows)
@@ -247,7 +247,7 @@ class ProseLayoutReader extends NodeReader {
       kind: BLOCK_KIND.layout, line: line.number, title: '', note, style, members: opener.members, children: [], indent: line.indent,
       columns: opener.columns,
       // (Prose only takes .hidden.)
-      display: (opener.display === DISPLAY.hidden ? opener.display : undefined) ?? sheet.inheritedHidden,
+      display: (opener.display === DISPLAY.hidden ? opener.display : undefined) ?? sheet.hiddenHere,
       warning: opener.warning,
     }
     let titleSource = opener.title
@@ -310,7 +310,7 @@ class LayoutReader extends NodeReader {
     const block: LayoutBlock = {
       kind: BLOCK_KIND.layout, line: line.number, title: title.text, note, style: opener.style, marker: opener.marker, members: opener.members, children: [], indent: line.indent,
       columns: opener.columns,
-      display: opener.display ?? sheet.inheritedHidden,
+      display: opener.display ?? sheet.hiddenHere,
       multiline: opener.multiline,
       notation: opener.notation,
       error: opener.error ?? title.error,
@@ -318,7 +318,7 @@ class LayoutReader extends NodeReader {
     }
     sheet.add(block)
     sheet.open.push(block)
-    readBody(item, sheet)
+    readBody(item, sheet, { display: opener.display, multiline: opener.multiline, notation: opener.notation })
   }
 }
 
@@ -340,9 +340,13 @@ class GroupReader extends NodeReader {
   }
 }
 
-/** A `{ }` or `@layout` block's lines, read in it, then its `}` (left open, to the end of the sheet, if it has none). */
-function readBody(item: TreeItem, sheet: SheetReader): void {
-  sheet.readItems(item.body)
+/**
+ * A `{ }` or `@layout` block's lines, read in it (in what its opener declares,
+ * added to the context it's in), then its `}` (left open, to the end of the
+ * sheet, if it has none).
+ */
+function readBody(item: TreeItem, sheet: SheetReader, declared: Partial<LineContext> = {}): void {
+  sheet.readItems(item.body, declaredIn(sheet.context, declared))
   if (item.closer) sheet.closeAt(item.closer)
 }
 
@@ -353,7 +357,7 @@ function openGroup(sheet: SheetReader, line: Line, parts: SplitLine, section?: S
   const title = sheet.withValues(body.slice(0, -BLOCK_OPEN.length).trim())
   const group: GroupBlock = {
     kind: BLOCK_KIND.group, line: line.number, title: title.text, note, children: [], locals: [],
-    display: sheet.inheritedHidden,
+    display: sheet.hiddenHere,
     error: title.error,
     section,
   }
@@ -383,7 +387,7 @@ class FunctionReader extends NodeReader {
     const body: FunctionBody = (title) => {
       const call: GroupBlock = {
         kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: `$${title}$`, children: [], locals: [],
-        display: sheet.inheritedHidden, called: true,
+        display: sheet.hiddenHere, called: true,
       }
       const outer = sheet.functionCall
       const depth = sheet.open.length
@@ -398,11 +402,11 @@ class FunctionReader extends NodeReader {
       }
       return call
     }
-    const { tex: signature, error } = sheet.calc.defineFunctionBlock(head, body, sheet.inheritedMultiline)
+    const { tex: signature, error } = sheet.calc.defineFunctionBlock(head, body, sheet.context.multiline)
     const written = new Written(sheet, signature, end < 0 ? undefined : item.body[end])
     sheet.add({
       kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: `$${signature}$`, note, children: written.blocks(item.body), locals: [],
-      display: sheet.inheritedHidden, defines: { head, tex: signature },
+      display: sheet.hiddenHere, defines: { head, tex: signature },
       error: error ?? (item.closer ? undefined : `${head} ${BLOCK_OPEN} on line ${line.number} is missing its closing ${BLOCK_CLOSE}.`),
     })
   }
@@ -489,10 +493,10 @@ class CalcReader extends NodeReader {
       into.push({ kind: BLOCK_KIND.calc, line: line.number, source: body, tex: '', note, error: STRAY_HEADING_MARK })
       return
     }
-    const inherited = sheet.inheritedDisplay
+    const inherited = sheet.context.display
     const effective = inherited ?? DISPLAY_MODE.full
     const mode = effective === DISPLAY.hidden ? DISPLAY_MODE.full : effective
-    const settings = [mode, inherited !== undefined, sheet.inheritedMultiline, { block: sheet.inheritedNotation }] as const
+    const settings = [mode, inherited !== undefined, sheet.context.multiline, { block: sheet.context.notation }] as const
     const open = sheet.open.at(-1)
     const { calls, ...result } = node.kind !== NODE_KIND.functionReturn ? sheet.calc.evaluate(body, ...settings)
       // (A return line counts on its function's block's own lines in a call, not in a block inside it, nor elsewhere.)

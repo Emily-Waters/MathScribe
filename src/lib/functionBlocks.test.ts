@@ -64,6 +64,26 @@ describe('a function\'s block', () => {
     expect(shown(source).at(-2)).toMatchObject({ lines: [expect.stringMatching(/= x = 1000 km$/)] })
   })
 
+  it('shows a call’s lines as the lines around the call are shown, wherever the function is written', () => {
+    /** The first line of the first call's card, anywhere in the sheet. */
+    const callLine = (source: string): string => {
+      const visit = (blocks: readonly Block[]): GroupBlock | undefined => {
+        for (const b of blocks) {
+          if (b.kind === BLOCK_KIND.group && b.called) return b
+          const inside = 'children' in b ? visit(b.children as Block[]) : undefined
+          if (inside) return inside
+        }
+        return undefined
+      }
+      return readable((visit(sheet(source).blocks)!.children[0] as { tex: string }).tex)
+    }
+    const SQ = 'sq(x) = {\n    y = 2 * x\n    return y\n}'
+    // (Written at the top, called in @layout.sym: shown without values, as the lines around the call are.)
+    expect(callLine(`${SQ}\n@layout.sym {\n    w = sq(3)\n}`)).toBe('y = 2 x')
+    // (Written in @layout.sym, called at the top: shown in full, as the top is.)
+    expect(callLine(`@layout.sym {\n${SQ}\n}\nw = sq(3)`)).toBe('y = 2 x = 2\\times 3 = 6')
+  })
+
   it('shows words it gives back as a result shows them, in its working and on the calling line', () => {
     const source = 'ok(a) = {\n    return a > 1 ? "yes" : "no"\n}\nr = ok(2)'
     const [call, line] = sheet(source).blocks.slice(1) as [GroupBlock, Block]

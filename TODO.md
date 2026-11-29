@@ -318,7 +318,10 @@ tests, or the Create prompt:
          expression's nodes (`readExpression`), not the lexer's flat parts. The
          engine still gets a line's text (its text rewrites come first), so it
          reads the statement's nodes themselves once step 6 removes those.
-      4. Contexts on the tree, replacing the readers' `inherited…` threading.
+      4. ~~Contexts on the tree, replacing the readers' `inherited…` threading.~~
+         Done 2026-11-29: a `LineContext` handed down as the tree is read
+         (reading/reader.ts), each block's opener adding what it declares; a
+         function's block, read at a call, is drawn in the call's context.
       5. Scopes, bindings and symbols; function blocks switch to the defining
          scope (a language change).
       6. Text rewrites and hidden-name parsing removed: `expandDots`,

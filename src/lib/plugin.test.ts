@@ -8,7 +8,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
   BLOCK_KIND, CONTENT, ConstantMember, Construct, EngineModule, LINE_CONTEXT, LINE_STAGE, LineStep, NodeReader, SIGIL, latexKit,
-  lexExpression, textOf, TOKEN_KIND, isToken, declareUnit, multiply, quantity, type Value,
+  TOKEN_KIND, isToken, declareUnit, multiply, quantity, type Part, type Value,
   type CustomBlock, type LineInProgress, type LineResult, type Member, type ModuleBlockKind, type ModuleGrammar,
   type NodeReader as Reader, type ReadsLines, type SheetReader, type TreeItem,
 } from './plugin.ts'
@@ -70,10 +70,11 @@ class SolStep extends LineStep {
   readonly stage = LINE_STAGE.expand
 
   run(line: LineInProgress): LineResult | undefined {
-    // (The line's tokens, as the lexer reads them: only a name `sol` is one, not `solar` or `"sol"`.)
-    line.text = lexExpression(line.text)
-      .map((p) => (isToken(p) && p.t === TOKEN_KIND.symbol && p.text === SOL.word ? `(${SOL.value})` : textOf(p)))
+    // (The line's parts, as read: only a name `sol` is one, not `solar` or `"sol"`, at any depth, `2 * (sol + 1)` too.)
+    const written = (parts: readonly Part[]): string => parts
+      .map((p) => (!isToken(p) ? written(p.parts) : p.t === TOKEN_KIND.symbol && p.text === SOL.word ? `(${SOL.value})` : p.text))
       .join('')
+    line.text = written(line.parts)
     return undefined
   }
 }
@@ -124,6 +125,8 @@ describe('a module of one’s own', () => {
     const line = new Calculator(OPTIONS, modules()).evaluate('t = 2 * sol to h', DISPLAY_MODE.val)
     expect(line.error).toBeUndefined()
     expect(line.tex).toContain('49.3')
+    // (It reads the line's parts, its expression's structure read: a name inside brackets too.)
+    expect(new Calculator(OPTIONS, modules()).evaluate('t = (sol + 0 s) * 2 to h', DISPLAY_MODE.val).tex).toContain('49.3')
   })
 
   it('adds its units and functions to the maths library, and units of its own as a sheet needs them', () => {

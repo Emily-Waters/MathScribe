@@ -20,6 +20,7 @@ import { declareNodeKinds, declareTokenKinds, declareTokenRoles, type TokenRole 
 import { declareContexts, declareLineSyntaxes, type ContextInfo, type LineSyntax } from '../../tree/grammar.ts'
 import { declareLexRules, declareUnitRules, type LexRule } from '../../tree/lexer.ts'
 import { declareTextRules, type TextRule } from '../../tree/lines.ts'
+import type { Part } from '../../tree/nodes.ts'
 import type { PartWriter } from './writer.ts'
 import type { BuiltinConstant, NamespaceConstant } from '../../constants.ts'
 import type { Contributions, Variable, VariableFields } from '../../sheet/values.ts'
@@ -165,6 +166,14 @@ export const LINE_STAGES: readonly LineStage[] = Object.values(LINE_STAGE)
 export interface LineInProgress {
   /** Its text as it stands, at this step. */
   text: string
+  /**
+   * What it says, read from its text as it stands at this step: its tokens and
+   * nodes (tree/lexer.ts, what it names before its `=` a node of its own,
+   * tree/shapes.ts), its expression's structure read (tree/expressions.ts: what
+   * applies to what, `t[2]` an index, `t.avg` a member). Read when first asked
+   * for, again only if a step has changed the text.
+   */
+  readonly parts: readonly Part[]
   mode: DisplayMode
   /** Whether the mode was asked for (on the line, or by its block). */
   explicit: boolean

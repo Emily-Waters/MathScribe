@@ -83,7 +83,8 @@ describe('a name’s symbol from its node', () => {
     for (const kind of [TOKEN_KIND.symbol, TOKEN_KIND.builtin, NODE_KIND.member, NODE_KIND.index, NODE_KIND.delta]) {
       expect(compared[kind] ?? 0, kind).toBeGreaterThan(MANY[kind] ?? 0)
     }
-  })
+    // (Every sheet in the corpus worked out: past 5 s on a slower machine running the whole suite.)
+  }, 30_000)
 
   it('has rules for each kind of name: a member, a statistic, an index, a slice, an uncertainty', () => {
     const reader = new SheetReader('t:"Time" = [1.0 s, 2.0 s, 3.0 s]\nx = [1.0 m, 2.0 m, 3.0 m]', OPTIONS)

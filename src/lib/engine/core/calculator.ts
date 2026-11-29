@@ -39,7 +39,8 @@ import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } f
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part } from '../../tree/nodes.ts'
 import { lexExpression } from '../../tree/lexer.ts'
-import { assignedOf, lineShape, type LineShape } from '../../tree/shapes.ts'
+import { assignedOf, lexLine, lineShape, type LineShape } from '../../tree/shapes.ts'
+import { readStatement } from '../../tree/expressions.ts'
 import { normalise } from './normalise.ts'
 import { Scope, Views, type Variables, Values, innerValues } from './scope.ts'
 import {
@@ -896,7 +897,19 @@ export class Calculator {
 
   /** Work a line out: through its pipeline, until a step gives its result (`work`, the last, always does). */
   private evaluateLine(input: string, requestedMode: DisplayMode, explicit = false): LineResult {
-    const line: CoreLine = { text: input, mode: requestedMode, explicit }
+    // (Its parts read from its text when first asked for, and again only once a step has changed the text.)
+    let readFrom: string | undefined
+    let read: readonly Part[] = []
+    const line: CoreLine = {
+      text: input, mode: requestedMode, explicit,
+      get parts() {
+        if (readFrom !== this.text) {
+          readFrom = this.text
+          read = readStatement(lexLine(this.text))
+        }
+        return read
+      },
+    }
     for (const step of this.steps) {
       const result = step.run(line, this.host)
       if (result) return result

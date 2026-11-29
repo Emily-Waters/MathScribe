@@ -8,12 +8,39 @@
  */
 import {
   EXACT, type FormLine, LINE_STAGE, LineForm, type LineResult, memberName, type ModuleHost, quantity, symbolTex, UNIT,
+  ASSIGN, MEMBER_DOT, NODE_KIND, ROUND_BRACKETS, SIGIL, TOKEN_KIND, isToken, type Part,
 } from '../../lib/plugin.ts'
 import {
   SPECIES_KIND, formulaTex, parseReaction, reactionImbalance, reactionMemberName, type ReactionTerm, type SpeciesNames,
 } from './chemistry.ts'
 import { speciesUnitName } from './species.ts'
-import { REACTION_DEFINITION } from './syntax.ts'
+import { CHEM_FUNCTION, CHEM_NAMESPACE } from './syntax.ts'
+import { CHEM_TOKEN } from './grammar.ts'
+
+/** The call that makes a reaction, as typed: `@chem.reaction`. */
+const REACTION_CALL = `${SIGIL}${CHEM_NAMESPACE}${MEMBER_DOT}${CHEM_FUNCTION.reaction}`
+
+/** Tokens that only lay a line out. */
+const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
+const said = (parts: readonly Part[]) => parts.filter((p) => !(isToken(p) && LAYOUT.has(p.t)))
+
+/**
+ * A reaction's line, read from its parts: a name (no settings), its `=`, and
+ * the call `@chem.reaction` of one formula in braces and nothing else: the
+ * name, and the formula as written inside its braces. Undefined if it isn't one.
+ */
+function reactionOf(parts: readonly Part[]): { name: string; written: string } | undefined {
+  const top = said(parts)
+  if (top.length !== 3) return undefined
+  const [target, assign, call] = top
+  if (isToken(target) || target.kind !== NODE_KIND.assigned || target.parts.length !== 1 || !isToken(target.parts[0])) return undefined
+  if (!isToken(assign) || assign.text !== ASSIGN || isToken(call) || call.kind !== NODE_KIND.call) return undefined
+  const [callee, open, formula, close] = said(call.parts)
+  if (said(call.parts).length !== 4 || !isToken(callee) || callee.text !== REACTION_CALL || !isToken(open) || open.text !== ROUND_BRACKETS.open) return undefined
+  if (!isToken(formula) || formula.t !== CHEM_TOKEN.species || !isToken(close) || close.text !== ROUND_BRACKETS.close) return undefined
+  const written = formula.text.slice(1, -1)
+  return written ? { name: target.parts[0].text, written } : undefined
+}
 
 export class ReactionForm extends LineForm {
   override readonly assignsNamespace = true
@@ -28,9 +55,11 @@ export class ReactionForm extends LineForm {
   }
 
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
-    const reaction = REACTION_DEFINITION.exec(line.text)
+    // (Its parts read only for a line with the call in it at all.)
+    if (!line.text.includes(REACTION_CALL)) return undefined
+    const reaction = reactionOf(line.parts)
     if (!reaction) return undefined
-    const [, name, written] = reaction
+    const { name, written } = reaction
     const tex = `${symbolTex(name)}:\\quad ${formulaTex(written)}`
     const parsed = parseReaction(written)
     if ('error' in parsed) return { tex, error: parsed.error }

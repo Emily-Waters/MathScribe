@@ -53,13 +53,6 @@ export const CHEM_FUNCTION = { substance: 'substance', molarMass: 'mm', total: '
 /** What starts a member of @chem, as typed: `@chem.`. */
 export const CHEM_PREFIX = src`${SIGIL}${CHEM_NAMESPACE}${lit(MEMBER_DOT)}`
 
-/**
- * A reaction, named, on a line of its own: `r = @chem.reaction({2 H2 + O2 -> 2 H2O})`.
- * Its species' coefficients are its members, as amounts: r.H2O is 2 mol H2O
- * (1: the name, 2: the reaction).
- */
-export const REACTION_DEFINITION = regex(
-  src`^(${NAME})${ASSIGNED}${CHEM_PREFIX}${CHEM_FUNCTION.reaction}${lit(ROUND_BRACKETS.open)}\s*${BRACE_OPEN}(.+)${BRACE_CLOSE}\s*${lit(ROUND_BRACKETS.close)}\s*$`)
 
 // ---------------------------------------------------------------------------
 // Species names: `@chem.species { dietzeite = {7Ca(IO3)2*8CaCrO4} }`

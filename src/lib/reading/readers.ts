@@ -502,7 +502,8 @@ class CalcReader extends NodeReader {
     // (Each call's block is titled by the call, and goes to the line it's on.)
     for (const call of calls ?? []) into.push({ ...(call as GroupBlock), line: line.number })
     if (calls?.length && !result.tex && !result.error) return
-    const hidden = effective === DISPLAY.hidden
+    // (A line that's only a call to a function's block is shown by that block: still worked out, its result kept.)
+    const hidden = effective === DISPLAY.hidden || result.shownByCall === true
     const warning = sheet.duplicateDeclarations.get(line.number) ?? result.warning
     // A line a module shows as a block of its own kind (a table), with the line's note and messages.
     if (result.block) {

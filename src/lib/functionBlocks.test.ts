@@ -48,6 +48,29 @@ describe('a function\'s block', () => {
     ])
   })
 
+  it('shows a call on a line of its own only as its block, whose last line is its result (still kept for the editor)', () => {
+    const evaluated = sheet(`${F}\nf(3.0, 2.0)`)
+    const line = evaluated.blocks.at(-1)!
+    expect(line).toMatchObject({ kind: BLOCK_KIND.calc, hidden: true })
+    expect(shownOf(evaluated.blocks.at(-2)!)).toMatchObject({ lines: [expect.anything(), expect.anything(), 'f(3.0, 2.0) = z = 11.0'] })
+    expect(collectResults(evaluated.blocks).has(8)).toBe(true)
+    // (Given a name, or converted, the line says more than its block, so it's shown.)
+    expect(sheet(`${F}\nw = f(3.0, 2.0)`).blocks.at(-1)).not.toMatchObject({ hidden: true })
+    expect(sheet(`${F}\nf(3.0, 2.0) to percent`).blocks.at(-1)).not.toMatchObject({ hidden: true })
+  })
+
+  it('shows what it gives back as its head\'s settings say, on its return line too', () => {
+    const source = 'd(x):dec:km = {\n    return x\n}\nd(1e6 m)'
+    expect(shown(source).at(-2)).toMatchObject({ lines: [expect.stringMatching(/= x = 1000 km$/)] })
+  })
+
+  it('shows words it gives back as a result shows them, in its working and on the calling line', () => {
+    const source = 'ok(a) = {\n    return a > 1 ? "yes" : "no"\n}\nr = ok(2)'
+    const [call, line] = sheet(source).blocks.slice(1) as [GroupBlock, Block]
+    expect((call.children[0] as { tex: string }).tex).not.toContain('\\mathtt')
+    expect(line).toMatchObject({ tex: 'r = \\mathrm{ok}\\left(2\\right) = \\text{“yes”}' })
+  })
+
   it('reads its lines as the sheet would where it\'s called, a variable passed in as that variable', () => {
     const measured = 'm = 2.00 kg pm 0.05 kg\nv = 3.0 m/s pm 0.1 m/s\nK = m * v^2 / 2'
     const inSheet = sheet(`${measured}\ndelta K\ndelta K / K`).blocks.slice(3).map(shownOf)

@@ -25,6 +25,8 @@ export interface UserFunction {
   returnLook?: TupleLook
   /** Unit declared for the result (`f(x):mol/L = …`), which every call's result is shown in. */
   returnUnit?: string
+  /** The settings on its head, as typed, each without its `:` (`f(x):dec:km` → dec, km): a function's block's return line has them. */
+  returnSettings: readonly string[]
   /** Its parameters' uncertainties its body uses (`delta A`), which a call is given after its arguments. */
   deltas: readonly ParameterDelta[]
 }

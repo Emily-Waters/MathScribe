@@ -948,10 +948,10 @@ A function over several lines is a \{ \} block with a name and parameters: its h
 
 - A call reads its lines as a \{ \} block written where it's called: they see the variables there, and their names are the call's own, gone after it, so z = f(1, 2) is a z of its own.
 - A variable passed in is that variable, shown by its own name: given K, delta A works out and reads as delta K does. A value passed in, f(3), keeps the parameter's name: y = x^2 = 3^2.
-- Where it's written, its lines are shown as written, return z as f(x, y) = z. Each call shows its lines worked out with the arguments, as a block titled by the call, before the calling line.
+- Where it's written, its lines are shown as written, return z as f(x, y) = z. Each call shows its lines worked out with the arguments, as a block titled by the call, before the calling line; a call on a line of its own, f(1, 2), is only that block, whose last line is its result.
 - Without return it gives nothing back: call it on a line of its own, show(3), to show its lines.
 - It can call itself, with a condition to stop: return n \<= 1 ? 1 : n \* fact(n - 1). Those calls are worked out, not shown.
-- Settings for what it gives back go on its head, f(x):3 = \{, as on a one-line function.
+- Settings for what it gives back go on its head, f(x):3 = \{, as on a one-line function; its return line shows the result as they say.
 
 ```
 f(x, y) = {
@@ -996,8 +996,8 @@ F_f = friction(-1.5 m/s, 6.0 N)
 
 The working shows the variables you passed in (r₁), not the parameter names.
 
-- When the right-hand side is just the call, the line reads K = ½mv² = … (the function's expression); a call in a bigger expression is shown as usual.
-- In @layout.sym \{ \} the calling line shows the equation without values; in @layout.val \{ \}, just the result.
+- When the right-hand side is just the call, the line reads K = KE(m, v) = ½mv² = …: the call, then the function's expression; a call in a bigger expression is shown as usual.
+- In @layout.sym \{ \} the calling line shows the call without values; in @layout.val \{ \}, just the result.
 
 ```
 area(r) = pi * r^2
@@ -1020,6 +1020,7 @@ Settings after the parameters, f(x):3:deg, apply to every call’s result: its s
 
 - The definition says its unit after the equation (… in °); a tuple result takes it on each value.
 - Settings on the calling line still win: w:2 = ang(y, x).
+- A display name is the function's, as a variable's is the variable's: F(m, a):"Force" = m \* a is shown as Force(m, a), where it's defined and at each call.
 
 ```
 ang(y, x):3:deg = atan(y / x)

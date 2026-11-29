@@ -318,13 +318,18 @@ describe('constants', () => {
 })
 
 describe('functions', () => {
-  it('shows working in terms of what was passed in', () => {
-    expect(shown('area(r) = pi * r^2\nr_1 = 2.0 cm\nA = area(r_1)')).toBe('A = \\pi r_1^2 = \\pi\\times (2.0 cm)^2 = 13 cm^2')
+  it('shows the call, then working in terms of what was passed in', () => {
+    expect(shown('area(r) = pi * r^2\nr_1 = 2.0 cm\nA = area(r_1)')).toBe('A = area(r_1) = \\pi r_1^2 = \\pi\\times (2.0 cm)^2 = 13 cm^2')
   })
 
-  it('shows a number argument once, and a negative one in brackets', () => {
-    expect(shown('f(x) = 2.0 m * x\ny = f(3.0)')).toBe('y = 2.0 m\\times 3.0 = 6.0 m')
-    expect(shown('f(x) = 2.0 m * x\nz = f(-2.0)')).toBe('z = 2.0 m\\times (-2.0) = -4.0 m')
+  it('shows a number argument once in its working, and a negative one in brackets', () => {
+    expect(shown('f(x) = 2.0 m * x\ny = f(3.0)')).toBe('y = f(3.0) = 2.0 m\\times 3.0 = 6.0 m')
+    expect(shown('f(x) = 2.0 m * x\nz = f(-2.0)')).toBe('z = f(-2.0) = 2.0 m\\times (-2.0) = -4.0 m')
+  })
+
+  it('shows the call even when its body is only a parameter', () => {
+    expect(shown('f(x):dec:km = x\nz = f(1e6 m)')).toBe('z = f(1e6 m) = 1e6 m = 1000 km')
+    expect(shown('f(x) = x\nf(3)')).toBe('f(3) = 3')
   })
 
   it('give a call inside a bigger expression the sig figs of its measured numbers', () => {
@@ -787,6 +792,19 @@ describe('MathScribe’s own functions, written with @', () => {
 
   it('explains one that’s a line of its own, written inside an expression', () => {
     expect(last('t = [1.0 s, 2.0 s]\nx = 2 * @table(t)').error).toMatch(/@table\(…\) is written on a line of its own/)
+  })
+})
+
+describe("a function's display name", () => {
+  const F = 'F(m, a):"Force" = m * a\n'
+
+  it('is shown for its name where it is defined, and at each call, set apart from a neighbour with ×', () => {
+    expect(last(F).tex).toBe('\\text{Force}\\left(m, a\\right) = m a')
+    expect(last(`${F}w = 2 * F(2 kg, 3 m/s^2)`).tex).toMatch(/^w = 2\\times \\text\{Force\}\\left\(2\\,\\mathrm\{kg\}, /)
+  })
+
+  it("is the function's, not its result's", () => {
+    expect(last(`${F}w = F(2 kg, 3 m/s^2)`).tex).toMatch(/^w = /)
   })
 })
 

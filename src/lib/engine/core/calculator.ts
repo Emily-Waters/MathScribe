@@ -121,6 +121,10 @@ export class Calculator {
     valueOf: (node) => evaluate(node, this.scope),
     uncertaintyOf: (node, value) => this.uncertainty.uncertaintyOf(node, value),
     callQuietly: (name, def, args) => this.callQuietly(name, def, args),
+    displayName: (declaration) => {
+      const named = this.displayNameOf(declaration)
+      return 'error' in named ? named : { tex: named.name?.tex }
+    },
   })
   /** Nesting depth while replaying function bodies to show their working. */
   private traceDepth = 0
@@ -476,7 +480,9 @@ export class Calculator {
     }
     this.lhsOverride = frame.title
     try {
-      const result = this.evaluate(`${RETURNED_NAME} ${ASSIGN} ${expression}`, mode, explicit, multiline, notation)
+      // (With the settings on the function's head, `f(x):dec:km`, as a variable's line has its own: shown as every call's result is.)
+      const settings = frame.def.returnSettings.map((s) => `${SETTING_MARK}${s}`).join('')
+      const result = this.evaluate(`${RETURNED_NAME}${settings} ${ASSIGN} ${expression}`, mode, explicit, multiline, notation)
       const returned = this.vars.get(RETURNED_NAME)
       if (result.error || !returned) frame.failed = result.error ?? RETURN_WITHOUT_VALUE
       else {
@@ -728,7 +734,7 @@ export class Calculator {
       // (A module's own member, typed: what to write instead. What a module writes for the engine can use it.)
       const internal = internalTyped(input)
       if (internal) return { tex: '', error: internal }
-      const { tex, error, warning, info, trace, calls, figure, block, defines, parts } = this.evaluateLine(this.rewriteLine(input), mode, explicit)
+      const { tex, error, warning, info, trace, calls, shownByCall, figure, block, defines, parts } = this.evaluateLine(this.rewriteLine(input), mode, explicit)
       // Messages name a namespace's members as typed, a.x_1 (not a__x_1), and a module's inside names as the sheet does.
       // (And it's explained in a module's terms, if one has something to say: a named plot's missing p.slope; one of
       // MathScribe's functions written without its @; a series where a value was wanted.)
@@ -736,7 +742,7 @@ export class Calculator {
         : builtinCallHint(moduleReadableMessage(this.seriesHint(moduleExplainedMessage(s.includes(JOIN) ? readableMembers(s) : s)))))
       // Brackets by nesting, ( ) inside [ ] inside { }, once each equation is finished.
       return {
-        tex: nestBrackets(tex), error: readable(error), warning: readable(warning), info: readable(info), calls, figure, block, defines,
+        tex: nestBrackets(tex), error: readable(error), warning: readable(warning), info: readable(info), calls, shownByCall, figure, block, defines,
         assigned: error ? undefined : this.assignedBy(input),
         // (Its result alone, if it works one out: a value typed as it is has none.)
         result: !error && parts?.result ? { tex: nestBrackets(parts.result), approx: parts.approx === true } : undefined,
@@ -1139,6 +1145,8 @@ export class Calculator {
     // line, which sigFigsOf needs when the call is part of a bigger expression.)
     /** Each call given a series, by its text, and the hidden name of what it came to (its body's, worked out in traceCall). */
     const seriesCalls = new Map<string, string>()
+    /** Whether the line is only a call to a function's block, which its block shows (CalcResult.shownByCall). */
+    let shownByCall = false
     for (const call of this.functions.callsIn(shown)) {
       const t = this.traceCall(call, literals, mode, explicit)
       if (!t) continue
@@ -1149,6 +1157,8 @@ export class Calculator {
         if (call === bare && !assigned) return { tex: '' }
         return { tex: layoutEquation(DISPLAY_MODE.full, fullParts(), multiline), error: givesNothing(call.fn.name), trace, info: ctx.info }
       }
+      // (Not given a name, converted or shown as a percentage: then the line says more than its block.)
+      if (call === bare && shown === expr && !assigned && !ctx.asPercent && t.calls?.length && t.result) shownByCall = true
       if (t.result) {
         const name = calledName(seriesCalls.size + 1)
         this.store(name, { value: t.result.value, sf: t.result.sf, contributions: t.result.contributions })
@@ -1159,8 +1169,9 @@ export class Calculator {
       else this.callSigFigs.delete(call)
       if (mode !== DISPLAY_MODE.val) {
         trace.push(...t.lines)
+        // A line that's a call to a one-line function: the call, then its body with the arguments in, worked out (y = sq(3.0) = 3.0² = 9.0).
         if (call === bare && t.ret) {
-          exprTex = t.ret.expr
+          if (t.ret.expr !== exprTex) steps.push(t.ret.expr)
           steps.push(...t.ret.steps)
           wholeLineTraced = true
           returnSf = t.retSf
@@ -1386,7 +1397,7 @@ export class Calculator {
     const finalParts = { ...parts(result), approx }
     return {
       tex: layoutEquation(mode, finalParts, multiline), parts: finalParts, warning, trace,
-      info: ctx.info, sf: shownSf, notation,
+      info: ctx.info, sf: shownSf, notation, shownByCall: shownByCall || undefined,
     }
   }
 

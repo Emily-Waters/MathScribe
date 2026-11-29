@@ -19,7 +19,7 @@ import type { LineResult } from './results.ts'
 import { symbolTex, unitTex, resultUnitTex } from './tex.ts'
 import { innerValues, type Variables } from './scope.ts'
 import type { FunctionBody, UserFunction } from './functions.ts'
-import { toDisplayUnit, declarationOf } from './declarations.ts'
+import { toDisplayUnit, declarationOf, isDisplayNameSetting, type Declaration } from './declarations.ts'
 import { parseParam, isValidUnit, castArgument } from './numbers.ts'
 
 /** What the sheet's functions need of the Calculator they're defined in. */
@@ -46,6 +46,8 @@ export interface SheetFunctionsHost {
   uncertaintyOf(node: Expr, value: unknown): unknown
   /** A call to a function's block that isn't being shown (from inside a mathjs expression: a recursive one), worked out: what it gives back. */
   callQuietly(name: string, def: UserFunction, args: readonly unknown[]): unknown
+  /** The display name a head's settings give the function (`f(x):"Force"`), as LaTeX, if any; or what's wrong with it. */
+  displayName(declaration: Declaration): { tex?: string } | { error: string }
 }
 
 export class SheetFunctions {
@@ -188,9 +190,10 @@ export class SheetFunctions {
 
   /** Keep a function: what's kept about it, and the callable itself, in scope by its name. */
   private keep(name: string, fn: (...given: unknown[]) => unknown, def: UserFunction & Partial<FunctionHead>): void {
-    const { signature: _signature, inUnit: _inUnit, ...kept } = def
+    const { signature: _signature, inUnit: _inUnit, label, ...kept } = def
     this.defs.set(fn, kept)
-    this.host.store(name, { value: fn, sf: EXACT })
+    // (Its display name kept as a variable's is, so each call shows it: WorkingTex.)
+    this.host.store(name, { value: fn, sf: EXACT, label })
   }
 
   /**
@@ -207,13 +210,17 @@ export class SheetFunctions {
     const ret = returnSettings.length ? declarationOf(name, returnSettings) : null
     const settings = ret && !('error' in ret) ? ret : null
     const shownUnit = settings?.unit && settings.unit !== PERCENT ? settings.unit : undefined
-    const signature = `${symbolTex(name)}\\left(${parsed.map((p, i) => (p
+    // Its display name (`f(x):"Force"`), shown for its name wherever it is: here, and at each call.
+    const named = settings ? this.host.displayName(settings) : {}
+    const label = 'tex' in named ? named.tex : undefined
+    const signature = `${label ?? symbolTex(name)}\\left(${parsed.map((p, i) => (p
       ? `${symbolTex(p.name)}${p.unit ? `\\,[${unitTex(p.unit)}]` : ''}`
       : paramSpecs[i])).join(', ')}\\right)`
     // (The unit its results are shown in is said after the equation: `… = tan⁻¹(y/x)   in °`.)
     const inUnit = shownUnit ? resultUnitTex(unitTex(shownUnit)) : ''
     const fail = (error: string) => ({ failed: { tex: signature, error } })
     if (ret && 'error' in ret) return fail(ret.error)
+    if ('error' in named) return fail(named.error)
     if (settings?.unit === PERCENT) return fail(`${name}:percent isn't available on a function; show a result as a percentage where it's used.`)
     for (const setting of settings?.moduleSettings ?? []) {
       const problem = moduleSettingProblem(name, setting, SETTING_PLACE.functionResult)
@@ -229,16 +236,20 @@ export class SheetFunctions {
     if (badUnit) return fail(`"${badUnit}" isn't a unit MathScribe knows.`)
     const duplicate = params.find((p, i) => params.indexOf(p) !== i)
     if (duplicate) return fail(`The parameter "${duplicate}" is listed twice.`)
-    return { params, casts, signature, inUnit, returnUnit, returnSf, returnNotation, returnLook }
+    // (Its display name is the function's, not its result's: the settings its return line has are the rest.)
+    const resultSettings = returnSettings.filter((s) => !isDisplayNameSetting(s))
+    return { params, casts, signature, inUnit, label, returnUnit, returnSf, returnNotation, returnLook, returnSettings: resultSettings }
   }
 }
 
 /** A function's head, checked (SheetFunctions.head): what's kept of it, and its signature as LaTeX. */
-type FunctionHead = Pick<UserFunction, 'params' | 'casts' | 'returnUnit' | 'returnSf' | 'returnNotation' | 'returnLook'> & {
+type FunctionHead = Pick<UserFunction, 'params' | 'casts' | 'returnUnit' | 'returnSf' | 'returnNotation' | 'returnLook' | 'returnSettings'> & {
   /** `f(x, m\,[kg])`, as its definition shows it. */
   signature: string
   /** The unit its results are shown in, said after its equation, if it declares one. */
   inUnit: string
+  /** Its display name, as LaTeX, if its head gives it one. */
+  label?: string
 }
 
 /** A call's result, in the unit its function declares for it, if any. */

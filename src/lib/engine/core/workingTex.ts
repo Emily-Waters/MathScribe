@@ -160,6 +160,8 @@ export class WorkingTex {
   /** Node standing in for a variable's value in the substitution step. */
   private valueNode(value: unknown, sf: number, forced = false): Expr {
     const display = this.host.display()
+    // Words stand on their own, as the result shows them: “AGREE”, not (“AGREE”).
+    if (typeof value === 'string') return rawNode(display.valueTex(value, sf))
     // A tuple is already bracketed, (1.0, 2.0) m; a sum of unit vectors needs brackets, unless it has a unit.
     if (isTuple(value)) {
       return rawNode(bracketed(display.valueTex(value, sf, undefined, undefined, forced)))
@@ -194,6 +196,8 @@ export class WorkingTex {
       if (isConstant(n) && typeof n.value === 'number') {
         return ` ${numberTex(literals.get(n.value) ?? formatValue(n.value, this.host.display().format))}`
       }
+      // Words written in the expression, as a result shows them: “AGREE”, not "AGREE" in typewriter type.
+      if (isConstant(n) && typeof n.value === 'string') return ` ${this.host.display().valueTex(n.value, EXACT)}`
       if (isUnitCall(n)) return ` ${unitTex(unitCallText(n))}`
       if (isLitCall(n)) return ` ${numberTex(unitCallText(n))}`
       if (isOp(n, OP.multiply) && isUnitCall(n.args[1])) {
@@ -210,11 +214,12 @@ export class WorkingTex {
           return needsBrackets(a, side) ? `\\left(${tex}\\right)` : tex
         }
         // A display name is words, so it's set apart from its neighbour with ×:
-        // Molarity of EDTA × Average volume of EDTA.
+        // Molarity of EDTA × Average volume of EDTA (and a function's, 2 × Force(m, a)).
         const labelled = (node: Expr, side: Side): boolean => {
           const e = unwrap(node)
           if (isOp(e, OP.multiply)) return labelled(side === SIDE.right ? e.args[e.args.length - 1] : e.args[0], side)
-          return isSymbol(e) && this.host.variable(e.name)?.label !== undefined
+          const name = isSymbol(e) ? e.name : isCall(e) ? e.fn.name : undefined
+          return name !== undefined && this.host.variable(name)?.label !== undefined
         }
         const separator = (l: Expr, r: Expr) => (labelled(l, SIDE.right) || labelled(r, SIDE.left)
           ? PRODUCT_SIGN
@@ -266,8 +271,8 @@ export class WorkingTex {
         }
       }
       if (isCall(n) && (!isLibraryName(n.fn.name) || typeof this.host.value(n.fn.name) === 'function')) {
-        // User-defined function (even one named like a built-in, e.g. sum): f(x), not \mathrm{f}(x)
-        return ` ${symbolTex(n.fn.name)}\\left(${n.args.map((a) => exprTex(a, options).trim()).join(', ')}\\right)`
+        // User-defined function (even one named like a built-in, e.g. sum): f(x), not \mathrm{f}(x); by its display name, if it has one.
+        return ` ${this.host.shownName(n.fn.name) ?? symbolTex(n.fn.name)}\\left(${n.args.map((a) => exprTex(a, options).trim()).join(', ')}\\right)`
       }
       return undefined
     }

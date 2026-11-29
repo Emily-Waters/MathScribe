@@ -111,6 +111,12 @@ export interface CalcResult {
    * (FunctionBody), in the order called, for it to place before the line.
    */
   calls?: unknown[]
+  /**
+   * The line is only a call to a function's block, `f(1, 2)`: its block (in
+   * `calls`) shows all of it, its last line the call's result, so the line
+   * isn't shown again (it's still worked out, and its result kept).
+   */
+  shownByCall?: boolean
   error?: string
   warning?: string
   /** Something worth knowing that isn't a problem, e.g. other solutions of an equation. */

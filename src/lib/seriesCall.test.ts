@@ -262,7 +262,7 @@ describe('a series given to a function: its parameter is that series', () => {
   it('works the body out with the series, shown by their own names', () => {
     expect(value(`${data}${slope}m = LeastSquares(t, d)`)).toBe('1.9 m/s')
     expect(lines(`${data}${slope}m = LeastSquares(t, d)`).at(-1)!.tex)
-      .toMatch(/^m = \\frac\{\\sum_\{i=1\}\^\{4\} \\left\(t_\{i\}- \\bar\{t\}\\right\) \\left\(d_\{i\}- \\bar\{d\}\\right\)\}/)
+      .toMatch(/^m = \\mathrm\{LeastSquares\}\\left\(t, d\\right\) = \\frac\{\\sum_\{i=1\}\^\{4\} \\left\(t_\{i\}- \\bar\{t\}\\right\) \\left\(d_\{i\}- \\bar\{d\}\\right\)\}/)
     expect(value(`${data}f(x) = x.avg\nw = f(t)`)).toBe('(2.5 ± 0.6) s')
     expect(value(`${data}f(x) = x[2] + x.count * 1.0 m\nw = f(d)`)).toBe('7.9 m')
   })

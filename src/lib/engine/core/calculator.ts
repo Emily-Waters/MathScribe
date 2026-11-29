@@ -6,7 +6,7 @@
 import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
-import { ASSIGN, KEYWORD, RELATIVE_MARK, regex, src, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, DISPLAY_MODE, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type DisplayMode, type Precision } from '../../syntax.ts'
+import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, DISPLAY_MODE, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type DisplayMode, type Precision } from '../../syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
 import { SheetConstants } from './sheetConstants.ts'
@@ -52,9 +52,6 @@ import { withRows } from './rows.ts'
 import { PERCENT_SCALE, isValidUnit, castArgument } from './numbers.ts'
 import { isNumberWithUnit } from './products.ts'
 import { uncertaintyUnitError, columnValues } from './data.ts'
-
-/** A `=` at the end of a line, `delta F =`: a prompt, nothing assigned. */
-const TRAILING_ASSIGN = regex(src`${ASSIGN}\s*$`)
 
 /** Evaluates a sheet line by line, keeping its variables, their sig figs and uncertainties, and the functions it defines. */
 /** A line on its way through the core's steps: what they read of it, for the steps after. */
@@ -1017,7 +1014,7 @@ export class Calculator {
   private expand(line: CoreLine): LineResult | undefined {
     const { declaration } = line
     // `delta F =` asks for F's uncertainty; a trailing = is just a prompt.
-    const constants = this.constants.expand(line.text.replace(TRAILING_ASSIGN, '').trim())
+    const constants = this.constants.expand(withoutTrailingAssign(line.parts).trim())
     if (constants.error) return { tex: '', error: constants.error }
     const cleaned = constants.text
     const cleanedShape = lineShape(cleaned)
@@ -1537,6 +1534,29 @@ export class Calculator {
  * The variable an argument to a function's block is, if it's one's name and the
  * parameter takes it as it is (no cast): the parameter is then that variable.
  */
+/**
+ * A line's text without a `=` it ends with, as the tree reads it (its last
+ * token, at the top of the statement or the expression after its name's `=`):
+ * `delta F =` asks for F's uncertainty, the `=` just a prompt. (Not a `==`'s:
+ * that's an operator of its own.)
+ */
+function withoutTrailingAssign(parts: readonly Part[]): string {
+  const at = parts.findLastIndex((p) => !isLayoutPart(p))
+  const last = parts[at]
+  if (last && isToken(last) && last.t === TOKEN_KIND.delimiter && last.text === ASSIGN) return parts.slice(0, at).map(textOf).join('')
+  // (Read as an equation with nothing after its `=`: `delta F =`.)
+  if (last && !isToken(last) && last.kind === NODE_KIND.binary) {
+    const inner = last.parts.findLastIndex((p) => !isLayoutPart(p))
+    const missing = last.parts[inner]
+    const before = last.parts.slice(0, inner).findLastIndex((p) => !isLayoutPart(p))
+    const sign = last.parts[before]
+    if (!isToken(missing) && missing.kind === NODE_KIND.missing && isToken(sign) && sign.text === ASSIGN) {
+      return [...parts.slice(0, at), ...last.parts.slice(0, before)].map(textOf).join('')
+    }
+  }
+  return parts.map(textOf).join('')
+}
+
 /** Whether a part only lays a line out: a space, a line break, an indent. */
 const isLayoutPart = (p: Part) => isToken(p) && (p.t === TOKEN_KIND.space || p.t === TOKEN_KIND.eol || p.t === TOKEN_KIND.indent)
 

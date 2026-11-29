@@ -6,7 +6,7 @@
 import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
-import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type Precision } from '../../syntax.ts'
+import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, UNCERTAINTY_SHOWN, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type Precision } from '../../syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
 import { SheetConstants } from './sheetConstants.ts'
@@ -161,7 +161,6 @@ export class Calculator {
     nameTex: (name) => this.working.nameTex(name),
     variableNode: (name) => this.working.variableNode(name),
     uncertaintyTex: (unc, like, uncSf) => this.display.uncertaintyTex(unc, like, uncSf),
-    showsSubstitution: () => this.options.showSubstitution,
     uncertaintyWorking: () => this.options.uncertaintyWorking ?? UNCERTAINTY_WORKING.derivatives,
   })
   /** Series aggregates: a series' members, and the sum, mean and spread a line names (aggregates.ts). */
@@ -180,7 +179,6 @@ export class Calculator {
     nameTex: (name) => this.working.seriesNameTex(name),
     variableNode: (name) => this.working.variableNode(name),
     uncertaintyTex: (unc, like, uncSf) => this.display.uncertaintyTex(unc, like, uncSf),
-    showsSubstitution: () => this.options.showSubstitution,
   })
   /** Set while evaluating a line whose sum/difference has no significant figures. */
   private options: CalcOptions
@@ -231,6 +229,7 @@ export class Calculator {
 
   constructor(options: CalcOptions, modules: readonly EngineModule[] = []) {
     this.options = options
+    this.sheetSteps = options.steps ? new Set(options.steps) : SHOWN_STEPS.sheet
     // (Each module after those it requires, so their hooks are called first.)
     this.modules = inDependencyOrder(modules)
     for (const m of this.modules) installModule(m)
@@ -801,7 +800,7 @@ export class Calculator {
   }
 
   /** The steps the sheet's lines show, where no `@steps` block says otherwise (and what `@steps.sheet` starts from). */
-  private readonly sheetSteps: ShownSteps = SHOWN_STEPS.sheet
+  private readonly sheetSteps: ShownSteps
 
   /** The chains of the `@steps` blocks around the line being evaluated (a call in a function's working: around the call, after its definition's). */
   private lineSteps: readonly StepsChain[] = []
@@ -927,6 +926,12 @@ export class Calculator {
 
   /** Work a line out: through its pipeline, until a step gives its result (`work`, the last, always does). */
   private evaluateLine(input: string, shown: ShownSteps, explicit = false): LineResult {
+    // (Without `unc`, its values are shown without their ±.)
+    return this.display.showingUncertainty(shown.has(UNCERTAINTY_SHOWN), () => this.lineResult(input, shown, explicit))
+  }
+
+  /** A line evaluated (evaluateLine), with its values' ± shown or not as already set. */
+  private lineResult(input: string, shown: ShownSteps, explicit: boolean): LineResult {
     // (Its parts read from its text when first asked for, and again only once a step has changed the text.)
     let readFrom: string | undefined
     let read: readonly Part[] = []
@@ -1255,7 +1260,7 @@ export class Calculator {
     /** A call given a series, as the hidden name of what it came to (undefined if it isn't one). */
     const calledFor = (n: Expr) => (seriesCalls.size && isCall(n) ? seriesCalls.get(exprText(n)) : undefined)
     const usesVariables = findAll(named, (n, path) => this.isValueSymbol(n, path) || !!calledFor(n)).length > 0
-    if (usesVariables && !isSymbol(unwrap(named)) && !wholeLineTraced && this.options.showSubstitution) {
+    if (usesVariables && !isSymbol(unwrap(named)) && !wholeLineTraced) {
       step(() => {
         const substituted = transform(named, (n, path) => {
           const called = calledFor(n)
@@ -1430,7 +1435,7 @@ export class Calculator {
       const pct = multiply(value as Value, PERCENT_SCALE)
       const pctUnc = unc === undefined ? undefined : multiply(unc as Value, PERCENT_SCALE)
       const tex = this.display.valueTex(pct, declaredSf ?? sf, pctUnc, undefined, declaredSf !== undefined)
-      result = pctUnc === undefined ? `${tex}\\,\\%` : `\\left(${tex}\\right)\\,\\%`
+      result = pctUnc === undefined || !this.display.withUncertainty ? `${tex}\\,\\%` : `\\left(${tex}\\right)\\,\\%`
     } else if (!isLiteral(expr) && value !== undefined) {
       result = deltaOf
         ? this.display.uncertaintyTex(value, this.scope.get(deltaOf), this.vars.get(deltaOf)?.uncSf)

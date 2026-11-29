@@ -310,6 +310,22 @@ describe('@steps blocks', () => {
     expect(readable(lineAt(inside('not.sub', 'not.sym'), 5).tex)).toBe('F = 6.00 N')
   })
 
+  it('start from the sheet’s steps setting, which .sheet goes back to', () => {
+    const plain = `${F}F = m * a`
+    expect(readable(lineAt(plain, 3, { steps: ['name', 'val'] }).tex)).toBe('F = 6.00 N')
+    expect(readable(lineAt(plain, 3, { steps: ['name', 'sym', 'val'] }).tex)).toBe('F = m a = 6.00 N')
+    expect(readable(lineAt(`${F}@steps.full {\n    @steps.sheet {\n        F = m * a\n    }\n}`, 5, { steps: ['name', 'val'] }).tex)).toBe('F = 6.00 N')
+  })
+
+  it('show values with their ± only with unc, except a delta F line’s, whose value is the uncertainty', () => {
+    const v = 'v = 3.00 m/s pm 0.05 m/s\n'
+    expect(lineAt(`${v}p = 2.00 kg * v`, 2).tex).toMatch(/= \\left\(6\.0 \\pm 0\.1\\right\)/)
+    const without = lineAt(`${v}@steps.not.unc {\n    p = 2.00 kg * v\n}`, 3).tex
+    expect(without).toMatch(/= 6\.0\\,/)
+    expect(without).not.toMatch(/\\pm/)
+    expect(lineAt(`${v}p = 2.00 kg * v\n@steps.only.name.val {\n    delta p\n}`, 4).tex).toMatch(/= 0\.1\\,/)
+  })
+
   it('lay their lines out as they are, and leave the lines outside them as the sheet says', () => {
     expect(stepsOf(`${F}@steps.not.sub {\n    F = m * a\n}`)).toMatchObject({ steps: ['not', 'sub'] })
     expect(shownSteps(lineAt(`${F}@steps.not.sub {\n    F = m * a\n}\nG = m * a`, 6).tex)).toBe(4)

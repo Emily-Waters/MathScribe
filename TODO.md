@@ -267,27 +267,10 @@ tests, or the Create prompt:
       title is a heading at its level and the lines are plain (the "Blocks as
       cards" option and mdframed go). Covers `@constants`, species' names and
       a call's working as well as scopes.
-- [ ] `[medium]` **Steps a line shows, chosen one by one** (2026-11-28,
-      Emily; design doc's "Steps a line shows"). The engine tags each step of
-      a line's working: `name`, `sym` (symbolic), `sub` (substituted), `sim`
-      (intermediate working), `raw` (unrounded, only when it differs), `val`
-      (the result); and `unc`, every step's values with their ± inline (not
-      on a `delta F` line, whose value is the uncertainty). Chosen by a
-      built-in of its own, `@steps` (apart from `@layout`): a chain starts
-      from `full` (every step), `.only` (none but those listed) or `sheet`
-      (the sheet's `steps` setting, default `name sym sub sim val unc`,
-      today's default output, replacing `showSubstitution`), or else from its
-      context; step words add, words after `.not` remove
-      (`@steps.full.not.sub`, `@steps.raw`). Built from the outside in: the
-      sheet setting, then each `@steps` above, outermost first, an explicit
-      start resetting. A function's card adds layers: above the definition
-      (its default), above the call, then in its body (inline,
-      `f(x) = @steps.only.name { x }`, or a block), which no call overrides;
-      the calling line takes its steps from where it sits. Replaces `@layout`'s
-      `.sym`, `.val` and `.full` and the `bareSymbol`/`calledFormula` flags.
-      Errors listed in the design doc. A declaration's settings
-      (`x:sci:"Distance":km`) stay about the variable, never the steps. Tag
-      steps first, outputs unchanged, then the words.
+- [ ] `[low]` **The `raw` step, made** (2026-11-29). `@steps.raw` is read
+      and chosen, but no line makes a raw step yet: the value before
+      rounding, `1/3 = 0.33333… ≈ 0.333`, only where it differs from the
+      result. (Steps a line shows, CHANGELOG.)
 - [ ] `[medium]` **Brackets that don't change meaning with what's around them.**
       `[…]` is a series or a range; `(…)` groups or calls (pairs need `@tuple`);
       `<…>` is a vector only where a value can start and there's a comma

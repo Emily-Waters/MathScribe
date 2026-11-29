@@ -1,4 +1,6 @@
-import { AUTO_PRECISION, UNCERTAINTY_WORKING, type CalcOptions, type UncertaintyWorking } from '../lib/engine/index.ts'
+import { AUTO_PRECISION, SHOWN_STEPS, UNCERTAINTY_WORKING, type CalcOptions, type UncertaintyWorking } from '../lib/engine/index.ts'
+import { STEP_WORDS } from '../lib/syntax.ts'
+import { STEPS_WORD_DESCRIPTIONS } from '../lib/builtins.ts'
 import { Dropdown } from './Dropdown.tsx'
 
 interface OptionsMenuProps {
@@ -8,6 +10,7 @@ interface OptionsMenuProps {
 
 /** The output's display settings: how results are rounded, then how their working is written (in each, menus, then checkboxes). */
 export function OptionsMenu({ options, onChange }: OptionsMenuProps) {
+  const steps = options.steps ?? [...SHOWN_STEPS.sheet]
   return (
     <Dropdown label="Output options" icon="options" panelLabel="Output options">
       <div className="options__section">Results</div>
@@ -51,14 +54,22 @@ export function OptionsMenu({ options, onChange }: OptionsMenuProps) {
           <option value={UNCERTAINTY_WORKING.relative}>Relative</option>
         </select>
       </label>
-      <label className="options__row" title="Include the step with values put in for the variables.">
-        <span>Show substitution</span>
-        <input
-          type="checkbox"
-          checked={options.showSubstitution}
-          onChange={(e) => onChange({ ...options, showSubstitution: e.target.checked })}
-        />
-      </label>
+      <div className="options__steps" title="The steps each line shows where no @steps block says otherwise (and what @steps.sheet starts from).">
+        <span>Steps shown</span>
+        <div className="options__step-words">
+          {STEP_WORDS.map((word) => (
+            <label key={word} className="options__step-word" title={STEPS_WORD_DESCRIPTIONS[word]}>
+              <input
+                type="checkbox"
+                checked={steps.includes(word)}
+                // (Kept in the words' own order, whichever is ticked first.)
+                onChange={(e) => onChange({ ...options, steps: STEP_WORDS.filter((w) => (w === word ? e.target.checked : steps.includes(w))) })}
+              />
+              <span>{word}</span>
+            </label>
+          ))}
+        </div>
+      </div>
       <label
         className="options__row"
         title="Off: products are written as in a textbook (ma, ½mv²), with × only where a number comes next or a unit ends a factor (2.0 kg × 9.81 m/s²)."

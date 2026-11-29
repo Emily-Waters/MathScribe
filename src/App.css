@@ -1304,6 +1304,33 @@ body {
   accent-color: var(--accent);
 }
 
+/* The steps lines show: its name, then a checkbox for each step's word, wrapping. */
+.options__steps {
+  padding: 6px 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.options__step-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 6px;
+}
+
+.options__step-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--mono);
+  cursor: pointer;
+}
+
+.options__step-word input[type='checkbox'] {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
 .options__row select,
 .options__row input[type='text'],
 .options__row input[type='number'] {

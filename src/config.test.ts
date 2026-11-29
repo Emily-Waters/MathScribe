@@ -30,8 +30,11 @@ describe('the output options', () => {
     const kept = new Map<string, string>()
     vi.stubGlobal('localStorage', { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => kept.set(k, v) })
     try {
-      saveCalcOptions({ ...DEFAULT_CALC_OPTIONS, showSubstitution: false })
-      expect(loadCalcOptions()).toEqual({ ...DEFAULT_CALC_OPTIONS, showSubstitution: false })
+      saveCalcOptions({ ...DEFAULT_CALC_OPTIONS, steps: ['name', 'val'] })
+      expect(loadCalcOptions()).toEqual({ ...DEFAULT_CALC_OPTIONS, steps: ['name', 'val'] })
+      // (A stored word that isn't a step is dropped.)
+      kept.set(STORAGE_KEYS.calcOptions, JSON.stringify({ steps: ['name', 'shout'] }))
+      expect(loadCalcOptions().steps).toEqual(['name'])
     } finally {
       vi.unstubAllGlobals()
     }

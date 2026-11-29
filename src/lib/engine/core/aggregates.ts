@@ -55,8 +55,6 @@ export interface AggregatesHost {
   variableNode(name: string): Expr
   /** An uncertainty on its own as LaTeX, in the unit of the value it belongs to. */
   uncertaintyTex(unc: unknown, like?: unknown, uncSf?: number): string
-  /** Whether working shows the values substituted in. */
-  showsSubstitution(): boolean
 }
 
 export class SeriesAggregates {
@@ -227,15 +225,14 @@ export class SeriesAggregates {
     const baseTex = nameTex(agg.base)
     const ith = baseTex.includes(SUBSCRIPT) ? `\\left(${baseTex}\\right)_{i}` : `${baseTex}_{i}`
     const sum = (body: string) => `\\sum_{i=1}^{${n}} ${body}`
-    const sub = this.host.showsSubstitution()
     // (The formula, then the sum written out in names, then in values.)
     switch (agg.kind) {
       case AGGREGATE_KIND.sum:
-        return [stepOf(STEP_KIND.sym, sum(ith)), stepOf(STEP_KIND.sim, names), ...(sub ? [stepOf(STEP_KIND.sub, values)] : [])]
+        return [stepOf(STEP_KIND.sym, sum(ith)), stepOf(STEP_KIND.sim, names), stepOf(STEP_KIND.sub, values)]
       case AGGREGATE_KIND.mean:
         return [
           stepOf(STEP_KIND.sym, `\\frac{1}{${n}}${sum(ith)}`), stepOf(STEP_KIND.sim, `\\frac{${names}}{${n}}`),
-          ...(sub ? [stepOf(STEP_KIND.sub, `\\frac{${values}}{${n}}`)] : []),
+          stepOf(STEP_KIND.sub, `\\frac{${values}}{${n}}`),
         ]
       case AGGREGATE_KIND.std:
         return [stepOf(STEP_KIND.sym, `\\sqrt{\\frac{1}{${n}-1}${sum(`\\left(${ith}-\\bar{${baseTex}}\\right)^{2}`)}}`)]
@@ -251,15 +248,10 @@ export class SeriesAggregates {
     const n = agg.members.length
     if (n < 2) return []
     const sigma = this.host.nameTex(seriesStatName(agg.base, SERIES_STAT_SUFFIX.std))
-    const steps = [stepOf(STEP_KIND.sym, `\\frac{${sigma}}{\\sqrt{n}}`)]
-    if (this.host.showsSubstitution()) {
-      const values = agg.members.map((m) => this.host.value(m))
-      const s = stdDev(values)
-      // σ to 2 sig figs here, so the division visibly gives the result.
-      const sTex = this.host.uncertaintyTex(s, isQuantity(values[0]) ? values[0] : undefined, WORKING_SIGMA_SIG_FIGS)
-      steps.push(stepOf(STEP_KIND.sub, `\\frac{${sTex}}{\\sqrt{${n}}}`))
-    }
-    return steps
+    const values = agg.members.map((m) => this.host.value(m))
+    // σ to 2 sig figs here, so the division visibly gives the result.
+    const sTex = this.host.uncertaintyTex(stdDev(values), isQuantity(values[0]) ? values[0] : undefined, WORKING_SIGMA_SIG_FIGS)
+    return [stepOf(STEP_KIND.sym, `\\frac{${sigma}}{\\sqrt{n}}`), stepOf(STEP_KIND.sub, `\\frac{${sTex}}{\\sqrt{${n}}}`)]
   }
 }
 

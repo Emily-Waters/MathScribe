@@ -7,7 +7,8 @@
  * engine's rounding in engine.ts, the sheet language's words and patterns in
  * lib/syntax.ts.)
  */
-import { AUTO_PRECISION, UNCERTAINTY_WORKING, type CalcOptions } from './lib/engine/index.ts'
+import { AUTO_PRECISION, SHOWN_STEPS, UNCERTAINTY_WORKING, type CalcOptions } from './lib/engine/index.ts'
+import { isStepWord } from './lib/syntax.ts'
 import { readStoredJson, writeStoredJson } from './lib/data/storage.ts'
 
 // ---------------------------------------------------------------------------
@@ -35,7 +36,7 @@ export const STORAGE_KEYS = {
   acceptKeys: 'mathscribe:accept-keys',
   /** The Create dialog's last choices: what to make, the request, the tickboxes. */
   create: 'mathscribe:create',
-  /** The output options: sig figs, substitution, ≈, product dots. */
+  /** The output options: sig figs, the steps lines show, ≈, product dots. */
   calcOptions: 'mathscribe:calc-options',
   /** Whether each line's result is shown at its end in the editor. */
   inlineResults: 'mathscribe:inline-results',
@@ -51,13 +52,15 @@ export const STORAGE_KEYS = {
 
 /** The Output options a session starts with. */
 export const DEFAULT_CALC_OPTIONS: CalcOptions = {
-  precision: AUTO_PRECISION, showSubstitution: true, approxRounded: false, productDots: false,
+  precision: AUTO_PRECISION, steps: [...SHOWN_STEPS.sheet], approxRounded: false, productDots: false,
   uncertaintyWorking: UNCERTAINTY_WORKING.derivatives,
 }
 
-/** The output options set last time in this browser (any missing ones at their defaults). */
-export const loadCalcOptions = (): CalcOptions =>
-  ({ ...DEFAULT_CALC_OPTIONS, ...readStoredJson<Partial<CalcOptions>>(STORAGE_KEYS.calcOptions) })
+/** The output options set last time in this browser (any missing ones at their defaults; steps only the words that are steps). */
+export const loadCalcOptions = (): CalcOptions => {
+  const stored = { ...DEFAULT_CALC_OPTIONS, ...readStoredJson<Partial<CalcOptions>>(STORAGE_KEYS.calcOptions) }
+  return { ...stored, steps: Array.isArray(stored.steps) ? stored.steps.filter(isStepWord) : DEFAULT_CALC_OPTIONS.steps }
+}
 
 /** Remember the output options (if storage is blocked, they last until reload). */
 export const saveCalcOptions = (options: CalcOptions): void => {
@@ -80,7 +83,7 @@ export const EVALUATION = {
  * Fixed settings for the examples in the Reference and Library tabs, so they
  * look the same whatever the Output options say. (The tests use them too.)
  */
-export const EXAMPLE_CALC_OPTIONS: CalcOptions = { precision: AUTO_PRECISION, showSubstitution: true }
+export const EXAMPLE_CALC_OPTIONS: CalcOptions = { precision: AUTO_PRECISION }
 
 // ---------------------------------------------------------------------------
 // Sheets as files

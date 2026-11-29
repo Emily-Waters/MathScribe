@@ -835,7 +835,10 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           + 'with its uncertainty (unc). A @steps block chooses which the lines up to its } show: step words add '
           + 'steps, and those after .not leave them out.',
         rules: [
-          'Without a @steps block around them, lines show the sheet\'s steps: every one but raw.',
+          'Without a @steps block around them, lines show the sheet\'s steps, chosen under Steps shown in the Output '
+            + 'options: at first, every one but raw.',
+          'Without unc, a value is shown as its uncertainty rounds it, without its ±: 9.0 J, not (9.0 ± 0.3) J. A '
+            + 'delta F line ignores it, since its value is the uncertainty.',
           'A chain starts from the steps of the block it\'s in, or from where its first word says: .full, every '
             + 'step (@steps.full.not.sub); .only, none but those after it (@steps.only.name.val); .sheet, the '
             + 'sheet\'s (@steps.sheet.raw).',

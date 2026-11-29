@@ -997,6 +997,40 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[medium]` **Steps a line shows, chosen one by one** (2026-11-28,
+      Emily; design doc's "Steps a line shows"). The engine tags each step of
+      a line's working: `name`, `sym` (symbolic), `sub` (substituted), `sim`
+      (intermediate working), `raw` (unrounded, only when it differs), `val`
+      (the result); and `unc`, every step's values with their ± inline (not
+      on a `delta F` line, whose value is the uncertainty). Chosen by a
+      built-in of its own, `@steps` (apart from `@layout`): a chain starts
+      from `full` (every step), `.only` (none but those listed) or `sheet`
+      (the sheet's `steps` setting, default `name sym sub sim val unc`,
+      today's default output, replacing `showSubstitution`), or else from its
+      context; step words add, words after `.not` remove
+      (`@steps.full.not.sub`, `@steps.raw`). Built from the outside in: the
+      sheet setting, then each `@steps` above, outermost first, an explicit
+      start resetting. A function's card adds layers: above the definition
+      (its default), above the call, then in its body (inline,
+      `f(x) = @steps.only.name { x }`, or a block), which no call overrides;
+      the calling line takes its steps from where it sits. Replaces `@layout`'s
+      `.sym`, `.val` and `.full` and the `bareSymbol`/`calledFormula` flags.
+      Errors listed in the design doc. A declaration's settings
+      (`x:sci:"Distance":km`) stay about the variable, never the steps. Tag
+      steps first, outputs unchanged, then the words.
+      Resolved (2026-11-29), in three steps: (1) each step tagged with its
+      kind (`Step`, `STEP_KIND`, syntax/steps.ts); (2) a line drawn from the
+      set of steps it shows (`layoutEquation(shown, …)`); (3) `@steps` blocks
+      read by the tree (`StepsSyntax`, `StepsReader`), their chains carried in
+      `LineContext.steps` and resolved by `stepsOf`; a function's layers in
+      `traceCall`, a one-line function's inline `@steps` body; `{{@steps…{…}}}`
+      in text, worked out as the sheet's line; a line that's just a name shows
+      its definition as its sym step; the Output options' "Steps shown"
+      (`CalcOptions.steps`) replacing "Show substitution", the workers always
+      making their sub steps for the line's set to choose; `unc` left out
+      shows each value as its uncertainty rounds it, without ± (ValueTex's
+      `showingUncertainty`). `raw` is chosen but not yet made: see TODO.
+
 - [x] `[high]` **Core, modules and the maths library, in three steps**
       (2026-11-23, Emily). Decided: series are core (a kind of value, as
       tuples are; their notation and `@table`/`@plot` the series module's);

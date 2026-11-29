@@ -81,6 +81,24 @@ export class ValueTex {
     }
   }
 
+  /**
+   * Whether values are shown with their ± (`unc` among a line's steps):
+   * without, a value is shown as rounded by its uncertainty, `6.0 N`, not
+   * `(6.0 ± 0.3) N`. (An uncertainty on its own, `delta F`'s, is still shown.)
+   */
+  withUncertainty = true
+
+  /** Run `fn` with values shown with their ± or without (see withUncertainty). */
+  showingUncertainty<T>(shows: boolean, fn: () => T): T {
+    const saved = this.withUncertainty
+    this.withUncertainty = shows
+    try {
+      return fn()
+    } finally {
+      this.withUncertainty = saved
+    }
+  }
+
   /** Run `fn` with tuples shown in `look` (undefined: as plain tuples). */
   inLook<T>(look: TupleLook | undefined, fn: () => T): T {
     const saved = this.tupleLook
@@ -152,9 +170,11 @@ export class ValueTex {
   valueTex(value: unknown, sf: number = EXACT, unc?: unknown, uncSf?: number, forced = false): string {
     const u = unc !== undefined ? this.uncertainParts(value, unc, uncSf) : null
     if (u) {
-      const core = `${numberTex(u.num)} \\pm ${numberTex(u.unc)}`
       const exp = u.exp !== undefined ? ` \\times 10^{${u.exp}}` : ''
       const unit = u.unit ? unitTex(u.unit) : ''
+      // (Without its ±: the value as its uncertainty rounds it.)
+      if (!this.withUncertainty) return attachUnit(numberTex(u.num) + exp, unit)
+      const core = `${numberTex(u.num)} \\pm ${numberTex(u.unc)}`
       if (!exp && !unit) return core
       return attachUnit(`\\left(${core}\\right)${exp}`, unit)
     }

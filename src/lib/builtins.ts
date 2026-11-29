@@ -344,7 +344,7 @@ const LAYOUT_MODIFIER_DESCRIPTIONS: Record<LayoutModifier, string> = {
 // ---------------------------------------------------------------------------
 
 /** What each word of a `@steps` chain does, `@steps.full.not.sub { … }`. */
-const STEPS_WORD_DESCRIPTIONS: Record<StepWord | StepsStart | typeof STEPS_NOT, string> = {
+export const STEPS_WORD_DESCRIPTIONS: Record<StepWord | StepsStart | typeof STEPS_NOT, string> = {
   name: 'The name being assigned, F =',
   sym: 'The expression in names, m a; a call’s function’s formula; delta F’s and t.avg’s formula',
   sub: 'The values put in, 2.0 kg × 3.0 m/s²',

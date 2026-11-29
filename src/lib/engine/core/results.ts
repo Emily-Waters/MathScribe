@@ -23,8 +23,11 @@ export const FIXED_UNCERTAINTY_SIG_FIGS = 2
 export interface CalcOptions {
   /** AUTO_PRECISION, or a number: show every result to that many sig figs. */
   precision: number | typeof AUTO_PRECISION
-  /** Show the step with variable values substituted in. */
-  showSubstitution: boolean
+  /**
+   * The steps each line shows where no `@steps` block says otherwise, and what
+   * `@steps.sheet` starts from (SHOWN_STEPS.sheet if not given).
+   */
+  steps?: readonly StepWord[]
   /**
    * Use ≈ before every rounded result. Off: ≈ only when every input is exact
    * (1/3 ≈ 0.333), since a measured result's sig figs already say it's rounded.

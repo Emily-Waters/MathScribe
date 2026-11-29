@@ -517,8 +517,8 @@ exports[`the Reference tab’s examples > How lines are shown: p = 0.0707 1`] = 
 exports[`the Reference tab’s examples > How lines are shown: v = 3.00 m/s pm 0.05 m/s 1`] = `
 "1: v = (3.00 ± 0.05) m/s
 3: p = 2.00 kg\\times v = 2.00 kg\\times 3.00 m/s = (6.0 ± 0.1) kg· m/s
-5: E = \\frac12\\times 2.00 kg\\times v^2 = \\frac12\\times 2.00 kg\\times (3.00 m/s)^2 = (9.0 ± 0.3) J
-9: r = (1.000 ± 0.017) m/s"
+5: E = \\frac12\\times 2.00 kg\\times v^2 = \\frac12\\times 2.00 kg\\times (3.00 m/s)^2 = 9.0 J
+9: r = 1.000 m/s"
 `;
 
 exports[`the Reference tab’s examples > Layout: @layout.center Key result { 1`] = `"2: E = 2.00 kg\\times (3.00e8 m/s)^2 = 1.80e17 J"`;

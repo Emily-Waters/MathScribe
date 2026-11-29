@@ -59,6 +59,12 @@
           "$ref": "#/$defs/node.layout"
         },
         {
+          "$ref": "#/$defs/node.stepsOpener"
+        },
+        {
+          "$ref": "#/$defs/node.steps"
+        },
+        {
           "$ref": "#/$defs/node.proseOpener"
         },
         {
@@ -576,6 +582,60 @@
       "properties": {
         "kind": {
           "const": "layout"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.stepsOpener": {
+      "description": "A @steps block’s opener, choosing the steps its lines show: @steps.not.sub { (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "stepsOpener"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.steps": {
+      "description": "A @steps block: its opener, its lines, and its } (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "steps"
         },
         "parts": {
           "type": "array",
@@ -2140,7 +2200,7 @@
       }
     },
     "token.blockName": {
-      "description": "A block’s @ name, at the start of its opener: @layout.list.val, @constants, @latex (core)",
+      "description": "A block’s @ name, at the start of its opener: @layout.list.multiline, @constants, @latex (core)",
       "type": "object",
       "required": [
         "t",

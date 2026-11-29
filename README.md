@@ -272,7 +272,7 @@ MathScribe is.
 
 A sheet is lines, worked out from top to bottom: calculations (`F = m * a`),
 headings (`# Title`), prose (`> Some text`, with `{{name}}` for a value), comments
-(`// …`), and blocks (`Title {` … `}`). An `@layout` block (`@layout.val`,
+(`// …`), and blocks (`Title {` … `}`). An `@layout` block (`@steps.only.name.val`,
 `@layout.multiline`) says how much of the lines in it to show; a note goes after `//`. Values carry units, significant figures
 and uncertainties through every calculation by themselves.
 

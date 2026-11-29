@@ -1,6 +1,6 @@
 /**
  * The construct for `@layout` blocks, and one class for each layout: how its
- * lines are arranged in each export. A block with no layout (`@layout.val { }`,
+ * lines are arranged in each export. A block with no layout (`@steps.only.name.val { }`,
  * only display settings) keeps its lines as they are.
  */
 import { BLOCK_KIND, listItems, type Block, type LayoutBlock } from '../../sheet/blocks.ts'
@@ -30,7 +30,7 @@ abstract class Layout {
   abstract docx(b: LayoutBlock, ctx: Ctx, title: Item[], out: DocxOut): Item[]
 }
 
-/** Prose (`@layout.text`), or no layout at all (`@layout.val`): the lines as they are, under the title. */
+/** Prose (`@layout.text`), or no layout at all (`@steps.only.name.val`): the lines as they are, under the title. */
 class PlainLayout extends Layout {
   latex(b: LayoutBlock, title: string, out: LatexOut): string {
     // (Over a text block's own heading, the title is on a line of its own, not run in with it.)
@@ -174,7 +174,7 @@ class TitlePageLayout extends Layout {
   }
 }
 
-/** Each layout's class; a block with none (`@layout.val`) keeps its lines as they are. */
+/** Each layout's class; a block with none (`@steps.only.name.val`) keeps its lines as they are. */
 const LAYOUTS: Record<LayoutStyle, Layout> = {
   text: new PlainLayout(),
   list: new ListLayout(),

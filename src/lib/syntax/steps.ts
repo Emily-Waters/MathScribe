@@ -1,7 +1,9 @@
 // ---------------------------------------------------------------------------
-// Steps of a line's working
+// Steps of a line's working, and `@steps` blocks, which choose them
 // ---------------------------------------------------------------------------
-import { words, type WordOf } from './patterns.ts'
+import { MEMBER_DOT, NAME, NAME_CHAR, NAMESPACE, SIGIL } from './lexical.ts'
+import { lit, named, regex, src, words, type WordOf } from './patterns.ts'
+import { BLOCK_OPEN } from './blocks.ts'
 
 /**
  * The kinds of step a line's working is made of, in the order they're shown;
@@ -31,3 +33,110 @@ export const UNCERTAINTY_SHOWN = 'unc'
 
 /** A word of what a line shows: a kind of step, or `unc`. */
 export type StepWord = StepKind | typeof UNCERTAINTY_SHOWN
+
+/** Every word of what a line shows, in order: the steps, then `unc`. */
+export const STEP_WORDS: readonly StepWord[] = [...STEP_KIND.words, UNCERTAINTY_SHOWN]
+
+/** Whether a word is one of what a line shows. */
+export const isStepWord = (word: string): word is StepWord => (STEP_WORDS as readonly string[]).includes(word)
+
+/**
+ * Where a `@steps` chain starts, written first: `full`, every step; `only`,
+ * none but the words after it; `sheet`, the sheet's `steps` setting. Without
+ * one, a chain starts from the steps of the context it's written in.
+ */
+export const STEPS_START = words({ full: 'full', only: 'only', sheet: 'sheet' })
+export type StepsStart = WordOf<typeof STEPS_START>
+
+/** `.not`: the words after it are left out. */
+export const STEPS_NOT = 'not'
+
+/** A `@steps` chain, read: where it starts (none: its context), and the words it adds and leaves out. */
+export interface StepsChain {
+  start?: StepsStart
+  add: readonly StepWord[]
+  remove: readonly StepWord[]
+}
+
+/** A `@steps` block's opener, read: its words as written, and its chain, or what's wrong with it. */
+export interface StepsOpener {
+  members: string[]
+  chain?: StepsChain
+  error?: string
+}
+
+/** A word written as it is in a chain, for messages: `.sub`. */
+const asWord = (word: string) => `${MEMBER_DOT}${word}`
+
+/**
+ * How `@steps` blocks' openers are written and read: `@steps.full.not.sub {`.
+ * Read left to right: a start word first if there is one, step words that add
+ * their step, then `.not` and the step words it leaves out. (Its words: the
+ * language tree's `@steps`, builtins.ts.)
+ */
+export class StepsSyntax {
+  /** The opener: `@steps.not.sub {` (its group: members, each after its dot). Any name is read as a word, so one that isn't gets a message. */
+  private static readonly OPENER = regex(src`^${SIGIL}${NAMESPACE.steps}${named('members', src`(?:${lit(MEMBER_DOT)}${NAME})*`)}(?!${NAME_CHAR})\s*\{$`)
+
+  /** The block's name as written, from its words: `@steps.not.sub`. */
+  name(...members: readonly string[]): string {
+    return [`${SIGIL}${NAMESPACE.steps}`, ...members].join(MEMBER_DOT)
+  }
+
+  /** The opener as written: `@steps.not.sub {`. */
+  openerText(members: readonly string[]): string {
+    return `${this.name(...members)} ${BLOCK_OPEN}`
+  }
+
+  /** An opener, `@steps.only.name.val {`, read; null if the line isn't one. */
+  read(body: string): StepsOpener | null {
+    const groups = StepsSyntax.OPENER.exec(body)?.groups
+    if (!groups) return null
+    const members = groups.members.split(MEMBER_DOT).slice(1)
+    const error = this.problem(members)
+    return error ? { members, error } : { members, chain: this.chain(members) }
+  }
+
+  /** What's wrong with a chain's words, if anything. */
+  private problem(members: readonly string[]): string | undefined {
+    const name = this.name(...members)
+    const words = [...STEP_WORDS, ...STEPS_START.words, STEPS_NOT].map(asWord).join(', ')
+    if (!members.length) return `${name} says nothing: give it the steps to show, as ${this.name(STEP_KIND.name, STEP_KIND.val)}, or ${this.name(STEPS_START.full, STEPS_NOT, STEP_KIND.sub)}. Its words are ${words}.`
+    const unknown = members.find((m) => !isStepWord(m) && !STEPS_START.has(m) && m !== STEPS_NOT)
+    if (unknown) return `${name}: ${asWord(unknown)} isn't a step. ${this.name()}'s words are ${words}; how lines are laid out is ${SIGIL}${NAMESPACE.layout}'s.`
+    const nots = members.filter((m) => m === STEPS_NOT).length
+    if (nots > 1) return `${name} has ${asWord(STEPS_NOT)} twice: the words after the first are all left out.`
+    const notAt = members.indexOf(STEPS_NOT)
+    const after = notAt < 0 ? [] : members.slice(notAt + 1)
+    if (after.some((m) => m === STEPS_START.full)) return `${name} leaves out every step: to show nothing of these lines, use ${SIGIL}${NAMESPACE.layout}.hidden.`
+    const starts = members.filter(STEPS_START.has)
+    if (starts.length > 1 || (starts.length && !STEPS_START.has(members[0]))) {
+      return `${name}: ${STEPS_START.words.map(asWord).join(', ')} each say where the steps start, so a chain has one, first.`
+    }
+    const start = starts[0] as StepsStart | undefined
+    if (start === STEPS_START.only && notAt >= 0) return `${name}: ${asWord(STEPS_START.only)} shows only the steps after it, so there's nothing for ${asWord(STEPS_NOT)} to leave out.`
+    const added = (notAt < 0 ? members : members.slice(0, notAt)).filter(isStepWord)
+    if (start === STEPS_START.only && !added.length) return `${name} shows nothing: put the steps to show after ${asWord(STEPS_START.only)}, as ${this.name(STEPS_START.only, STEP_KIND.name, STEP_KIND.val)}.`
+    if (notAt >= 0 && !after.length) return `${name} ends with ${asWord(STEPS_NOT)}: put the steps to leave out after it, as ${this.name(STEPS_NOT, STEP_KIND.sub)}.`
+    const both = added.find((w) => after.includes(w))
+    if (both) return `${name} both shows and leaves out ${asWord(both)}.`
+    if (start === STEPS_START.full && STEP_KIND.words.every((k) => after.includes(k))) {
+      return `${name} leaves out every step: to show nothing of these lines, use ${SIGIL}${NAMESPACE.layout}.hidden.`
+    }
+    return undefined
+  }
+
+  /** A chain's words, checked (problem), read. */
+  private chain(members: readonly string[]): StepsChain {
+    const notAt = members.indexOf(STEPS_NOT)
+    const shown = notAt < 0 ? members : members.slice(0, notAt)
+    return {
+      start: STEPS_START.has(members[0]) ? members[0] : undefined,
+      add: shown.filter(isStepWord),
+      remove: notAt < 0 ? [] : members.slice(notAt + 1).filter(isStepWord),
+    }
+  }
+}
+
+/** `@steps` blocks' openers, read and written. */
+export const STEPS_SYNTAX = new StepsSyntax()

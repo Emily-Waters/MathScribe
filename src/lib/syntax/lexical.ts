@@ -54,8 +54,8 @@ export const SIGIL = '@'
  */
 export const CALL = words({ import: 'import', tuple: 'tuple', inv: 'inv' })
 
-/** MathScribe's namespaces under @, whose members are written with a dot: `@layout.list`. (An engine module adds its own: `@chem`.) */
-export const NAMESPACE = words({ layout: 'layout' })
+/** MathScribe's namespaces under @, whose members are written with a dot: `@layout.list`, `@steps.not.sub`. (An engine module adds its own: `@chem`.) */
+export const NAMESPACE = words({ layout: 'layout', steps: 'steps' })
 
 /** A call by name, up to its opening bracket: `import (`. */
 const opening = (call: string) => src`${call}\s*${lit(ROUND_BRACKETS.open)}`

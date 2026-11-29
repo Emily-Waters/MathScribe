@@ -15,7 +15,7 @@ import { words, type WordOf } from '../lib/syntax/patterns.ts'
 export const TYPING = words({
   /** A note, `// the mass`: nothing's suggested in one. */
   note: 'note',
-  /** An `@` name: `@h`, `@chem.mm.N`, `@layout.val.` (its namespaces' path, and what's typed of the next). */
+  /** An `@` name: `@h`, `@chem.mm.N`, `@layout.sci.` (its namespaces' path, and what's typed of the next). */
   builtin: 'builtin',
   /** A setting after a `:` on a name being assigned, unpacked, or a function's result: `phi:3:de`. */
   setting: 'setting',
@@ -116,7 +116,7 @@ function note(pieces: readonly Piece[]): Typing | null | undefined {
   return pieces.some((p) => p.t === TOKEN_KIND.note) ? { kind: TYPING.note, typed: '' } : undefined
 }
 
-/** `@chem.mm.N`, `@layout.val.`, `@chem.mm({H2O}).`: the namespaces' path, and what's typed of the next member. */
+/** `@chem.mm.N`, `@layout.sci.`, `@chem.mm({H2O}).`: the namespaces' path, and what's typed of the next member. */
 function builtin(pieces: readonly Piece[]): Typing | null | undefined {
   const last = pieces.at(-1)!
   let start: number
@@ -136,7 +136,7 @@ function builtin(pieces: readonly Piece[]): Typing | null | undefined {
     path = names
     start = pieces.length - 1
   } else if (isDelimiter(last, MEMBER_DOT)) {
-    // `@layout.val.` or `@chem.mm({H2O}).`: a name, or a call to one, and a dot.
+    // `@layout.sci.` or `@chem.mm({H2O}).`: a name, or a call to one, and a dot.
     const before = pieces.at(-2)
     const name = before?.t === TOKEN_KIND.builtin ? before.text : before?.builtinCall ? before.callee : undefined
     if (name === undefined) return undefined

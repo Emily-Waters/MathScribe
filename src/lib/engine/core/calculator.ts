@@ -6,7 +6,7 @@
 import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
-import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, STEP_KIND, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type Precision } from '../../syntax.ts'
+import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, STEP_KIND, type StepsChain, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type Precision } from '../../syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
 import { SheetConstants } from './sheetConstants.ts'
@@ -33,7 +33,7 @@ import {
 } from './module.ts'
 import { strayLineFormCall } from './builtinCalls.ts'
 import { formulaSides, preprocess, typedNumbers } from './writer.ts'
-import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, SHOWN_STEPS, showsWorking, type ShownSteps, stepOf, type Step, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError } from './results.ts'
+import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, SHOWN_STEPS, showsWorking, stepsOf, type ShownSteps, stepOf, type Step, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError } from './results.ts'
 import { NAME_THEN_SETTINGS, expandParenPm, splitPm } from './uncertainty.ts'
 import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
@@ -475,7 +475,7 @@ export class Calculator {
    * (`f(1, 2) = z = 3`). An error outside a call (the reader only reads a
    * return line in a call's block), or with nothing after `return`.
    */
-  returnLine(expression: string, shown: ShownSteps = SHOWN_STEPS.every, explicit = false, multiline = false, notation: LineNotation = {}): CalcResult {
+  returnLine(expression: string, steps: readonly StepsChain[] = [], multiline = false, notation: LineNotation = {}): CalcResult {
     const frame = this.callStack.at(-1)
     if (!frame) return { tex: '', error: RETURN_OUTSIDE }
     if (!expression) {
@@ -486,7 +486,7 @@ export class Calculator {
     try {
       // (With the settings on the function's head, `f(x):dec:km`, as a variable's line has its own: shown as every call's result is.)
       const settings = frame.def.returnSettings.map((s) => `${SETTING_MARK}${s}`).join('')
-      const result = this.evaluate(`${RETURNED_NAME}${settings} ${ASSIGN} ${expression}`, shown, explicit, multiline, notation)
+      const result = this.evaluate(`${RETURNED_NAME}${settings} ${ASSIGN} ${expression}`, steps, multiline, notation)
       const returned = this.vars.get(RETURNED_NAME)
       if (result.error || !returned) frame.failed = result.error ?? RETURN_WITHOUT_VALUE
       else {
@@ -592,7 +592,7 @@ export class Calculator {
         sf: this.sigFigs.of(a, literals, false),
         contributions: this.uncertainty.propagate(a),
         // f(pi) shows π inside the function's working, not 3.14159, and a variable
-        // that stays symbolic (defined in @layout.sym) stays symbolic as an argument.
+        // that stays symbolic (defined in @steps.only.name.sym) stays symbolic as an argument.
         shown: isSymbol(unwrap(a))
           ? this.vars.get((unwrap(a) as SymbolExpr).name)?.shown ?? this.working.constantForm(a, literals)
           : this.working.constantForm(a, literals),
@@ -710,11 +710,6 @@ export class Calculator {
   // Evaluation
   // -------------------------------------------------------------------------
 
-  /**
-   * Evaluate one line. `explicit` says what it shows was asked for by a block
-   * block around it, so it isn't overridden by a called function's return
-   * line's. `notation`: `.sci` or `.dec` on a block around it.
-   */
   /** mathjs's message for a name that's a series, not a value (`2 * t`), explained: what to write instead (seriesInMaths). */
   private seriesHint(message: string): string {
     const error = mathsError(message)
@@ -724,7 +719,15 @@ export class Calculator {
     return count ? seriesInMaths(expandDots(typed), count) : message
   }
 
-  evaluate(input: string, shown: ShownSteps = SHOWN_STEPS.every, explicit = false, multiline = false, notation: LineNotation = {}): CalcResult {
+  /**
+   * Evaluate one line. `steps`: the chains of the `@steps` blocks around it,
+   * outermost first, which say the steps it shows (stepsOf). `multiline`:
+   * `.multiline` on a block around it; `notation`: `.sci` or `.dec`.
+   */
+  evaluate(input: string, steps: readonly StepsChain[] = [], multiline = false, notation: LineNotation = {}): CalcResult {
+    const shown = stepsOf(steps, this.sheetSteps)
+    // (A line in a block that chose its steps: a variable it defines and shows no value of stays a symbol later.)
+    const explicit = steps.length > 0
     // A line can be worked out while another is (a function's block's, read for a call on it): what's set for
     // the line it's in is put back after it, and the modules hear only of the outermost line.
     const outer = { multiline: this.multiline, notation: this.lineNotation }
@@ -773,6 +776,9 @@ export class Calculator {
   private rewriteLine(text: string): string {
     return this.modules.reduce((t, m) => m.rewriteLine(t), text)
   }
+
+  /** The steps the sheet's lines show, where no `@steps` block says otherwise (and what `@steps.sheet` starts from). */
+  private readonly sheetSteps: ShownSteps = SHOWN_STEPS.sheet
 
   /** `.multiline` on a block around the line being evaluated: each `=` (and in a call's working too) on its own row. */
   private multiline = false
@@ -1081,7 +1087,7 @@ export class Calculator {
   /**
    * Variables a line's settings (a module's) make from the one it assigns, as
    * `F:xyz = …` makes each component of the vector F (F_x, F_y, F_z): stored at
-   * its sig figs and notation, and shown under its line (except in @layout.sym,
+   * its sig figs and notation, and shown under its line (except in @steps.only.name.sym,
    * which shows only the equation).
    */
   private withDerived(name: string, result: LineResult, shown: ShownSteps, settings: readonly string[]): LineResult {
@@ -1155,12 +1161,12 @@ export class Calculator {
     // Calls to the sheet's functions: show the working inside each one first.
     // When the whole right-hand side is one call, the line itself then reads
     // `r = f(y, z) = <its expression> = … = result`.
-    // Lines shown before this one (e.g. the equation being solved), except in @layout.val.
+    // Lines shown before this one (e.g. the equation being solved), except in @layout.sci.
     const trace: TraceLine[] = !worksOut ? [] : [...(ctx.prelude ?? [])]
     let wholeLineTraced = false
     /** For a line that's just a function call: the sig figs of what it returns. */
     let returnSf: number | undefined
-    // (Worked out in @layout.val too: each call's result has the sig figs of its return
+    // (Worked out in @steps.only.name.val too: each call's result has the sig figs of its return
     // line, which sigFigsOf needs when the call is part of a bigger expression.)
     /** Each call given a series, by its text, and the hidden name of what it came to (its body's, worked out in traceCall). */
     const seriesCalls = new Map<string, string>()
@@ -1378,7 +1384,7 @@ export class Calculator {
     }
 
     if (assigned) {
-      // Defined in a block that shows no values (`@layout.sym`): later substitutions keep the
+      // Defined in a block that shows no values (`@steps.only.name.sym`): later substitutions keep the
       // symbol instead of the value. Otherwise, constant-only values stay symbolic.
       const keepSymbol = !ctx.shown.has(STEP_KIND.val) && explicit
       this.store(assigned, {

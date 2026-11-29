@@ -89,10 +89,10 @@ describe('a function\'s block', () => {
       return readable((visit(sheet(source).blocks)!.children[0] as { tex: string }).tex)
     }
     const SQ = 'sq(x) = {\n    y = 2 * x\n    return y\n}'
-    // (Written at the top, called in @layout.sym: shown without values, as the lines around the call are.)
-    expect(callLine(`${SQ}\n@layout.sym {\n    w = sq(3)\n}`)).toBe('y = 2 x')
-    // (Written in @layout.sym, called at the top: shown in full, as the top is.)
-    expect(callLine(`@layout.sym {\n${SQ}\n}\nw = sq(3)`)).toBe('y = 2 x = 2\\times 3 = 6')
+    // (Written at the top, called in @steps.only.name.sym: shown without values, as the lines around the call are.)
+    expect(callLine(`${SQ}\n@steps.only.name.sym {\n    w = sq(3)\n}`)).toBe('y = 2 x')
+    // (Written in @steps.only.name.sym, called at the top: shown in full, as the top is.)
+    expect(callLine(`@steps.only.name.sym {\n${SQ}\n}\nw = sq(3)`)).toBe('y = 2 x = 2\\times 3 = 6')
   })
 
   it('shows words it gives back as a result shows them, in its working and on the calling line', () => {

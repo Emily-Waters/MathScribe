@@ -132,10 +132,10 @@ describe('text blocks', () => {
   })
 
   it('colour a chained opener as one name, and read its prose layout among the members', () => {
-    const lines = tokensByLine('@layout.hidden.text Notes {\n    m = 2 kg\n}\n@layout.val.multiline {\n    y = 2.0 m\n}')
+    const lines = tokensByLine('@layout.hidden.text Notes {\n    m = 2 kg\n}\n@layout.sci.multiline {\n    y = 2.0 m\n}')
     expect(lines[0]).toEqual(['@layout.hidden.text:kw', 'Notes:title', '{:brace'])
     expect(lines[1]).toEqual(['m = 2 kg:text'])
-    expect(lines[3]).toEqual(['@layout.val.multiline:kw', '{:brace'])
+    expect(lines[3]).toEqual(['@layout.sci.multiline:kw', '{:brace'])
     expect(lines[4]).toEqual(['y:var', '2.0:num', 'm:unit'])
     expect(lines[5]).toEqual(['}:brace'])
   })

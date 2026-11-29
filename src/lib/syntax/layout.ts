@@ -1,5 +1,5 @@
 /**
- * `@layout` blocks: `@layout.list(1).val Steps {` … `}`. Their members (a
+ * `@layout` blocks: `@layout.list(1).multiline Steps {` … `}`. Their members (a
  * layout, an arrangement, display settings), and LayoutSyntax, which reads and
  * writes their openers.
  */
@@ -9,6 +9,7 @@ import { NOTATION, type Notation } from './settings.ts'
 import { BLOCK_OPEN } from './blocks.ts'
 import { inClass, lit, named, optional, regex, src, words, type WordOf } from './patterns.ts'
 import { ROUND_BRACKETS } from './punctuation.ts'
+import { STEPS_SYNTAX } from './steps.ts'
 
 const { open: OPEN, close: CLOSE } = ROUND_BRACKETS
 
@@ -16,20 +17,11 @@ const { open: OPEN, close: CLOSE } = ROUND_BRACKETS
 // How lines are shown
 // ---------------------------------------------------------------------------
 
-/**
- * How much of a calculation to show:
- *   full  F = m·a = 2.0 kg · 9.81 m/s² = 19.6 N
- *   sym   F = m·a                       (the equation only)
- *   val   F = 19.6 N                    (the result only)
- */
-export const DISPLAY_MODE = words({ full: 'full', sym: 'sym', val: 'val' })
-export type DisplayMode = WordOf<typeof DISPLAY_MODE>
-
-/** How a block shows the lines in it (its `display`, from its members): a display mode, or hidden. */
-export const DISPLAY = words({ full: DISPLAY_MODE.full, sym: DISPLAY_MODE.sym, val: DISPLAY_MODE.val, hidden: 'hidden' })
+/** How a block shows the lines in it (its `display`, from its members): hidden, or as they are. (Which steps of each: `@steps`, steps.ts.) */
+export const DISPLAY = words({ hidden: 'hidden' })
 export type Display = WordOf<typeof DISPLAY>
 
-/** `.multiline`: one `=` per row; it combines with the display modes. */
+/** `.multiline`: one `=` per row. */
 export const MULTILINE = 'multiline'
 
 // ---------------------------------------------------------------------------
@@ -94,15 +86,12 @@ export const COLUMN_COUNT = { min: 2, max: 4, unbroken: 2 } as const
 
 /**
  * What a layout block can have besides its layout: how every line inside is
- * shown (`@layout.val.multiline {`), and `hidden`, which works the block out
+ * shown (`@layout.multiline {`, `.sci`), and `hidden`, which works the block out
  * without showing it. They combine with each other and with a layout:
- * `@layout.list(1).val {`.
+ * `@layout.list(1).multiline {`.
  */
 export const LAYOUT_MODIFIER = words({
   hidden: 'hidden',
-  full: DISPLAY_MODE.full,
-  sym: DISPLAY_MODE.sym,
-  val: DISPLAY_MODE.val,
   multiline: MULTILINE,
   sci: NOTATION.sci,
   dec: NOTATION.dec,
@@ -128,7 +117,7 @@ export interface LayoutOpener extends BlockSettings {
   marker?: ListMarker
   /** A member @layout doesn't have. */
   error?: string
-  /** Members that clash, such as .sym with .val: the block still works, as described. */
+  /** Members that clash, such as .sci with .dec: the block still works, as described. */
   warning?: string
 }
 
@@ -139,9 +128,9 @@ export interface LayoutMember {
 }
 
 /**
- * How `@layout` blocks' openers are written and read: `@layout.list(1).val Steps {`.
- * Members combine as written; where two can't both apply (two layouts, .sym with
- * .val, .sci with .dec, a display setting on prose), there's a warning, and the
+ * How `@layout` blocks' openers are written and read: `@layout.list(1).multiline Steps {`.
+ * Members combine as written; where two can't both apply (two layouts,
+ * .sci with .dec, a display setting on prose), there's a warning, and the
  * first layout and the last of the others are used.
  */
 export class LayoutSyntax {
@@ -150,22 +139,19 @@ export class LayoutSyntax {
 
   /**
    * The block's name at the start of some text, with any number of members:
-   * `@layout.list`, `@layout.val.multiline`, `@layout.column(3)` (its group:
+   * `@layout.list`, `@layout.sci.multiline`, `@layout.column(3)` (its group:
    * members, each after its dot). Any name is read as a member, so one that
    * isn't gets a message rather than being taken for something else.
    */
   private static readonly NAME = src`${SIGIL}${NAMESPACE.layout}${named('members', src`(?:\.${NAME}(?:\([^()\n]*\))?)+`)}(?!${NAME_CHAR})`
 
-  /** The opener: `@layout.list Steps {`, `@layout.val.multiline {` (its groups: members, title). */
+  /** The opener: `@layout.list Steps {`, `@layout.sci.multiline {` (its groups: members, title). */
   private static readonly OPENER = regex(src`^${LayoutSyntax.NAME}${optional(src`\s+${named('title', '.*?')}`)}\s*\{$`)
 
   /** The members that take something in brackets: `.column(3)`, `.list(a)`. */
   private static readonly BRACKETED: ReadonlySet<string> = new Set([LAYOUT_ARRANGEMENT.column, LAYOUT_STYLE.list])
 
-  /** The display modes members can set, of which only one can apply: .full, .sym, .val. */
-  private static readonly MODES: ReadonlySet<string> = new Set(DISPLAY_MODE.words)
-
-  /** The block's name as written, from its members: `@layout.list`, `@layout.val.multiline`. */
+  /** The block's name as written, from its members: `@layout.list`, `@layout.sci.multiline`. */
   name(...members: string[]): string {
     return [`${SIGIL}${NAMESPACE.layout}`, ...members].join(MEMBER_DOT)
   }
@@ -175,12 +161,13 @@ export class LayoutSyntax {
     return `${this.name(...members)}${title ? ` ${title}` : ''} ${BLOCK_OPEN}`
   }
 
-  /** A block's opener as written, for messages: `@layout.list Steps {`. */
+  /** A block's opener as written, for messages: `@layout.list Steps {` (a `@steps` block's, `@steps.not.sub {`). */
   openerOf(b: LayoutBlock): string {
+    if (b.steps) return STEPS_SYNTAX.openerText(b.steps)
     return this.openerText(b.members ?? [b.style ?? LAYOUT_STYLE.list], b.title)
   }
 
-  /** An opener, `@layout.list(1).val Steps {`, read; null if the line isn't one. */
+  /** An opener, `@layout.list(1).multiline Steps {`, read; null if the line isn't one. */
   read(body: string): LayoutOpener | null {
     const groups = LayoutSyntax.OPENER.exec(body)?.groups
     if (!groups) return null
@@ -205,17 +192,15 @@ export class LayoutSyntax {
     opener.marker = marked.marker
     const styles = names.filter(LAYOUT_STYLE.has)
     const modifiers = names.filter(LAYOUT_MODIFIER.has)
-    const modes = modifiers.filter((x) => LayoutSyntax.MODES.has(x)) as DisplayMode[]
     const notations = modifiers.filter(NOTATION.has) as Notation[]
     opener.style = styles[0]
-    opener.display = modifiers.includes(LAYOUT_MODIFIER.hidden) ? DISPLAY.hidden : modes.at(-1)
+    opener.display = modifiers.includes(LAYOUT_MODIFIER.hidden) ? DISPLAY.hidden : undefined
     opener.multiline = modifiers.includes(LAYOUT_MODIFIER.multiline) || undefined
     opener.notation = notations.at(-1)
     const name = this.name(...members)
     const shown = modifiers.filter((x) => x !== LAYOUT_MODIFIER.hidden)
     const warnings = [
       styles.length > 1 && `${name} has more than one layout; it's laid out as ${asMember(styles[0])}.`,
-      modes.length > 1 && `${name} has more than one of ${DISPLAY_MODE.words.map(asMember).join(', ')}; the last, ${asMember(modes.at(-1)!)}, is used.`,
       notations.length > 1 && `${name} has both ${NOTATION.words.map(asMember).join(' and ')}; the last, ${asMember(notations.at(-1)!)}, is used.`,
       opener.style && PROSE_LAYOUTS.has(opener.style) && shown.length > 0
         && `Nothing in ${this.name(opener.style)} is worked out, so ${shown.map(asMember).join(', ')} does nothing there.`,
@@ -239,7 +224,7 @@ export class LayoutSyntax {
     return `${name} takes nothing in brackets; only ${asMember(LAYOUT_ARRANGEMENT.column)}(n) and ${asMember(LAYOUT_STYLE.list)}(1) do.`
   }
 
-  /** The members of a name as written, `.val.multiline` or `.column(3).list`: each as written, and read. */
+  /** The members of a name as written, `.sci.multiline` or `.column(3).list`: each as written, and read. */
   private members(chain: string): (LayoutMember & { written: string })[] {
     return [...chain.matchAll(LayoutSyntax.MEMBER)].map((m) => ({
       written: m[0].slice(MEMBER_DOT.length), name: m.groups!.name, argument: m.groups!.argument,
@@ -250,7 +235,7 @@ export class LayoutSyntax {
 /** `@layout` blocks' openers, read and written. */
 export const LAYOUT_SYNTAX = new LayoutSyntax()
 
-/** A member written as it is in a name, for messages: `.val`. */
+/** A member written as it is in a name, for messages: `.multiline`. */
 const asMember = (m: string) => `${MEMBER_DOT}${m}`
 
 /**

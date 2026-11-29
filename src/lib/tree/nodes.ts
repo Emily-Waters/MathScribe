@@ -76,7 +76,7 @@ export const TOKEN_KIND = {
   marker: 'marker',
   /** Inline maths in text, `$x^2$`, dollars and all. */
   maths: 'maths',
-  /** A block's `@` name, at the start of its opener: `@layout.list.val`, `@constants`, `@chem.species`, `@latex`. */
+  /** A block's `@` name, at the start of its opener: `@layout.list.multiline`, `@constants`, `@chem.species`, `@latex`. */
   blockName: 'blockName',
   /** A block's title, in its opener: `Steps` in `@layout.list(1) Steps {`. */
   title: 'title',
@@ -131,6 +131,10 @@ export const NODE_KIND = {
   layoutOpener: 'layoutOpener',
   /** An `@layout` block: its opener, its lines, and its `}`. */
   layout: 'layout',
+  /** `@steps.not.sub {`. */
+  stepsOpener: 'stepsOpener',
+  /** A `@steps` block: its opener, its lines, and its `}`. */
+  steps: 'steps',
   /** `@layout.text Title {`, `@layout.titlepage {`: prose up to its `}`. */
   proseOpener: 'proseOpener',
   /** A line of prose in one. */

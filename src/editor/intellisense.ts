@@ -340,7 +340,7 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
   if (!typing) return null
 
   switch (typing.kind) {
-    // `@…`, `@chem.…`, `@layout.val.…`: the members of the namespace being typed in. Blocks, and
+    // `@…`, `@chem.…`, `@layout.sci.…`: the members of the namespace being typed in. Blocks, and
     // anything in @layout, only at the start of a line, where blocks open; in a chained
     // namespace, the members not chosen yet.
     case TYPING.builtin: {
@@ -518,7 +518,7 @@ const hoverInfo = hoverTooltip((view, pos) => {
   const name = state.sliceDoc(word.from, word.to)
   const show = (from: number, dom: HTMLElement) => ({ pos: from, end: word.to, above: true, create: () => ({ dom }) })
 
-  // `@c`, `@chem.mm.Na`, `@layout.val.multiline`, `@constants`: what that built-in member is
+  // `@c`, `@chem.mm.Na`, `@layout.sci.multiline`, `@constants`: what that built-in member is
   // (or, at the top, a constant of your own).
   const builtinPrefix = BUILTIN_BEFORE.exec(before)
   if (builtinPrefix) {

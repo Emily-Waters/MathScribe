@@ -39,7 +39,7 @@ describe('equations', () => {
     const hidden = body(exportOf('m = 2.00 kg   // mass\n@layout.hidden {\n    h = 3\n}\nF = m * 9.81 m/s^2'))
     expect(hidden.match(/\\begin\{gather\*\}/g)).toHaveLength(1)
     // Nor does a block that only sets how its lines are shown: they're in the row.
-    const shownAs = body(exportOf('F = 2 N\n@layout.sym {\n    G = 2 * F\n}\n@layout.val {\n    H = 3 * F\n}\nK = 4 * F'))
+    const shownAs = body(exportOf('F = 2 N\n@steps.only.name.sym {\n    G = 2 * F\n}\n@steps.only.name.val.unc {\n    H = 3 * F\n}\nK = 4 * F'))
     expect(shownAs.match(/\\begin\{gather\*\}/g)).toHaveLength(1)
     expect(shownAs).toContain('H = 6')
     // (A note is small and italic, beside its line or, if they don't fit, under it, with room after.)

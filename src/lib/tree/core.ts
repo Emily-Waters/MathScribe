@@ -5,7 +5,7 @@
 import {
   BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_OPENER, IMPORT, LATEX_OPENER, PARAGRAPH_MARK, PROSE_LAYOUTS, RETURN_LINE,
 } from '../syntax.ts'
-import { HEADING_MARKS, LAYOUT_SYNTAX, splitNote } from '../syntax.ts'
+import { HEADING_MARKS, LAYOUT_SYNTAX, STEPS_SYNTAX, splitNote } from '../syntax.ts'
 import { BODY_END, CONTENT, GRAMMAR_CORE, declareContexts, declareLineSyntaxes, type LineSyntax } from './grammar.ts'
 import { LINE_CONTEXT, NODE_KIND } from './nodes.ts'
 import { lineShape } from './shapes.ts'
@@ -64,6 +64,11 @@ const SYNTAXES: LineSyntax[] = [
     kind: NODE_KIND.layoutOpener, contexts: SHEET, content: CONTENT.opener,
     matches: (_, split) => LAYOUT_SYNTAX.read(split().body) !== null,
     opens: { node: NODE_KIND.layout, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
+  },
+  {
+    kind: NODE_KIND.stepsOpener, contexts: SHEET, content: CONTENT.opener,
+    matches: (_, split) => STEPS_SYNTAX.read(split().body) !== null,
+    opens: { node: NODE_KIND.steps, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
   {
     // `f(x, y) = {`: a function written over several lines, a block whose lines are worked out at each call.

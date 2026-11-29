@@ -6,7 +6,7 @@
  *   ├─ c, h, e, …         physics constants (constants.ts)
  *   ├─ tuple              values in order, @tuple(1.0, 2.0) m; and unpacked, @tuple(a, b) = …
  *   ├─ import             imported data, @import("run1.csv"), a line of its own
- *   ├─ layout             layout blocks, @layout.list { }, whose members chain: @layout.list(1).val
+ *   ├─ layout             layout blocks, @layout.list { }, whose members chain: @layout.list(1).multiline
  *   │  ├─ text, list, …   the layouts
  *   │  └─ hidden, sym, …  the display settings
  *   ├─ constants          the @constants { } block
@@ -22,7 +22,7 @@ import { BUILTIN_CONSTANTS, type BuiltinConstant, type NamespaceConstant } from 
 import { INV_FUNCTION, JOIN, TUPLE_FUNCTION } from './sheet/names.ts'
 import {
   CALL, CONSTANTS_BLOCK, LATEX_BLOCK, LAYOUT_ARRANGEMENT, LAYOUT_MODIFIER, LAYOUT_STYLE, MEMBER_DOT, NAMESPACE, SIGIL,
-  type LayoutArrangement, type LayoutModifier, type LayoutStyle,
+  type LayoutArrangement, type LayoutModifier, type LayoutStyle, type StepsStart, type StepWord, type STEPS_NOT,
 } from './syntax.ts'
 
 /** Each kind of member of the tree. */
@@ -34,6 +34,7 @@ export const MEMBER_KIND = {
   layout: 'layout',
   arrangement: 'arrangement',
   modifier: 'modifier',
+  step: 'step',
 } as const
 export type MemberKind = (typeof MEMBER_KIND)[keyof typeof MEMBER_KIND]
 
@@ -159,7 +160,7 @@ export class ArrangementMember extends Member {
   }
 }
 
-/** A display setting in @layout: `@layout.val`. */
+/** A display setting in @layout: `@layout.multiline`. */
 export class ModifierMember extends Member {
   readonly kind = MEMBER_KIND.modifier
   readonly modifier: LayoutModifier
@@ -170,13 +171,18 @@ export class ModifierMember extends Member {
   }
 }
 
+/** A word of a `@steps` chain: a step (`@steps.sub`), `unc`, where a chain starts (`@steps.full`), or `.not`. */
+export class StepsWordMember extends Member {
+  readonly kind = MEMBER_KIND.step
+}
+
 /** How a namespace behaves, besides holding its members. */
 interface NamespaceOptions {
   /** It can be called too, as a function: `@chem.mm({H2O})` as well as `@chem.mm.Na`. */
   call?: FunctionMember
   /** Its members are only written at the start of a line (they open blocks). */
   atLineStart?: boolean
-  /** Its members chain, each after another dot, in any order: `@layout.list(1).val`. */
+  /** Its members chain, each after another dot, in any order: `@layout.list(1).multiline`. */
   chained?: boolean
   /** It's a module's own (see Member.internal): what to write instead, said when it's typed. */
   internal?: string
@@ -325,15 +331,31 @@ const LAYOUT_DESCRIPTIONS: Record<LayoutStyle, string> = {
 const COLUMN_DESCRIPTION = 'The lines inside side by side in columns: a blank line starts the next, and each block inside is one; '
   + 'column(n) for n a row (2 to 4), or the lines shared out evenly if there are no breaks'
 
-/** What each display setting does, `@layout.val.multiline { … }`. */
+/** What each display setting does, `@layout.sci.multiline { … }`. */
 const LAYOUT_MODIFIER_DESCRIPTIONS: Record<LayoutModifier, string> = {
   hidden: 'Work the lines inside out, but don’t show them (an error still shows)',
-  full: 'Show every line inside in full: equation, values and result (the default; undoes a block around it)',
-  sym: 'Show every line inside as its equation only; a variable defined inside stays a symbol in later working',
-  val: 'Show every line inside as its result only',
   multiline: 'Each = of every line inside on its own row, lined up',
   sci: 'Results inside in scientific notation',
   dec: 'Results inside in plain decimal digits, no powers of ten',
+}
+
+// ---------------------------------------------------------------------------
+// @steps' words
+// ---------------------------------------------------------------------------
+
+/** What each word of a `@steps` chain does, `@steps.full.not.sub { … }`. */
+const STEPS_WORD_DESCRIPTIONS: Record<StepWord | StepsStart | typeof STEPS_NOT, string> = {
+  name: 'The name being assigned, F =',
+  sym: 'The expression in names, m a; a call’s function’s formula; delta F’s and t.avg’s formula',
+  sub: 'The values put in, 2.0 kg × 3.0 m/s²',
+  sim: 'The working in between: a sum written out, partial derivatives',
+  raw: 'The value before rounding, where it differs from the result',
+  val: 'The result, rounded, 6.0 N',
+  unc: 'Each value with its uncertainty, (6.0 ± 0.3) N (not on a delta F line, whose value is the uncertainty)',
+  full: 'Start from every step (written first): @steps.full.not.sub',
+  only: 'Start from no steps (written first): only those after it show, @steps.only.name.val',
+  sheet: 'Start from the sheet’s steps (written first), whatever the blocks around say: @steps.sheet.raw',
+  not: 'Leave out the steps after it: @steps.not.sym.sub',
 }
 
 // ---------------------------------------------------------------------------
@@ -347,10 +369,13 @@ export const BUILTINS = new Namespace('', 'Built in', [
   new InvFunction(),
   new LineFormMember(CALL.import, '"file.csv"', 'Import a CSV file: each column becomes a series, x, its values x[1], x[2], …',
     '@import("run1.csv"), or run1 = @import("run1.csv"), with the file’s rows indented under it'),
-  new Namespace(NAMESPACE.layout, 'Blocks that arrange lines (text, list, center, titlepage) or set how they’re shown (hidden, sym, val, multiline, …)', [
+  new Namespace(NAMESPACE.layout, 'Blocks that arrange lines (text, list, center, titlepage) or set how they’re shown (hidden, multiline, sci, dec)', [
     ...LAYOUT_STYLE.words.map((style) => new LayoutMember(style, LAYOUT_DESCRIPTIONS[style])),
     new ArrangementMember(LAYOUT_ARRANGEMENT.column, COLUMN_DESCRIPTION),
     ...LAYOUT_MODIFIER.words.map((modifier) => new ModifierMember(modifier, LAYOUT_MODIFIER_DESCRIPTIONS[modifier])),
+  ], { atLineStart: true, chained: true }),
+  new Namespace(NAMESPACE.steps, 'Blocks that choose the steps of working their lines show: @steps.not.sub { }, @steps.only.name.val { }', [
+    ...Object.entries(STEPS_WORD_DESCRIPTIONS).map(([word, description]) => new StepsWordMember(word, description)),
   ], { atLineStart: true, chained: true }),
   new BlockMember(CONSTANTS_BLOCK, 'Constants usable anywhere in the sheet as @name'),
   new BlockMember(LATEX_BLOCK, 'Raw LaTeX, displayed but not worked out: the lines up to a } on its own, or @latex { … } on one line'),

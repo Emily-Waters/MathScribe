@@ -641,8 +641,8 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         rules: [
           'When the right-hand side is just the call, the line reads K = KE(m, v) = ½mv² = …: the call, then the '
             + 'function\'s expression; a call in a bigger expression is shown as usual.',
-          'In @layout.sym { } the calling line shows the call and the function\'s expression, without values; in '
-            + '@layout.val { }, just the result.',
+          'In @steps.only.name.sym { } the calling line shows the call and the function\'s expression, without '
+            + 'values; in @steps.only.name.val { }, just the result.',
         ],
         examples: [{
           source: [
@@ -821,34 +821,59 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
     title: 'How lines are shown',
     entries: [
       {
-        explain: '@layout.sym shows each line up to its } as its equation only; @layout.val, as its result only. '
-          + 'Lines outside any such block are shown in full.',
+        explain: 'A line\'s working is made of steps: its name, the expression in names (sym), the values put in '
+          + '(sub), the working in between (sim), the value before rounding (raw) and the result (val), each value '
+          + 'with its uncertainty (unc). A @steps block chooses which the lines up to its } show: step words add '
+          + 'steps, and those after .not leave them out.',
         rules: [
-          'How lines are shown is only ever set by an @layout block around them: there\'s nothing to write on the '
-            + 'line itself.',
-          'On a line that\'s just a name (delta F, t.avg), .sym shows how it\'s worked out (δF = √(…)), and .val '
-            + 'its name and value.',
+          'Without a @steps block around them, lines show the sheet\'s steps: every one but raw.',
+          'A chain starts from the steps of the block it\'s in, or from where its first word says: .full, every '
+            + 'step (@steps.full.not.sub); .only, none but those after it (@steps.only.name.val); .sheet, the '
+            + 'sheet\'s (@steps.sheet.raw).',
+          'Blocks inside each other build from the outside in: the nearest .full, .only or .sheet sets the steps, '
+            + 'and the chains inside it change them.',
+          'Steps appear in their order, whatever order they\'re written in. A line with an error shows every step.',
+          'On a line that\'s just a name (delta F, t.avg), sym is how it\'s worked out (δF = √(…)).',
+          'Which steps show is only ever set by a @steps block: a single line takes its own by sitting in one.',
+          'An error, each explained: .not twice; .not or .only with nothing after it; a step both shown and left '
+            + 'out; .not after .only; more than one of .full, .only and .sheet, or one not first; a word that isn\'t '
+            + 'a step; every step left out (for that, @layout.hidden).',
         ],
         examples: [{
           source: [
-            '@layout.sym {',
-            '    F = 2.00 kg * 9.81 m/s^2',
+            'm = 2.00 kg',
+            '@steps.not.sub {',
+            '    F = m * 9.81 m/s^2',
             '}',
-            '@layout.val {',
-            '    p = 2.00 kg * 3.00 m/s',
+            '@steps.only.name.val {',
+            '    p = m * 3.00 m/s',
+            '}',
+          ].join('\n'),
+        }, {
+          source: [
+            'v = 3.00 m/s pm 0.05 m/s',
+            '@steps.full.not.sim {',
+            '    p = 2.00 kg * v',
+            '    @steps.sheet.not.unc {',
+            '        E = 1/2 * 2.00 kg * v^2',
+            '    }',
+            '}',
+            '@steps.only.name.raw.val {',
+            '    r = 1/3 * v',
             '}',
           ].join('\n'),
         }],
       },
       {
-        explain: 'A variable defined in @layout.sym stays a symbol in later lines\' substitution steps (F = k·x = k · '
-          + '0.150 m), though its value is used in every calculation; in a function\'s working too.',
+        explain: 'A variable defined in a @steps block that doesn\'t show its value stays a symbol in later lines\' '
+          + 'substitution steps (F = k·x = k · 0.150 m), though its value is used in every calculation; in a '
+          + 'function\'s working too.',
         rules: [
-          'Defining it again outside @layout.sym brings its value back into substitutions.',
+          'Defining it again where its value shows brings its value back into substitutions.',
         ],
         examples: [{
           source: [
-            '@layout.sym {',
+            '@steps.not.val {',
             '    k = 4.0 N/m * 2',
             '}',
             'x = 0.150 m',
@@ -907,28 +932,29 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }],
       },
       {
-        explain: 'The settings combine (@layout.val.multiline), and with a layout (@layout.list(1).val). They apply to '
-          + 'the blocks inside too: an @layout.full block inside shows its lines in full again.',
+        explain: 'Settings apply to the blocks inside too, and a @steps block inside another builds on it. @layout\'s '
+          + 'settings combine (@layout.sci.multiline), and with a layout (@layout.list(1).multiline); for steps as '
+          + 'well, put a @steps block inside.',
         rules: [
-          'Members combine in any order: a layout with display settings (@layout.list(1).val), or display '
-            + 'settings alone (@layout.val.multiline).',
-          'Some can\'t both apply, and are warned of: of two layouts the first is used; of two of .sym, .val '
-            + 'and .full (or .sci and .dec) the last; on prose only .hidden does anything.',
-          'An @layout block doesn\'t scope its variables: for that, put a Title { } block inside it, which takes '
-            + 'its settings.',
+          'Some of @layout\'s can\'t both apply, and are warned of: of two layouts the first is used; of .sci and '
+            + '.dec the last; on prose only .hidden does anything.',
+          'An @layout or @steps block doesn\'t scope its variables: for that, put a Title { } block inside it, which '
+            + 'takes its settings.',
         ],
         examples: [{
           source: [
-            '@layout.val.multiline Results {',
-            '    F = 2.00 kg * 9.81 m/s^2',
-            '    @layout.full {',
-            '        p = 2.00 kg * 3.00 m/s',
+            '@layout.multiline Results {',
+            '    @steps.only.name.val {',
+            '        F = 2.00 kg * 9.81 m/s^2',
+            '        @steps.sym {',
+            '            p = 2.00 kg * 3.00 m/s',
+            '        }',
             '    }',
             '}',
           ].join('\n'),
         }, {
           source: [
-            '@layout.val {',
+            '@steps.only.name.val {',
             '    Energy {',
             '        E = 1/2 * 2.00 kg * (3.00 m/s)^2',
             '    }',
@@ -1019,18 +1045,18 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }],
       },
       {
-        explain: 'Besides its layout, an @layout block can set how every line inside is shown: .sym, .val, .full, '
-          + '.multiline, .sci, .dec and .hidden (see How lines are shown).',
+        explain: 'Besides its layout, an @layout block can set how every line inside is shown: .multiline, .sci, .dec '
+          + 'and .hidden (see How lines are shown; which steps they show is @steps\').',
         rules: [
           'A layout of a single line is a block of one line: @layout.center {, the line, }.',
         ],
         examples: [{
           source: [
             'm = 2.00 kg',
-            '@layout.sym.multiline Formulas {',
+            '@layout.multiline Formulas {',
             '    F = m * 9.81 m/s^2',
             '}',
-            '@layout.full.sci Results {',
+            '@layout.sci Results {',
             '    N = 6.02e23 * 2.00',
             '}',
             '@layout.dec {',

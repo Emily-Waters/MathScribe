@@ -576,7 +576,7 @@ Square brackets make a series: its values listed, F = \[2.00 N, 3.00 N\], or a r
 - In a rule, a series' name is that row's value, and any other name is used as it is (its uncertainty from one source).
 - It keeps the rows of the series it's from, so @table(d, t, v) lines up; if they have different rows, a warning says so: slice them to choose, \[d\[1:3\] / t\[1:3\]\].
 - Square brackets are only for series (and their members): there are no matrices.
-- Making a series again replaces it. Its line shows the values (the first three and last two of a long one); in @layout.sym the rule, in @layout.val the values.
+- Making a series again replaces it. Its line shows the values (the first three and last two of a long one); in @steps.only.name.sym the rule, in @steps.only.name.val the values.
 
 ```
 F = [2.00 N, 3.00 N, 10.0 N]
@@ -997,7 +997,7 @@ F_f = friction(-1.5 m/s, 6.0 N)
 The working shows the variables you passed in (r₁), not the parameter names.
 
 - When the right-hand side is just the call, the line reads K = KE(m, v) = ½mv² = …: the call, then the function's expression; a call in a bigger expression is shown as usual.
-- In @layout.sym \{ \} the calling line shows the call and the function's expression, without values; in @layout.val \{ \}, just the result.
+- In @steps.only.name.sym \{ \} the calling line shows the call and the function's expression, without values; in @steps.only.name.val \{ \}, just the result.
 
 ```
 area(r) = pi * r^2
@@ -1093,7 +1093,7 @@ w = 2 * v
 
 name:xyz also makes each component a variable of its own, a\_x, a\_y (and a\_z), shown under the vector.
 
-- It combines with the other settings (F\_net:3:ijk:xyz) and works in function bodies. In @layout.sym, the components are made but not shown.
+- It combines with the other settings (F\_net:3:ijk:xyz) and works in function bodies. In @steps.only.name.sym, the components are made but not shown.
 
 ```
 a:xyz = <0.50, -9.81> m/s^2
@@ -1305,26 +1305,45 @@ m_s:massName(NaCl) = 5.85 g
 
 ## How lines are shown
 
-@layout.sym shows each line up to its \} as its equation only; @layout.val, as its result only. Lines outside any such block are shown in full.
+A line's working is made of steps: its name, the expression in names (sym), the values put in (sub), the working in between (sim), the value before rounding (raw) and the result (val), each value with its uncertainty (unc). A @steps block chooses which the lines up to its \} show: step words add steps, and those after .not leave them out.
 
-- How lines are shown is only ever set by an @layout block around them: there's nothing to write on the line itself.
-- On a line that's just a name (delta F, t.avg), .sym shows how it's worked out (δF = √(…)), and .val its name and value.
+- Without a @steps block around them, lines show the sheet's steps: every one but raw.
+- A chain starts from the steps of the block it's in, or from where its first word says: .full, every step (@steps.full.not.sub); .only, none but those after it (@steps.only.name.val); .sheet, the sheet's (@steps.sheet.raw).
+- Blocks inside each other build from the outside in: the nearest .full, .only or .sheet sets the steps, and the chains inside it change them.
+- Steps appear in their order, whatever order they're written in. A line with an error shows every step.
+- On a line that's just a name (delta F, t.avg), sym is how it's worked out (δF = √(…)).
+- Which steps show is only ever set by a @steps block: a single line takes its own by sitting in one.
+- An error, each explained: .not twice; .not or .only with nothing after it; a step both shown and left out; .not after .only; more than one of .full, .only and .sheet, or one not first; a word that isn't a step; every step left out (for that, @layout.hidden).
 
 ```
-@layout.sym {
-    F = 2.00 kg * 9.81 m/s^2
+m = 2.00 kg
+@steps.not.sub {
+    F = m * 9.81 m/s^2
 }
-@layout.val {
-    p = 2.00 kg * 3.00 m/s
+@steps.only.name.val {
+    p = m * 3.00 m/s
 }
 ```
 
-A variable defined in @layout.sym stays a symbol in later lines' substitution steps (F = k·x = k · 0.150 m), though its value is used in every calculation; in a function's working too.
+```
+v = 3.00 m/s pm 0.05 m/s
+@steps.full.not.sim {
+    p = 2.00 kg * v
+    @steps.sheet.not.unc {
+        E = 1/2 * 2.00 kg * v^2
+    }
+}
+@steps.only.name.raw.val {
+    r = 1/3 * v
+}
+```
 
-- Defining it again outside @layout.sym brings its value back into substitutions.
+A variable defined in a @steps block that doesn't show its value stays a symbol in later lines' substitution steps (F = k·x = k · 0.150 m), though its value is used in every calculation; in a function's working too.
+
+- Defining it again where its value shows brings its value back into substitutions.
 
 ```
-@layout.sym {
+@steps.not.val {
     k = 4.0 N/m * 2
 }
 x = 0.150 m
@@ -1370,23 +1389,24 @@ r_1 = 2.0 cm
 A = area(r_1)
 ```
 
-The settings combine (@layout.val.multiline), and with a layout (@layout.list(1).val). They apply to the blocks inside too: an @layout.full block inside shows its lines in full again.
+Settings apply to the blocks inside too, and a @steps block inside another builds on it. @layout's settings combine (@layout.sci.multiline), and with a layout (@layout.list(1).multiline); for steps as well, put a @steps block inside.
 
-- Members combine in any order: a layout with display settings (@layout.list(1).val), or display settings alone (@layout.val.multiline).
-- Some can't both apply, and are warned of: of two layouts the first is used; of two of .sym, .val and .full (or .sci and .dec) the last; on prose only .hidden does anything.
-- An @layout block doesn't scope its variables: for that, put a Title \{ \} block inside it, which takes its settings.
+- Some of @layout's can't both apply, and are warned of: of two layouts the first is used; of .sci and .dec the last; on prose only .hidden does anything.
+- An @layout or @steps block doesn't scope its variables: for that, put a Title \{ \} block inside it, which takes its settings.
 
 ```
-@layout.val.multiline Results {
-    F = 2.00 kg * 9.81 m/s^2
-    @layout.full {
-        p = 2.00 kg * 3.00 m/s
+@layout.multiline Results {
+    @steps.only.name.val {
+        F = 2.00 kg * 9.81 m/s^2
+        @steps.sym {
+            p = 2.00 kg * 3.00 m/s
+        }
     }
 }
 ```
 
 ```
-@layout.val {
+@steps.only.name.val {
     Energy {
         E = 1/2 * 2.00 kg * (3.00 m/s)^2
     }
@@ -1453,16 +1473,16 @@ The settings combine (@layout.val.multiline), and with a layout (@layout.list(1)
 }
 ```
 
-Besides its layout, an @layout block can set how every line inside is shown: .sym, .val, .full, .multiline, .sci, .dec and .hidden (see How lines are shown).
+Besides its layout, an @layout block can set how every line inside is shown: .multiline, .sci, .dec and .hidden (see How lines are shown; which steps they show is @steps').
 
 - A layout of a single line is a block of one line: @layout.center \{, the line, \}.
 
 ```
 m = 2.00 kg
-@layout.sym.multiline Formulas {
+@layout.multiline Formulas {
     F = m * 9.81 m/s^2
 }
-@layout.full.sci Results {
+@layout.sci Results {
     N = 6.02e23 * 2.00
 }
 @layout.dec {
@@ -1538,7 +1558,7 @@ theta = 30.0 deg
 @solve(equation, unknown) rearranges for the unknown and evaluates it.
 
 - Give a guess for a hard one: @solve(x = cos(x), x, 0.5).
-- The result is an ordinary formula: units, sig figs, uncertainty, @layout.sym and @layout.val work.
+- The result is an ordinary formula: units, sig figs, uncertainty, @steps.only.name.sym and @steps.only.name.val work.
 - @solve(…) is the whole right-hand side, with to after it if wanted: theta = @solve(…, theta) to deg. On a line of its own, without =, it shows the answer without keeping it.
 - The unknown is solved for even if it has a value; assigning the result replaces it.
 - It rearranges when the unknown appears once, collects terms when it's linear, uses the quadratic formula when quadratic, and otherwise works numerically from a guess (which sets the units too: @solve(…, T, 300 K)).

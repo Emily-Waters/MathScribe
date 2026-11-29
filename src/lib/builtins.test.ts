@@ -1,7 +1,7 @@
 /** The tree of everything built in under `@`: where each member is, what it's called, and what it does. */
 import { describe, expect, it } from 'vitest'
 import {
-  BUILTINS, BlockMember, ConstantMember, FunctionMember, LayoutMember, MEMBER_KIND, ModifierMember, Namespace,
+  BUILTINS, BlockMember, ConstantMember, FunctionMember, LayoutMember, MEMBER_KIND, ModifierMember, Namespace, StepsWordMember,
   builtinAt, builtinConstant, builtinConstantKeys, builtinFunction, isReservedConstantName,
 } from './builtins.ts'
 import { BUILTIN_CONSTANTS } from './constants.ts'
@@ -30,25 +30,28 @@ describe('the tree', () => {
     expect(builtinAt(['chem', 'total'])).toBeInstanceOf(FunctionMember)
     expect(builtinAt(['latex'])).toBeInstanceOf(BlockMember)
     expect(builtinAt(['layout', 'list'])).toBeInstanceOf(LayoutMember)
-    expect(builtinAt(['layout', 'val'])?.kind).toBe(MEMBER_KIND.modifier)
-    expect(builtinAt(['layout', 'val'])).toBeInstanceOf(ModifierMember)
+    expect(builtinAt(['layout', 'sci'])?.kind).toBe(MEMBER_KIND.modifier)
+    expect(builtinAt(['layout', 'sci'])).toBeInstanceOf(ModifierMember)
+    expect(builtinAt(['steps', 'sub'])).toBeInstanceOf(StepsWordMember)
   })
 
   it('reads a chained namespace’s members in any order', () => {
-    expect(builtinAt(['layout', 'list', 'val'])?.name).toBe('val')
-    expect(builtinAt(['layout', 'val', 'nope'])).toBeUndefined()
+    expect(builtinAt(['layout', 'list', 'sci'])?.name).toBe('sci')
+    expect(builtinAt(['steps', 'full', 'not', 'sub'])?.name).toBe('sub')
+    expect(builtinAt(['layout', 'sci', 'nope'])).toBeUndefined()
   })
 
-  it('knows what’s only written at the start of a line: blocks, and @layout', () => {
+  it('knows what’s only written at the start of a line: blocks, @layout and @steps', () => {
     expect(builtinAt(['latex'])!.atLineStart).toBe(true)
     expect(builtinAt(['layout'])!.atLineStart).toBe(true)
-    expect(builtinAt(['layout', 'val'])!.atLineStart).toBe(true)
+    expect(builtinAt(['layout', 'sci'])!.atLineStart).toBe(true)
+    expect(builtinAt(['steps', 'sub'])!.atLineStart).toBe(true)
     expect(builtinAt(['chem'])!.atLineStart).toBe(false)
     expect(builtinAt(['c'])!.atLineStart).toBe(false)
   })
 
   it('reserves the names at the top that aren’t constants', () => {
-    expect(BUILTINS.members.map((m) => m.name).filter(isReservedConstantName).sort()).toEqual(['chem', 'constants', 'formula', 'import', 'inv', 'latex', 'layout', 'plot', 'solve', 'table', 'tuple', 'vector'])
+    expect(BUILTINS.members.map((m) => m.name).filter(isReservedConstantName).sort()).toEqual(['chem', 'constants', 'formula', 'import', 'inv', 'latex', 'layout', 'plot', 'solve', 'steps', 'table', 'tuple', 'vector'])
     expect(isReservedConstantName('c')).toBe(false)
   })
 

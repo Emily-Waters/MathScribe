@@ -137,14 +137,14 @@ describe('layout blocks', () => {
   })
 
   it('leave hidden lines out of lists', () => {
-    const s = sheet('@layout.list(1).val Results {\n    F = 2.00 kg * 9.81 m/s^2\n    @layout.hidden {\n        h = 5\n    }\n}')
+    const s = sheet('@layout.list(1).multiline Results {\n    F = 2.00 kg * 9.81 m/s^2\n    @layout.hidden {\n        h = 5\n    }\n}')
     const tex = toLatexDocument(s.blocks)
     expect(tex.match(/\\item/g)).toHaveLength(1)
-    expect((s.blocks[0] as LayoutBlock).display).toBe('val')
+    expect((s.blocks[0] as LayoutBlock).multiline).toBe(true)
   })
 
   it('make each line of a block that only sets how they’re shown an item of their own', () => {
-    const s = sheet('@layout.list(1) Results {\n    a = 1\n    @layout.val {\n        b = 2 * 3\n        c = 4 * 5\n    }\n}')
+    const s = sheet('@layout.list(1) Results {\n    a = 1\n    @steps.only.name.val {\n        b = 2 * 3\n        c = 4 * 5\n    }\n}')
     expect(toLatexDocument(s.blocks).match(/\\item/g)).toHaveLength(3)
   })
 })
@@ -221,7 +221,7 @@ describe('the @layout namespace', () => {
 
   it('names a member it doesn’t have', () => {
     expect(sheet('@layout.bold {\n    x = 1\n}').blocks[0]).toMatchObject({
-      kind: BLOCK_KIND.layout, error: expect.stringMatching(/^@layout has no bold; its members are text, list, .*hidden, full, sym, val/),
+      kind: BLOCK_KIND.layout, error: expect.stringMatching(/^@layout has no bold; its members are text, list, .*hidden, multiline, sci, dec/),
     })
   })
 })
@@ -238,17 +238,14 @@ describe('@layout display settings', () => {
     expect(toLatexDocument(s.blocks.slice(0, 1))).not.toContain('2.00')
   })
 
-  it('.sym, .val and .full show every line inside that way, unless a block inside says otherwise', () => {
-    const lns = lines('@layout.val {\n    F = 2.00 kg * 9.81 m/s^2\n    @layout.full {\n        p = 2.00 kg * 3.00 m/s\n    }\n}')
-    expect(lns[0].tex).not.toContain('\\cdot')
-    expect(lns[0].tex.split('=')).toHaveLength(2)
-    expect(lns[1].tex.split('=').length).toBeGreaterThan(2)
+  it('combine with each other and with a layout', () => {
+    expect(layoutOf('@layout.sci.multiline {\n    x = 1\n}')).toMatchObject({ style: undefined, notation: 'sci', multiline: true })
+    expect(layoutOf('@layout.list(1).sci Steps {\n    x = 1\n}')).toMatchObject({ style: 'list', marker: '1', notation: 'sci', title: 'Steps' })
+    expect(layoutOf('@layout.hidden.multiline {\n    x = 1\n}')).toMatchObject({ display: 'hidden' })
   })
 
-  it('combine with each other and with a layout', () => {
-    expect(layoutOf('@layout.val.multiline {\n    x = 1\n}')).toMatchObject({ style: undefined, display: 'val', multiline: true })
-    expect(layoutOf('@layout.list(1).sym.sci Steps {\n    x = 1\n}')).toMatchObject({ style: 'list', marker: '1', display: 'sym', notation: 'sci', title: 'Steps' })
-    expect(layoutOf('@layout.hidden.val {\n    x = 1\n}')).toMatchObject({ display: 'hidden' })
+  it('no longer choose the steps a line shows: that’s @steps’', () => {
+    expect(layoutOf('@layout.val {\n    x = 1\n}').error).toMatch(/@layout has no val/)
   })
 
   it('number a list as its brackets say, its sub-lists 1, a, i in turn; or say what’s wrong with them', () => {
@@ -264,7 +261,7 @@ describe('@layout display settings', () => {
   })
 
   it('reach the { } blocks inside them, which keep their own variables', () => {
-    const src = 'x = 1\n@layout.val {\n    Inner {\n        x = 2 * 3\n    }\n}\ny = x'
+    const src = 'x = 1\n@steps.only.name.val {\n    Inner {\n        x = 2 * 3\n    }\n}\ny = x'
     expect(readable(lineAt(src, 4).tex)).toBe('x = 6')
     expect(value(src)).toBe('1')
   })
@@ -275,21 +272,63 @@ describe('@layout display settings', () => {
   })
 
   it('warn when two can’t both apply, and use the first layout and the last of the rest', () => {
-    expect(layoutOf('@layout.sym.val {\n    x = 1\n}')).toMatchObject({
-      display: 'val', warning: '@layout.sym.val has more than one of .full, .sym, .val; the last, .val, is used.',
-    })
     expect(layoutOf('@layout.list.center {\n    x = 1\n}')).toMatchObject({
       style: 'list', warning: '@layout.list.center has more than one layout; it\'s laid out as .list.',
     })
     expect(layoutOf('@layout.sci.dec {\n    x = 1\n}').warning).toMatch(/has both \.sci and \.dec; the last, \.dec, is used/)
-    expect(layoutOf('@layout.text.sym {\n    Some prose.\n}')).toMatchObject({
-      style: 'text', warning: 'Nothing in @layout.text is worked out, so .sym does nothing there.',
+    expect(layoutOf('@layout.text.sci {\n    Some prose.\n}')).toMatchObject({
+      style: 'text', warning: 'Nothing in @layout.text is worked out, so .sci does nothing there.',
     })
     expect(layoutOf('@layout.text.hidden {\n    Some prose.\n}')).toMatchObject({ display: 'hidden', warning: undefined })
   })
 
   it('put the warning in the editor’s diagnostics', () => {
-    expect(collectDiagnostics(sheet('@layout.sym.val {\n    x = 1\n}').blocks).get(1)).toMatchObject({ kind: DIAGNOSTIC_KIND.warning })
+    expect(collectDiagnostics(sheet('@layout.sci.dec {\n    x = 1\n}').blocks).get(1)).toMatchObject({ kind: DIAGNOSTIC_KIND.warning })
+  })
+})
+
+describe('@steps blocks', () => {
+  /** The first `@steps` block of a sheet. */
+  const stepsOf = (src: string) => sheet(src).blocks.find((b) => b.kind === BLOCK_KIND.layout) as LayoutBlock
+  /** How many steps a line's equation shows. */
+  const shownSteps = (tex: string) => tex.split('=').length
+  const F = 'm = 2.00 kg\na = 3.00 m/s^2\n'
+
+  it('add and leave out steps, relative to the block they’re in', () => {
+    expect(readable(lineAt(`${F}@steps.not.sub {\n    F = m * a\n}`, 4).tex)).toBe('F = m a = 6.00 N')
+    expect(readable(lineAt(`${F}@steps.not.sym.sub {\n    F = m * a\n}`, 4).tex)).toBe('F = 6.00 N')
+    expect(readable(lineAt(`${F}@steps.not.val {\n    F = m * a\n}`, 4).tex)).toBe('F = m a = 2.00 kg\\times 3.00 m/s^2')
+  })
+
+  it('start from every step, none, or the sheet’s, whatever the blocks around say', () => {
+    const inside = (outer: string, inner: string) => `${F}@steps.${outer} {\n    @steps.${inner} {\n        F = m * a\n    }\n}`
+    expect(readable(lineAt(inside('only.name.val', 'full'), 5).tex)).toBe('F = m a = 2.00 kg\\times 3.00 m/s^2 = 6.00 N')
+    expect(readable(lineAt(inside('full', 'only.name.sym'), 5).tex)).toBe('F = m a')
+    expect(readable(lineAt(inside('only.name.val', 'sheet.not.sym'), 5).tex)).toBe('F = 2.00 kg\\times 3.00 m/s^2 = 6.00 N')
+    // (Relative chains inside build on the one around them.)
+    expect(readable(lineAt(inside('only.name.val', 'sym'), 5).tex)).toBe('F = m a = 6.00 N')
+    expect(readable(lineAt(inside('not.sub', 'not.sym'), 5).tex)).toBe('F = 6.00 N')
+  })
+
+  it('lay their lines out as they are, and leave the lines outside them as the sheet says', () => {
+    expect(stepsOf(`${F}@steps.not.sub {\n    F = m * a\n}`)).toMatchObject({ steps: ['not', 'sub'] })
+    expect(shownSteps(lineAt(`${F}@steps.not.sub {\n    F = m * a\n}\nG = m * a`, 6).tex)).toBe(4)
+  })
+
+  it('say what’s wrong with a chain, and show their lines as they’d be without it', () => {
+    const errorOf = (chain: string) => stepsOf(`@steps${chain} {\n    x = 1\n}`).error
+    expect(errorOf('')).toMatch(/^@steps says nothing/)
+    expect(errorOf('.multiline')).toMatch(/\.multiline isn't a step.*@layout's/)
+    expect(errorOf('.not.sub.not.sym')).toMatch(/has \.not twice/)
+    expect(errorOf('.not')).toMatch(/ends with \.not/)
+    expect(errorOf('.only')).toMatch(/shows nothing: put the steps to show after \.only/)
+    expect(errorOf('.sub.not.sub')).toMatch(/both shows and leaves out \.sub/)
+    expect(errorOf('.only.name.not.sub')).toMatch(/nothing for \.not to leave out/)
+    expect(errorOf('.full.only.name')).toMatch(/each say where the steps start, so a chain has one, first/)
+    expect(errorOf('.sub.full')).toMatch(/each say where the steps start/)
+    expect(errorOf('.not.full')).toMatch(/leaves out every step: .*@layout\.hidden/)
+    expect(errorOf('.full.not.name.sym.sub.sim.raw.val')).toMatch(/leaves out every step/)
+    expect(readable(lineAt('@steps.not {\n    x = 2 * 3\n}', 2).tex)).toBe('x = 2\\times 3 = 6')
   })
 })
 

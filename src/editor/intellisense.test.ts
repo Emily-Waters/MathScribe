@@ -42,7 +42,7 @@ const SOURCE = [
   '    the mass ps', // 30
   '}', // 31
   'h = @n', // 32
-  '@layout.val.', // 33
+  '@layout.sci.', // 33
   'M = @chem.m', // 34
   'u = 3.0 m/mi', // 35
   'r = a_0 K', // 36
@@ -81,7 +81,7 @@ describe('suggestions', () => {
 
   it('offer the layouts and display settings after @layout. at the start of a line (not ones already chosen), and not @layout after it', () => {
     expect(suggestions(23)).toEqual(['titlepage'])
-    expect(suggestions(33)).toEqual(['text', 'list', 'center', 'titlepage', 'column', 'hidden', 'full', 'sym', 'multiline', 'sci', 'dec'])
+    expect(suggestions(33)).toEqual(['text', 'list', 'center', 'titlepage', 'column', 'hidden', 'multiline', 'dec'])
     expect(suggestions(32)).toEqual(['@N_A'])
   })
 

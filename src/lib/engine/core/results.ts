@@ -1,6 +1,6 @@
 /** What evaluating a line gives back, and how its equation is laid out. */
 import { TEX_RELATION } from '../../latex/syntax.ts'
-import { DISPLAY_MODE, SIGIL, STEP_KIND, regex, src, words, type DisplayMode, type Notation, type Precision, type StepKind, type StepWord, UNCERTAINTY_SHOWN, type WordOf } from '../../syntax.ts'
+import { SIGIL, STEP_KIND, STEP_WORDS, STEPS_START, regex, src, words, type Notation, type Precision, type StepKind, type StepsChain, type StepWord, UNCERTAINTY_SHOWN, type WordOf } from '../../syntax.ts'
 import { seriesMemberName } from '../../sheet/names.ts'
 import { FunctionMember, builtinAt } from '../../builtins.ts'
 import type { VariableSummary } from '../../sheet/values.ts'
@@ -79,18 +79,38 @@ export interface EquationParts {
  */
 export type ShownSteps = ReadonlySet<StepWord>
 
-/** Every step, as a line in error shows; and only the name and value, as a table's cells and a series' values are worked out. */
+/**
+ * Every step, as a line in error shows; only the name and value, as a table's
+ * cells and a series' values are worked out; and the sheet's default (the
+ * `steps` setting's), every step but the value before rounding.
+ */
 export const SHOWN_STEPS = {
-  every: new Set<StepWord>([...STEP_KIND.words, UNCERTAINTY_SHOWN]) as ShownSteps,
+  every: new Set<StepWord>(STEP_WORDS) as ShownSteps,
   value: new Set<StepWord>([STEP_KIND.name, STEP_KIND.val, UNCERTAINTY_SHOWN]) as ShownSteps,
+  sheet: new Set<StepWord>(STEP_WORDS.filter((w) => w !== STEP_KIND.raw)) as ShownSteps,
 }
 
-/** Today's display modes as the steps they show (until `@steps` replaces them). */
-export const STEPS_OF_MODE: Record<DisplayMode, ShownSteps> = {
-  [DISPLAY_MODE.full]: SHOWN_STEPS.every,
-  [DISPLAY_MODE.sym]: new Set<StepWord>([STEP_KIND.name, STEP_KIND.sym, UNCERTAINTY_SHOWN]),
-  [DISPLAY_MODE.val]: SHOWN_STEPS.value,
+/**
+ * The steps a chain shows, written where `context`'s are shown: from where it
+ * starts (`full`, every step; `only`, none; `sheet`, the sheet's; or the
+ * context's), with its words added, then those after `.not` left out.
+ */
+export function stepsAfter(context: ShownSteps, chain: StepsChain, sheet: ShownSteps): ShownSteps {
+  const start = chain.start === STEPS_START.full ? SHOWN_STEPS.every
+    : chain.start === STEPS_START.only ? new Set<StepWord>()
+      : chain.start === STEPS_START.sheet ? sheet : context
+  const shown = new Set([...start, ...chain.add])
+  for (const word of chain.remove) shown.delete(word)
+  return shown
 }
+
+/**
+ * The steps a line shows, from the chains of the `@steps` blocks around it,
+ * outermost first, applied to the sheet's (so the nearest `full`, `only` or
+ * `sheet` sets them, and the chains inside it change them).
+ */
+export const stepsOf = (chains: readonly StepsChain[], sheet: ShownSteps): ShownSteps =>
+  chains.reduce((shown, chain) => stepsAfter(shown, chain, sheet), sheet)
 
 /** Whether a line shows any of its working (in names, values put in, or between), so it's worth working out. */
 export const showsWorking = (shown: ShownSteps) =>

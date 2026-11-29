@@ -3,7 +3,7 @@
  * its own). The tree says what each line is, and which lines a block holds.
  */
 import {
-  BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_BLOCK, DISPLAY_MODE, EXACT_SETTING, IMPORT, LATEX_BLOCK, LATEX_OPENER, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL,
+  BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_BLOCK, EXACT_SETTING, IMPORT, LATEX_BLOCK, LATEX_OPENER, LAYOUT_STYLE, LAYOUT_SYNTAX, STEPS_SYNTAX, DISPLAY, SIGIL,
   PARAGRAPH_MARK, COMMENT_START, HEADING_MARK, HEADING_MARKS, KEYWORD, RETURN_LINE, bracesBalance, splitNote, type SplitLine,
 } from '../syntax.ts'
 import {
@@ -12,7 +12,7 @@ import {
 } from '../sheet/blocks.ts'
 import { NODE_KIND, TOKEN_KIND, statementOf } from '../tree/index.ts'
 import { lineShape } from '../tree/shapes.ts'
-import { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, SHOWN_STEPS, STEPS_OF_MODE, type FunctionBody } from '../engine/index.ts'
+import { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, type FunctionBody } from '../engine/index.ts'
 import { parseConstantDeclaration, readCsv } from './lineSyntax.ts'
 import { NodeReader, SheetWideReader, bodyLines, declaredIn, type Line, type LineContext, type TreeItem } from './reader.ts'
 import { MarkdownReader } from './markdown.ts'
@@ -80,7 +80,7 @@ class ConstantsReader extends SheetWideReader<CardBlock> {
       }
       for (const k of declarations) {
         const e = entries[k]
-        const result = calc.evaluate(e.source, SHOWN_STEPS.every)
+        const result = calc.evaluate(e.source)
         entries[k] = {
           ...e, ...result,
           info: result.error ? undefined : sheet.declarationInfo(e.source, e.line),
@@ -296,7 +296,7 @@ class ProseLayoutReader extends NodeReader {
 }
 
 /**
- * `@layout.list(1) Title {`, `@layout.val.multiline {`: the lines up to its `}` are
+ * `@layout.list(1) Title {`, `@layout.sci.multiline {`: the lines up to its `}` are
  * laid out together, shown as its members say (and stay in scope after it).
  */
 class LayoutReader extends NodeReader {
@@ -319,6 +319,28 @@ class LayoutReader extends NodeReader {
     sheet.add(block)
     sheet.open.push(block)
     readBody(item, sheet, { display: opener.display, multiline: opener.multiline, notation: opener.notation })
+  }
+}
+
+/**
+ * `@steps.not.sub {`: the lines up to its `}` show the steps its chain says
+ * (the language tree's `@steps`), laid out as they are (and stay in scope after it).
+ */
+class StepsReader extends NodeReader {
+  readonly kinds = [NODE_KIND.steps]
+
+  read(item: TreeItem, sheet: SheetReader): void {
+    const { line } = item
+    const { body, note } = line.parts
+    const opener = STEPS_SYNTAX.read(body)!
+    const block: LayoutBlock = {
+      kind: BLOCK_KIND.layout, line: line.number, title: '', note, steps: opener.members, children: [], indent: line.indent,
+      display: sheet.hiddenHere, error: opener.error,
+    }
+    sheet.add(block)
+    sheet.open.push(block)
+    // (A chain that's wrong changes nothing: its lines show the steps they would without it.)
+    readBody(item, sheet, opener.chain ? { steps: [opener.chain] } : {})
   }
 }
 
@@ -493,10 +515,7 @@ class CalcReader extends NodeReader {
       into.push({ kind: BLOCK_KIND.calc, line: line.number, source: body, tex: '', note, error: STRAY_HEADING_MARK })
       return
     }
-    const inherited = sheet.context.display
-    const effective = inherited ?? DISPLAY_MODE.full
-    const mode = effective === DISPLAY.hidden ? DISPLAY_MODE.full : effective
-    const settings = [STEPS_OF_MODE[mode], inherited !== undefined, sheet.context.multiline, { block: sheet.context.notation }] as const
+    const settings = [sheet.context.steps, sheet.context.multiline, { block: sheet.context.notation }] as const
     const open = sheet.open.at(-1)
     const { calls, ...result } = node.kind !== NODE_KIND.functionReturn ? sheet.calc.evaluate(body, ...settings)
       // (A return line counts on its function's block's own lines in a call, not in a block inside it, nor elsewhere.)
@@ -507,7 +526,7 @@ class CalcReader extends NodeReader {
     for (const call of calls ?? []) into.push({ ...(call as GroupBlock), line: line.number })
     if (calls?.length && !result.tex && !result.error) return
     // (A line that's only a call to a function's block is shown by that block: still worked out, its result kept.)
-    const hidden = effective === DISPLAY.hidden || result.shownByCall === true
+    const hidden = sheet.context.display === DISPLAY.hidden || result.shownByCall === true
     const warning = sheet.duplicateDeclarations.get(line.number) ?? result.warning
     // A line a module shows as a block of its own kind (a table), with the line's note and messages.
     if (result.block) {
@@ -541,6 +560,7 @@ export const lineReaders = (): NodeReader[] => [
   new CloseReader(),
   new ProseLayoutReader(),
   new LayoutReader(),
+  new StepsReader(),
   new GroupReader(),
   new FunctionReader(),
   new CalcReader(),

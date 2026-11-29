@@ -327,8 +327,8 @@ describe('functions', () => {
     expect(shown('f(x) = 2.0 m * x\nz = f(-2.0)')).toBe('z = f(-2.0) = 2.0 m\\times (-2.0) = -4.0 m')
   })
 
-  it('shows the call and its expression, without values, in @layout.sym', () => {
-    expect(shown('area(r) = pi * r^2\nr_1 = 2.0 cm\n@layout.sym {\n    A = area(r_1)\n}')).toBe('A = area(r_1) = \\pi r_1^2')
+  it('shows the call and its expression, without values, in @steps.only.name.sym', () => {
+    expect(shown('area(r) = pi * r^2\nr_1 = 2.0 cm\n@steps.only.name.sym {\n    A = area(r_1)\n}')).toBe('A = area(r_1) = \\pi r_1^2')
   })
 
   it('shows the call even when its body is only a parameter', () => {
@@ -339,7 +339,7 @@ describe('functions', () => {
   it('give a call inside a bigger expression the sig figs of its measured numbers', () => {
     const src = 'hyd(n) = -13.6 eV / n^2\ndE = hyd(3) - hyd(2)'
     expect(value(src)).toBe('1.89 eV')
-    expect(value(`@layout.val {\n${src}\n}`)).toBe('1.89 eV')
+    expect(value(`@steps.only.name.val.unc {\n${src}\n}`)).toBe('1.89 eV')
   })
 
   describe('settings for the result', () => {
@@ -481,7 +481,7 @@ describe('@layout.sci and @layout.dec', () => {
   it('show a line’s result in that notation, named or not', () => {
     expect(shown(inLayout('sci', 'p^2', 'p = 0.0707\n'))).toBe('p^2 = 0.0707^2 = 5.00e-3')
     expect(shown(inLayout('sci', 'a = 12000. m'))).toBe('a = 1.2000e4 m') // a typed value too
-    expect(value(inLayout('val.sci', 'p^2', 'p = 0.0707\n'))).toBe('5.00e-3') // combines with other members
+    expect(value(inLayout('multiline.sci', 'p^2', 'p = 0.0707\n'))).toBe('5.00e-3') // combines with other members
   })
 
   it('only change how the line is shown: the variable doesn’t keep it', () => {
@@ -624,8 +624,8 @@ describe('vectors', () => {
     // Combined with :ijk, on a name with a subscript already.
     expect(readable(last('F_net:ijk:xyz = <3.0, 4.0, 1.5> N').tex))
       .toBe('F⃗_net = (3.0 î + 4.0 ĵ + 1.5 k̂) N F_net,x = 3.0 N F_net,y = 4.0 N F_net,z = 1.5 N')
-    // In @layout.sym, only the equation is shown (the components are still made).
-    expect(shown('@layout.sym {\n    v:xyz = <1.0, 2.0> m\n}\nw = v_y')).toBe('w = v_y = 2.0 m')
+    // In @steps.only.name.sym, only the equation is shown (the components are still made).
+    expect(shown('@steps.only.name.sym {\n    v:xyz = <1.0, 2.0> m\n}\nw = v_y')).toBe('w = v_y = 2.0 m')
   })
 
   it('add the components as rows under a line in @layout.multiline', () => {
@@ -740,8 +740,8 @@ describe('display settings on a block', () => {
   const src = [
     'm = 2.00 kg',
     '@layout.multiline {', '    F = m * 9.81 m/s^2', '}',
-    '@layout.val {', '    G = m * 9.81 m/s^2', '}',
-    '@layout.sym {', '    H = m * 9.81 m/s^2', '}',
+    '@steps.only.name.val.unc {', '    G = m * 9.81 m/s^2', '}',
+    '@steps.only.name.sym {', '    H = m * 9.81 m/s^2', '}',
   ].join('\n')
 
   it('shows the right parts', () => {

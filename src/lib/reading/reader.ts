@@ -9,7 +9,7 @@
  * layout blocks. (How a block is written to each export is its construct's, in
  * constructs/.)
  */
-import { indentOf, splitNote, type Display, type Notation, type SplitLine } from '../syntax.ts'
+import { indentOf, splitNote, type Display, type Notation, type SplitLine, type StepsChain } from '../syntax.ts'
 import type { Block } from '../sheet/blocks.ts'
 import { NODE_KIND, type SyntaxNode } from '../tree/index.ts'
 import type { SheetReader } from './sheetReader.ts'
@@ -68,26 +68,30 @@ export interface TreeItem {
 /**
  * How the lines being read are shown, from the blocks they're read in (the
  * design doc's context chain): each block's opener adds what it declares
- * (`@layout.sym.multiline {`) to its parent's, and a function's block, read at a
- * call, is read in the context of the line that calls it (drawn where it's called).
+ * (`@layout.multiline {`, `@steps.not.sub {`) to its parent's, and a function's
+ * block, read at a call, is read in the context of the line that calls it (drawn
+ * where it's called).
  */
 export interface LineContext {
-  /** How its lines are shown, or hidden: the nearest block's that says. */
+  /** Whether its lines are hidden: any block's around it saying so. */
   readonly display?: Display
   /** Whether each = is on a row of its own: any block's around it saying so. */
   readonly multiline: boolean
   /** The notation its lines are shown in: the nearest block's that says. */
   readonly notation?: Notation
+  /** The chains of the `@steps` blocks around it, outermost first (the engine works out the steps they show: stepsOf). */
+  readonly steps: readonly StepsChain[]
 }
 
-/** At the sheet's top: shown in full, on one row, in the usual notation. */
-export const SHEET_CONTEXT: LineContext = { multiline: false }
+/** At the sheet's top: shown as the sheet's steps say, on one row, in the usual notation. */
+export const SHEET_CONTEXT: LineContext = { multiline: false, steps: [] }
 
 /** A context, with what a block's opener declares added to it. */
 export const declaredIn = (outer: LineContext, declared: Partial<LineContext>): LineContext => ({
   display: declared.display ?? outer.display,
   multiline: outer.multiline || declared.multiline === true,
   notation: declared.notation ?? outer.notation,
+  steps: declared.steps ? [...outer.steps, ...declared.steps] : outer.steps,
 })
 
 /** A block's body as lines: each line's item's, blank ones too, comments left out. */

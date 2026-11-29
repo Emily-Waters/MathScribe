@@ -27,10 +27,10 @@ ratio = 0.125 to percent
 E = 1/2 * m * v_f^2 + m * g * d * sin(theta) - 1/2 * m * (0.50 m/s)^2 + m * g * 0.10 m  // a long one
 
 ## How lines are shown
-@layout.sym {
+@steps.only.name.sym {
     F = m * g
 }
-@layout.val {
+@steps.only.name.val.unc {
     G = m * g
 }
 @layout.multiline {

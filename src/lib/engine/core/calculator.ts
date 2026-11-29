@@ -85,7 +85,8 @@ class CoreStep extends LineStep {
 
 export class Calculator {
   /** Selections', named plots' and slices' series, as lookups (before the scopes, which share them; a slice is of a series' rows). */
-  private readonly views = new Views((base) => this.aggregates.rows(base))
+  // (Its type written, as aggregates' is: each is made with the other, which TypeScript can't always infer.)
+  private readonly views: Views = new Views((base) => this.aggregates.rows(base))
   /** The sheet's variables, each with everything kept about it (a Variable: see values.ts). */
   private readonly rootVars: Variables = new Scope(undefined, this.views)
   /** The variables in scope here: the sheet's, or a `{ }` block's or function call's inside them. */
@@ -161,7 +162,7 @@ export class Calculator {
     uncertaintyWorking: () => this.options.uncertaintyWorking ?? UNCERTAINTY_WORKING.derivatives,
   })
   /** Series aggregates: a series' members, and the sum, mean and spread a line names (aggregates.ts). */
-  private readonly aggregates = new SeriesAggregates({
+  private readonly aggregates: SeriesAggregates = new SeriesAggregates({
     variables: () => this.vars,
     value: (name) => this.scope.get(name),
     has: (name) => this.scope.has(name),

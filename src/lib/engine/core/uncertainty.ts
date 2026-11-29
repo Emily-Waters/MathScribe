@@ -10,7 +10,7 @@
  * (Each delta F, @c and value a module holds, such as @solve's answer, is in a hidden variable: see names.ts.)
  */
 import {
-  KEYWORD, LOOSE_NUMBER, LOOSE_SIGNED_NUMBER, NAME, RELATIVE_MARK, ROUND_BRACKETS, SETTING_MARK, UNCERTAINTY_WORDS, inClass, lit, oneOf, regex, src,
+  KEYWORD, LOOSE_NUMBER, LOOSE_SIGNED_NUMBER, NAME, RELATIVE_MARK, ROUND_BRACKETS, SETTING_MARK, inClass, lit, regex, src,
 } from '../../syntax.ts'
 import { isTokenOf, unitPartsAt } from '../../tree/lexer.ts'
 import { topLevelAt } from '../../tree/topLevel.ts'
@@ -18,9 +18,6 @@ import { TOKEN_KIND } from '../../tree/nodes.ts'
 
 /** A value in text with settings on its name: `V:4 to mL` (1: the name, 2: the settings, 3: the rest). */
 export const NAME_THEN_SETTINGS = regex(src`^(${NAME})((?:${SETTING_MARK}[^${inClass(SETTING_MARK)}\s]+)+)(.*)$`)
-
-/** `delta F` (or `Delta F`): F's uncertainty (1: the letter, 2: the name). */
-export const DELTA_REF = regex(src`\b(${oneOf(UNCERTAINTY_WORDS)})\s+(${NAME})`, 'g')
 
 /** `(2.0 pm 0.1)`: a bracketed value with its uncertainty (1: value, 2: uncertainty, 3: `%` if relative). */
 export const PAREN_PM = regex(

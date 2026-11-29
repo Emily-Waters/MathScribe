@@ -14,13 +14,20 @@ describe("a series' display name", () => {
     expect(last(`${DATA}t`).tex).toMatch(/^\\text\{Time\} = \\left\(0\.10/)
   })
 
-  it("is the series', not each value's; its other settings are its values'", () => {
-    expect(shown(`${DATA}t[1]`)).toBe('t_1 = 0.10 s')
-    expect(shown('m:"Mass":3 = [1 kg, 2 kg]\nm[2]')).toBe('m_2 = 2.00 kg')
+  it("names its values and slices; its other settings are its values'", () => {
+    expect(last(`${DATA}t[1]`).tex).toMatch(/^\\text\{Time\}_\{1\} = /)
+    expect(last(`${DATA}t[1:2]`).tex).toMatch(/^\\text\{Time\}_\{1:2\} = /)
+    expect(last(`${DATA}w = t[1] + t[2]`).tex).toMatch(/^w = \\text\{Time\}_\{1\}\+ \\text\{Time\}_\{2\} = /)
+    expect(shown('m:"Mass":3 = [1 kg, 2 kg]\nm[2]')).toBe('\\textMass_2 = 2.00 kg')
   })
 
-  it('names a series worked out by a rule, as a variable\'s does its line', () => {
-    expect(last(`${DATA}v:"Speed" = [x / t]`).tex).toMatch(/^\\text\{Speed\} = \\frac\{x_\{i\}\}\{t_\{i\}\} = /)
+  it('names the rows of a series worked out by a rule, and the series it uses', () => {
+    expect(last(`${DATA}v:"Speed" = [x / t]`).tex)
+      .toMatch(/^\\text\{Speed\}_\{i\} = \\frac\{\\text\{Height \}\\text\{h\}_\{\\text\{0\},i\}\}\{\\text\{Time\}_\{i\}\} = /)
+  })
+
+  it('names the uncertainty of one of its values', () => {
+    expect(last('d:"$x$" = [1.0 m pm 0.1 m, 2.0 m pm 0.1 m]\ndelta d[2]').tex).toMatch(/^\\delta x_\{2\} = /)
   })
 
   it('can be made by a template', () => {
@@ -54,7 +61,7 @@ describe("a series' display name", () => {
   })
 
   it('makes its statistics, and their uncertainties, from it', () => {
-    expect(last(`${DATA}t.avg`).tex).toMatch(/^\\overline\{\\text\{Time\}\} = \\frac\{1\}\{2\}\\sum_\{i=1\}\^\{2\} t_\{i\}/)
+    expect(last(`${DATA}t.avg`).tex).toMatch(/^\\overline\{\\text\{Time\}\} = \\frac\{1\}\{2\}\\sum_\{i=1\}\^\{2\} \\text\{Time\}_\{i\}/)
     expect(last(`${DATA}delta t.avg`).tex).toMatch(/^\\delta \\overline\{\\text\{Time\}\} = /)
     expect(last(`${DATA}t.std`).tex).toMatch(/^\\sigma_\{\\text\{Time\}\} = /)
   })

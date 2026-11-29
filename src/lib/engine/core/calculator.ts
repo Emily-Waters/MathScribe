@@ -6,7 +6,7 @@
 import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
-import { ASSIGN, RELATIVE_MARK, regex, src, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, DISPLAY_MODE, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, UNCERTAINTY_WORDS, type DisplayMode, type Precision } from '../../syntax.ts'
+import { ASSIGN, RELATIVE_MARK, regex, src, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, DISPLAY_MODE, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type DisplayMode, type Precision } from '../../syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
 import { SheetConstants } from './sheetConstants.ts'
@@ -35,7 +35,7 @@ import { strayLineFormCall } from './builtinCalls.ts'
 import { formulaSides, preprocess, typedNumbers } from './writer.ts'
 import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, TO_PERCENT, readableUnitError } from './results.ts'
 import { NAME_THEN_SETTINGS, expandParenPm, splitPm } from './uncertainty.ts'
-import { symbolTex, unitCallText, isLitCall } from './tex.ts'
+import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part } from '../../tree/nodes.ts'
 import { lexExpression } from '../../tree/lexer.ts'
@@ -97,8 +97,7 @@ export class Calculator {
   /** Expressions as the working shows them, and each variable's value in the substitution step (workingTex.ts). */
   private readonly working = new WorkingTex({
     variable: (name) => this.vars.get(name),
-    // (A variable's display name, or how it's typeset another way; or a series' display name.)
-    shownName: (name) => this.vars.get(name)?.label ?? this.vars.get(name)?.symbol ?? this.seriesNames.get(name)?.tex,
+    shownName: (name) => this.shownName(name),
     value: (name) => this.scope.get(name),
     has: (name) => this.scope.has(name),
     options: () => this.options,
@@ -248,6 +247,21 @@ export class Calculator {
     const fields = symbol === v.symbol ? v : { ...v, symbol }
     // One record: it replaces whatever was kept about the name before, all of it.
     this.vars.set(name, fields instanceof Variable ? fields : new Variable(fields))
+  }
+
+  /**
+   * How a name is shown in place of its symbol, if it is (see ShownName): a
+   * variable's display name, or how it's typeset another way; a series' display
+   * name; or a subscript on a series with one, not a name of its own (its row in
+   * a rule, t_i), on that display name.
+   */
+  private shownName(name: string): string | undefined {
+    const v = this.vars.get(name)
+    const own = v?.label ?? v?.symbol ?? this.seriesNames.get(name)?.tex
+    if (own !== undefined || v) return own
+    const at = name.indexOf(SUBSCRIPT)
+    const series = at > 0 && !name.startsWith(JOIN, at) ? this.seriesNames.get(name.slice(0, at)) : undefined
+    return series && withSubscriptTex(series.tex, subscriptPart(name.slice(at + SUBSCRIPT.length)))
   }
 
   /** A name as LaTeX, as a variable holding a tuple in this look has it (a vector's, F⃗), else as usual. */
@@ -1096,7 +1110,8 @@ export class Calculator {
     const unpackDeclaredSf = this.unpackDeclaredSf
     this.unpackDeclaredSf = undefined
     // (Its look, once its value's known, may typeset the name another way: see lookNameTex.)
-    let lhsTex = override ?? (assigned ? (ctx.label ?? symbolTex(assigned)) : ctx.lhs)
+    // (Not by any display name it had before, but one made from another name's, a member's from its series', it keeps.)
+    let lhsTex = override ?? (assigned ? (ctx.label ?? symbolTex(assigned, (n) => this.shownName(n))) : ctx.lhs)
     let exprTex = uncNode ? this.uncertainty.pmTex(shown, uncNode, percent, literals) : this.working.tex(shown, literals)
     const bare = unwrap(shown)
     /** Intermediate steps between the expression and the result. */
@@ -1436,7 +1451,7 @@ export class Calculator {
   private summary(name: string, v: Variable): VariableSummary {
     let tex: string | undefined
     const typeset = () =>
-      `${v.label ?? v.symbol ?? symbolTex(name)} = ${this.display.valueTex(v.value, v.sf, this.uncertainty.total(v.contributions, v.value), v.uncSf, v.declared === true)}`
+      `${this.working.nameTex(name)} = ${this.display.valueTex(v.value, v.sf, this.uncertainty.total(v.contributions, v.value), v.uncSf, v.declared === true)}`
     // (Not enumerable, so code that walks a list's properties doesn't typeset them all.)
     return Object.defineProperty({ name, sf: v.sf }, 'tex', { get: () => (tex ??= typeset()), enumerable: false }) as VariableSummary
   }

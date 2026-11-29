@@ -49,38 +49,38 @@ export const TRAILING_DIGITS = regex(src`^([A-Za-z${GREEK_CHARS}]+?)(\d+)$`)
  */
 export type ShownName = (name: string) => string | undefined
 
+/** TeX with a subscript put on it, after any subscript it ends in: (v_{0}, 2) → v_{0,2}. */
+export function withSubscriptTex(tex: string, subscript: string | number): string {
+  const sub = ENDS_IN_SUBSCRIPT.exec(tex)
+  return sub ? `${sub[1]}_{${sub[2]}${TEX_LIST}${subscript}}` : `${tex}_{${subscript}}`
+}
+
 /**
  * `v_0` → v_{0}, `F_net` → F_{\mathrm{net}}, `F_net_x` → F_{\mathrm{net},x}, `theta` → \theta, `a2` → a_{2}.
- * A name made from another, its uncertainty or a series' statistic, is made from
- * the other as `shown` shows it, if it does: `delta a` → δ Acceleration, `t.avg` → Time with a bar.
+ * A name made from another (its uncertainty, a series' member, slice or
+ * statistic, a value held for it) is made from the other as `shown` shows it,
+ * if it does: `delta a` → δ Acceleration, `t[2]` → Time₂, `t.avg` → Time with a bar.
  */
 export function symbolTex(name: string, shown?: ShownName): string {
   if (name === 'Infinity') return '\\infty'
+  /** The name another is made from, as it's shown: its display name, if it has one. */
+  const from = (of: string) => shown?.(of) ?? symbolTex(of, shown)
   const unc = parseUncertaintyName(name)
-  if (unc) return `\\${unc.letter} ${shown?.(unc.of) ?? symbolTex(unc.of, shown)}`
+  if (unc) return `\\${unc.letter} ${from(unc.of)}`
   const constant = parseConstantRefName(name)
   if (constant) return builtinConstant(constant)?.tex ?? symbolTex(constant)
   // A value a module holds for itself, shown as the name it stands for (@solve's answer, held__x → x).
   const held = parseHeldName(name)
-  if (held) return symbolTex(held)
+  if (held) return from(held)
   // A name made for something written another way (the rows where a condition holds), as it said it's typeset.
   const said = describedName(name)
   if (said) return said.tex
   // A slice of a series, t[2:4] → t_{2:4}, after any subscript the series has (a.x[2:] → x_{a,2:}).
   const slice = parseSliceName(name)
-  if (slice) {
-    const base = symbolTex(slice.of)
-    const part = typedSlice(slice.spec)
-    const sub = ENDS_IN_SUBSCRIPT.exec(base)
-    return sub ? `${sub[1]}_{${sub[2]}${TEX_LIST}${part}}` : `${base}_{${part}}`
-  }
+  if (slice) return withSubscriptTex(from(slice.of), typedSlice(slice.spec))
   // A series' member, t[3] → t₃: its number after any subscript the series has (a.x[3] → x_{a,3}, v_0[2] → v_{0,2}).
   const numbered = parseNumberedName(name)
-  if (numbered) {
-    const base = symbolTex(numbered.base)
-    const sub = ENDS_IN_SUBSCRIPT.exec(base)
-    return sub ? `${sub[1]}_{${sub[2]}${TEX_LIST}${numbered.n}}` : `${base}_{${numbered.n}}`
-  }
+  if (numbered) return withSubscriptTex(from(numbered.base), numbered.n)
   // Statistics of a series: a.avg → ā, a.std → σ_a, a.sem → σ_ā, a.count → n_a, a.sum → Σa
   const stat = parseSeriesStatName(name)
   if (stat) {
@@ -95,7 +95,7 @@ export function symbolTex(name: string, shown?: ShownName): string {
         case AGGREGATE_KIND.mean: return `\\overline{${named}}`
       }
     }
-    const base = symbolTex(stat.base)
+    const base = symbolTex(stat.base, shown)
     switch (SERIES_SUFFIXES[stat.suffix]) {
       case AGGREGATE_KIND.std: return `\\sigma_{${base}}`
       case AGGREGATE_KIND.sem: return `\\sigma_{\\bar{${base}}}`

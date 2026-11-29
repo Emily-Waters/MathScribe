@@ -25,7 +25,7 @@
 import {
   ASSIGN, type Definition, DISPLAY_MODE, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
   SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, lexExpression, lineShape, lineTokens, magnitude,
-  quantity, parseSliceName, regex, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex,
+  quantity, parseSliceName, regex, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
   ROW_SEPARATOR, TERNARY, closingIndex, splitTopLevel, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
 } from '../../lib/plugin.ts'
 import { rowErrors, seriesUsedIn, sharedRows, withRowValues } from './columns.ts'
@@ -128,7 +128,11 @@ function valuesTex(host: ModuleHost, members: string[]): string {
 }
 
 /** A series' name as shown: its display name if it has one (`t:"Time" = …`), else its symbol. */
-export const seriesNameTex = (host: ModuleHost, name: string) => host.seriesName(name)?.tex ?? symbolTex(name)
+export const seriesNameTex = (host: ModuleHost, name: string) => {
+  const shown = (n: string) => host.seriesName(n)?.tex
+  // (One made from a series, a slice t[2:4], by the series' display name.)
+  return shown(name) ?? symbolTex(name, shown)
+}
 
 /** A series' name, then its values: `t = (1.52, 1.48) s   2 values`. */
 const listedTex = (host: ModuleHost, name: string, members: string[]) =>
@@ -340,8 +344,8 @@ export class SeriesForm extends LineForm {
     if (!made.length) return { tex: '', error }
     const values = valuesTex(host, made.map((n) => seriesMemberName(name, n)))
     const count = SERIES_TEX.count(made.length)
-    // (A rule's left-hand side is the series' member in row i, v_i; or its display name, as a variable's line has it.)
-    const lhs = rule && !host.seriesName(name) ? symbolTex(`${name}${SUBSCRIPT}${ROW_INDEX}`) : nameTex
+    // (A rule's left-hand side is the series' member in row i, v_i, by its display name if it has one.)
+    const lhs = rule ? withSubscriptTex(nameTex, ROW_INDEX) : nameTex
     const pieces = !rule ? [nameTex, values]
       : line.mode === DISPLAY_MODE.sym ? [lhs, rule]
         : line.mode === DISPLAY_MODE.val ? [nameTex, values]

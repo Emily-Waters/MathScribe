@@ -101,7 +101,7 @@ export { parseTupleName, type TupleName } from './engine/core/declarations.ts'
 export { expandDots, lineTokens, symbolsIn } from './engine/core/memberAccess.ts'
 export { unwrap } from './engine/core/nodes.ts'
 export { SIDE, needsBrackets } from './engine/core/products.ts'
-export { attachUnit, isLitCall, isUnitCall, numberTex, symbolTex, unitCallText, unitTex } from './engine/core/tex.ts'
+export { attachUnit, isLitCall, isUnitCall, numberTex, symbolTex, unitCallText, unitTex, withSubscriptTex } from './engine/core/tex.ts'
 // (nestBrackets: an equation's grouping brackets by how deep they go, as every line's are, for LaTeX a module builds itself.)
 export { nestBrackets } from './maths/brackets.ts'
 export { outsideMaths } from './engine/core/text.ts'

@@ -470,8 +470,8 @@ t[2]
 
 A series can have a display name, as any name can: t:"Time" = \[…\] is shown as Time on its line, heads its column in @table and labels it on @plot (its axis, its row of the legend, and its fit's equation).
 
-- The display name is the series', not each value's: t\[2\] is still shown as t₂. Other settings on the name, t:"Time":3, are its values', as on t\[2\]:3.
-- Its statistics are made from it: t.avg is Time with a bar over it, t.std σ with Time below.
+- Its values, slices and row in a rule are shown by it: t\[2\] as Time₂, t\[1:2\] as Time₁:₂, and t in \[2 \* t\] as Time with i below. Other settings on the name, t:"Time":3, are its values', as on t\[2\]:3.
+- Its statistics are made from it: t.avg is Time with a bar over it, t.std σ with Time below; and an uncertainty from any of these, delta t\[2\] as δ Time₂.
 - A series made again without one loses it. A plot's own label, xlabel "…", wins over it.
 
 ```

@@ -68,9 +68,18 @@ export class WorkingTex {
     return this.seriesAliases.get(name) ?? name
   }
 
-  /** A name as LaTeX, a series parameter's (or one made from it) as the series it was given: x__avg → t̄. */
+  /**
+   * A name as LaTeX, a series parameter's (or one made from it) as the series it
+   * was given: x__avg → t̄; by its display name, or one made from its series', if it has one.
+   */
   seriesNameTex(name: string): string {
-    return symbolTex(this.seriesRenamed(name) ?? name)
+    return this.shownTex(this.seriesRenamed(name) ?? name)
+  }
+
+  /** A name by its display name, if it has one, or one made from the display name of the name it's made from (see ShownName). */
+  private shownTex(name: string): string {
+    const shown = (n: string) => this.host.shownName(n)
+    return shown(name) ?? symbolTex(name, shown)
   }
 
   /** A series parameter's name, or one made from it, as the series it was given: x__avg → t__avg; undefined if it's neither. */
@@ -175,8 +184,7 @@ export class WorkingTex {
   nameTex(name: string): string {
     // (A parameter given a variable is shown as that variable: ∂K/∂m, not ∂A/∂m.)
     const alias = this.paramAliases.get(name)
-    const shown = alias && isSymbol(alias) ? alias.name : name
-    return this.host.shownName(shown) ?? symbolTex(shown, (n) => this.host.shownName(n))
+    return this.shownTex(alias && isSymbol(alias) ? alias.name : name)
   }
 
   /** An expression as the working shows it, its numbers as typed (`literals`). */

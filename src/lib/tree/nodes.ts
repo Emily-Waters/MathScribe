@@ -175,7 +175,7 @@ export const NODE_KIND = {
   binary: 'binary',
   /** An operator and the term after it: `-x`, `not a`. */
   prefix: 'prefix',
-  /** A term and the operator after it: `5!`, `A'`. */
+  /** A term and the operator after it, `5!`, `A'`; or a module's token that's the term's, a species, `n {H2O}`. */
   postfix: 'postfix',
   /** A term in round brackets: `(a + b)`. */
   group: 'group',

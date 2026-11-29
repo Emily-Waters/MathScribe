@@ -308,11 +308,16 @@ tests, or the Create prompt:
       while a prototype. Steps, each behaviour-neutral, checked in with Emily
       between them (groundwork: a performance baseline before step 1, the
       editor's tree readers listed for it, a side-by-side harness before step 2):
-      1. Statements own their lines (replacing `continued`); blocks as head,
-         body and closer of entries.
-      2. Expressions as nodes, read by nothing yet; error and missing nodes for
-         half-typed text.
-      3. The engine evaluates our nodes through the printer; `preprocess` goes.
+      1. ~~Statements own their lines (replacing `continued`); blocks as head,
+         body and closer of entries.~~ Done 2026-11-28 (1a-1c).
+      2. ~~Expressions as nodes; error and missing nodes for half-typed text.~~
+         Done 2026-11-28: `tree/expressions.ts`, each statement's expression
+         read into the tree, checked side by side with mathjs over the corpus.
+      3. ~~The engine evaluates our nodes through the printer.~~ Done
+         2026-11-28, as far as it can go before step 6: `preprocess` writes the
+         expression's nodes (`readExpression`), not the lexer's flat parts. The
+         engine still gets a line's text (its text rewrites come first), so it
+         reads the statement's nodes themselves once step 6 removes those.
       4. Contexts on the tree, replacing the readers' `inherited…` threading.
       5. Scopes, bindings and symbols; function blocks switch to the defining
          scope (a language change).

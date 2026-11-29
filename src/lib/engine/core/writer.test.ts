@@ -1,7 +1,10 @@
 /** An expression written as mathjs reads it, from its tokens: the core's writers, and the modules'. */
 import { describe, expect, it } from 'vitest'
 import { preprocess } from '../index.ts'
-import { typedNumbers } from './writer.ts'
+import { typedNumbers, writeParts } from './writer.ts'
+import { lexExpression } from '../../tree/lexer.ts'
+import { NODE_KIND } from '../../tree/nodes.ts'
+import { report, sideBySide, statementUnits } from '../../../test/sideBySide.ts'
 import { VECTOR_FUNCTION } from '../../../modules/vectors/syntax.ts'
 import { SPECIES_FUNCTION } from '../../../modules/chemistry/syntax.ts'
 import { value } from '../../../test/helpers.ts'
@@ -63,5 +66,32 @@ describe('the modules’ writers', () => {
 
   it('keeps a species with its unit through a bracketed uncertainty (chemistry)', () => {
     expect(value('n = (2.0 pm 0.1) mol {EDTA}')).toBe(value('n = 2.0 mol {EDTA} pm 0.1 mol {EDTA}'))
+  })
+})
+
+describe('written from the expression’s structure (the printer)', () => {
+  /** Parts written as they were before the structure was read: the lexer's, flat (preprocess first, for what it won't write at all). */
+  const flat = (src: string) => {
+    preprocess(src, isVariable)
+    const notes = { isVariable, shadowed: new Set<string>() }
+    return { text: writeParts(lexExpression(src), notes), shadowed: [...notes.shadowed] }
+  }
+
+  it('writes what the flat parts wrote, where a writer looks at what’s beside its part too', () => {
+    for (const src of ['v to km/h', 'x = 2.0 mol to mmol {EDTA}', 'm = n_1 {H2O}', 'x = 5 m v', 'M = (18.02 g / 1 mol) {H2O}', 'y = 2 (x + 1) {H2O}']) {
+      expect({ src, ...preprocess(src, isVariable) }).toEqual({ src, ...flat(src) })
+    }
+  })
+
+  /** The kinds of statement whose expression the engine writes: a calculation, a constant, a function's block's return line. */
+  const WORKED_OUT: ReadonlySet<string> = new Set([NODE_KIND.calc, NODE_KIND.constantLine, NODE_KIND.functionReturn])
+
+  it('writes what the flat parts wrote, for every expression in every sheet', () => {
+    const differences = sideBySide({
+      units: (sheet) => statementUnits(sheet).filter(({ unit }) => WORKED_OUT.has(unit.kind)),
+      old: (s) => flat(s.noted?.body ?? s.text),
+      new: (s) => preprocess(s.noted?.body ?? s.text, isVariable),
+    })
+    expect(report(differences)).toBe('')
   })
 })

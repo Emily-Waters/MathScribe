@@ -1106,7 +1106,7 @@
       }
     },
     "node.postfix": {
-      "description": "A term and the operator after it: 5!, A' (core)",
+      "description": "A term and the operator after it, 5!, A'; or a module’s token that’s the term’s, a species, n {H2O} (core)",
       "type": "object",
       "required": [
         "kind",

@@ -14,6 +14,7 @@
 import { ASSIGN, CALL, KEYWORD, SIGIL, regex, src } from '../../syntax.ts'
 import { source } from '../../maths/library/index.ts'
 import { lexExpression } from '../../tree/lexer.ts'
+import { readExpression } from '../../tree/expressions.ts'
 import { matchesDelimiter, splitParts } from '../../tree/topLevel.ts'
 import { textOf } from '../../tree/codec.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part } from '../../tree/nodes.ts'
@@ -147,8 +148,10 @@ export function writeParts(parts: readonly Part[], notes: WriteNotes): string {
 }
 
 /**
- * An expression's text as mathjs reads it, read into parts (lexer.ts) and
- * written by their kinds' writers; and the units in it that are also variables'
+ * An expression's text as mathjs reads it, read into parts (lexer.ts), their
+ * structure read (tree/expressions.ts: what applies to what, each term a node)
+ * and written by their kinds' writers, a node no one writes as its parts: the
+ * printer the library reads; and the units in it that are also variables'
  * names, followed by more terms (`1/2 m v^2`: m is read as metres).
  */
 export function preprocess(src: string, isVariable: (id: string) => boolean): { text: string; shadowed: string[] } {
@@ -161,7 +164,7 @@ export function preprocess(src: string, isVariable: (id: string) => boolean): { 
     throw new Error(`A bracketed list with commas, ${bare}, isn't a value: ${[...hints, tuple].join('; ')}.`)
   }
   const notes: WriteNotes = { isVariable, shadowed: new Set() }
-  return { text: writeParts(lexExpression(src), notes), shadowed: [...notes.shadowed] }
+  return { text: writeParts(readExpression(lexExpression(src)), notes), shadowed: [...notes.shadowed] }
 }
 
 /**

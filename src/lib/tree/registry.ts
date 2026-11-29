@@ -99,7 +99,7 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.body]: 'A block’s body, between its head and its closer: its entries, the blocks inside it, and rows',
   [NODE_KIND.binary]: 'Two terms and the operator between them (none for a product written without one, 2 x): a + b, v to km/h',
   [NODE_KIND.prefix]: 'An operator and the term after it: -x, not a',
-  [NODE_KIND.postfix]: 'A term and the operator after it: 5!, A\'',
+  [NODE_KIND.postfix]: 'A term and the operator after it, 5!, A\'; or a module’s token that’s the term’s, a species, n {H2O}',
   [NODE_KIND.group]: 'A term in round brackets: (a + b)',
   [NODE_KIND.list]: 'Values in square brackets, separated by commas, rows by semicolons: [1, 2, 3]',
   [NODE_KIND.index]: 'A term and what’s picked from it in square brackets: t[2], t[1:3]',

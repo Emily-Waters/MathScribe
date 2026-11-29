@@ -32,6 +32,9 @@ const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, T
 /** Whether a part only lays the expression out. */
 const isLayout = (p: Part) => isToken(p) && LAYOUT.has(p.t)
 
+/** The core's kinds of token: any other is a module's (a species, a call's settings). */
+const CORE_TOKENS: ReadonlySet<string> = new Set(Object.values(TOKEN_KIND))
+
 /** Calls the lexer has made nodes of, whose arguments are read inside them. */
 const CALLS: ReadonlySet<string> = new Set([NODE_KIND.call, NODE_KIND.openCall])
 
@@ -235,6 +238,22 @@ class ExpressionReader {
     return { kind: ATOM, from: i, to, children: [], constant }
   }
 
+  /**
+   * A conversion's unit, `to km/h`, with what a module reads as part of a unit
+   * after it, `to mmol {EDTA}` (a species): one term, its parts beside the `to`,
+   * as its writers read them, not a product.
+   */
+  private unit(): Term {
+    const from = this.index()!
+    this.at++
+    let to = from
+    while (this.token()?.t !== undefined && !CORE_TOKENS.has(this.token()!.t)) {
+      to = this.index()!
+      this.at++
+    }
+    return { kind: ATOM, from, to, children: [] }
+  }
+
   /** Whether the part at index `i` is a letter the lexer couldn't place. */
   private isUnknown(i: number): boolean {
     const p = this.parts[i]
@@ -314,7 +333,8 @@ class ExpressionReader {
     while (this.isOperator(ops)) {
       operator = this.text()!
       this.at++
-      operands.push(this.atEnd() ? this.missing() : this.binary(level + 1))
+      const converts = operator === OPERATOR.to || operator === OPERATOR.in
+      operands.push(this.atEnd() ? this.missing() : converts && this.token()?.t === TOKEN_KIND.unit ? this.unit() : this.binary(level + 1))
       if (!chained) operands.splice(0, 2, this.span(NODE_KIND.binary, operands.slice(0, 2), undefined, undefined, { operator }))
     }
     return operands.length > 1 ? this.span(NODE_KIND.binary, operands, undefined, undefined, { operator }) : operands[0]
@@ -398,15 +418,29 @@ class ExpressionReader {
     return this.span(NODE_KIND.binary, [base, exponent], undefined, undefined, { operator })
   }
 
-  /** A term and the operators after it, `5!`, `A'` (parseLeftHandOperators). */
+  /**
+   * A term and the operators after it, `5!`, `A'` (parseLeftHandOperators); and
+   * a module's token right after a term, which is the term's, as tightly
+   * (a species, `n {H2O}`, `(x + 1) {H2O}`: the value it's given to).
+   */
   private postfix(): Term {
     let node = this.accessed()
-    while (this.isOperator(POSTFIX_OPERATORS)) {
-      const operator = this.text()!
-      node = this.span(NODE_KIND.postfix, [node], node.from, this.index()!, { operator })
-      this.at++
+    for (;;) {
+      if (this.isOperator(POSTFIX_OPERATORS)) {
+        const operator = this.text()!
+        node = this.span(NODE_KIND.postfix, [node], node.from, this.index()!, { operator })
+        this.at++
+      } else if (node.to >= node.from && this.isModuleToken()) {
+        node = this.span(NODE_KIND.postfix, [node], node.from, this.index()!)
+        this.at++
+      } else return node
     }
-    return node
+  }
+
+  /** Whether the next item is a module's token (a species, a call's settings): not one of the core's kinds. */
+  private isModuleToken(): boolean {
+    const t = this.token()
+    return !!t && !CORE_TOKENS.has(t.t)
   }
 
   /**

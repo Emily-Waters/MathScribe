@@ -6,11 +6,12 @@
  */
 import {
   assign, call as callExpr, compile, constant, contains, type Contributions, CONVERSION_TAIL, countOccurrences, evaluate, evaluateCompiled, EXACT,
-  type Expr, FN, type FormLine, IS_NAME, isQuantity, isRealValue, LINE_STAGE, LineForm, type LineResult, magnitudeOf, closingBracketAt,
+  type Expr, FN, type FormLine, IS_NAME, isQuantity, isRealValue, LINE_STAGE, LineForm, type LineResult, magnitudeOf,
   type ModuleHost, normalise, OP, type OperatorExpr, operator, paren, parse, POLYNOMIAL_KIND, type PreparedLine, preprocess, quantity,
-  sameDimension, sameValue, heldName, Solver, splitArgs, splitEquation, symbol, symbolTex, type TraceLine, UNIT, withMagnitude,
+  sameDimension, sameValue, heldName, Solver, splitEquation, symbol, symbolTex, type TraceLine, UNIT, withMagnitude,
+  ASSIGN, NODE_KIND, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, isToken, textOf, type Part, type SyntaxNode,
 } from '../../lib/plugin.ts'
-import { SOLVE_CALL } from './syntax.ts'
+import { SOLVE_FUNCTION } from './syntax.ts'
 
 /** Solving numerically (the secant method), for `@solve(…, x, guess)`. */
 const SOLVER = {
@@ -33,24 +34,72 @@ export class SolveForm extends LineForm {
   override readonly stage = LINE_STAGE.expression
 
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
-    const call = SOLVE_CALL.exec(line.text)
-    if (!call || !line.prepared) return undefined
-    return solve(line.text, call, line, line.prepared, host)
+    // (Its parts read only for a line that has a @solve in it at all.)
+    if (!line.prepared || !line.text.includes(`${SIGIL}${SOLVE_FUNCTION}`)) return undefined
+    const read = readSolve(line.parts)
+    if (!read) return undefined
+    if ('error' in read) return { tex: '', error: read.error }
+    return solve(read, line, line.prepared, host)
   }
 }
 
-function solve(text: string, call: RegExpExecArray, line: FormLine, prepared: PreparedLine, host: ModuleHost): LineResult {
+/** A `@solve(…)` line, read: the name it's assigned to (if any), its arguments as typed, and the unit after `to` (if any). */
+interface SolveCall {
+  readonly target?: string
+  readonly args: readonly string[]
+  readonly conversion?: string
+}
+
+/** What's said of a `@solve(…)` that isn't the whole right-hand side. */
+const NOT_WHOLE = '@solve(…) has to be the whole right-hand side, optionally followed by "to unit".'
+
+/** Whether a part is the delimiter `d`. */
+const isDelimiterPart = (p: Part | undefined, d: string) => !!p && isToken(p) && p.t === TOKEN_KIND.delimiter && p.text === d
+
+/** Tokens that only lay a line out. */
+const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
+const said = (parts: readonly Part[]) => parts.filter((p) => !(isToken(p) && LAYOUT.has(p.t)))
+
+/** A call to `@solve`, as the lexer reads one: `@solve` itself, then its bracket. */
+const isSolveCall = (p: Part | undefined): p is SyntaxNode => !!p && !isToken(p) && (p.kind === NODE_KIND.call || p.kind === NODE_KIND.openCall)
+  && isToken(p.parts[0]) && p.parts[0].text === `${SIGIL}${SOLVE_FUNCTION}`
+
+/**
+ * A `@solve(…)` line, read from its parts: `x = @solve(…)` or a bare `@solve(…)`,
+ * the call the whole of what it works out, or followed by `to unit`; its
+ * arguments, between the call's commas, as typed. Undefined if it isn't one;
+ * what's wrong, if it starts as one and isn't.
+ */
+function readSolve(parts: readonly Part[]): SolveCall | { error: string } | undefined {
+  const top = said(parts)
+  const named = !isToken(top[0]) && top[0]?.kind === NODE_KIND.assigned && isDelimiterPart(top[1], ASSIGN)
+  const value = named ? top.slice(2) : top
+  // (What it works out starts with the call: the call itself, or the left of what follows it.)
+  let first: Part | undefined = value[0]
+  while (first && !isToken(first) && first.kind === NODE_KIND.binary) first = first.parts[0]
+  if (!isSolveCall(first)) return undefined
+  if (first.kind === NODE_KIND.openCall || !isDelimiterPart(first.parts.at(-1), ROUND_BRACKETS.close)) return { error: '@solve( is missing its closing bracket.' }
+  const whole = value.map(textOf).join('').trim()
+  const tail = whole.slice(whole.indexOf(textOf(first)) + textOf(first).length).trim()
+  const conversion = CONVERSION_TAIL.exec(tail)?.[1]
+  if (tail && !conversion) return { error: NOT_WHOLE }
+  const inside = first.parts.slice(2, -1)
+  const args: string[] = []
+  let run = ''
+  for (const p of inside) {
+    if (isDelimiterPart(p, SEPARATOR)) {
+      args.push(run.trim())
+      run = ''
+    } else run += textOf(p)
+  }
+  args.push(run.trim())
+  return { target: named ? textOf(top[0]).trim() : undefined, args, conversion }
+}
+
+function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: ModuleHost): LineResult {
   const { literals, declaredSf, displayUnit, notation } = prepared
   const fail = (error: string, tex = '') => ({ tex, error })
-  const target = call[1]
-  const open = call.index + call[0].length - 1
-  const close = closingBracketAt(text, open)
-  if (close < 0) return fail('@solve( is missing its closing bracket.')
-  const tail = text.slice(close + 1).trim()
-  const conversion = CONVERSION_TAIL.exec(tail)?.[1]
-  if (tail && !conversion) return fail('@solve(…) has to be the whole right-hand side, optionally followed by "to unit".')
-
-  const args = splitArgs(text.slice(open + 1, close))
+  const { target, args, conversion } = read
   if (args.length < 2 || args.length > 3) return fail('Write @solve(equation, unknown), or @solve(equation, unknown, guess).')
   const [equation, x, guessText] = args
   if (!IS_NAME.test(x)) return fail(`The second part of solve is the unknown to solve for, like d (got "${x}").`)

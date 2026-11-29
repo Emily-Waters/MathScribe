@@ -211,6 +211,8 @@ export interface PreparedLine {
 export interface FormLine {
   /** Its text, at the form's stage, without spaces at either end. */
   text: string
+  /** What it says, read, as its text stands at the form's stage (see LineInProgress.parts). */
+  readonly parts: readonly Part[]
   mode: DisplayMode
   /** Whether the mode was asked for (on the line, or by its block). */
   explicit: boolean
@@ -240,7 +242,13 @@ export abstract class LineForm extends LineStep {
 
   /** As a step: offered the line as it stands; a form whose name is a namespace defines what it says, nothing if it says nothing. */
   run(line: LineInProgress, host: ModuleHost): LineResult | undefined {
-    const result = this.evaluate({ text: line.text.trim(), mode: line.mode, explicit: line.explicit, prepared: line.prepared }, host)
+    // (Its parts the line's own, read only if the form asks for them.)
+    const result = this.evaluate({
+      text: line.text.trim(), mode: line.mode, explicit: line.explicit, prepared: line.prepared,
+      get parts() {
+        return line.parts
+      },
+    }, host)
     return result && this.assignsNamespace ? { ...result, defines: result.defines ?? [] } : result
   }
 }

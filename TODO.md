@@ -255,6 +255,18 @@ tests, or the Create prompt:
       labels, with rules for which order and which combine. Look at keeping
       `name = expr` plain, with how it's shown said after the expression or as
       settings (e.g., `as deg`, `3 sig`).
+- [ ] `[medium]` **`@scope` and `@text` blocks, and no cards** (2026-11-29,
+      Emily; after the steps a line shows). `@scope { }` is the only scoping
+      block, titled by an optional argument: `@scope(## Title) { }` a heading
+      of that level, `@scope(Title) { }` a plain bold title. `@text(…) { }`
+      (same title form, no scope) replaces `@layout.text`; `Title { }`,
+      `# Title { }` and a bare `{ }` stop being read. `@layout` keeps
+      titlepage, list, center, column, hidden, multiline, sci, dec. No cards:
+      in the Rendered tab, nested blocks are slightly indented with a line
+      down their depth (like an editor's indent guides); in the exports a
+      title is a heading at its level and the lines are plain (the "Blocks as
+      cards" option and mdframed go). Covers `@constants`, species' names and
+      a call's working as well as scopes.
 - [ ] `[medium]` **Steps a line shows, chosen one by one** (2026-11-28,
       Emily; design doc's "Steps a line shows"). The engine tags each step of
       a line's working: `name`, `sym` (symbolic), `sub` (substituted), `sim`

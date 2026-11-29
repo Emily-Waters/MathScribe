@@ -152,8 +152,13 @@ export const DISPLAY_MATHS_MARK = '$$'
 /** A value in text's braces, as typed: `{{c_Na}}`. */
 export const VALUE_BRACES = { open: BRACE_OPEN.repeat(2), close: BRACE_CLOSE.repeat(2) } as const
 
-/** A value in text, `{{c_Na}}`, `{{V:4 to mL}}` (its group: value, what's between the braces). */
-export const VALUE_IN_TEXT = regex(src`${lit(VALUE_BRACES.open)}${named('value', src`${NO_BRACES}+`)}${lit(VALUE_BRACES.close)}`, 'g')
+/**
+ * A value in text, `{{c_Na}}`, `{{V:4 to mL}}`, `{{@steps.only.name.val { F }}}`
+ * (its group: value, what's between the braces, which can hold braces of its
+ * own one deep after its start: a `@steps` block. A brace first is a formula's
+ * around the value, `{{{ion}}}`, not the value's.)
+ */
+export const VALUE_IN_TEXT = regex(src`${lit(VALUE_BRACES.open)}${named('value', src`${NO_BRACES}(?:${NO_BRACES}|${lit(BRACE_OPEN)}${NO_BRACES}*${lit(BRACE_CLOSE)})*`)}${lit(VALUE_BRACES.close)}`, 'g')
 
 /**
  * Between the cells of a row of text (a typed table's: `1 | 12.3 g | pale blue`);

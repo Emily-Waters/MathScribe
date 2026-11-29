@@ -1,6 +1,6 @@
 /** What's kept about the sheet's functions and constants. */
 import { type Contributions } from '../../sheet/values.ts'
-import { KEYWORD, type Notation } from '../../syntax.ts'
+import { KEYWORD, type Notation, type StepsChain } from '../../syntax.ts'
 import type { TupleLook } from './module.ts'
 import type { ParameterDelta } from './propagation.ts'
 import { type Variables } from './scope.ts'
@@ -17,6 +17,14 @@ export interface UserFunction {
   definedIn: Variables
   /** Defined in @layout.multiline: every line that calls it is laid out one = per row. */
   multiline: boolean
+  /**
+   * The chains of the `@steps` blocks around where it's written: the steps its
+   * working shows unless a `@steps` block around a call says otherwise (a
+   * call's are applied after these; see Calculator.traceCall).
+   */
+  steps: readonly StepsChain[]
+  /** A one-line function's body's own chain, `f(x) = @steps.only.name { x }`, applied last: no call changes it. */
+  ownSteps?: StepsChain
   /** Sig figs declared for the result (`f(x):3 = …`), which every call's result has. */
   returnSf?: number
   /** Notation declared for the result (`f(x):sci = …`). */

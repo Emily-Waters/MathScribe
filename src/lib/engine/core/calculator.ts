@@ -6,7 +6,7 @@
 import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
-import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, STEP_KIND, type StepsChain, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type Precision } from '../../syntax.ts'
+import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type Precision } from '../../syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
 import { SheetConstants } from './sheetConstants.ts'
@@ -388,10 +388,15 @@ export class Calculator {
   /**
    * A value for text, `{{c_Na}}`, as LaTeX: its value now, with its sig figs,
    * unit and uncertainty. Settings go on the name as on any line (`V:4`,
-   * `x:sci`), and `to` converts (`V to mL`); any expression works.
+   * `x:sci`), and `to` converts (`V to mL`); any expression works. In a
+   * `@steps` block of its own, `{{@steps.only.name.sym.val { F }}}`, it's its
+   * line with those steps, applied after `steps` (the chains around the text).
    */
-  inlineValue(source: string): { tex?: string; error?: string } {
+  inlineValue(source: string, steps: readonly StepsChain[] = []): { tex?: string; error?: string } {
     if (!this.evaluating) this.quietCalls.clear()
+    const inline = STEPS_SYNTAX.readInline(source)
+    if (inline?.error) return { error: inline.error }
+    if (inline?.chain) return this.inlineSteps(inline.inner, stepsOf([...steps, inline.chain], this.sheetSteps))
     const text = expandDots(this.rewriteLine(source.trim()))
     const settings = NAME_THEN_SETTINGS.exec(text)
     // A name on its own is read as a line of its own, so it shows as the variable
@@ -408,6 +413,12 @@ export class Calculator {
     } finally {
       this.forget(INLINE_VALUE_NAME)
     }
+  }
+
+  /** A value for text with steps of its own (inlineValue): its line, `F = m a = 6.0 N`, showing them. */
+  private inlineSteps(source: string, shown: ShownSteps): { tex?: string; error?: string } {
+    const result = this.evaluateLine(expandDots(this.rewriteLine(source)), shown, true)
+    return result.error ? { error: readableMembers(result.error) } : { tex: nestBrackets(result.tex) }
   }
 
   defineConstant(input: string): CalcResult {
@@ -441,14 +452,15 @@ export class Calculator {
    * Define a function's block (sheetFunctions.ts defineBlock): `opener` is its
    * head and its `=` (`f(x, y) =`), `body` reads its lines at each call.
    * `multiline`: it's inside an `@layout.multiline` block, so every line
-   * calling it is laid out that way. Its result: the function's signature as
-   * LaTeX, or what's wrong with its head.
+   * calling it is laid out that way; `steps`: the chains of the `@steps` blocks
+   * around it (its default steps: see UserFunction.steps). Its result: the
+   * function's signature as LaTeX, or what's wrong with its head.
    */
-  defineFunctionBlock(opener: string, body: FunctionBody, multiline: boolean): LineResult {
+  defineFunctionBlock(opener: string, body: FunctionBody, multiline: boolean, steps: readonly StepsChain[] = []): LineResult {
     const { target } = lineShape(opener)
     // (The tree opens a function's block only after a function's head: this is a safeguard.)
     if (target?.kind !== NODE_KIND.functionHead) return { tex: '', error: `${opener} isn't a function's head: f(x, y) =.` }
-    return this.functions.defineBlock(target.name, target.entries!.filter(Boolean), body, multiline, target.settings)
+    return this.functions.defineBlock(target.name, target.entries!.filter(Boolean), body, multiline, steps, target.settings)
   }
 
   /**
@@ -571,11 +583,16 @@ export class Calculator {
    * Show what happens inside a call: work out the function's expression through
    * the normal line evaluator, in a scope like the function's own, with each
    * parameter bound to its argument's value, sig figs and uncertainty. Returns
-   * the working of the calls inside it, and the pieces of its expression.
+   * the working of the calls inside it, and the pieces of its expression. Its
+   * working shows the steps of the `@steps` blocks around where the function
+   * is written, then around the call, then its body's own (UserFunction.steps).
    */
-  private traceCall(call: CallExpr, literals: Map<number, string>, shown: ShownSteps, explicit: boolean) {
+  private traceCall(call: CallExpr, literals: Map<number, string>) {
     const def = this.functions.named(call.fn.name)
     if (!def || def.params.length !== call.args.length || this.traceDepth >= MAX_TRACE_DEPTH) return null
+    const chains = [...def.steps, ...this.lineSteps, ...(def.ownSteps ? [def.ownSteps] : [])]
+    const shown = stepsOf(chains, this.sheetSteps)
+    const explicit = chains.length > 0
 
     // A series given whole, f(t): its parameter is that series (the variables it is, t__1, t__2, …), not a value.
     const series = call.args.map((a) => this.seriesGiven(a))
@@ -673,6 +690,9 @@ export class Calculator {
       // The function's own .multiline lays out its working too.
       const outerMultiline = this.multiline
       this.multiline = outerMultiline || def.multiline
+      // (A call in its working is made in its working's steps.)
+      const outerSteps = this.lineSteps
+      this.lineSteps = chains
       // Given a series, the call is what its body comes to here (a function's compiled body takes only values):
       // worked out as a hidden name's line, whose value, sig figs and uncertainty the caller then uses.
       const held = series.some(Boolean) ? calledName(0) : undefined
@@ -681,9 +701,10 @@ export class Calculator {
         r = this.evaluateLine(held ? `${held} ${ASSIGN} ${def.expression}` : def.expression, shown, explicit)
       } finally {
         this.multiline = outerMultiline
+        this.lineSteps = outerSteps
       }
       const result = held && !r.error ? this.vars.get(held) : undefined
-      return { lines: r.trace ?? [], calls: r.calls, ret: r.parts, retSf: def.returnSf ?? r.sf, result, error: held ? r.error : undefined }
+      return { lines: r.trace ?? [], calls: r.calls, ret: r.parts, shown, retSf: def.returnSf ?? r.sf, result, error: held ? r.error : undefined }
     } finally {
       this.working.paramAliases = callerAliases
       this.working.seriesAliases = callerSeriesAliases
@@ -730,7 +751,8 @@ export class Calculator {
     const explicit = steps.length > 0
     // A line can be worked out while another is (a function's block's, read for a call on it): what's set for
     // the line it's in is put back after it, and the modules hear only of the outermost line.
-    const outer = { multiline: this.multiline, notation: this.lineNotation }
+    const outer = { multiline: this.multiline, notation: this.lineNotation, steps: this.lineSteps }
+    this.lineSteps = steps
     const nested = this.evaluating++ > 0
     this.multiline = multiline
     this.lineNotation = notation
@@ -764,6 +786,7 @@ export class Calculator {
     } finally {
       this.multiline = outer.multiline
       this.lineNotation = outer.notation
+      this.lineSteps = outer.steps
       if (!nested) for (const m of this.modules) m.endLine()
       this.evaluating--
     }
@@ -779,6 +802,9 @@ export class Calculator {
 
   /** The steps the sheet's lines show, where no `@steps` block says otherwise (and what `@steps.sheet` starts from). */
   private readonly sheetSteps: ShownSteps = SHOWN_STEPS.sheet
+
+  /** The chains of the `@steps` blocks around the line being evaluated (a call in a function's working: around the call, after its definition's). */
+  private lineSteps: readonly StepsChain[] = []
 
   /** `.multiline` on a block around the line being evaluated: each `=` (and in a call's working too) on its own row. */
   private multiline = false
@@ -968,7 +994,7 @@ export class Calculator {
       if (words !== undefined) return this.displayNames.defineTemplate(target.name, params, words)
       // `f(x, y) = …`: a function;
       // `f(x):3:deg = …`: settings for what the function gives back.
-      return this.functions.define(target.name, params, shape.value, this.multiline, target.settings)
+      return this.functions.define(target.name, params, shape.value, this.multiline, this.lineSteps, target.settings)
     }
     return undefined
   }
@@ -1173,7 +1199,7 @@ export class Calculator {
     /** Whether the line is only a call to a function's block, which its block shows (CalcResult.shownByCall). */
     let shownByCall = false
     for (const call of this.functions.callsIn(shown)) {
-      const t = this.traceCall(call, literals, showing, explicit)
+      const t = this.traceCall(call, literals)
       if (!t) continue
       calls.push(...(t.calls ?? []))
       if (t.error) return { tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), error: t.error, trace, info: ctx.info }
@@ -1196,9 +1222,9 @@ export class Calculator {
         trace.push(...t.lines)
         // A line that's a call to a one-line function: the call, then its body with the arguments in, worked out (y = sq(3.0) = 3.0² = 9.0).
         if (call === bare && t.ret) {
-          // (Its function's formula, a step in names.)
-          if (t.ret.expr !== exprTex) steps.push(stepOf(STEP_KIND.sym, t.ret.expr))
-          steps.push(...t.ret.steps)
+          // (Its function's formula, a step in names, and its working: as many of them as its own steps show.)
+          if (t.ret.expr !== exprTex && t.shown!.has(STEP_KIND.sym)) steps.push(stepOf(STEP_KIND.sym, t.ret.expr))
+          steps.push(...t.ret.steps.filter((s) => t.shown!.has(s.kind)))
           wholeLineTraced = true
           returnSf = t.retSf
         }
@@ -1218,6 +1244,9 @@ export class Calculator {
     // `a.sum`, `a.avg`, …: show how the series is combined.
     const agg = isSymbol(bare) ? this.vars.get(bare.name)?.agg : undefined
     if (agg) step(() => this.aggregates.working(agg))
+    // A line that's just a variable's name: what it was defined as, in names (T = x + y), its step in names.
+    const definition = isSymbol(bare) && !assigned && !uncRef && !agg ? this.vars.get(bare.name)?.def : undefined
+    if (definition) step(() => [stepOf(STEP_KIND.sym, this.working.tex(definition, new Map()))])
 
     // A module's calls written as the names they come to (`\max(t)` as t_3), as a step of its own, which the values go into.
     const named = wholeLineTraced ? shown : this.modules.reduce((n, m) => m.namedWorking(n, this.host) ?? n, shown)

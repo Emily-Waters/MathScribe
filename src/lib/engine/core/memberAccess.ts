@@ -5,7 +5,7 @@
  */
 import { lexExpression } from '../../tree/lexer.ts'
 import { TOKEN_KIND, isCallKind, isToken, type Part, type Token } from '../../tree/nodes.ts'
-import { IS_DIGITS, MEMBER_DOT, MEMBER_INDEX, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL, inClass, regex, src } from '../../syntax.ts'
+import { IS_DIGITS, MEMBER_DOT, MEMBER_INDEX, NAMESPACE, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL, inClass, regex, src } from '../../syntax.ts'
 import { JOIN, RESERVED_NAMESPACES, SLICE_COLON, type SliceSpec, memberName, seriesMemberName, sliceName } from '../../sheet/names.ts'
 
 /** A token of a line, and whether it's what a call calls (`f` in `f(x)`, `@chem.mm` in `@chem.mm({H2O})`). */
@@ -153,7 +153,8 @@ export function expandDots(text: string): string {
     if (t.t === TOKEN_KIND.builtin && t.text.includes(MEMBER_DOT)) {
       const precision = PRECISION_END.exec(t.text)?.[0] ?? ''
       const [namespace, ...members] = t.text.slice(SIGIL.length, t.text.length - precision.length).split(MEMBER_DOT)
-      out += `${SIGIL}${insideName(namespace, members)}${precision}`
+      // (A `@steps` chain isn't a value: its words stay as written, for what reads it, `@steps.only.name { x }`.)
+      out += namespace === NAMESPACE.steps ? t.text : `${SIGIL}${insideName(namespace, members)}${precision}`
       continue
     }
     out += t.text

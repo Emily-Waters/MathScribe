@@ -406,6 +406,8 @@ class FunctionReader extends NodeReader {
     // Its return line ends it: what's after it is never read.
     const end = item.body.findIndex((b) => b.node.kind === NODE_KIND.functionReturn)
     const read = end < 0 ? item.body : item.body.slice(0, end + 1)
+    // (Its lines show the steps of the @steps blocks around where it's written, then around the call, then their own.)
+    const defined = sheet.context.steps
     const body: FunctionBody = (title) => {
       const call: GroupBlock = {
         kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: `$${title}$`, children: [], locals: [],
@@ -416,7 +418,7 @@ class FunctionReader extends NodeReader {
       sheet.functionCall = call
       sheet.open.push(call)
       try {
-        sheet.readItems(read)
+        sheet.readItems(read, { ...sheet.context, steps: [...defined, ...sheet.context.steps] })
       } finally {
         // (A block in it left open closes with it.)
         sheet.open.length = depth
@@ -424,7 +426,7 @@ class FunctionReader extends NodeReader {
       }
       return call
     }
-    const { tex: signature, error } = sheet.calc.defineFunctionBlock(head, body, sheet.context.multiline)
+    const { tex: signature, error } = sheet.calc.defineFunctionBlock(head, body, sheet.context.multiline, defined)
     const written = new Written(sheet, signature, end < 0 ? undefined : item.body[end])
     sheet.add({
       kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: `$${signature}$`, note, children: written.blocks(item.body), locals: [],

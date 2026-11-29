@@ -210,11 +210,20 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           'A value is worked out where the text is, so it must be defined above it: one that isn\'t is marked '
             + 'as an error, and left as typed.',
           'Inside $…$, {{…}} is left alone. In the exports, each value is inline maths.',
+          'In a @steps block of its own, {{@steps.only.name.sym { v }}}, it\'s worked out as a line of the sheet '
+            + 'there would be, showing those steps (after the @steps blocks around the text): v = d/t.',
         ],
         examples: [{
           source: [
             'T = [1.21 s, 1.17 s]',
             '> The mean period was {{T.avg}}.',
+          ].join('\n'),
+        }, {
+          source: [
+            'd = 2.00 m',
+            't = 0.50 s',
+            'v = d / t',
+            '> The speed, {{@steps.only.name.sym.val { v }}}, is steady.',
           ].join('\n'),
         }],
       },
@@ -833,7 +842,11 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           'Blocks inside each other build from the outside in: the nearest .full, .only or .sheet sets the steps, '
             + 'and the chains inside it change them.',
           'Steps appear in their order, whatever order they\'re written in. A line with an error shows every step.',
-          'On a line that\'s just a name (delta F, t.avg), sym is how it\'s worked out (δF = √(…)).',
+          'On a line that\'s just a name, sym is how it\'s worked out: a variable\'s definition (T = x + y), delta '
+            + 'F\'s formula (δF = √(…)), t.avg\'s (t̄ = (1/n)Σ tᵢ).',
+          'A one-line function\'s body can be in a @steps block of its own, f(x) = @steps.only.name.val { 2 * x }: '
+            + 'its working shows those steps whatever a call\'s block says. Otherwise a function\'s working shows the '
+            + 'steps of the @steps blocks around where it\'s written, then around the call, then any in its body.',
           'Which steps show is only ever set by a @steps block: a single line takes its own by sitting in one.',
           'An error, each explained: .not twice; .not or .only with nothing after it; a step both shown and left '
             + 'out; .not after .only; more than one of .full, .only and .sheet, or one not first; a word that isn\'t '

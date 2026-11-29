@@ -12,7 +12,7 @@ import { parameterDeltas } from './propagation.ts'
 import { argumentUncertaintyName } from '../../sheet/names.ts'
 import { EXACT } from '../../maths/sigfigs.ts'
 import type { VariableFields } from '../../sheet/values.ts'
-import { EXACT_SETTING, PERCENT } from '../../syntax.ts'
+import { EXACT_SETTING, PERCENT, STEPS_SYNTAX, type StepsChain } from '../../syntax.ts'
 import { nestBrackets } from '../../maths/brackets.ts'
 import { SETTING_PLACE, moduleSettingProblem, type TupleLook } from './module.ts'
 import type { LineResult } from './results.ts'
@@ -118,9 +118,15 @@ export class SheetFunctions {
    * through mathjs like any other function, so units, sig figs and uncertainty
    * propagation apply. `returnSettings`: settings for the result, written after
    * the parameters as on a variable (`f(x):3:deg`), each without its `:`: every
-   * call's result is shown (and kept) that way.
+   * call's result is shown (and kept) that way. `steps`: the chains of the
+   * `@steps` blocks around it; its body can be in one of its own,
+   * `@steps.only.name { x }`, whose steps no call changes.
    */
-  define(name: string, paramSpecs: readonly string[], expression: string, multiline: boolean, returnSettings: readonly string[]): LineResult {
+  define(name: string, paramSpecs: readonly string[], written: string, multiline: boolean, steps: readonly StepsChain[], returnSettings: readonly string[]): LineResult {
+    const inline = STEPS_SYNTAX.readInline(written)
+    if (inline?.error) return { tex: '', error: inline.error }
+    const expression = inline ? inline.inner : written
+    const ownSteps = inline?.chain
     const head = this.head(name, paramSpecs, returnSettings, expression)
     if ('failed' in head) return head.failed
     const { params, signature, inUnit } = head
@@ -153,7 +159,7 @@ export class SheetFunctions {
         : multiply(args[d.param] as Value, 0)))
       return shownResult(evaluateCompiled(code, local), head)
     }
-    this.keep(name, fn, { ...head, expression, definedIn, multiline, deltas })
+    this.keep(name, fn, { ...head, expression, definedIn, multiline, steps, ownSteps, deltas })
     return { tex: nestBrackets(tex) }
   }
 
@@ -167,7 +173,7 @@ export class SheetFunctions {
    * showing); what the definition shows is the reader's. Its result:
    * the function's signature as LaTeX, or what's wrong with its head.
    */
-  defineBlock(name: string, paramSpecs: readonly string[], body: FunctionBody, multiline: boolean, returnSettings: readonly string[]): LineResult {
+  defineBlock(name: string, paramSpecs: readonly string[], body: FunctionBody, multiline: boolean, steps: readonly StepsChain[], returnSettings: readonly string[]): LineResult {
     const head = this.head(name, paramSpecs, returnSettings, '')
     if ('failed' in head) return head.failed
     const definedIn = this.host.variables()
@@ -175,7 +181,7 @@ export class SheetFunctions {
       if (args.length !== head.params.length) throw new Error(wrongArguments(name, head.params, args))
       return this.host.callQuietly(name, this.of(fn)!, args)
     }
-    this.keep(name, fn, { ...head, expression: '', body, definedIn, multiline, deltas: [] })
+    this.keep(name, fn, { ...head, expression: '', body, definedIn, multiline, steps, deltas: [] })
     return { tex: head.signature }
   }
 

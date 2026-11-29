@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 import { MEMBER_DOT, NAME, NAME_CHAR, NAMESPACE, SIGIL } from './lexical.ts'
 import { lit, named, regex, src, words, type WordOf } from './patterns.ts'
-import { BLOCK_OPEN } from './blocks.ts'
+import { BLOCK_CLOSE, BLOCK_OPEN } from './blocks.ts'
 
 /**
  * The kinds of step a line's working is made of, in the order they're shown;
@@ -75,8 +75,14 @@ const asWord = (word: string) => `${MEMBER_DOT}${word}`
  * language tree's `@steps`, builtins.ts.)
  */
 export class StepsSyntax {
+  /** A chain's words, each after its dot (its group: members). */
+  private static readonly MEMBERS = named('members', src`(?:${lit(MEMBER_DOT)}${NAME})*`)
+
   /** The opener: `@steps.not.sub {` (its group: members, each after its dot). Any name is read as a word, so one that isn't gets a message. */
-  private static readonly OPENER = regex(src`^${SIGIL}${NAMESPACE.steps}${named('members', src`(?:${lit(MEMBER_DOT)}${NAME})*`)}(?!${NAME_CHAR})\s*\{$`)
+  private static readonly OPENER = regex(src`^${SIGIL}${NAMESPACE.steps}${StepsSyntax.MEMBERS}(?!${NAME_CHAR})\s*${lit(BLOCK_OPEN)}$`)
+
+  /** A body in a block of its own on one line, `@steps.only.name { x }` (its groups: members, inner). */
+  private static readonly INLINE = regex(src`^${SIGIL}${NAMESPACE.steps}${StepsSyntax.MEMBERS}(?!${NAME_CHAR})\s*${lit(BLOCK_OPEN)}${named('inner', '.*')}${lit(BLOCK_CLOSE)}$`)
 
   /** The block's name as written, from its words: `@steps.not.sub`. */
   name(...members: readonly string[]): string {
@@ -91,8 +97,22 @@ export class StepsSyntax {
   /** An opener, `@steps.only.name.val {`, read; null if the line isn't one. */
   read(body: string): StepsOpener | null {
     const groups = StepsSyntax.OPENER.exec(body)?.groups
-    if (!groups) return null
-    const members = groups.members.split(MEMBER_DOT).slice(1)
+    return groups ? this.opener(groups.members) : null
+  }
+
+  /**
+   * A one-line function's body in a `@steps` block of its own,
+   * `@steps.only.name { x }`: its chain, and the expression inside; null if
+   * it isn't one. (The steps its working shows, which no call changes.)
+   */
+  readInline(expression: string): (StepsOpener & { inner: string }) | null {
+    const groups = StepsSyntax.INLINE.exec(expression.trim())?.groups
+    return groups ? { ...this.opener(groups.members), inner: groups.inner.trim() } : null
+  }
+
+  /** A chain's words as written after `@steps`, `.not.sub`, read. */
+  private opener(written: string): StepsOpener {
+    const members = written.split(MEMBER_DOT).slice(1)
     const error = this.problem(members)
     return error ? { members, error } : { members, chain: this.chain(members) }
   }

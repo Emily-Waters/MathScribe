@@ -188,7 +188,7 @@ export class SheetReader {
     if (!text.includes(CURLY_BRACKETS.open)) return { text }
     let error: string | undefined
     const filled = outsideMaths(text, (part) => part.replace(VALUE_IN_TEXT, (whole, source: string) => {
-      const v = this.calc.inlineValue(source)
+      const v = this.calc.inlineValue(source, this.context.steps)
       if (v.tex !== undefined) return `$${v.tex}$`
       error ??= `${whole}: ${v.error}`
       return whole

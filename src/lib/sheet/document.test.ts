@@ -330,6 +330,21 @@ describe('@steps blocks', () => {
     expect(errorOf('.full.not.name.sym.sub.sim.raw.val')).toMatch(/leaves out every step/)
     expect(readable(lineAt('@steps.not {\n    x = 2 * 3\n}', 2).tex)).toBe('x = 2\\times 3 = 6')
   })
+
+  it('show a value in text with steps of its own, `{{@steps.only.name.sym.val{F}}}`, after those around it', () => {
+    /** A text block's line, with its values filled in. */
+    const textOf = (src: string) => {
+      const block = sheet(src).blocks.find((b) => b.kind === BLOCK_KIND.layout && b.style === 'text') as LayoutBlock
+      return (block.children[0] as { text: string }).text
+    }
+    const prose = (value: string) => `${F}F = m * a\n@layout.text {\n    The force is ${value}.\n}`
+    expect(textOf(prose('{{F}}'))).toBe('The force is $6.00\\,\\mathrm{N}$.')
+    expect(textOf(prose('{{@steps.only.name.val{F}}}'))).toBe('The force is $F = 6.00\\,\\mathrm{N}$.')
+    expect(textOf(prose('{{@steps.only.name{F}}}'))).toBe('The force is $F$.')
+    expect(textOf(prose('{{@steps.only.sym.val { 2 * F }}}'))).toBe('The force is $2 F = 12.0\\,\\mathrm{N}$.')
+    const text = sheet(prose('{{@steps.not{F}}}')).blocks.find((b) => b.kind === BLOCK_KIND.layout) as LayoutBlock
+    expect((text.children[0] as { error?: string }).error).toMatch(/ends with \.not/)
+  })
 })
 
 describe('text blocks', () => {

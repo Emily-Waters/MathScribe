@@ -155,15 +155,13 @@ describe('the Word export', () => {
     expect(exportOf('# Setup', { numberSections: false })['word/document.xml']).not.toContain('1\u2003')
   })
 
-  it('makes blocks cards with a shaded title bar, or indented sections without cards', () => {
-    const src = '@scope(Steeper ramp) {\n  a = 9.81 m/s^2 * sin(45.0 deg)\n}'
-    const card = exportOf(src)['word/document.xml']
-    expect(card).toContain('<w:tbl>')
-    expect(card).toContain('w:fill="F2F2F2"')
-    expect(card).toContain('Steeper ramp')
-    const plain = exportOf(src, { cards: false })['word/document.xml']
-    expect(plain).not.toContain('<w:tbl>')
-    expect(plain).toContain('<w:ind w:left="425"/>')
+  it('makes a block’s title a heading of its level, a plain one bold, its lines plain under it', () => {
+    const doc = exportOf('@scope(Steeper ramp) {\n  a = 9.81 m/s^2 * sin(45.0 deg)\n}\n@scope(## Energy) {\n  E = 1.0 J\n}')['word/document.xml']
+    expect(doc).not.toContain('<w:tbl>')
+    expect(doc).not.toContain('<w:ind w:left=')
+    expect(doc).toMatch(/<w:pStyle w:val="Heading3"\/><\/w:pPr><w:r><w:rPr><w:b\/><\/w:rPr><w:t xml:space="preserve">Steeper ramp/)
+    // (A subsection's number, before any section: 0.1, as LaTeX numbers it.)
+    expect(doc).toMatch(/<w:pStyle w:val="Heading2"\/><\/w:pPr><w:r><w:t xml:space="preserve">0\.1 <\/w:t><\/w:r>.*Energy/)
   })
 
   it('makes lists Word lists, each numbered list starting at 1', () => {

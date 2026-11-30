@@ -1,5 +1,5 @@
 /**
- * The LaTeX export's toolkit: text, equations, cards and errors, as LaTeX.
+ * The LaTeX export's toolkit: text, equations, headings and errors, as LaTeX.
  * These are the pieces each kind of block writes itself with (see constructs/);
  * none of them knows about blocks, so a construct can use them without the
  * export (latex.ts) being involved.
@@ -8,8 +8,9 @@ import { TITLE_SEGMENT, titleSegments } from './textSegments.ts'
 import { inClass, lit, regex, src } from '../syntax.ts'
 import {
   ANY_COMMAND, HREF_SPECIAL, TEXT_AS_MATHS, TEXT_AS_MATHS_CHAR, TEX_ALIGN, TEX_ENVIRONMENT, TEX_ESCAPE, TEX_GROUP, TEX_LIST, TEX_RELATION,
-  TEX_ROUND, TEX_SIGN, TEX_SUBSCRIPT, TEX_SUPERSCRIPT, commands, escapeTexChars, escapedBraceAt, texCommand,
+  TEX_ROUND, TEX_SIGN, TEX_SUBSCRIPT, TEX_SUPERSCRIPT, TEX_UNNUMBERED, commands, escapeTexChars, escapedBraceAt, texCommand,
 } from '../latex/syntax.ts'
+import { HEADING_LEVEL, type HeadingLevel } from '../sheet/blocks.ts'
 import type { LatexOptions } from './latex.ts'
 
 // ---------------------------------------------------------------------------
@@ -44,6 +45,36 @@ export const LINK_COMMAND = 'href'
 /** Title and note of a block, as one heading. */
 export const heading = (title: string, note?: string) =>
   [title, note && titleToLatex(note)].filter(Boolean).join(' --- ')
+
+/**
+ * A heading line, `text` already LaTeX: a section, a subsection (numbered, or
+ * starred if `numbered` is off), or for any other level a bold line of its own,
+ * kept on the page with what's under it (as LaTeX keeps a section's).
+ */
+export function headingLine(level: HeadingLevel, text: string, numbered: boolean): string {
+  const star = numbered ? '' : TEX_UNNUMBERED
+  if (level === HEADING_LEVEL.section) return `\\section${star}{${text}}`
+  if (level === HEADING_LEVEL.subsection) return `\\subsection${star}{${text}}`
+  return `\\noindent\\textbf{${text}}\\par\\nobreak`
+}
+
+/**
+ * A block with a title (`@scope(## Energy) { }`, `@constants`): its title as
+ * the heading line its level makes (a plain title, as a bold line), then its
+ * body as it is, nothing around it ('' for neither).
+ */
+export function titled(o: LatexOptions, title: string, note: string | undefined, body: string, level?: HeadingLevel): string {
+  return [titleLine(o, title, note, level), body].filter(Boolean).join(BETWEEN_PARAGRAPHS)
+}
+
+/** A block's title (and note) as the heading line its level makes, a plain title's a bold line ('' for neither). */
+export function titleLine(o: LatexOptions, title: string, note: string | undefined, level: HeadingLevel = HEADING_LEVEL.paragraph): string {
+  const text = heading(title && titleToLatex(title), note)
+  return text && headingLine(level, text, o.numberSections)
+}
+
+/** Between paragraphs (and a heading line and what's under it): a blank line. */
+export const BETWEEN_PARAGRAPHS = '\n\n'
 
 /** An equation to display, with its note (set at the right margin). */
 export interface Equation {
@@ -286,14 +317,6 @@ function brokenRow(before: string, row: string, share: number): string {
   return `\\${FIT_ROW_MACRO}{${before}}{${row}}{\\begin{aligned}[t]${rows}\\end{aligned}}`
 }
 
-
-/** A block with a title: a card (with cards on), else a paragraph heading and an indented body. */
-export function titled(o: LatexOptions, title: string, body: string): string {
-  if (o.cards) {
-    return [`\\begin{mdframed}[style=msblock${title ? `, frametitle={${title}}` : ''}]`, body, '\\end{mdframed}'].join('\n')
-  }
-  return [title ? `\\paragraph{${title}}` : '', '\\begin{quote}', body, '\\end{quote}'].filter(Boolean).join('\n')
-}
 
 /** A line with an error, as a LaTeX comment (so it doesn’t stop the document compiling). */
 export const errorComment = (line: number, what: string, error: string) => `% Line ${line}: ${what}\n% Error: ${error}`

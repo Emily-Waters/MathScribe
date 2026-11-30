@@ -51,13 +51,18 @@ export function isNameFormula(subscript: string): boolean {
   return [...subscript.matchAll(ELEMENT_COUNT)].every((m) => isElement(m[1]))
 }
 
-/** Text with each formula, `{Na^+}`, as inline maths: $\ce{Na^+}$. */
+/**
+ * Text with each formula, `{Na^+}`, as inline maths: ${\ce{Na^+}}$. (Braced, so
+ * a subscript put after it, a display name's `Count of {CuSO4}` as a series'
+ * member, goes on the whole formula: LaTeX won't take one straight after the
+ * subscript a formula can end in.)
+ */
 export const withFormulas = (text: string) =>
   outsideMaths(text, (part) => part.replace(FORMULA_IN_TEXT, (_, inside: string) => {
     // A species' name on its own is shown as its declaration (or the line) says: as the word, or its formula.
     const named = activeSpeciesNames?.named(inside.trim())
     if (named && (lineSpeciesDisplay ?? named.display) === SPECIES_DISPLAY.name) return named.name
-    return `$${formulaTex(activeSpeciesNames?.expandFormula(inside) ?? inside)}$`
+    return `$${TEX_GROUP.open}${formulaTex(activeSpeciesNames?.expandFormula(inside) ?? inside)}${TEX_GROUP.close}$`
   }))
 
 /** Whether LaTeX uses a formula (so a LaTeX document needs mhchem). */

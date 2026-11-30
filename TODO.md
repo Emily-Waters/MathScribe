@@ -255,27 +255,6 @@ tests, or the Create prompt:
       labels, with rules for which order and which combine. Look at keeping
       `name = expr` plain, with how it's shown said after the expression or as
       settings (e.g., `as deg`, `3 sig`).
-- [ ] `[medium]` **`@scope` and `@text` blocks, and no cards** (2026-11-29,
-      Emily; after the steps a line shows). `@scope { }` is the only scoping
-      block, titled by an optional argument: `@scope(## Title) { }` a heading
-      of that level, `@scope(Title) { }` a plain bold title. `@text(…) { }`
-      (same title form, no scope) replaces `@layout.text`; `Title { }`,
-      `# Title { }` and a bare `{ }` stop being read. `@layout` keeps
-      titlepage, list, center, column, hidden, multiline, sci, dec. No cards:
-      in the Rendered tab, nested blocks are slightly indented with a line
-      down their depth (like an editor's indent guides); in the exports a
-      title is a heading at its level and the lines are plain (the "Blocks as
-      cards" option and mdframed go). Covers `@constants`, species' names and
-      a call's working as well as scopes. Decided (2026-11-29): `@layout`
-      blocks take no title (wrap one in `@scope(Title)`); `@text` is hidden or
-      set in columns by a layout around it (`@layout.column { @text { } }`,
-      two blank lines starting the next column, a text block of its own).
-      Step 1 done (2026-11-29): the language, every sheet converted, cards
-      still drawn; a `@text(## Title)` is numbered but not yet drawn as a
-      heading. Step 2 done (2026-11-29): in the Rendered tab, a block that
-      holds lines of its own (@scope, @constants, species, data, a call's
-      working) is its title (a heading's drawn as one) and its lines with an
-      indent guide; layout and @steps blocks have none. Next: 3, the exports.
 - [ ] `[low]` **The `raw` step, made** (2026-11-29). `@steps.raw` is read
       and chosen, but no line makes a raw step yet: the value before
       rounding, `1/3 = 0.33333… ≈ 0.333`, only where it differs from the

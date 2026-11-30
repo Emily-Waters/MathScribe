@@ -3,40 +3,39 @@
  * lines are arranged in each export. A block with no layout (`@steps.only.name.val { }`,
  * only display settings) keeps its lines as they are.
  */
-import { BLOCK_KIND, listItems, type Block, type LayoutBlock } from '../../sheet/blocks.ts'
+import { BLOCK_KIND, HEADING_LEVEL, listItems, type Block, type LayoutBlock } from '../../sheet/blocks.ts'
 import { columnParts } from './columns.ts'
 import { LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, LIST_MARKER, type LayoutStyle, type ListMarker } from '../../syntax.ts'
 import { ALIGN } from '../alignment.ts'
-import { errorComment, heading as latexHeading, titleToLatex } from '../latexKit.ts'
+import { BETWEEN_PARAGRAPHS, errorComment, heading as latexHeading, titleLine, titleToLatex } from '../latexKit.ts'
+import type { LatexOptions } from '../latex.ts'
 import {
-  PAGE_BREAK, SPACING, TITLE_PAGE_SIZE_STEP, TITLE_STYLE, baseProps, fontSizeOf, heading as docxHeading, itemXml, titleRuns,
+  PAGE_BREAK, SPACING, TITLE_PAGE_SIZE_STEP, TITLE_STYLE, fontSizeOf, heading as docxHeading, headingParagraph, itemXml, titleRuns,
   type Ctx, type Item,
 } from '../docxKit.ts'
 import { Construct, type DocxOut, type LatexOut } from './construct.ts'
 
-/** A block's title (and note) as a LaTeX run-in heading, if it has one. */
-const paragraph = (title: string) => (title ? `\\paragraph{${title}}` : '')
+/** A block's title line (as titleLine writes it, or ''), then what's under it. */
+const under = (title: string, body: string) => [title, body].filter(Boolean).join(BETWEEN_PARAGRAPHS)
 
 /**
- * A block's title as a heading on a line of its own, above what's under it (a
- * run-in title, \paragraph, needs something after it to be on a line of its
- * own; that empty line is taken back).
+ * One layout: how a block's lines are arranged, given its title as each export
+ * writes it (a heading line: a `@text` block's title, or a block's note).
  */
-const paragraphAbove = (title: string) => title && `${paragraph(title)}\\mbox{}\\par\\nobreak\\vspace{-\\baselineskip}`
-
-/** One layout: how a block's lines are arranged, given its title as each export writes it. */
 abstract class Layout {
   abstract latex(b: LayoutBlock, title: string, out: LatexOut): string
   abstract docx(b: LayoutBlock, ctx: Ctx, title: Item[], out: DocxOut): Item[]
+
+  /** Its title (and note) in LaTeX, as `latex` is given it: a heading line of its level. */
+  latexTitle(b: LayoutBlock, o: LatexOptions): string {
+    return titleLine(o, b.title, b.note, b.section?.level)
+  }
 }
 
 /** Prose (`@text`), or no layout at all (`@steps.only.name.val`): the lines as they are, under the title. */
 class PlainLayout extends Layout {
   latex(b: LayoutBlock, title: string, out: LatexOut): string {
-    // (Over a text block's own heading, the title is on a line of its own, not run in with it.)
-    const first = b.children[0]
-    const heading = first?.kind === BLOCK_KIND.text && first.heading ? paragraphAbove(title) : paragraph(title)
-    return [heading, out.join(b.children)].filter(Boolean).join('\n')
+    return under(title, out.join(b.children))
   }
 
   docx(b: LayoutBlock, ctx: Ctx, title: Item[], out: DocxOut): Item[] {
@@ -51,7 +50,7 @@ class CenterLayout extends Layout {
 
   latex(b: LayoutBlock, title: string, out: LatexOut): string {
     const env = CenterLayout.ENVIRONMENT
-    return [paragraph(title), `\\begin{${env}}`, out.join(b.children), `\\end{${env}}`].filter(Boolean).join('\n')
+    return under(title, [`\\begin{${env}}`, out.join(b.children), `\\end{${env}}`].join('\n'))
   }
 
   docx(b: LayoutBlock, ctx: Ctx, title: Item[], out: DocxOut): Item[] {
@@ -92,7 +91,7 @@ class ListLayout extends Layout {
   }
 
   latex(b: LayoutBlock, title: string, out: LatexOut): string {
-    return [paragraph(title), this.list(b, 0, out)].filter(Boolean).join('\n')
+    return under(title, this.list(b, 0, out))
   }
 
   /** A list as LaTeX's itemize or enumerate (and its sub-lists inside it, a level deeper). */
@@ -145,6 +144,11 @@ class TitlePageLayout extends Layout {
    * under the title.
    */
   private static readonly LATEX = { environment: 'titlepage', titleSize: '\\LARGE', gap: '2em' } as const
+
+  /** (Its title is set as the page's, large: the text alone, with its note.) */
+  override latexTitle(b: LayoutBlock): string {
+    return latexHeading(b.title && titleToLatex(b.title), b.note)
+  }
 
   latex(b: LayoutBlock, title: string, out: LatexOut): string {
     const { environment, titleSize, gap } = TitlePageLayout.LATEX
@@ -207,7 +211,7 @@ class ColumnArrangement extends Layout {
       // (\vspace{0pt}: the columns' tops line up, whatever each starts with.)
       .map((part) => [`\\begin{minipage}[t]{${width}}\\vspace{0pt}`, layout.latex(part, '', column), '\\end{minipage}'].join('\n'))
       .join(`%\n\\hspace{${gap}}%\n`)}\\par`
-    return [paragraphAbove(title), rows.map(row).join(`\n${rowGap}\n`)].filter(Boolean).join('\n')
+    return under(title, rows.map(row).join(`\n${rowGap}\n`))
   }
 
   docx(b: LayoutBlock, ctx: Ctx, title: Item[], out: DocxOut): Item[] {
@@ -252,14 +256,14 @@ export class LayoutConstruct extends Construct<LayoutBlock> {
   latex(b: LayoutBlock, out: LatexOut): string {
     if (b.error && !b.children.length) return errorComment(b.line, LAYOUT_SYNTAX.openerOf(b), b.error)
     if (b.display === DISPLAY.hidden) return ''
-    return arrangementOf(b).latex(b, latexHeading(b.title && titleToLatex(b.title), b.note), out)
+    // (In columns, the title's set as its layout sets it, above them.)
+    return arrangementOf(b).latex(b, layoutOf(b).latexTitle(b, out.o), out)
   }
 
   docx(b: LayoutBlock, ctx: Ctx, out: DocxOut): Item[] {
     if (b.display === DISPLAY.hidden || (b.error && !b.children.length)) return []
-    const title: Item[] = b.title || b.note
-      ? [{ props: { ...baseProps(ctx), keepNext: true, ...SPACING.title }, content: docxHeading(b.title, b.note) }]
-      : []
+    const level = b.section?.level ?? HEADING_LEVEL.paragraph
+    const title: Item[] = b.title || b.note ? [headingParagraph(ctx, level, docxHeading(b.title, b.note), b.section?.number)] : []
     return arrangementOf(b).docx(b, ctx, title, out)
   }
 

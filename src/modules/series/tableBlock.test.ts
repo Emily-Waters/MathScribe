@@ -189,7 +189,7 @@ describe('a table’s row labels', () => {
 
   it('are text as a sheet’s is: a formula, maths, and a comma in a label', () => {
     const source = `${DATA}salts = ["{KCl}", "Potassium bromide, $x_1$"]\n@table(t; labels salts)`
-    expect(tableOf(source)).toContain('\t\t\\textbf{\\boldmath $\\ce{KCl}$} & $0.10$ \\\\')
+    expect(tableOf(source)).toContain('\t\t\\textbf{\\boldmath ${\\ce{KCl}}$} & $0.10$ \\\\')
     expect(tableOf(source)).toContain('\t\t\\textbf{\\boldmath Potassium bromide, $x_1$} & $0.20$ \\\\')
   })
 

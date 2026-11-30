@@ -4,10 +4,8 @@
  */
 import { BLOCK_KIND, type CalcBlock, type HeadingBlock, type LatexBlock, type RuleBlock, type SpacerBlock, type TextBlock } from '../../sheet/blocks.ts'
 import { moduleFigureKind } from '../../engine/index.ts'
-import { centredEquation, errorComment, gather, titleToLatex, type Equation } from '../latexKit.ts'
-import { PARA_BORDER, SPACING, baseProps, equation, fontSizeOf, picture, run, titleRuns, type Ctx, type Item } from '../docxKit.ts'
-import { EM_SPACE } from '../syntax.ts'
-import { TEX_UNNUMBERED } from '../../latex/syntax.ts'
+import { centredEquation, errorComment, gather, headingLine, titleToLatex, type Equation } from '../latexKit.ts'
+import { PARA_BORDER, SPACING, baseProps, equation, fontSizeOf, headingParagraph, picture, titleRuns, type Ctx, type Item } from '../docxKit.ts'
 import { Construct, type LatexOut } from './construct.ts'
 
 /** `# Title`, `## Title`, `### Title`: a section, a subsection, a bold heading. */
@@ -15,16 +13,11 @@ export class HeadingConstruct extends Construct<HeadingBlock> {
   readonly kind = BLOCK_KIND.heading
 
   latex(b: HeadingBlock, out: LatexOut): string {
-    const text = titleToLatex(b.text)
-    const star = out.o.numberSections ? '' : TEX_UNNUMBERED
-    if (b.level === 1) return `\\section${star}{${text}}`
-    if (b.level === 2) return `\\subsection${star}{${text}}`
-    return `\\noindent\\textbf{${text}}`
+    return headingLine(b.level, titleToLatex(b.text), out.o.numberSections)
   }
 
   docx(b: HeadingBlock, ctx: Ctx): Item[] {
-    const number = ctx.o.numberSections && b.level < 3 && b.number ? run(`${b.number}${EM_SPACE}`) : ''
-    return [{ props: { style: `Heading${b.level}` }, content: number + titleRuns(b.text) }]
+    return [headingParagraph(ctx, b.level, titleRuns(b.text), b.number)]
   }
 }
 

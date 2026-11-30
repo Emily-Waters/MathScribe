@@ -101,13 +101,6 @@ exports[`golden sheets > the sample sheet’s LaTeX export 1`] = `
   \\expandafter\\msfitsecond\\else\\expandafter\\msfitfirst\\fi
   {\\global\\msnoteroom=0pt\\relax #1\\tag*{#2}}
   {\\global\\msnoteroom=0.5\\baselineskip\\relax #1\\\\*[-\\jot]{}\\tag*{#2}}}
-\\usepackage{xcolor}
-\\usepackage{mdframed}
-% Blocks, functions and constants: a card with a bar on the left, as in MathScribe.
-\\mdfdefinestyle{msblock}{linewidth=2pt, linecolor=gray!50, topline=false, rightline=false,
-  bottomline=false, leftmargin=0pt, rightmargin=0pt, innerleftmargin=10pt, innerrightmargin=0pt,
-  innertopmargin=4pt, innerbottommargin=6pt, skipabove=10pt, skipbelow=10pt,
-  frametitlefont=\\bfseries, frametitleaboveskip=4pt, frametitlebelowskip=0pt}
 % The working inside a function call: indented and a little smaller.
 \\newenvironment{msworking}{\\par\\small\\addtolength{\\mathindent}{1.5em}}{\\par}
 
@@ -176,11 +169,11 @@ A function is written the way it is in maths; values and uncertainties flow thro
 
 Built-in constants start with @ (3 sig figs unless you write @name:n or @name:exact).
 
-\\begin{mdframed}[style=msblock, frametitle={Constants}]
+\\noindent\\textbf{Constants}\\par\\nobreak
+
 \\begin{gather*}
   \\msnoted{\\rho_{w} = 998\\,\\mathrm{kg}/\\mathrm{m}^{3}}{\\small\\itshape water at 20 °C}
 \\end{gather*}
-\\end{mdframed}
 
 \\begin{gather*}
   \\msnoted{P_{\\mathrm{water}} = \\rho_{w} g\\times 0.250\\,\\mathrm{m} = 998\\,\\mathrm{kg}/\\mathrm{m}^{3}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 0.250\\,\\mathrm{m} = 2.45\\,\\mathrm{kPa}}{\\small\\itshape pressure 25 cm under water} \\msnotesep
@@ -217,13 +210,13 @@ Built-in constants start with @ (3 sig figs unless you write @name:n or @name:ex
 
 Variables assigned inside a block are local to it, like a scoped block in code.
 
-\\begin{mdframed}[style=msblock, frametitle={Steeper ramp --- outer values are readable, and can be shadowed}]
+\\noindent\\textbf{Steeper ramp --- outer values are readable, and can be shadowed}\\par\\nobreak
+
 \\begin{gather*}
   \\msnoted{\\theta = 45^{\\circ}}{\\small\\itshape 2 sig figs, so results here have 2} \\msnotesep
   a = g \\sin\\left(\\theta\\right) = 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times \\sin\\left(45^{\\circ}\\right) = 6.9\\,\\mathrm{m}/\\mathrm{s}^{2} \\\\
   v_{f} = \\sqrt{2 a d} = \\sqrt{2\\times 6.9\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 3.50\\,\\mathrm{m}} = \\left(6.968 \\pm 0.020\\right)\\,\\mathrm{m}/\\mathrm{s}
 \\end{gather*}
-\\end{mdframed}
 
 \\begin{gather*}
   \\msnoted{v_{f} = \\sqrt{2 a d} = \\left(5.86 \\pm 0.05\\right)\\,\\mathrm{m}/\\mathrm{s}}{\\small\\itshape unchanged outside the block}

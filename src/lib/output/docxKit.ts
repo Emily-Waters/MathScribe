@@ -1,19 +1,19 @@
 /**
  * The Word export's toolkit: the document's look, paragraphs and runs,
- * equations with their notes, cards and pictures, as WordprocessingML. These
+ * equations with their notes, headings and pictures, as WordprocessingML. These
  * are the pieces each kind of block writes itself with (see constructs/); none
  * of them knows about blocks, so a construct can use them without the export
  * (docx.ts) being involved.
  */
 import { TITLE_SEGMENT, titleSegments } from './textSegments.ts'
 import { ALIGN, type Align } from './alignment.ts'
-import type { CaptionKind } from '../sheet/blocks.ts'
+import { HEADING_LEVEL, type CaptionKind, type HeadingLevel } from '../sheet/blocks.ts'
 
 // (How a paragraph lines up, for a module's constructs: ALIGN.center.)
 export { ALIGN, type Align }
 import type { LatexOptions } from './latex.ts'
 import { texToMath, texToOmml } from './omml.ts'
-import { xmlEscape } from './syntax.ts'
+import { EM_SPACE, xmlEscape } from './syntax.ts'
 import { words, type ListMarker, type WordOf } from '../syntax.ts'
 
 // ---------------------------------------------------------------------------
@@ -44,24 +44,13 @@ export const LANGUAGE = 'en-GB'
 export const COLORS = {
   /** Notes beside equations. */
   note: '6B6B6B',
-  /** A card's bar on the left, its title bar, and the line under the title. */
-  cardBar: 'BFBFBF',
-  cardShade: 'F2F2F2',
-  cardRule: 'D9D9D9',
+  /** A quote's bar, and a rule across the page. */
+  border: 'BFBFBF',
   /** A link, as Word colours its own. */
   link: '0563C1',
 }
 
-export const CARD = {
-  /** The bar on the left, in eighths of a point (2 pt). */
-  bar: 16,
-  /** The line under the title, in eighths of a point. */
-  rule: 4,
-  /** Space between the bar and the text. */
-  padding: 170,
-}
-
-/** Indent for the working inside a function call, and for an untitled block's body. */
+/** Indent for the working inside a function call. */
 export const INDENT = 425
 
 /** The working inside a function call is set this much smaller (in half-points). */
@@ -71,7 +60,6 @@ export const WORKING_SIZE_STEP = 2
 export const SPACING = {
   equation: 30,
   title: { before: 120, after: 40 },
-  cardTitle: 60,
   author: 40,
   /** Below the date, before the document starts. */
   date: 240,
@@ -152,7 +140,7 @@ export function paraXml({ props: p, content }: { props: ParaProps; content: stri
     p.style && `<w:pStyle w:val="${p.style}"/>`,
     p.keepNext && '<w:keepNext/>',
     p.num && `<w:numPr><w:ilvl w:val="${p.num.level}"/><w:numId w:val="${p.num.id}"/></w:numPr>`,
-    p.border && `<w:pBdr><w:${p.border} w:val="single" w:sz="${BORDER.size}" w:space="${BORDER.space}" w:color="${COLORS.cardBar}"/></w:pBdr>`,
+    p.border && `<w:pBdr><w:${p.border} w:val="single" w:sz="${BORDER.size}" w:space="${BORDER.space}" w:color="${COLORS.border}"/></w:pBdr>`,
     p.tabs?.length && `<w:tabs>${p.tabs.map((t) => `<w:tab w:val="${t.kind}" w:pos="${t.pos}"/>`).join('')}</w:tabs>`,
     (p.before !== undefined || p.after !== undefined)
       && `<w:spacing${p.before !== undefined ? ` w:before="${p.before}"` : ''}${p.after !== undefined ? ` w:after="${p.after}"` : ''}/>`,
@@ -370,38 +358,27 @@ export function equation(ctx: Ctx, tex: string, note?: string, small = false): I
   }
 }
 
-/** A block with a title: a card (with cards on), else a bold title over an indented body. */
-export function titled(ctx: Ctx, title: string, body: (inner: Ctx) => Item[]): Item[] {
-  if (!ctx.o.cards) {
-    const inner = { ...ctx, indent: ctx.indent + INDENT }
-    return [
-      ...(title ? [{ props: { keepNext: true, ...SPACING.title, indent: ctx.indent || undefined }, content: title }] : []),
-      ...body(inner),
-    ]
-  }
-  const width = ctx.width - ctx.indent
-  const cellWidth = width - CARD.padding
-  const inner: Ctx = { ...ctx, width: cellWidth, indent: 0 }
-  const items = body(inner)
-  // A cell has to end with a paragraph.
-  if (!items.length || 'xml' in items[items.length - 1]) items.push({ props: { after: 0 }, content: '' })
-  const cell = (content: string, header: boolean) =>
-    `<w:tc><w:tcPr><w:tcW w:w="${cellWidth}" w:type="dxa"/>`
-    + (header ? `<w:tcBorders><w:bottom w:val="single" w:sz="${CARD.rule}" w:space="0" w:color="${COLORS.cardRule}"/></w:tcBorders><w:shd w:val="clear" w:color="auto" w:fill="${COLORS.cardShade}"/>` : '')
-    + `</w:tcPr>${content}</w:tc>`
-  const header = title
-    ? `<w:tr>${cell(paraXml({ props: { keepNext: true, before: SPACING.cardTitle, after: SPACING.cardTitle }, content: title }), true)}</w:tr>`
-    : ''
-  const table = `<w:tbl><w:tblPr><w:tblW w:w="${width}" w:type="dxa"/>${ctx.indent ? `<w:tblInd w:w="${ctx.indent}" w:type="dxa"/>` : ''}`
-    + `<w:tblBorders><w:left w:val="single" w:sz="${CARD.bar}" w:space="0" w:color="${COLORS.cardBar}"/></w:tblBorders>`
-    + `<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="${CARD.padding}" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar>`
-    + '<w:tblLook w:val="0000"/></w:tblPr>'
-    + `<w:tblGrid><w:gridCol w:w="${width}"/></w:tblGrid>`
-    + `${header}<w:tr>${cell(items.map(itemXml).join(''), false)}</w:tr></w:tbl>`
-  // Space after the card (two tables in a row would otherwise merge).
-  return [{ xml: table }, { props: { after: 0 }, content: '' }]
+/**
+ * A heading line: Word's heading style of its level (Heading1 a section's,
+ * Heading2 a subsection's, Heading3 a bold line's), `content` its runs, and a
+ * section's or subsection's number before them, with numbering on.
+ */
+export function headingParagraph(ctx: Ctx, level: HeadingLevel, content: string, number?: string): Item {
+  const numbered = ctx.o.numberSections && level !== HEADING_LEVEL.paragraph && number ? run(`${number}${EM_SPACE}`) : ''
+  return { props: { style: `${HEADING_STYLE}${level}` }, content: numbered + content }
 }
 
+/**
+ * A block with a title (`@scope(## Energy) { }`, `@constants`): its title (runs)
+ * as the heading line its level makes (a plain title, as a bold line), then its
+ * body as it is, nothing around it.
+ */
+export function titled(ctx: Ctx, title: string, body: (inner: Ctx) => Item[], level: HeadingLevel = HEADING_LEVEL.paragraph, number?: string): Item[] {
+  return [...(title ? [headingParagraph(ctx, level, title, number)] : []), ...body(ctx)]
+}
+
+/** Word's heading styles' names, before their level: Heading1. */
+const HEADING_STYLE = 'Heading'
 /** Title and note of a block, as bold runs. */
 export const heading = (title: string, note?: string) =>
   [title && titleRuns(title, { bold: true }), note && titleRuns(` — ${note}`, { bold: true })].filter(Boolean).join('')

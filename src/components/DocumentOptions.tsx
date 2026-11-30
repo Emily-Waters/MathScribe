@@ -12,7 +12,7 @@ interface DocumentOptionsProps {
  */
 export function DocumentOptions({ options, onChange }: DocumentOptionsProps) {
   const set = <K extends keyof LatexOptions>(key: K, value: LatexOptions[K]) => onChange({ ...options, [key]: value })
-  const check = (key: 'compact' | 'cards' | 'numberSections' | 'date', label: string, help: string) => (
+  const check = (key: 'compact' | 'numberSections' | 'date', label: string, help: string) => (
     <label className="options__row" title={help}>
       <span>{label}</span>
       <input type="checkbox" checked={options[key]} onChange={(e) => set(key, e.target.checked)} />
@@ -61,7 +61,6 @@ export function DocumentOptions({ options, onChange }: DocumentOptionsProps) {
         </select>
       </label>
       {check('numberSections', 'Number sections', 'Sections and subsections numbered 1, 1.1, … as in the output.')}
-      {check('cards', 'Blocks as cards', 'Blocks and constants with a bar on the left and a shaded title (LaTeX uses the mdframed package).')}
       {check('compact', 'Compact spacing', 'Less space around equations; paragraphs spaced instead of indented. (LaTeX only.)')}
 
       <div className="options__section">Title (optional)</div>

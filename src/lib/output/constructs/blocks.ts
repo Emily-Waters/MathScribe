@@ -1,27 +1,18 @@
 /**
- * The constructs for blocks over several lines that aren't layouts: a card
- * (`@constants { }`, species' names), imported data, and a `@scope { }` block.
+ * The constructs for blocks over several lines that aren't layouts: equations
+ * under a title (`@constants { }`, species' names), imported data, and a
+ * `@scope { }` block. A title is a heading line, and what's under it is plain.
  */
-import {
-  BLOCK_KIND, HEADING_LEVEL, type Block, type CardBlock, type CustomBlock, type GroupBlock, type ImportBlock, type HeadingLevel,
-} from '../../sheet/blocks.ts'
+import { BLOCK_KIND, type Block, type CardBlock, type CustomBlock, type GroupBlock, type ImportBlock } from '../../sheet/blocks.ts'
 import { DISPLAY } from '../../syntax.ts'
-import { errorComment, gather, heading as latexHeading, titleToLatex, titled as latexTitled, type Equation } from '../latexKit.ts'
+import { errorComment, gather, titled as latexTitled, type Equation } from '../latexKit.ts'
 import { moduleBlockKind } from '../../engine/index.ts'
-import { equation, heading as docxHeading, run, titled as docxTitled, type Ctx, type Item } from '../docxKit.ts'
-import { EM_SPACE } from '../syntax.ts'
+import { equation, heading as docxHeading, titled as docxTitled, type Ctx, type Item } from '../docxKit.ts'
 import { Construct, type DocxOut, type LatexOut } from './construct.ts'
 
-/** The LaTeX counter a block titled as a heading takes its number from, by level (none for a bold paragraph's). */
-const SECTION_COUNTER: Record<HeadingLevel, string | undefined> = {
-  [HEADING_LEVEL.section]: 'section',
-  [HEADING_LEVEL.subsection]: 'subsection',
-  [HEADING_LEVEL.paragraph]: undefined,
-}
-
 /**
- * A card of equations under its title: `@constants { … }`, a module's
- * (chemistry's species' names). One on a line of its own is its equation, without the card.
+ * Equations under their title: `@constants { … }`, a module's (chemistry's
+ * species' names). One on a line of its own is its equation, without the title.
  */
 export class CardConstruct extends Construct<CardBlock> {
   readonly kind = BLOCK_KIND.card
@@ -31,7 +22,7 @@ export class CardConstruct extends Construct<CardBlock> {
     const shown = b.entries.filter((e) => !e.error)
     const errors = b.entries.filter((e) => e.error).map((e) => errorComment(e.line, e.source, e.error!))
     const body = [...errors, ...(shown.length ? [gather(shown, out.share)] : [])].join('\n')
-    return b.single ? body : latexTitled(out.o, latexHeading(b.title, b.note), body)
+    return b.single ? body : latexTitled(out.o, b.title, b.note, body)
   }
 
   docx(b: CardBlock, ctx: Ctx): Item[] {
@@ -60,24 +51,22 @@ export class ImportConstruct extends Construct<ImportBlock> {
   }
 }
 
-/** `@scope(Title) { … }`: a block that scopes its variables, as a card. */
+/**
+ * `@scope(Title) { … }`: a block that scopes its variables. In the exports,
+ * its title is a heading line (one written as a heading, `@scope(## Energy)`,
+ * a subsection's, numbered as one), and its lines are as they'd be outside it.
+ */
 export class GroupConstruct extends Construct<GroupBlock> {
   readonly kind = BLOCK_KIND.group
 
   latex(b: GroupBlock, out: LatexOut): string {
     if (b.display === DISPLAY.hidden) return ''
-    const title = b.title && titleToLatex(b.title)
-    // A title written as a heading (`# Kinematics {`) takes the next section's (or
-    // subsection's) number, so LaTeX's count goes on from it as from a heading.
-    const counter = out.o.numberSections && b.section ? SECTION_COUNTER[b.section.level] : undefined
-    const card = latexTitled(out.o, latexHeading(counter ? `\\the${counter}\\quad ${title}` : title, b.note), out.join(b.children))
-    return counter ? `\\refstepcounter{${counter}}\n${card}` : card
+    return latexTitled(out.o, b.title, b.note, out.join(b.children), b.section?.level)
   }
 
   docx(b: GroupBlock, ctx: Ctx, out: DocxOut): Item[] {
     if (b.display === DISPLAY.hidden) return []
-    const number = ctx.o.numberSections && b.section?.number ? run(`${b.section.number}${EM_SPACE}`, { bold: true }) : ''
-    return docxTitled(ctx, number + docxHeading(b.title, b.note), (inner) => out.blocks(b.children, inner))
+    return docxTitled(ctx, docxHeading(b.title, b.note), (inner) => out.blocks(b.children, inner), b.section?.level, b.section?.number)
   }
 
   notes(b: GroupBlock, notesOf: (blocks: Block[]) => string[]): string[] {

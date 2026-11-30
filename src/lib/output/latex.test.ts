@@ -106,20 +106,19 @@ describe('spacing', () => {
 })
 
 describe('blocks', () => {
-  const src = '@scope(What if) {\n  x = 2\n}\n@constants {\n    rho = 998 kg/m^3\n}'
+  const src = '@scope(What if) {\n  x = 2\n}\n@constants {\n    rho = 998 kg/m^3\n}\n@scope(## Energy) {  // at the top\n  E = 1.0 J\n}\n@text(# Discussion) {\n  It held.\n}'
 
-  it('are cards by default', () => {
+  it('have their title as a heading line, a plain one bold, and their lines plain under it', () => {
     const tex = exportOf(src)
-    // xcolor first: the card's gray!50 needs it, and mdframed only loads `color`.
-    expect(tex).toContain('\\usepackage{xcolor}\n\\usepackage{mdframed}')
-    expect(tex).toContain('\\begin{mdframed}[style=msblock, frametitle={What if}]')
-    expect(tex).toContain('\\begin{mdframed}[style=msblock, frametitle={Constants}]')
-  })
-
-  it('are headed paragraphs with cards off, with no extra package', () => {
-    const tex = exportOf(src, { cards: false })
     expect(tex).not.toContain('mdframed')
-    expect(tex).toContain('\\paragraph{What if}\n\\begin{quote}')
+    expect(tex).not.toContain('\\begin{quote}')
+    // (A bold title kept on the page with what's under it.)
+    expect(tex).toMatch(/\\noindent\\textbf\{What if\}\\par\\nobreak\n\n\\begin\{gather\*\}\n {2}x = 2/)
+    expect(tex).toContain('\\noindent\\textbf{Constants}\\par\\nobreak\n\n')
+    // (Written as a heading, a heading of that level, numbered as one; a note after its title.)
+    expect(tex).toContain('\\subsection{Energy --- at the top}\n\n')
+    expect(tex).toContain('\\section{Discussion}\n\nIt held.')
+    expect(exportOf(src, { numberSections: false })).toContain('\\subsection*{Energy --- at the top}')
   })
 })
 

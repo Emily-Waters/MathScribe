@@ -82,13 +82,13 @@ describe('species', () => {
 describe('formulas', () => {
   it('in braces are chemistry: {Ca^2+} → \\ce{Ca^2+}, and {{…}} is still a value', () => {
     expect(formulaTex(' Ca^2+ ')).toBe('\\ce{Ca^2+}')
-    expect(withFormulas('The {Na^+} and {{x}} and $a_{b}$')).toBe('The $\\ce{Na^+}$ and {{x}} and $a_{b}$')
+    expect(withFormulas('The {Na^+} and {{x}} and $a_{b}$')).toBe('The ${\\ce{Na^+}}$ and {{x}} and $a_{b}$')
   })
 
   it('work in text and headings, beside values', () => {
     const [text] = blocksOf('c = 0.100 M\n> The {Na^+} concentration was {{c}}.', BLOCK_KIND.text)
-    expect(text).toMatchObject({ text: 'The $\\ce{Na^+}$ concentration was $0.100\\,\\mathrm{M}$.' })
-    expect(blocksOf('## Moles of {Mg^2+}', BLOCK_KIND.heading)[0]).toMatchObject({ text: 'Moles of $\\ce{Mg^2+}$' })
+    expect(text).toMatchObject({ text: 'The ${\\ce{Na^+}}$ concentration was $0.100\\,\\mathrm{M}$.' })
+    expect(blocksOf('## Moles of {Mg^2+}', BLOCK_KIND.heading)[0]).toMatchObject({ text: 'Moles of ${\\ce{Mg^2+}}$' })
     // A subscript in a heading is still a subscript.
     expect(blocksOf('## Orbital 2p_{z}', BLOCK_KIND.heading)[0]).toMatchObject({ text: 'Orbital 2p_{z}' })
   })
@@ -119,7 +119,7 @@ describe('display names', () => {
 
   it('can hold formulas and values, the values as they were when it was defined', () => {
     const source = 'V_s = 25.00 mL\nn:"Moles of {Ca^2+} in {{V_s}}" = 1.0 mol {Ca^2+}\nV_s = 50.00 mL\nc = n / V_s'
-    const label = '\\text{Moles of}\\ \\ce{Ca^2+}\\ \\text{in}\\ 25.00\\,\\mathrm{mL}'
+    const label = '\\text{Moles of}\\ {\\ce{Ca^2+}}\\ \\text{in}\\ 25.00\\,\\mathrm{mL}'
     expect(lines(source)[1].tex.startsWith(label)).toBe(true)
     expect(last(source).tex).toContain(label)
   })
@@ -145,7 +145,7 @@ describe('display names', () => {
     expect(definition.error).toBeUndefined()
     expect(definition.tex).toMatch(/^\\mathrm\{massName\}\\left\(x\\right\) = \\text\{m\}_\{\\text\{x\}\}$/)
     expect(mass.tex).toMatch(/^\\text\{m\}_\{\\ce\{H2O\}\} = /)
-    expect(concentration.tex).toMatch(/^\\text\{\[\}\\ce\{Na\^\+\}\\text\{\] in the flask\} = /)
+    expect(concentration.tex).toMatch(/^\\text\{\[\}\{\\ce\{Na\^\+\}\}\\text\{\] in the flask\} = /)
     expect(last(`${source}\ny = 2 * m_w`).tex).toContain('\\text{m}_{\\ce{H2O}}')
   })
 
@@ -324,7 +324,7 @@ describe('@chem.species: names for species', () => {
 
   it('show in prose as the word, or the formula if declared so', () => {
     const texts = sheet(`${named}> A {dietzeite} sample with {edta}.`).blocks.filter((b) => b.kind === BLOCK_KIND.text)
-    expect(texts.at(-1)).toMatchObject({ text: 'A dietzeite sample with $\\ce{EDTA^4-}$.' })
+    expect(texts.at(-1)).toMatchObject({ text: 'A dietzeite sample with ${\\ce{EDTA^4-}}$.' })
   })
 
   it('work in a reaction, whose member is the name', () => {

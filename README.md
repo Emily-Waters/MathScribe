@@ -58,20 +58,21 @@ the browser.
 
 - **Word** (`.docx`): real Word equations you can edit (not pictures). Notes sit
   at the right margin beside their equation (under it, when the equation is too
-  wide to share the line), blocks are cards with a shaded title,
+  wide to share the line), a block's title is a heading (a plain one, bold),
   `@layout.list` / `@layout.list(1)` blocks are Word lists, and headings use
   Word's Heading styles, so they appear in the navigation pane. For Google Docs,
   upload the file to Drive and open it with Google Docs; its equations become
   Google Docs equations.
 - **LaTeX** (`.tex`): a compilable document, laid out like the Rendered tab:
   equations flush left with notes on the right, compact spacing, the working of
-  a solve indented above its line, and blocks as cards. An equation too wide for
+  a solve indented above its line, and a block's title a heading over its lines,
+  with nothing around them. An equation too wide for
   the line is set one `=` per row, lined up (LaTeX measures it, so the paper,
   margins and font size decide). **Show the LaTeX** and **Copy the LaTeX** are
   there too.
 
-Both use the dialog's document options: the equations' alignment, spacing, cards
-(in LaTeX, the standard `mdframed` package), section numbering, font size, paper,
+Both use the dialog's document options: the equations' alignment, spacing,
+section numbering, font size, paper,
 margins and an optional title, author and date. The format and the options are
 remembered in the browser.
 
@@ -108,7 +109,7 @@ remembered in the browser.
   They're remembered in the browser.
 
 **Linked input and output:** click any line of output (a calculation, a heading, a
-step inside a function or constants card) to put the editor's cursor on its source
+step inside a function or an @constants block) to put the editor's cursor on its source
 line. Moving the cursor in the editor highlights the matching output and scrolls it
 into view. Lines with an error get a red bar beside the line number, warnings an
 amber one; hover the bar to read the message.
@@ -525,7 +526,7 @@ renamed, change it there too.
   `src/components/ExportDialog.tsx`: the Export dialog (the format, the document
   options in `DocumentOptions.tsx`, used by both exports, and the download)
 - `src/lib/output/docx.ts`: the `.docx` (Word) export's package; `src/lib/output/docxKit.ts`:
-  its look, paragraphs, equations and cards, which the constructs write with;
+  its look, paragraphs, headings and equations, which the constructs write with;
   `src/lib/output/omml.ts`: LaTeX → Word equations (OMML), by way of KaTeX's MathML
 - `src/lib/maths/sigfigs.ts`: counting, propagating and formatting significant figures
 - `src/lib/maths/solve.ts`: `@solve(…)`: rearranging, linear, quadratic and numeric solving

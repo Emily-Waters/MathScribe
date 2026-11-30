@@ -1,7 +1,7 @@
 /**
  * The LaTeX export: the whole sheet as a compilable `.tex` document, laid out
  * like the Rendered tab (equations flush left with notes on the right, compact
- * spacing, function working indented under its line, blocks as cards), with
+ * spacing, function working indented under its line, a block's title a heading), with
  * options for the page and the look.
  */
 import { STORAGE_KEYS } from '../../config.ts'
@@ -23,8 +23,6 @@ export interface LatexOptions {
   margins: 'narrow' | 'normal' | 'wide'
   /** Tighter space around equations, and paragraphs spaced instead of indented. */
   compact: boolean
-  /** Blocks, functions and constants as cards with a bar on the left (mdframed). */
-  cards: boolean
   /** Number sections 1, 1.1, … as the Rendered tab does. */
   numberSections: boolean
   /** An optional title block. */
@@ -41,7 +39,6 @@ export const DEFAULT_LATEX_OPTIONS: LatexOptions = {
   paper: 'a4paper',
   margins: 'normal',
   compact: true,
-  cards: true,
   numberSections: true,
   title: '',
   author: '',
@@ -150,16 +147,6 @@ function preamble(o: LatexOptions, figures: readonly string[] = [], modules: rea
     ...(left ? ['\\setlength{\\mathindent}{1em}'] : []),
     ...fitMacroDefinition(left),
     ...noteMacroDefinition(left),
-    ...(o.cards ? [
-      // xcolor before mdframed: mdframed only loads `color`, which doesn't know gray!50.
-      '\\usepackage{xcolor}',
-      '\\usepackage{mdframed}',
-      '% Blocks, functions and constants: a card with a bar on the left, as in MathScribe.',
-      '\\mdfdefinestyle{msblock}{linewidth=2pt, linecolor=gray!50, topline=false, rightline=false,',
-      '  bottomline=false, leftmargin=0pt, rightmargin=0pt, innerleftmargin=10pt, innerrightmargin=0pt,',
-      '  innertopmargin=4pt, innerbottommargin=6pt, skipabove=10pt, skipbelow=10pt,',
-      '  frametitlefont=\\bfseries, frametitleaboveskip=4pt, frametitlebelowskip=0pt}',
-    ] : []),
     // (Links, `[text](https://…)`, coloured as links are: hyperref after the other packages, as it asks.)
     ...(links ? ['\\usepackage[colorlinks, urlcolor=blue]{hyperref}'] : []),
     '% The working inside a function call: indented and a little smaller.',

@@ -997,6 +997,33 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[medium]` **`@scope` and `@text` blocks, and no cards** (2026-11-29,
+      Emily; after the steps a line shows). `@scope { }` is the only scoping
+      block, titled by an optional argument: `@scope(## Title) { }` a heading
+      of that level, `@scope(Title) { }` a plain bold title. `@text(…) { }`
+      (same title form, no scope) replaces `@layout.text`; `Title { }`,
+      `# Title { }` and a bare `{ }` stop being read. `@layout` keeps
+      titlepage, list, center, column, hidden, multiline, sci, dec. No cards:
+      in the Rendered tab, nested blocks are slightly indented with a line
+      down their depth (like an editor's indent guides); in the exports a
+      title is a heading at its level and the lines are plain (the "Blocks as
+      cards" option and mdframed go). Covers `@constants`, species' names and
+      a call's working as well as scopes. Decided (2026-11-29): `@layout`
+      blocks take no title (wrap one in `@scope(Title)`); `@text` is hidden or
+      set in columns by a layout around it (`@layout.column { @text { } }`,
+      two blank lines starting the next column, a text block of its own).
+      Resolved (2026-11-30), in three steps: (1) the language: `TITLED_HEAD`
+      and `readTitled` (syntax/blocks.ts) read both openers, the tree tokens
+      their titles; an old opener still holds its lines, with an error saying
+      how to write it; every sheet, example and test converted. (2) The
+      Rendered tab: `BlockTitle` and an indent guide (`.block__body`,
+      `--guide` per theme) in place of cards. (3) The exports: `titled` in
+      latexKit and docxKit writes a block's title as the heading line of its
+      level (`headingLine`, `headingParagraph`, shared with `#` lines) and its
+      lines plain; the `cards` option and mdframed removed. Also: a formula in
+      text is braced, `${\ce{CuSO4}}$`, so a series' member's `_i` after a
+      display name ending in one compiles in LaTeX.
+
 - [x] `[medium]` **Steps a line shows, chosen one by one** (2026-11-28,
       Emily; design doc's "Steps a line shows"). The engine tags each step of
       a line's working: `name`, `sym` (symbolic), `sub` (substituted), `sim`

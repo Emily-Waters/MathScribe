@@ -67,10 +67,9 @@ describe('{ } blocks', () => {
     expect(sheet('# The {Na^+} ion').blocks[0]).toMatchObject({ kind: BLOCK_KIND.heading })
   })
 
-  it('titled as a section, take the section’s number in the exports too', () => {
+  it('titled as a section, are a section in the exports too, numbered by LaTeX as any', () => {
     const tex = toLatexDocument(sheet('# Setup\n@scope(# Kinematics) {\n  v = 2.0 m/s\n}').blocks)
-    expect(tex).toContain('\\refstepcounter{section}')
-    expect(tex).toContain('frametitle={\\thesection\\quad Kinematics}')
+    expect(tex).toContain('\\section{Setup}\n\n\\section{Kinematics}\n\n\\begin{gather*}')
   })
 })
 
@@ -414,7 +413,7 @@ describe('text blocks', () => {
 
   it('export as plain paragraphs under the title', () => {
     const tex = toLatexDocument(blocks)
-    expect(tex).toContain('\\paragraph{Discussion}\nThe result is lower than expected, because x = 5 isn’t calculated here.\n\n'
+    expect(tex).toContain('\\noindent\\textbf{Discussion}\\par\\nobreak\n\nThe result is lower than expected, because x = 5 isn’t calculated here.\n\n'
       + 'A second paragraph, and $E = mc^2$ is maths.')
   })
 })
@@ -539,7 +538,7 @@ describe('headings and titles', () => {
   it('export subscripts with \\textsubscript', () => {
     const tex = toLatexDocument(sheet('# The 2p_z orbital\n@scope(Hydrogen 2p_z orbital) {\n  Z = 1\n}').blocks)
     expect(tex).toContain('\\section{The 2p\\textsubscript{z} orbital}')
-    expect(tex).toContain('frametitle={Hydrogen 2p\\textsubscript{z} orbital}')
+    expect(tex).toContain('\\noindent\\textbf{Hydrogen 2p\\textsubscript{z} orbital}')
   })
 
   it('number sections like LaTeX', () => {

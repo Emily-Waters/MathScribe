@@ -59,7 +59,7 @@ describe('a call over several lines', () => {
   })
 
   it('takes in a value at the wrong indentation', () => {
-    same('Box {\n    v = [1 N, 2 N, 3 N]\n    w = v[1]\n}', 'Box {\n    v = [\n1 N,\n        2 N,\n        3 N\n    ]\n    w = v[1]\n}')
+    same('@scope(Box) {\n    v = [1 N, 2 N, 3 N]\n    w = v[1]\n}', '@scope(Box) {\n    v = [\n1 N,\n        2 N,\n        3 N\n    ]\n    w = v[1]\n}')
   })
 
   it('is where its first line is, and the lines after it are where they are', () => {

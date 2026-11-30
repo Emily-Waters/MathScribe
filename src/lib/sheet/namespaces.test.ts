@@ -61,7 +61,7 @@ describe('a series picked by a condition', () => {
   })
 
   it('is local to a { } block, as a variable is', () => {
-    const src = `${data}Run {\n  a = x[t >= 0.3 s]\n  y = a[1]\n}\nz = a[1]`
+    const src = `${data}@scope(Run) {\n  a = x[t >= 0.3 s]\n  y = a[1]\n}\nz = a[1]`
     expect(lines(src).find((l) => l.source.startsWith('y'))!.error).toBeUndefined()
     expect(last(src).error).toBe('Undefined symbol a[1]')
   })

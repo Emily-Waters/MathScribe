@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { DIAGNOSTIC_KIND, SYMBOL_KIND, collectDefinitions, collectDiagnostics, collectSymbols } from './sheetIndex.ts'
 import { TITLE_SEGMENT, titleSegments } from '../output/textSegments.ts'
 import { LAYOUT_STYLE } from '../syntax.ts'
-import { BLOCK_KIND, HEADING_LEVEL, type Block, type LayoutBlock } from './blocks.ts'
+import { BLOCK_KIND, HEADING_LEVEL, type Block, type GroupBlock, type LayoutBlock } from './blocks.ts'
 import { last, lineAt, lines, readable, sheet, value } from '../../test/helpers.ts'
 import { toLatexDocument } from '../output/latex.ts'
 
@@ -33,19 +33,29 @@ function outline(blocks: Block[], depth = 0): string[] {
 
 describe('{ } blocks', () => {
   it('scope their variables', () => {
-    const src = 'theta = 30.0 deg\nSteeper ramp {\n  theta = 45.0 deg\n}\nx = theta'
+    const src = 'theta = 30.0 deg\n@scope(Steeper ramp) {\n  theta = 45.0 deg\n}\nx = theta'
     const s = sheet(src)
     expect(outline(s.blocks)).toEqual(['calc 1', 'group "Steeper ramp" locals=theta', '  calc 3', 'calc 5'])
     expect(last(src).tex).toContain('30.0')
   })
 
   it('report a missing closing brace', () => {
-    const s = sheet('Open {\n  x = 1')
+    const s = sheet('@scope(Open) {\n  x = 1')
     expect(s.blocks[0]).toMatchObject({ kind: BLOCK_KIND.group, error: expect.stringMatching(/missing its closing }/) })
   })
 
+  it('are opened only by @scope, untitled or titled in its brackets, which can hold brackets of their own', () => {
+    expect(sheet('@scope {\n    x = 1\n}').blocks[0]).toMatchObject({ kind: BLOCK_KIND.group, title: '', error: undefined })
+    expect(sheet('@scope(Mass (g)) {\n    x = 1\n}').blocks[0]).toMatchObject({ title: 'Mass (g)', error: undefined })
+    // (Any other line ending in a { is still a block, so what's in it is read as it would be, with how to write it.)
+    const opener = (src: string) => sheet(`${src}\n    x = 1\n}`).blocks[0] as GroupBlock
+    expect(opener('Steeper ramp {')).toMatchObject({ kind: BLOCK_KIND.group, error: 'A block is opened with @scope: @scope(Steeper ramp) {, or @scope { for one without a title.' })
+    expect(opener('## Energy {').error).toMatch(/^A block is opened with @scope: @scope\(## Energy\) \{/)
+    expect(opener('{').error).toMatch(/^A block is opened with @scope: @scope\(## Title\) \{/)
+  })
+
   it('can be titled as a section or subsection, numbered with the headings', () => {
-    const src = '# Setup\n# Kinematics {\n  v = 2.0 m/s\n}\n## Energy {  // at the top\n  E = 1.0 J\n}\n# Results'
+    const src = '# Setup\n@scope(# Kinematics) {\n  v = 2.0 m/s\n}\n@scope(## Energy) {  // at the top\n  E = 1.0 J\n}\n# Results'
     const s = sheet(src)
     const numbered = (b: Block) => (b.kind === BLOCK_KIND.heading ? `${b.number} ${b.text}`
       : b.kind === BLOCK_KIND.group ? `${b.section?.number} ${b.title} {` : b.kind)
@@ -58,7 +68,7 @@ describe('{ } blocks', () => {
   })
 
   it('titled as a section, take the section’s number in the exports too', () => {
-    const tex = toLatexDocument(sheet('# Setup\n# Kinematics {\n  v = 2.0 m/s\n}').blocks)
+    const tex = toLatexDocument(sheet('# Setup\n@scope(# Kinematics) {\n  v = 2.0 m/s\n}').blocks)
     expect(tex).toContain('\\refstepcounter{section}')
     expect(tex).toContain('frametitle={\\thesection\\quad Kinematics}')
   })
@@ -66,14 +76,14 @@ describe('{ } blocks', () => {
 
 describe('layout blocks', () => {
   const src = [
-    '@layout.list Assumptions {', // 1
+    '@layout.list {', // 1
     '    > one', // 2
     '    > two', // 3
     '        > nested a', // 4
     '        > nested b', // 5
     '    > three', // 6
     '}', // 7
-    '@layout.list(1) Steps {  // the 1s orbital', // 8
+    '@layout.list(1) {  // the 1s orbital', // 8
     '    Z = 1', // 9
     '    sigma = Z * 2', // 10
     '}', // 11
@@ -81,27 +91,27 @@ describe('layout blocks', () => {
     '@layout.center {', // 13
     '    E = 2.00 kg * 9.81 m/s^2', // 14
     '}', // 15
-    '@layout.list Empty {', // 16
+    '@layout.list {', // 16
     '}', // 17
     'x = 1', // 18
   ].join('\n')
 
   it('build lists, sub-lists and centered lines', () => {
     expect(outline(sheet(src).blocks)).toEqual([
-      'layout list "Assumptions"',
+      'layout list ""',
       '  text 2',
       '  text 3',
       '  layout list "" nested',
       '    text 4',
       '    text 5',
       '  text 6',
-      'layout list "Steps"',
+      'layout list ""',
       '  calc 9',
       '  calc 10',
       'calc 12',
       'layout center ""',
       '  calc 14',
-      'layout list "Empty" ERROR',
+      'layout list "" ERROR',
       'calc 18',
     ])
   })
@@ -112,14 +122,20 @@ describe('layout blocks', () => {
     expect((s.blocks[0] as LayoutBlock).endLine).toBe(4)
   })
 
-  it('nest in a { } block, and close before it', () => {
-    expect(outline(sheet('Q1 {\n    @layout.center {\n        y = 2\n    }\n    z = 3\n}').blocks))
+  it('nest in a @scope block, and close before it', () => {
+    expect(outline(sheet('@scope(Q1) {\n    @layout.center {\n        y = 2\n    }\n    z = 3\n}').blocks))
       .toEqual(['group "Q1" locals=y,z', '  layout center ""', '    calc 3', '  calc 5'])
   })
 
   it('say when one is missing its closing brace', () => {
-    expect(sheet('@layout.list(1) Steps {\n    a = 1').blocks[0])
-      .toMatchObject({ kind: BLOCK_KIND.layout, error: '@layout.list(1) Steps { on line 1 is missing its closing }.' })
+    expect(sheet('@layout.list(1) {\n    a = 1').blocks[0])
+      .toMatchObject({ kind: BLOCK_KIND.layout, error: '@layout.list(1) { on line 1 is missing its closing }.' })
+  })
+
+  it('take no title: one goes on a @scope or @text block around them', () => {
+    expect(sheet('@layout.list(1) Steps {\n    a = 1\n}').blocks[0]).toMatchObject({
+      kind: BLOCK_KIND.layout, error: '@layout.list(1) takes no title: put it on a block around it, @scope(Steps) { (or @text(Steps) { for prose).',
+    })
   })
 
   it('don’t scope their variables', () => {
@@ -128,23 +144,23 @@ describe('layout blocks', () => {
 
   it('export to itemize, enumerate and center', () => {
     const tex = toLatexDocument(sheet(src).blocks)
-    expect(tex).toContain('\\paragraph{Assumptions}\n\\begin{itemize}\n\\item one\n\\item two\n\\begin{itemize}\n\\item nested a')
-    expect(tex).toContain('\\paragraph{Steps --- the 1s orbital}\n\\begin{enumerate}\n\\item $\\displaystyle Z = 1$')
+    expect(tex).toContain('\\begin{itemize}\n\\item one\n\\item two\n\\begin{itemize}\n\\item nested a')
+    expect(tex).toContain('\\begin{enumerate}\n\\item $\\displaystyle Z = 1$')
     expect(tex).toContain('\\begin{center}')
     // An empty list would not compile, so it's left as a comment.
-    expect(tex).toMatch(/% Line 16: @layout.list Empty \{\n% Error: @layout.list Empty \{ is empty/)
+    expect(tex).toMatch(/% Line 16: @layout.list \{\n% Error: @layout.list \{ is empty/)
     expect(tex).not.toMatch(/\\begin\{itemize\}\s*\\end\{itemize\}/)
   })
 
   it('leave hidden lines out of lists', () => {
-    const s = sheet('@layout.list(1).multiline Results {\n    F = 2.00 kg * 9.81 m/s^2\n    @layout.hidden {\n        h = 5\n    }\n}')
+    const s = sheet('@layout.list(1).multiline {\n    F = 2.00 kg * 9.81 m/s^2\n    @layout.hidden {\n        h = 5\n    }\n}')
     const tex = toLatexDocument(s.blocks)
     expect(tex.match(/\\item/g)).toHaveLength(1)
     expect((s.blocks[0] as LayoutBlock).multiline).toBe(true)
   })
 
   it('make each line of a block that only sets how they’re shown an item of their own', () => {
-    const s = sheet('@layout.list(1) Results {\n    a = 1\n    @steps.only.name.val {\n        b = 2 * 3\n        c = 4 * 5\n    }\n}')
+    const s = sheet('@layout.list(1) {\n    a = 1\n    @steps.only.name.val {\n        b = 2 * 3\n        c = 4 * 5\n    }\n}')
     expect(toLatexDocument(s.blocks).match(/\\item/g)).toHaveLength(3)
   })
 })
@@ -195,10 +211,8 @@ describe('title pages', () => {
       ['Emily Waters', 'PHYS 101, Section B', '', 'm = 2 kg is just text here, with $2.0\\,\\mathrm{L}$'])
   })
 
-  it('take the opener’s title instead, if it has one', () => {
-    const page = sheet('@layout.titlepage Lab 3 {\n    Emily Waters\n}').blocks[0] as LayoutBlock
-    expect(page.title).toBe('Lab 3')
-    expect(page.children).toHaveLength(1)
+  it('take no title on the opener: the first line is the title', () => {
+    expect(sheet('@layout.titlepage Lab 3 {\n    Emily Waters\n}').blocks[0]).toMatchObject({ error: expect.stringMatching(/^@layout.titlepage takes no title/) })
   })
 
   it('can be just a title, but not empty', () => {
@@ -221,7 +235,7 @@ describe('the @layout namespace', () => {
 
   it('names a member it doesn’t have', () => {
     expect(sheet('@layout.bold {\n    x = 1\n}').blocks[0]).toMatchObject({
-      kind: BLOCK_KIND.layout, error: expect.stringMatching(/^@layout has no bold; its members are text, list, .*hidden, multiline, sci, dec/),
+      kind: BLOCK_KIND.layout, error: expect.stringMatching(/^@layout has no bold; its members are list, center, .*hidden, multiline, sci, dec/),
     })
   })
 })
@@ -240,7 +254,7 @@ describe('@layout display settings', () => {
 
   it('combine with each other and with a layout', () => {
     expect(layoutOf('@layout.sci.multiline {\n    x = 1\n}')).toMatchObject({ style: undefined, notation: 'sci', multiline: true })
-    expect(layoutOf('@layout.list(1).sci Steps {\n    x = 1\n}')).toMatchObject({ style: 'list', marker: '1', notation: 'sci', title: 'Steps' })
+    expect(layoutOf('@layout.list(1).sci {\n    x = 1\n}')).toMatchObject({ style: 'list', marker: '1', notation: 'sci' })
     expect(layoutOf('@layout.hidden.multiline {\n    x = 1\n}')).toMatchObject({ display: 'hidden' })
   })
 
@@ -260,8 +274,8 @@ describe('@layout display settings', () => {
     expect(layoutOf('@layout.center(1) {\n    > one\n}')!.error).toContain('.center takes nothing in brackets')
   })
 
-  it('reach the { } blocks inside them, which keep their own variables', () => {
-    const src = 'x = 1\n@steps.only.name.val {\n    Inner {\n        x = 2 * 3\n    }\n}\ny = x'
+  it('reach the @scope blocks inside them, which keep their own variables', () => {
+    const src = 'x = 1\n@steps.only.name.val {\n    @scope(Inner) {\n        x = 2 * 3\n    }\n}\ny = x'
     expect(readable(lineAt(src, 4).tex)).toBe('x = 6')
     expect(value(src)).toBe('1')
   })
@@ -276,10 +290,10 @@ describe('@layout display settings', () => {
       style: 'list', warning: '@layout.list.center has more than one layout; it\'s laid out as .list.',
     })
     expect(layoutOf('@layout.sci.dec {\n    x = 1\n}').warning).toMatch(/has both \.sci and \.dec; the last, \.dec, is used/)
-    expect(layoutOf('@layout.text.sci {\n    Some prose.\n}')).toMatchObject({
-      style: 'text', warning: 'Nothing in @layout.text is worked out, so .sci does nothing there.',
+    expect(layoutOf('@layout.titlepage.sci {\n    Lab 3\n}')).toMatchObject({
+      style: 'titlepage', warning: 'Nothing in @layout.titlepage is worked out, so .sci does nothing there.',
     })
-    expect(layoutOf('@layout.text.hidden {\n    Some prose.\n}')).toMatchObject({ display: 'hidden', warning: undefined })
+    expect(layoutOf('@layout.titlepage.hidden {\n    Lab 3\n}')).toMatchObject({ display: 'hidden', warning: undefined })
   })
 
   it('put the warning in the editor’s diagnostics', () => {
@@ -353,7 +367,7 @@ describe('@steps blocks', () => {
       const block = sheet(src).blocks.find((b) => b.kind === BLOCK_KIND.layout && b.style === 'text') as LayoutBlock
       return (block.children[0] as { text: string }).text
     }
-    const prose = (value: string) => `${F}F = m * a\n@layout.text {\n    The force is ${value}.\n}`
+    const prose = (value: string) => `${F}F = m * a\n@text {\n    The force is ${value}.\n}`
     expect(textOf(prose('{{F}}'))).toBe('The force is $6.00\\,\\mathrm{N}$.')
     expect(textOf(prose('{{@steps.only.name.val{F}}}'))).toBe('The force is $F = 6.00\\,\\mathrm{N}$.')
     expect(textOf(prose('{{@steps.only.name{F}}}'))).toBe('The force is $F$.')
@@ -366,7 +380,7 @@ describe('@steps blocks', () => {
 describe('text blocks', () => {
   const src = [
     'x = 2', // 1
-    '@layout.text Discussion {', // 2
+    '@text(Discussion) {', // 2
     '    The result is lower than expected,', // 3
     '    because x = 5 isn’t calculated here.', // 4
     '', // 5
@@ -374,7 +388,7 @@ describe('text blocks', () => {
     'Results:', // 7 (prose, even ending in a colon, and not indented)
     '}', // 8
     'y = x * 3', // 9
-    '@layout.text {', // 10
+    '@text {', // 10
     '}', // 11
     'z = 1', // 12
   ].join('\n')
@@ -395,7 +409,7 @@ describe('text blocks', () => {
   })
 
   it('say when one is missing its closing brace', () => {
-    expect(sheet('@layout.text Notes {\n    prose').blocks[0]).toMatchObject({ error: '@layout.text Notes { is missing its closing }.' })
+    expect(sheet('@text(Notes) {\n    prose').blocks[0]).toMatchObject({ error: '@text(Notes) { is missing its closing }.' })
   })
 
   it('export as plain paragraphs under the title', () => {
@@ -408,7 +422,7 @@ describe('text blocks', () => {
 describe('text blocks, as Markdown', () => {
   const src = [
     'k = 24.5 N/m', // 1
-    '@layout.text {', // 2
+    '@text {', // 2
     '    # Method', // 3
     '    1. Hang each mass,', // 4
     '       and measure it.', // 5
@@ -451,10 +465,10 @@ describe('text blocks, as Markdown', () => {
   })
 
   it('starts a numbered list at its first number, and says what’s wrong with displayed maths', () => {
-    expect(sheet('@layout.text {\n    3. third\n    4. fourth\n}').blocks[0]).toMatchObject({ children: [{ firstNumber: 3 }] })
-    expect((sheet('@layout.text {\n    $$\\frac{a}{b\n}').blocks[0] as LayoutBlock).children[0])
+    expect(sheet('@text {\n    3. third\n    4. fourth\n}').blocks[0]).toMatchObject({ children: [{ firstNumber: 3 }] })
+    expect((sheet('@text {\n    $$\\frac{a}{b\n}').blocks[0] as LayoutBlock).children[0])
       .toMatchObject({ kind: BLOCK_KIND.latex, error: expect.stringMatching(/missing its closing \$\$/) })
-    expect((sheet('@layout.text {\n    $$\\frac{a}{b$$\n}').blocks[0] as LayoutBlock).children[0])
+    expect((sheet('@text {\n    $$\\frac{a}{b$$\n}').blocks[0] as LayoutBlock).children[0])
       .toMatchObject({ error: expect.stringMatching(/without its/) })
   })
 
@@ -523,7 +537,7 @@ describe('headings and titles', () => {
   })
 
   it('export subscripts with \\textsubscript', () => {
-    const tex = toLatexDocument(sheet('# The 2p_z orbital\nHydrogen 2p_z orbital {\n  Z = 1\n}').blocks)
+    const tex = toLatexDocument(sheet('# The 2p_z orbital\n@scope(Hydrogen 2p_z orbital) {\n  Z = 1\n}').blocks)
     expect(tex).toContain('\\section{The 2p\\textsubscript{z} orbital}')
     expect(tex).toContain('frametitle={Hydrogen 2p\\textsubscript{z} orbital}')
   })
@@ -546,10 +560,10 @@ describe('constant declarations', () => {
 describe('editor information', () => {
   const src = [
     'f(x) = x^2', // 1
-    '@layout.list(1) S {', // 2
+    '@layout.list(1) {', // 2
     '    g(t) = 2*t', // 3
     '}', // 4
-    'W {', // 5
+    '@scope(W) {', // 5
     '    h(a, b to m) = a', // 6
     '    q = 2', // 7
     '    local = 3', // 8

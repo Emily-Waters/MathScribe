@@ -651,7 +651,7 @@ export class Calculator {
       for (const letter of UNCERTAINTY_WORDS) blockAliases.set(uncertaintyName(letter, p), symbol(uncertaintyName(letter, given)))
     })
     // The body runs in a scope of its own: inside the one the function was defined in, or a function's block's,
-    // inside the calling line's, as a { } block written there.
+    // inside the calling line's, as a @scope block written there.
     const caller = this.vars
     // (Inside the scope it's defined in, a one-line function's or a block's: names are looked up where it's written,
     // as they are now, when it's called: lexical and live, as in JavaScript.)

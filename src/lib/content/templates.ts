@@ -24,10 +24,12 @@ const LAB_REPORT = `@layout.titlepage {
 > What the experiment sets out to find, in a sentence or two.
 
 # Method
-@layout.list(1) Procedure {
-    > Set up the apparatus.
-    > Take each reading three times.
-    > Record each with its uncertainty.
+@scope(Procedure) {
+    @layout.list(1) {
+        > Set up the apparatus.
+        > Take each reading three times.
+        > Record each with its uncertainty.
+    }
 }
 
 # Data
@@ -45,7 +47,7 @@ p = @plot(t, x; fit linear, title "Distance against time")
 v_fit = p.slope         // speed from the fit
 
 # Discussion
-@layout.text Discussion {
+@text {
     What the results show, how they compare with what was expected, and the main
     sources of uncertainty.
 }

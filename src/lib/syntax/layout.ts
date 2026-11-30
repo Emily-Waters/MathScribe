@@ -6,7 +6,7 @@
 import type { BlockSettings, Columns, LayoutBlock } from '../sheet/blocks.ts'
 import { MEMBER_DOT, NAME, NAME_CHAR, NAMESPACE, SIGIL } from './lexical.ts'
 import { NOTATION, type Notation } from './settings.ts'
-import { BLOCK_OPEN } from './blocks.ts'
+import { BLOCK_OPEN, TITLED_BLOCK, titledOpenerText } from './blocks.ts'
 import { inClass, lit, named, optional, regex, src, words, type WordOf } from './patterns.ts'
 import { ROUND_BRACKETS } from './punctuation.ts'
 import { STEPS_SYNTAX } from './steps.ts'
@@ -29,15 +29,16 @@ export const MULTILINE = 'multiline'
 // ---------------------------------------------------------------------------
 
 /**
- * The layouts in @layout, each a block opened `@layout.list Title {` (the title
- * is optional) and closed by `}`. They arrange lines without scoping them
- * (unlike `Title { }`):
- *   text        prose: lines join into paragraphs, nothing is worked out
+ * How a layout block lays out its lines: those in @layout, each a block opened
+ * `@layout.list {` and closed by `}`, which arrange lines without scoping them
+ * (unlike `@scope { }`), and a `@text { }` block's (blocks.ts):
+ *   text        prose: lines join into paragraphs, nothing is worked out (`@text`'s,
+ *               not one of @layout's)
  *   list        a list, bulleted, or numbered as its brackets say: list(1), list(a)
  *               (indent further for a sub-list)
  *   center      centered lines
- *   titlepage   a page of its own, of prose: the first line (or the opener's title) is the
- *               title, bold and larger, and the lines under it are centered, each on its own
+ *   titlepage   a page of its own, of prose: the first line is the title, bold and
+ *               larger, and the lines under it are centered, each on its own
  */
 export const LAYOUT_STYLE = words({
   text: 'text',
@@ -98,19 +99,24 @@ export const LAYOUT_MODIFIER = words({
 })
 export type LayoutModifier = WordOf<typeof LAYOUT_MODIFIER>
 
+/** The layouts written after `@layout.`: every one but text, which is `@text`'s. */
+const LAYOUT_STYLES_WRITTEN: readonly LayoutStyle[] = LAYOUT_STYLE.words.filter((s) => s !== LAYOUT_STYLE.text)
+
 /** Everything that can follow `@layout.`: the layouts, the arrangements, then the display settings. */
 export const LAYOUT_MEMBERS: readonly (LayoutStyle | LayoutArrangement | LayoutModifier)[] =
-  [...LAYOUT_STYLE.words, ...LAYOUT_ARRANGEMENT.words, ...LAYOUT_MODIFIER.words]
+  [...LAYOUT_STYLES_WRITTEN, ...LAYOUT_ARRANGEMENT.words, ...LAYOUT_MODIFIER.words]
+
+/** Whether a name is one of @layout's members. */
+const isLayoutMember = (name: string) => (LAYOUT_MEMBERS as readonly string[]).includes(name)
 
 // ---------------------------------------------------------------------------
 // Openers
 // ---------------------------------------------------------------------------
 
-/** A layout block's opener, read: its members as written, the layout and settings they give, and its title. */
+/** A layout block's opener, read: its members as written, and the layout and settings they give. */
 export interface LayoutOpener extends BlockSettings {
   members: string[]
   style?: LayoutStyle
-  title: string
   /** `.column`, `.column(n)`: the lines in columns (the breaks are found as the block is read). */
   columns?: Columns
   /** `.list(1)`, `.list(a)`: a numbered list's marker (a list without one is bulleted). */
@@ -128,10 +134,11 @@ export interface LayoutMember {
 }
 
 /**
- * How `@layout` blocks' openers are written and read: `@layout.list(1).multiline Steps {`.
+ * How `@layout` blocks' openers are written and read: `@layout.list(1).multiline {`.
  * Members combine as written; where two can't both apply (two layouts,
- * .sci with .dec, a display setting on prose), there's a warning, and the
- * first layout and the last of the others are used.
+ * .sci with .dec, a display setting on a title page), there's a warning, and the
+ * first layout and the last of the others are used. A layout block has no
+ * title: it's titled by a `@scope(…)` or `@text(…)` around it.
  */
 export class LayoutSyntax {
   /** One member, with what's in its brackets if it has them: `.column(3)` (its groups: name, argument). */
@@ -145,7 +152,7 @@ export class LayoutSyntax {
    */
   private static readonly NAME = src`${SIGIL}${NAMESPACE.layout}${named('members', src`(?:\.${NAME}(?:\([^()\n]*\))?)+`)}(?!${NAME_CHAR})`
 
-  /** The opener: `@layout.list Steps {`, `@layout.sci.multiline {` (its groups: members, title). */
+  /** The opener: `@layout.list {`, `@layout.sci.multiline {` (its groups: members, and title, words before the `{`, which a layout block can't have). */
   private static readonly OPENER = regex(src`^${LayoutSyntax.NAME}${optional(src`\s+${named('title', '.*?')}`)}\s*\{$`)
 
   /** The members that take something in brackets: `.column(3)`, `.list(a)`. */
@@ -156,28 +163,38 @@ export class LayoutSyntax {
     return [`${SIGIL}${NAMESPACE.layout}`, ...members].join(MEMBER_DOT)
   }
 
-  /** The opener as written: `@layout.list Steps {`, `@layout.text {`. */
-  openerText(members: readonly string[], title = ''): string {
-    return `${this.name(...members)}${title ? ` ${title}` : ''} ${BLOCK_OPEN}`
+  /** The opener as written: `@layout.list {`. */
+  openerText(members: readonly string[]): string {
+    return `${this.name(...members)} ${BLOCK_OPEN}`
   }
 
-  /** A block's opener as written, for messages: `@layout.list Steps {` (a `@steps` block's, `@steps.not.sub {`). */
+  /** A block's opener as written, for messages: `@layout.list {` (a `@steps` block's, `@steps.not.sub {`; a text block's, `@text(Discussion) {`). */
   openerOf(b: LayoutBlock): string {
     if (b.steps) return STEPS_SYNTAX.openerText(b.steps)
-    return this.openerText(b.members ?? [b.style ?? LAYOUT_STYLE.list], b.title)
+    if (b.style === LAYOUT_STYLE.text) return titledOpenerText(TITLED_BLOCK.text, b.title)
+    return this.openerText(b.members ?? [b.style ?? LAYOUT_STYLE.list])
   }
 
-  /** An opener, `@layout.list(1).multiline Steps {`, read; null if the line isn't one. */
+  /** An opener, `@layout.list(1).multiline {`, read; null if the line isn't one. */
   read(body: string): LayoutOpener | null {
     const groups = LayoutSyntax.OPENER.exec(body)?.groups
     if (!groups) return null
     const parts = this.members(groups.members)
     const members = parts.map((p) => p.written)
-    const opener: LayoutOpener = { members, title: groups.title ?? '' }
+    const opener: LayoutOpener = { members }
     const names = parts.map((p) => p.name)
-    const unknown = names.find((x) => !LAYOUT_STYLE.has(x) && !LAYOUT_MODIFIER.has(x) && !LAYOUT_ARRANGEMENT.has(x))
+    // (Still read as prose, so its lines aren't taken for calculations too.)
+    if (names.includes(LAYOUT_STYLE.text)) {
+      const others = members.filter((_, i) => names[i] !== LAYOUT_STYLE.text)
+      const around = others.length ? `, inside ${this.openerText(others)}` : ''
+      return { ...opener, style: LAYOUT_STYLE.text, error: `Prose is a ${SIGIL}${TITLED_BLOCK.text} block of its own: ${titledOpenerText(TITLED_BLOCK.text, groups.title ?? '')}${around}.` }
+    }
+    const unknown = names.find((x) => !isLayoutMember(x))
     if (unknown) {
       return { ...opener, error: `${SIGIL}${NAMESPACE.layout} has no ${unknown}; its members are ${LAYOUT_MEMBERS.join(', ')}.` }
+    }
+    if (groups.title) {
+      return { ...opener, error: `${this.name(...members)} takes no title: put it on a block around it, ${titledOpenerText(TITLED_BLOCK.scope, groups.title)} (or ${titledOpenerText(TITLED_BLOCK.text, groups.title)} for prose).` }
     }
     // Only .column and .list take something in brackets.
     const bracketed = parts.find((p) => p.argument !== undefined && !LayoutSyntax.BRACKETED.has(p.name))

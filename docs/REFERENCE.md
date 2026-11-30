@@ -22,7 +22,7 @@ m = 2.00 kg   // mass of the block
 A line starting with // is a comment, never shown. A blank line is spacing; two leave a gap in the output.
 
 - Don't use \# for a comment: a line starting with \# is a heading, and \# anywhere else isn't read.
-- A // line is never shown or worked out, wherever it is: in a block, a function, or an @layout.text block (where it doesn't split a paragraph).
+- A // line is never shown or worked out, wherever it is: in a block, a function, or a @text block (where it doesn't split a paragraph).
 
 ```
 // the block's mass
@@ -104,7 +104,7 @@ A = pi * r^2
 h = sqrt(2 * 9.81 m/s^2 * 1.20 m)
 ```
 
-@ starts everything built in rather than written in the sheet: constants (@c), the @constants \{ \} block, MathScribe's own functions (@tuple, @table, @plot, @solve, …) and namespaces, whose members are written with a dot (@layout.text, @chem.substance). mathjs's maths isn't (sin, sqrt, norm).
+@ starts everything built in rather than written in the sheet: constants (@c), the @constants \{ \} block, MathScribe's own functions (@tuple, @table, @plot, @solve, …) and namespaces, whose members are written with a dot (@layout.list, @chem.substance). mathjs's maths isn't (sin, sqrt, norm).
 
 - The names of MathScribe's functions are free for your own: tuple(a, b) = … defines a function of yours.
 - Your own constants are @name too, so they can't be called layout, chem, constants, or one of MathScribe's functions.
@@ -149,7 +149,7 @@ A line starting with \> is a paragraph of text.
 > Prose, with inline maths like $E = mc^2$.
 ```
 
-\*\*…\*\* makes text bold and \*…\* italic (\*\*\*…\*\*\* both), and \[text\](https://…) is a link, in prose, @layout.text, headings, block titles and notes.
+\*\*…\*\* makes text bold and \*…\* italic (\*\*\*…\*\*\* both), and \[text\](https://…) is a link, in prose, @text blocks, headings, block titles and notes.
 
 - A \* starts emphasis before a letter (not a space) and ends it after one, so 2 \* 3 stays as typed. Write \\\* for an asterisk that's just an asterisk.
 - Emphasis can hold maths and values: \*\*the speed was \{\{v\}\}\*\* is bold, its value too.
@@ -228,26 +228,27 @@ t = [
 ]
 ```
 
-Title \{ … \} is a block. Variables assigned inside are local to it.
+@scope(Title) \{ … \} is a block whose variables are its own: what's assigned inside is local to it.
 
 - Indent the lines inside 4 spaces.
 - To work a block out without showing it, put it in @layout.hidden \{ \}.
-- Don't end a line with : to start a block: write Title \{.
+- Don't end a line with : to start a block: write @scope(Title) \{.
 - Inside a block you can read everything defined above it, in the blocks around it too.
 - What's assigned inside is gone at its \}; a name that's outside too is shadowed, and the outer value is as it was.
-- A block without a title has no title bar: just its lines, in a card.
-- A block's title can be a heading: \# Kinematics \{ titles it as a numbered section, \#\# Energy \{ as a subsection. A note goes after the \{.
+- The title in its brackets is optional: @scope \{ \} has none.
+- A title can be a heading: @scope(\# Kinematics) \{ titles it as a numbered section, @scope(\#\# Energy) \{ as a subsection; without \#, it's a plain bold title. A note goes after the \{.
+- A block is only opened so: Title \{ or a bare \{ isn't one.
 
 ```
 g = 9.81 m/s^2
-Steeper ramp {
+@scope(Steeper ramp) {
     theta = 45.0 deg
     a = g * sin(theta)
 }
 ```
 
 ```
-# Kinematics {
+@scope(# Kinematics) {
     v = 2.0 m/s
     t = 3.0 s
     d = v * t
@@ -939,7 +940,7 @@ x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.00
 A one-line function, written as in maths.
 
 - A function is one line, f(x) = …, or a block of lines (below); it can use variables defined above it. There are no loops.
-- A function reads variables from where it's defined, as they are when it's called: g = 1.62 m/s^2 after h(t) = g \* t^2 / 2 is the g h(2 s) uses. One defined in a \{ \} block is only seen in that block.
+- A function reads variables from where it's defined, as they are when it's called: g = 1.62 m/s^2 after h(t) = g \* t^2 / 2 is the g h(2 s) uses. One defined in a @scope block is only seen in that block.
 - Units, sig figs and uncertainties carry through a call. A variable the body reads from outside gives its value but not its uncertainty: pass it as a parameter if that matters.
 - Your function wins over a built-in of the same name: sum(a, b) = ….
 
@@ -948,13 +949,13 @@ f(x) = 2 * x^2 + 1
 y = f(3.0)
 ```
 
-A function over several lines is a \{ \} block with a name and parameters: its head, = and \{, then any lines a block holds, and last, if it gives something back, return with what that is.
+A function over several lines is a block with a name and parameters: its head, = and \{, then any lines a block holds, and last, if it gives something back, return with what that is.
 
 | Written | Does |
 | --- | --- |
 | `return` | What a function's block gives back, on its last line: return z |
 
-- A call reads its lines as a \{ \} block written where the function is: they see the variables there, as they are at the call (not names in the block the call is in), and their names are the call's own, gone after it, so z = f(1, 2) is a z of its own. Its card is shown as the lines around the call are.
+- A call reads its lines as a @scope block written where the function is: they see the variables there, as they are at the call (not names in the block the call is in), and their names are the call's own, gone after it, so z = f(1, 2) is a z of its own. Its card is shown as the lines around the call are.
 - A variable passed in is that variable, shown by its own name: given K, delta A works out and reads as delta K does. A value passed in, f(3), keeps the parameter's name: y = x^2 = 3^2.
 - Where it's written, its lines are shown as written, return z as f(x, y) = z. Each call shows its lines worked out with the arguments, as a block titled by the call, before the calling line; a call on a line of its own, f(1, 2), is only that block, whose last line is its result.
 - Without return it gives nothing back: call it on a line of its own, show(3), to show its lines.
@@ -1402,10 +1403,10 @@ A = area(r_1)
 Settings apply to the blocks inside too, and a @steps block inside another builds on it. @layout's settings combine (@layout.sci.multiline), and with a layout (@layout.list(1).multiline); for steps as well, put a @steps block inside.
 
 - Some of @layout's can't both apply, and are warned of: of two layouts the first is used; of .sci and .dec the last; on prose only .hidden does anything.
-- An @layout or @steps block doesn't scope its variables: for that, put a Title \{ \} block inside it, which takes its settings.
+- An @layout or @steps block doesn't scope its variables: for that, put a @scope block inside it, which takes its settings.
 
 ```
-@layout.multiline Results {
+@layout.multiline {
     @steps.only.name.val {
         F = 2.00 kg * 9.81 m/s^2
         @steps.sym {
@@ -1417,7 +1418,7 @@ Settings apply to the blocks inside too, and a @steps block inside another build
 
 ```
 @steps.only.name.val {
-    Energy {
+    @scope(Energy) {
         E = 1/2 * 2.00 kg * (3.00 m/s)^2
     }
 }
@@ -1425,18 +1426,27 @@ Settings apply to the blocks inside too, and a @steps block inside another build
 
 ## Layout
 
-@layout.list makes the lines up to its \} bullets; indent further for a sub-list. The title is optional.
+@layout.list makes the lines up to its \} bullets; indent further for a sub-list.
 
 - Indent further for a sub-list; anywhere else, indenting the lines inside is for reading only.
-- A layout block only arranges lines: what's assigned inside stays available after it (a Title \{ \} block scopes it).
-- Its title is optional. A note after the opener shows beside the title.
+- A layout block only arranges lines: what's assigned inside stays available after it (a @scope block scopes it).
+- A layout block has no title: to title one, put it in a @scope(Title) \{ \} block (or, for prose, a @text(Title) \{ \} one).
 - In the LaTeX export, lists are itemize and enumerate (each calculation inline beside its marker), and centred blocks center.
 
 ```
-@layout.list Assumptions {
+@layout.list {
     > The box is one-dimensional
     > The walls are infinitely high
         > so ψ = 0 at the walls
+}
+```
+
+```
+@scope(Assumptions) {
+    @layout.list {
+        > The track is level
+        > Air resistance is negligible
+    }
 }
 ```
 
@@ -1444,10 +1454,10 @@ Settings apply to the blocks inside too, and a @steps block inside another build
 
 - A numbered list's sub-lists are numbered too: under 1 they're a; under a or A, i; under i or I, 1.
 - Without brackets the list is bulleted, and so are its sub-lists.
-- Variables assigned inside stay available afterwards (unlike Title \{ \} blocks).
+- Variables assigned inside stay available afterwards (unlike a @scope block's).
 
 ```
-@layout.list(1) Steps {
+@layout.list(1) {
     m = 2.00 kg
     F = m * 9.81 m/s^2
         > the weight, pulling down
@@ -1455,16 +1465,16 @@ Settings apply to the blocks inside too, and a @steps block inside another build
 ```
 
 ```
-@layout.list(a) Parts {
+@layout.list(a) {
     > Find the mass
     > Find the weight
 }
 ```
 
-@layout.center centers the lines. The title is optional: “@layout.center \{” on its own works too.
+@layout.center centers the lines.
 
 ```
-@layout.center Key result {
+@layout.center {
     E = 2.00 kg * (3.00e8 m/s)^2
 }
 ```
@@ -1472,7 +1482,6 @@ Settings apply to the blocks inside too, and a @steps block inside another build
 @layout.titlepage makes a title page of prose: the first line is the title, bold and larger; each line after it is centered on its own. The exports start a new page after it.
 
 - Its lines are prose (no \>, nothing worked out; \{\{values\}\} and \$…\$ work), each a line of its own; a blank line leaves a gap.
-- A title on the opener (@layout.titlepage Lab 3 \{) is the title instead, and every line inside goes under it.
 - In the exports it's a page of its own; in the Rendered tab a dashed line marks where the page ends.
 
 ```
@@ -1489,10 +1498,10 @@ Besides its layout, an @layout block can set how every line inside is shown: .mu
 
 ```
 m = 2.00 kg
-@layout.multiline Formulas {
+@layout.multiline {
     F = m * 9.81 m/s^2
 }
-@layout.sci Results {
+@layout.sci {
     N = 6.02e23 * 2.00
 }
 @layout.dec {
@@ -1500,15 +1509,17 @@ m = 2.00 kg
 }
 ```
 
-@layout.text makes a block of prose, written as Markdown: lines join into paragraphs (a blank line starts a new one), \$…\$ is maths, \{\{name\}\} a value, and nothing is calculated.
+@text(Title) \{ … \} makes a block of prose, written as Markdown: lines join into paragraphs (a blank line starts a new one), \$…\$ is maths, \{\{name\}\} a value, and nothing is calculated.
 
 - Nothing in it is worked out: a line that looks like a calculation is just text.
+- Its title is as a @scope block's: optional, a heading at its level with \#s (@text(\#\# Discussion) \{), a plain bold title without.
+- Its variables aren't its own, as it has none. To hide it or set it in columns, put it in @layout.hidden \{ \} or @layout.column \{ \}.
 - \# Heading, \#\# and \#\#\# are headings of the block's own: not numbered, and smaller than a \# line outside one.
 - - item is a bulleted list and 1. item a numbered one (from the first item's number); indent an item further to make a list inside the one above it.
 - \> starts a quote, --- on a line of its own is a rule across the page, and \$\$…\$\$ (on one line or several, on lines of their own) is maths displayed on its own line.
 
 ```
-@layout.text Discussion {
+@text(Discussion) {
     The measured acceleration is lower than g sin θ, because
     the ramp isn’t frictionless: $\mu_k \approx 0.05$ would explain it.
 
@@ -1518,7 +1529,7 @@ m = 2.00 kg
 
 ```
 k = 24.5 N/m
-@layout.text {
+@text {
     # Method
     1. Hang each mass and measure the extension.
     2. Fit a line to *force against extension*:
@@ -1535,12 +1546,12 @@ k = 24.5 N/m
 
 @layout.column sets the lines inside side by side in columns: a blank line starts the next column, and each block inside is a column of its own. A row has up to 4; @layout.column(n) sets n a row (2 to 4). With no breaks, the lines are shared out evenly. It combines with a layout, which then applies within each column: @layout.column(3).list(1).
 
-- Each block inside (a Title \{ \} block, another layout block, @constants) is a column of its own, whatever blank lines are in it.
-- A numbered list's count carries on from column to column. In .text prose, where a blank line starts a paragraph, two start a column.
+- Each block inside (a @scope block, another layout block, @constants) is a column of its own, whatever blank lines are in it.
+- A numbered list's count carries on from column to column. In a @text block inside it, where a blank line starts a paragraph, two start a column.
 - In the exports each column is a minipage (LaTeX) or a borderless table's cell (Word), and a long equation goes one = per row sooner.
 
 ```
-@layout.column Givens {
+@layout.column {
     m = 2.00 kg
     g_0 = 9.81 m/s^2
 
@@ -1554,11 +1565,22 @@ m = 2.00 kg
 g_0 = 9.81 m/s^2
 theta = 30.0 deg
 @layout.column {
-    Forces {
+    @scope(Forces) {
         F_g = m * g_0
     }
-    Motion {
+    @scope(Motion) {
         a = g_0 * sin(theta)
+    }
+}
+```
+
+```
+@layout.column {
+    @text(Method) {
+        Release the cart from rest at the top of the ramp.
+
+
+        Time it over the last metre with the light gate.
     }
 }
 ```

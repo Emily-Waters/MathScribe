@@ -2,7 +2,7 @@
  * What's written in words rather than worked out: comment lines, and the markup
  * in text (prose, headings, titles, notes, display names): subscripts, values,
  * `{{c_Na}}`, inline maths, `$x^2$`, emphasis, `**bold**`, and links; and the
- * Markdown an `@layout.text` block reads (headings, lists, quotes, rules, `$$…$$`).
+ * Markdown a `@text` block reads (headings, lists, quotes, rules, `$$…$$`).
  */
 import { SUBSCRIPT } from './lexical.ts'
 import { inClass, lit, named, regex, src } from './patterns.ts'
@@ -106,7 +106,7 @@ export const TEXT_LINK = regex(
 )
 
 // ---------------------------------------------------------------------------
-// Markdown in an @layout.text block: its kinds of paragraph
+// Markdown in a @text block: its kinds of paragraph
 // ---------------------------------------------------------------------------
 
 /** The most marks a heading can have (Markdown's six levels). */

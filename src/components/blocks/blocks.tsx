@@ -1,7 +1,7 @@
 /**
  * The views of blocks over several lines that aren't layouts, in the Rendered
  * tab: a card (`@constants { }`, species' names), imported data, and a scoped
- * `Title { }` block (the app's side of lib/output/constructs/blocks.ts).
+ * `@scope { }` block (the app's side of lib/output/constructs/blocks.ts).
  */
 import { useContext, type MouseEvent } from 'react'
 import {
@@ -101,7 +101,7 @@ const SECTION_LOOK: Record<HeadingLevel, string> = {
   [HEADING_LEVEL.paragraph]: 'paragraph',
 }
 
-/** `Title { … }`: a card, its variables scoped to it. Untitled (and without a note), it has no header. */
+/** `@scope(Title) { … }`: a card, its variables scoped to it. Untitled (and without a note), it has no header. */
 export function GroupView({ block }: { block: GroupBlock }) {
   const link = useLineLink()
   if (block.display === DISPLAY.hidden && !hasError(block)) return null

@@ -1,5 +1,5 @@
 /**
- * An `@layout.text` block read as Markdown: paragraphs (lines running together
+ * A `@text` block read as Markdown: paragraphs (lines running together
  * until a blank line), headings of its own (`# Method`, not numbered), bulleted
  * and numbered lists (`- item`, `1. item`, nested by indenting), quotes (`> …`),
  * rules (`---`) and displayed maths (`$$…$$`). What's in the text (emphasis,

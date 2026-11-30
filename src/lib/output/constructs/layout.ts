@@ -30,7 +30,7 @@ abstract class Layout {
   abstract docx(b: LayoutBlock, ctx: Ctx, title: Item[], out: DocxOut): Item[]
 }
 
-/** Prose (`@layout.text`), or no layout at all (`@steps.only.name.val`): the lines as they are, under the title. */
+/** Prose (`@text`), or no layout at all (`@steps.only.name.val`): the lines as they are, under the title. */
 class PlainLayout extends Layout {
   latex(b: LayoutBlock, title: string, out: LatexOut): string {
     // (Over a text block's own heading, the title is on a line of its own, not run in with it.)
@@ -245,7 +245,7 @@ const listLayoutOf = (b: Block): ListLayout | undefined => {
   return layout instanceof ListLayout ? layout : undefined
 }
 
-/** `@layout.list(1) Title { … }` and the other layouts: lines arranged, shown as its display settings say. */
+/** `@layout.list(1) { … }` and the other layouts: lines arranged, shown as its display settings say. */
 export class LayoutConstruct extends Construct<LayoutBlock> {
   readonly kind = BLOCK_KIND.layout
 

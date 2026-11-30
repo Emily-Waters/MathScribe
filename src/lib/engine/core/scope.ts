@@ -42,7 +42,7 @@ export class Scope<T = unknown> extends Map<string, T> {
    * variable it is. `caller`: reached through a final lookup (a function's parameter's,
    * Views.set), so it's a variable of the scope the call was made in, looked for there past
    * what it hides, and never looked up again (x, given x, is the caller's x: x__1 is the
-   * caller's x__1, in a { } block around the call too).
+   * caller's x__1, in a @scope block around the call too).
    */
   private spelling(key: string): { name: string; caller?: Scope<unknown> } {
     let name = key

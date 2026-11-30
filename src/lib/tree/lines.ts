@@ -10,7 +10,7 @@
  * its text (codec.ts), and later its evaluation.
  */
 import {
-  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, ROW_SEPARATOR, SEPARATOR, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, PARAGRAPH_MARK, VALUE_BRACES, VALUE_IN_TEXT, isComment, lit, readNoted, regex, SPACES, src,
+  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, PARAGRAPH_MARK, VALUE_BRACES, VALUE_IN_TEXT, isComment, lit, readNoted, regex, SPACES, src,
   type NotedLine,
 } from '../syntax.ts'
 import { CONTENT, contextInfo, syntaxesIn, type Body, type Content } from './grammar.ts'
@@ -91,8 +91,20 @@ const OPENING_BRACE = regex(src`${lit(BLOCK_OPEN)}${SPACES}$`)
  */
 const openerBody: BodyReader = (text, into) => {
   let rest = text
-  const name = BLOCK_NAME.exec(rest)?.[0]
-  if (name) {
+  // (A titled block's, `@scope(## Kinematics) {`: its name, then its title in its brackets, any `#`s first.)
+  const titled = TITLED_HEAD.exec(rest)
+  const name = titled ? `${SIGIL}${titled.groups!.name}` : BLOCK_NAME.exec(rest)?.[0]
+  if (titled?.groups!.open) {
+    const { open, title, close } = titled.groups!
+    into.push(token(TOKEN_KIND.blockName, name!))
+    spaced(TOKEN_KIND.space, rest.slice(name!.length, titled[0].length - open.length - title.length - close.length), into)
+    into.push(token(TOKEN_KIND.delimiter, open))
+    const marks = HEADING_MARKS.exec(title)?.[0] ?? ''
+    if (marks) into.push(token(TOKEN_KIND.marks, marks))
+    spaced(TOKEN_KIND.title, title.slice(marks.length), into)
+    into.push(token(TOKEN_KIND.delimiter, close))
+    rest = rest.slice(titled[0].length)
+  } else if (name) {
     into.push(token(TOKEN_KIND.blockName, name))
     rest = rest.slice(name.length)
   }

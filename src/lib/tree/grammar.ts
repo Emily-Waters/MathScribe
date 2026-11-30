@@ -9,7 +9,7 @@
  *
  * A line is offered to the syntaxes of its context in order (a module's first,
  * as a module's readers are), and the first that matches is its kind; a line
- * that opens a body (`Title {`, `@import(…)`) makes a node holding
+ * that opens a body (`@scope(Title) {`, `@import(…)`) makes a node holding
  * itself and the lines of its body, up to where the body ends.
  */
 import type { NotedLine } from '../syntax.ts'

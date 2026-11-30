@@ -4,7 +4,7 @@
  */
 import {
   BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_BLOCK, EXACT_SETTING, IMPORT, LATEX_BLOCK, LATEX_OPENER, LAYOUT_STYLE, LAYOUT_SYNTAX, STEPS_SYNTAX, DISPLAY, SIGIL,
-  PARAGRAPH_MARK, COMMENT_START, HEADING_MARK, HEADING_MARKS, KEYWORD, RETURN_LINE, bracesBalance, splitNote, type SplitLine,
+  PARAGRAPH_MARK, COMMENT_START, HEADING_MARK, HEADING_MARKS, KEYWORD, RETURN_LINE, TITLED_BLOCK, bracesBalance, readTitled, splitNote, titledOpenerText,
 } from '../syntax.ts'
 import {
   BLOCK_KIND, HEADING_LEVEL, SYMBOL_KIND, type Block, type CalcBlock, type CardBlock, type CardEntry, type DefinedName, type GroupBlock, type HeadingLevel,
@@ -227,12 +227,13 @@ class CloseReader extends NodeReader {
 const PROSE_COLUMN_BREAK = 2
 
 /**
- * `@layout.text Title {` and `@layout.titlepage {`: the lines up to the `}` are
+ * `@text(Discussion) {` and `@layout.titlepage {`: the lines up to the `}` are
  * prose, not calculations. A text block is Markdown (markdown.ts): lines run
  * together into paragraphs, a blank line starts a new one, and it has headings,
- * lists, quotes, rules and displayed maths of its own; on a title page each line stays a line of
- * its own, a blank line leaves a gap, and the first line is the title (unless
- * the opener has one).
+ * lists, quotes, rules and displayed maths of its own; inside `@layout.column`,
+ * two blank lines start the next column, a text block of its own. On a title
+ * page each line stays a line of its own, a blank line leaves a gap, and the
+ * first line is the title.
  */
 class ProseLayoutReader extends NodeReader {
   readonly kinds = [NODE_KIND.prose]
@@ -240,33 +241,51 @@ class ProseLayoutReader extends NodeReader {
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
     const { body: opened, note } = line.parts
-    const opener = LAYOUT_SYNTAX.read(opened)!
-    const style = opener.style!
+    const titled = readTitled(opened)
+    const opener = titled ? undefined : LAYOUT_SYNTAX.read(opened)!
+    const style = opener?.style ?? LAYOUT_STYLE.text
     const titlePage = style === LAYOUT_STYLE.titlepage
+    // (A text block's title, values and all, from before it, a heading's numbered as one; a title page's is its first line.)
+    const heading = headingOf(titled?.title ?? '')
+    const title = sheet.withValues(heading?.text ?? titled?.title ?? '')
+    const section = heading ? { level: heading.level, number: headingNumber(sheet, heading.level) } : undefined
+    const display = (opener?.display === DISPLAY.hidden ? opener.display : undefined) ?? sheet.hiddenHere
+    const make = (at: number): LayoutBlock => ({
+      kind: BLOCK_KIND.layout, line: at, title: '', style, members: opener?.members, children: [], indent: line.indent, display,
+    })
     const block: LayoutBlock = {
-      kind: BLOCK_KIND.layout, line: line.number, title: '', note, style, members: opener.members, children: [], indent: line.indent,
-      columns: opener.columns,
-      // (Prose only takes .hidden.)
-      display: (opener.display === DISPLAY.hidden ? opener.display : undefined) ?? sheet.hiddenHere,
-      warning: opener.warning,
+      ...make(line.number), title: title.text, section, note, columns: opener?.columns, warning: opener?.warning, error: opener?.error ?? title.error,
     }
-    let titleSource = opener.title
+    // Inside `@layout.column`, where a blank line starts a paragraph, two start the next column: a text block of its own.
+    const around = sheet.open.at(-1)
+    const inColumns = !titlePage && around?.kind === BLOCK_KIND.layout && !!around.columns
+    const blocks = [block]
     // A text block is Markdown (markdown.ts).
-    const markdown = new MarkdownReader(sheet, block.children)
+    let markdown = new MarkdownReader(sheet, block.children)
+    let titleSource = ''
     let gap = false
-    // In columns of prose, where a blank line starts a paragraph, two start a column.
     let blanks = 0
     for (const bodyLine of bodyLines(item)) {
       const { number, trimmed: text } = bodyLine
+      const current = blocks.at(-1)!
       if (!text) {
         markdown.blank()
-        gap = block.children.length > 0
+        gap = current.children.length > 0
         blanks++
         continue
       }
-      if (block.columns && blanks >= PROSE_COLUMN_BREAK && block.children.length && block.columns.breaks.at(-1) !== block.children.length) {
-        block.columns.breaks.push(block.children.length)
-        gap = false
+      if (blanks >= PROSE_COLUMN_BREAK && current.children.length) {
+        // (On a title page in columns, the next column starts here.)
+        if (current.columns && current.columns.breaks.at(-1) !== current.children.length) {
+          current.columns.breaks.push(current.children.length)
+          gap = false
+        } else if (inColumns) {
+          markdown.end()
+          const next = make(number)
+          blocks.push(next)
+          markdown = new MarkdownReader(sheet, next.children)
+          gap = false
+        }
       }
       blanks = 0
       if (!titlePage) {
@@ -282,21 +301,24 @@ class ProseLayoutReader extends NodeReader {
       block.children.push({ kind: BLOCK_KIND.text, line: number, ...sheet.withValues(text) })
     }
     markdown.end()
-    const title = sheet.withValues(titleSource)
-    block.title = title.text
-    block.error = title.error
+    if (titlePage) {
+      const firstLine = sheet.withValues(titleSource)
+      block.title = firstLine.text
+      block.error ??= firstLine.error
+    }
     sheet.blankRun = 0
-    block.endLine = item.last + 1
+    // (Each of a text block's columns ends where the next starts; the last, at its `}`.)
+    blocks.forEach((b, i) => { b.endLine = i + 1 < blocks.length ? blocks[i + 1].line - 1 : item.last + 1 })
     if (!item.closer) block.error = `${LAYOUT_SYNTAX.openerOf(block)} is missing its closing ${BLOCK_CLOSE}.`
     else if (!block.children.length && !(titlePage && block.title)) {
-      block.error = `${LAYOUT_SYNTAX.openerOf(block)} is empty: put the text that belongs to it before its ${BLOCK_CLOSE}.`
+      block.error ??= `${LAYOUT_SYNTAX.openerOf(block)} is empty: put the text that belongs to it before its ${BLOCK_CLOSE}.`
     }
-    sheet.add(block)
+    for (const b of blocks) sheet.add(b)
   }
 }
 
 /**
- * `@layout.list(1) Title {`, `@layout.sci.multiline {`: the lines up to its `}` are
+ * `@layout.list(1) {`, `@layout.sci.multiline {`: the lines up to its `}` are
  * laid out together, shown as its members say (and stay in scope after it).
  */
 class LayoutReader extends NodeReader {
@@ -306,14 +328,13 @@ class LayoutReader extends NodeReader {
     const { line } = item
     const { body, note } = line.parts
     const opener = LAYOUT_SYNTAX.read(body)!
-    const title = sheet.withValues(opener.title)
     const block: LayoutBlock = {
-      kind: BLOCK_KIND.layout, line: line.number, title: title.text, note, style: opener.style, marker: opener.marker, members: opener.members, children: [], indent: line.indent,
+      kind: BLOCK_KIND.layout, line: line.number, title: '', note, style: opener.style, marker: opener.marker, members: opener.members, children: [], indent: line.indent,
       columns: opener.columns,
       display: opener.display ?? sheet.hiddenHere,
       multiline: opener.multiline,
       notation: opener.notation,
-      error: opener.error ?? title.error,
+      error: opener.error,
       warning: opener.warning,
     }
     sheet.add(block)
@@ -345,22 +366,37 @@ class StepsReader extends NodeReader {
 }
 
 /**
- * `Title {`: a block whose variables are its own, gone after its `}`. Its title
- * can be a section's (`# Kinematics {`, `##` a subsection's): numbered with the
- * headings, and set as one in its title bar. (A note goes after the `{`, as on
- * any block: `# Kinematics {  // part 1`.)
+ * `@scope(Title) {`: a block whose variables are its own, gone after its `}`.
+ * Its title can be a section's (`@scope(# Kinematics) {`, `##` a
+ * subsection's): numbered with the headings, and set as one. (A note goes
+ * after the `{`, as on any block: `@scope(# Kinematics) {  // part 1`.) A line
+ * ending in a `{` that opens no other block is read as one too, with how to
+ * write it (`Kinematics {`, `# Kinematics {`, `{`).
  */
 class GroupReader extends NodeReader {
   readonly kinds = [NODE_KIND.block]
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const heading = headingOf(line.trimmed)
-    if (heading) openGroup(sheet, line, splitNote(heading.text), { level: heading.level, number: headingNumber(sheet, heading.level) })
-    else openGroup(sheet, line, line.parts)
+    const { body, note } = line.parts
+    const titled = readTitled(body)
+    if (titled?.name === TITLED_BLOCK.scope) {
+      const heading = headingOf(titled.title)
+      if (heading) openGroup(sheet, line, heading.text, note, { level: heading.level, number: headingNumber(sheet, heading.level) })
+      else openGroup(sheet, line, titled.title, note)
+    } else {
+      // (Its title as written, `# Kinematics` of `# Kinematics {`, for the message; a name after @ isn't one.)
+      const written = (HEADING_MARKS.test(line.trimmed) ? splitNote(line.trimmed).body : body).slice(0, -BLOCK_OPEN.length).trim()
+      const title = written.startsWith(SIGIL) ? '' : written
+      openGroup(sheet, line, headingOf(title)?.text ?? title, note, undefined,
+        `A block is opened with ${SIGIL}${TITLED_BLOCK.scope}: ${titledOpenerText(TITLED_BLOCK.scope, title || SCOPE_TITLE_EXAMPLE)}, or ${titledOpenerText(TITLED_BLOCK.scope)} for one without a title.`)
+    }
     readBody(item, sheet)
   }
 }
+
+/** A title for a message's example of a `@scope` block, where the block written has none. */
+const SCOPE_TITLE_EXAMPLE = '## Title'
 
 /**
  * A `{ }` or `@layout` block's lines, read in it (in what its opener declares,
@@ -372,15 +408,14 @@ function readBody(item: TreeItem, sheet: SheetReader, declared: Partial<LineCont
   if (item.closer) sheet.closeAt(item.closer)
 }
 
-/** Open a `{ }` block from its opener's parts (its body is its title and the `{`), titled as a section or not. */
-function openGroup(sheet: SheetReader, line: Line, parts: SplitLine, section?: SectionTitle): void {
-  const { body, note } = parts
+/** Open a `@scope` block from its title as written and its opener's note, titled as a section or not. */
+function openGroup(sheet: SheetReader, line: Line, written: string, note: string | undefined, section?: SectionTitle, error?: string): void {
   // (Values in its title are the ones from before the block.)
-  const title = sheet.withValues(body.slice(0, -BLOCK_OPEN.length).trim())
+  const title = sheet.withValues(written)
   const group: GroupBlock = {
     kind: BLOCK_KIND.group, line: line.number, title: title.text, note, children: [], locals: [],
     display: sheet.hiddenHere,
-    error: title.error,
+    error: error ?? title.error,
     section,
   }
   sheet.add(group)
@@ -438,7 +473,7 @@ class FunctionReader extends NodeReader {
 
 /**
  * A function's block's lines as its definition shows them: each calculation
- * typeset as written, its return line as what the function is, a `{ }` block
+ * typeset as written, its return line as what the function is, a `@scope` block
  * in it as a card of these; anything else as typed (it's read at each call).
  */
 class Written {
@@ -461,8 +496,9 @@ class Written {
       const { line } = item
       const { body, note } = line.parts
       if (kind === NODE_KIND.block) {
+        const written = readTitled(body)?.title ?? ''
         return [{
-          kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: body.slice(0, -BLOCK_OPEN.length).trim(), note,
+          kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: headingOf(written)?.text ?? written, note,
           children: this.blocks(item.body), locals: [],
         }]
       }

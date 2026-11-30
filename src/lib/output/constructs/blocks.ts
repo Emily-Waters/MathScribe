@@ -1,6 +1,6 @@
 /**
  * The constructs for blocks over several lines that aren't layouts: a card
- * (`@constants { }`, species' names), imported data, and a scoped `Title { }` block.
+ * (`@constants { }`, species' names), imported data, and a `@scope { }` block.
  */
 import {
   BLOCK_KIND, HEADING_LEVEL, type Block, type CardBlock, type CustomBlock, type GroupBlock, type ImportBlock, type HeadingLevel,
@@ -60,7 +60,7 @@ export class ImportConstruct extends Construct<ImportBlock> {
   }
 }
 
-/** `Title { … }`: a block that scopes its variables, as a card. */
+/** `@scope(Title) { … }`: a block that scopes its variables, as a card. */
 export class GroupConstruct extends Construct<GroupBlock> {
   readonly kind = BLOCK_KIND.group
 

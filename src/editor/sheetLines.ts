@@ -37,12 +37,12 @@ const read = new WeakMap<DocLines, SheetLine[]>()
 
 /**
  * A heading's level, from its `#`s (the tree's marks token): 1 a section, 2 a
- * subsection, 3 a sub-subsection. A block titled as a section (`# Kinematics {`)
- * has one too. Undefined for any other line.
+ * subsection, 3 a sub-subsection. A block titled as a section (`@scope(# Kinematics) {`,
+ * `@text(## Discussion) {`) has one too. Undefined for any other line.
  */
 export function headingLevel(step: Step): number | undefined {
   const { kind, parts } = step.node
-  if (kind !== NODE_KIND.heading && kind !== NODE_KIND.blockOpener) return undefined
+  if (kind !== NODE_KIND.heading && kind !== NODE_KIND.blockOpener && kind !== NODE_KIND.proseOpener) return undefined
   const marks = parts.find((p) => isToken(p) && p.t === TOKEN_KIND.marks)
   return marks && isToken(marks) ? marks.text.length : undefined
 }
@@ -51,7 +51,7 @@ export function headingLevel(step: Step): number | undefined {
  * Every line of a document, read in its place (index n - 1 for line n); each
  * block's fold, and each heading's: its section, up to the next heading of its
  * level or above (`#` ends a `##`'s, and another `##`'s; a block titled as a
- * section, `# Kinematics {`, too) in the same body, or the end of that body or
+ * section, `@scope(# Kinematics) {`, too) in the same body, or the end of that body or
  * the sheet; to its last line that isn't blank.
  */
 export function sheetLines(doc: DocLines): SheetLine[] {
@@ -174,7 +174,7 @@ const inContext = (doc: DocLines, n: number, context: string) => {
   return step.context === context && step.role !== LINE_ROLE.closer
 }
 
-/** Whether line `n` is prose inside an `@layout.text { }` block (for the editor's suggestions, which stay quiet in prose). */
+/** Whether line `n` is prose inside a `@text { }` block (for the editor's suggestions, which stay quiet in prose). */
 export const inTextBlock = (doc: DocLines, n: number) => inContext(doc, n, LINE_CONTEXT.prose)
 
 /** Whether line `n` is LaTeX inside an `@latex { }` block. */

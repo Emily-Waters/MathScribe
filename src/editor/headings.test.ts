@@ -27,7 +27,7 @@ describe('a section’s fold', () => {
   })
 
   it('ends at its block’s end, and at a block titled as a section', () => {
-    const doc = ['Box {', '    ## E', '    q = 1', '}', '# F', 'r = 2', '# G {', '    s = 3', '}'].join('\n')
+    const doc = ['@scope(Box) {', '    ## E', '    q = 1', '}', '# F', 'r = 2', '@scope(# G) {', '    s = 3', '}'].join('\n')
     // (The block, E to the block's last line, F up to G, and G as the block it is.)
     expect(folds(doc)).toEqual([[1, 3], [2, 3], [5, 6], [7, 8]])
   })

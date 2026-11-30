@@ -20,7 +20,7 @@ export function HeadingView({ block }: { block: HeadingBlock }) {
   return <><p className="doc__heading doc__heading--bold" {...link(block.line)}>{text}</p>{error}</>
 }
 
-/** Prose, with `$…$` maths: a paragraph, or in an @layout.text block a heading of its own or a quote. */
+/** Prose, with `$…$` maths: a paragraph, or in a @text block a heading of its own or a quote. */
 export function TextView({ block }: { block: TextBlock }) {
   const link = useLineLink()
   const text = block.heading
@@ -34,7 +34,7 @@ export function TextView({ block }: { block: TextBlock }) {
   )
 }
 
-/** `---` in an @layout.text block: a rule across the page. */
+/** `---` in a @text block: a rule across the page. */
 export function RuleView({ block }: { block: RuleBlock }) {
   const link = useLineLink()
   return <hr className="doc__rule" {...link(block.line)} />

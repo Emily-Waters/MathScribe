@@ -607,7 +607,7 @@ body {
   color: var(--accent);
 }
 
-/* An @layout.text block's own headings (# Method): not numbered, and smaller than the sheet's. */
+/* A @text block's own headings (# Method): not numbered, and smaller than the sheet's. */
 .doc__text-heading {
   margin: 14px 0 4px;
   font-weight: 700;

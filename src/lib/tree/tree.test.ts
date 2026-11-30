@@ -250,7 +250,7 @@ describe('the kinds of line, and the blocks they open', () => {
   })
 
   it('holds a block’s lines in it, blocks inside it too, with its }', () => {
-    const source = 'Outer {\n  a = 1\n  # Inner {  // a note\n    b = 2\n  }\n}\nc = 3'
+    const source = '@scope(Outer) {\n  a = 1\n  @scope(# Inner) {  // a note\n    b = 2\n  }\n}\nc = 3'
     expect(shape(encode(source).body)).toEqual([
       NODE_KIND.block,
       `  ${NODE_KIND.blockOpener}`, `  ${NODE_KIND.calc}`,
@@ -262,7 +262,7 @@ describe('the kinds of line, and the blocks they open', () => {
 
   it('reads lines in a block by what the block holds: prose, raw LaTeX, constants', () => {
     const source = [
-      '@layout.text Notes {', 'Some prose, x = 1 // not a note', '}',
+      '@text(Notes) {', 'Some prose, x = 1 // not a note', '}',
       '@latex {', '\frac{a}{b}', '}',
       '@constants {', 'rho = 1000 kg/m^3', '}',
       'z = 1',
@@ -311,7 +311,7 @@ describe('the kinds of line, and the blocks they open', () => {
   })
 
   it('makes a block of its head, its body and its closer: the opener’s and closer’s entries, and a node of what’s between', () => {
-    const [block] = encode('Box {  // forces\n    a = 1\n    Inner {\n        b = 2\n    }\n}  // end').body
+    const [block] = encode('@scope(Box) {  // forces\n    a = 1\n    @scope(Inner) {\n        b = 2\n    }\n}  // end').body
     expect(block.parts.map((p) => (isToken(p) ? p.t : p.kind))).toEqual([NODE_KIND.entry, NODE_KIND.body, NODE_KIND.entry])
     const { head, body, closer } = blockParts(block)
     expect(statementNodeOf(head).kind).toBe(NODE_KIND.blockOpener)
@@ -319,11 +319,21 @@ describe('the kinds of line, and the blocks they open', () => {
     expect(statementNodeOf(closer!).kind).toBe(NODE_KIND.blockCloser)
     expect(textOf(closer!)).toBe('}  // end')
     // (One not closed has no closer: it runs to the end.)
-    expect(blockParts(encode('Open {\n  a = 1').body[0]).closer).toBeUndefined()
+    expect(blockParts(encode('@scope(Open) {\n  a = 1').body[0]).closer).toBeUndefined()
+  })
+
+  it('reads a titled block’s opener: its name, its title in its brackets (any #s first), then its {', () => {
+    const tokens = (source: string) => statementNodeOf(blockParts(encode(source).body[0]).head).parts
+      .filter(isToken).map((t) => `${t.t}:${t.text}`)
+    expect(tokens('@scope(## Energy (kinetic)) {  // part 2\n}')).toEqual([
+      `${TOKEN_KIND.blockName}:@scope`, `${TOKEN_KIND.delimiter}:(`, `${TOKEN_KIND.marks}:##`, `${TOKEN_KIND.space}: `,
+      `${TOKEN_KIND.title}:Energy (kinetic)`, `${TOKEN_KIND.delimiter}:)`, `${TOKEN_KIND.space}: `, `${TOKEN_KIND.blockOpen}:{`,
+    ])
+    expect(tokens('@text {\n}')).toEqual([`${TOKEN_KIND.blockName}:@text`, `${TOKEN_KIND.space}: `, `${TOKEN_KIND.blockOpen}:{`])
   })
 
   it('reads a block that isn’t closed to the end, and a } with none open as a line', () => {
-    expect(shape(encode('Open {\n  a = 1').body)).toEqual([NODE_KIND.block, `  ${NODE_KIND.blockOpener}`, `  ${NODE_KIND.calc}`])
+    expect(shape(encode('@scope(Open) {\n  a = 1').body)).toEqual([NODE_KIND.block, `  ${NODE_KIND.blockOpener}`, `  ${NODE_KIND.calc}`])
     expect(shape(encode('}\na = 1').body)).toEqual([NODE_KIND.blockCloser, NODE_KIND.calc])
   })
 
@@ -349,7 +359,7 @@ describe('the kinds of line, and the blocks they open', () => {
   })
 
   it('carries on a line in a block, closing it at the block’s indentation, and the block’s } still closes the block', () => {
-    expect(shape(encode('Box {\n    val = [\n        1,\n        2\n    ]\n}\nx = 1').body)).toEqual([
+    expect(shape(encode('@scope(Box) {\n    val = [\n        1,\n        2\n    ]\n}\nx = 1').body)).toEqual([
       NODE_KIND.block, `  ${NODE_KIND.blockOpener}`,
       `  ${NODE_KIND.calc}`, `    ${NODE_KIND.calc}`, `    ${NODE_KIND.continuation}`, `    ${NODE_KIND.continuation}`, `    ${NODE_KIND.continuation}`,
       `  ${NODE_KIND.blockCloser}`,
@@ -362,7 +372,7 @@ describe('the kinds of line, and the blocks they open', () => {
     expect(shape(encode('x = sin(\n    1\n\n    y = 2').body)).toEqual([
       NODE_KIND.calc, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.continuation}`, NODE_KIND.blank, NODE_KIND.calc,
     ])
-    expect(shape(encode('Box {\n    x = sin(\n}\ny = 2').body)).toEqual([
+    expect(shape(encode('@scope(Box) {\n    x = sin(\n}\ny = 2').body)).toEqual([
       NODE_KIND.block, `  ${NODE_KIND.blockOpener}`, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.blockCloser}`,
       NODE_KIND.calc,
     ])
@@ -391,7 +401,7 @@ describe('the kinds of line, and the blocks they open', () => {
   })
 
   it('carries a call on over a value at the wrong indentation, but not over a line that stands alone', () => {
-    const source = 'Box {\n    Fs = [\n0.231 N pm 0.0041 N,\n        0.300 N pm 0.0028 N\n    ]\n}'
+    const source = '@scope(Box) {\n    Fs = [\n0.231 N pm 0.0041 N,\n        0.300 N pm 0.0028 N\n    ]\n}'
     expect(shape(encode(source).body)).toEqual([
       NODE_KIND.block, `  ${NODE_KIND.blockOpener}`,
       `  ${NODE_KIND.calc}`, `    ${NODE_KIND.calc}`, `    ${NODE_KIND.continuation}`, `    ${NODE_KIND.continuation}`, `    ${NODE_KIND.continuation}`,
@@ -399,7 +409,7 @@ describe('the kinds of line, and the blocks they open', () => {
     ])
     // (A line assigning a name, a block's `}` and a heading each stand alone; nor does a line carry on what doesn't expect more.)
     expect(shape(encode('x = sin(\ny = 2').body)).toEqual([NODE_KIND.calc, NODE_KIND.calc])
-    expect(shape(encode('Box {\n    x = sin(\n}').body)).toEqual([
+    expect(shape(encode('@scope(Box) {\n    x = sin(\n}').body)).toEqual([
       NODE_KIND.block, `  ${NODE_KIND.blockOpener}`, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.blockCloser}`,
     ])
     expect(shape(encode('x = f(1\n2').body)).toEqual([NODE_KIND.calc, NODE_KIND.calc])

@@ -106,7 +106,7 @@ describe('spacing', () => {
 })
 
 describe('blocks', () => {
-  const src = 'What if {\n  x = 2\n}\n@constants {\n    rho = 998 kg/m^3\n}'
+  const src = '@scope(What if) {\n  x = 2\n}\n@constants {\n    rho = 998 kg/m^3\n}'
 
   it('are cards by default', () => {
     const tex = exportOf(src)

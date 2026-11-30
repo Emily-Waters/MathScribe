@@ -9,22 +9,20 @@ export type { Sheet }
  *   # / ## / ###     → numbered \section, numbered \subsection, \textbf heading (### or more)
  *   > Some prose       → paragraph (inline $latex$ allowed)
  *   @latex { \frac{a}{b} } → displayed LaTeX, not evaluated (or over several lines, up to a `}` alone)
- *   Title {            → opens a scoped block (title optional); `}` closes it
+ *   @scope(## Title) { → opens a scoped block (title optional, a heading with #s); `}` closes it
+ *   @text(Title) {     → prose: lines run into paragraphs, nothing is worked out
  *   m = 2.0 kg  // note → calculation; the text after // is shown as its description
  *   // a comment       → never shown or worked out
  *   @constants {       → constants, usable anywhere as @name; `}` closes it
  *   f(a, b) = a * b    → a function, worked out where it's called
  *
  * Layout blocks are in @layout, and hold the lines up to their `}`:
- *   @layout.list(1) Steps {   → numbered list (list: bullets, center: centered)
- *       a = …                     each line is an item; indent further for a sub-list
+ *   @layout.list(1) {   → numbered list (list: bullets, center: centered)
+ *       a = …               each line is an item; indent further for a sub-list
  *   }
- *   @layout.text Discussion {  → prose: lines run into paragraphs, nothing is worked out
- *   @layout.titlepage Lab 3 {  → a title page: the title, with the lines inside centered under it
- * They also set how the lines inside are shown, the blocks inside them too:
- *   .sym   the equation only        F = m·a
- *   .val   the result only          F = 19.6 N
- *   .full  everything (the default; undoes a block around it)
+ *   @layout.titlepage {  → a title page: the first line the title, the lines after it centered under it
+ * They also set how the lines inside are shown, the blocks inside them too
+ * (which steps of each, `@steps` blocks do):
  *   .hidden  worked out, but not shown
  *   .multiline  each = on its own row, lined up
  *   .sci, .dec  results in scientific notation, or plain digits

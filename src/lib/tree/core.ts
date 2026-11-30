@@ -3,7 +3,7 @@
  * is offered them (after any module's), as the reading layer reads them.
  */
 import {
-  BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_OPENER, IMPORT, LATEX_OPENER, PARAGRAPH_MARK, PROSE_LAYOUTS, RETURN_LINE,
+  BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_OPENER, IMPORT, LATEX_OPENER, PARAGRAPH_MARK, PROSE_LAYOUTS, RETURN_LINE, TITLED_BLOCK, readTitled,
 } from '../syntax.ts'
 import { HEADING_MARKS, LAYOUT_SYNTAX, STEPS_SYNTAX, splitNote } from '../syntax.ts'
 import { BODY_END, CONTENT, GRAMMAR_CORE, declareContexts, declareLineSyntaxes, type LineSyntax } from './grammar.ts'
@@ -33,7 +33,7 @@ const SYNTAXES: LineSyntax[] = [
     opens: { node: NODE_KIND.constants, context: LINE_CONTEXT.constants, ends: BODY_END.brace },
   },
   {
-    // `# Kinematics {`: a block titled as a section.
+    // `# Kinematics {`: not a heading, but a block written as one, which its reader says to write as `@scope(# Kinematics) {`.
     kind: NODE_KIND.blockOpener, contexts: SHEET, content: CONTENT.headedOpener,
     matches: (trimmed) => HEADING_MARKS.test(trimmed) && opensBlock(splitHeaded(trimmed)),
     opens: { node: NODE_KIND.block, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
@@ -53,8 +53,10 @@ const SYNTAXES: LineSyntax[] = [
   },
   { kind: NODE_KIND.blockCloser, contexts: SHEET, content: CONTENT.noted, matches: (_, split) => split().body === BLOCK_CLOSE },
   {
+    // `@text(Discussion) {`, `@layout.titlepage {`: lines of prose, not calculations.
     kind: NODE_KIND.proseOpener, contexts: SHEET, content: CONTENT.opener,
     matches: (_, split) => {
+      if (readTitled(split().body)?.name === TITLED_BLOCK.text) return true
       const style = LAYOUT_SYNTAX.read(split().body)?.style
       return style !== undefined && PROSE_LAYOUTS.has(style)
     },
@@ -77,6 +79,7 @@ const SYNTAXES: LineSyntax[] = [
     opens: { node: NODE_KIND.function, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
   {
+    // `@scope(## Kinematics) {`; any other line ending in a `{` is read as one too, which its reader says to write so.
     kind: NODE_KIND.blockOpener, contexts: SHEET, content: CONTENT.opener,
     matches: (_, split) => opensBlock(split().body),
     opens: { node: NODE_KIND.block, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },

@@ -21,7 +21,7 @@ describe('table settings', () => {
     // In a block, a level in from its closing bracket.
     expect(write('\n        t,\n        x\n    ', 'lines grid')).toBe('\n        t,\n        x;\n        lines grid\n    ')
     // Whatever's written, the formatter leaves as it is.
-    for (const sheet of ['@table(\n    t,\n    x\n)', 'Box {\n    p = @plot(\n        t,\n        x;\n        fit linear\n    )\n}']) {
+    for (const sheet of ['@table(\n    t,\n    x\n)', '@scope(Box) {\n    p = @plot(\n        t,\n        x;\n        fit linear\n    )\n}']) {
       const open = sheet.indexOf('(') + 1
       const close = sheet.lastIndexOf(')')
       for (const text of ['lines grid', 'rows 2-3, title "A, b"', '']) {

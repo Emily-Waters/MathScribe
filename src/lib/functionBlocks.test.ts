@@ -70,9 +70,9 @@ describe('a function\'s block', () => {
     expect(value(`${F_K}\nk = 2\nw = f(1)`)).toBe('3')
     expect(value(`${F_K}\nk = 2\nw = f(1)\nk = 5\nw = f(1)`)).toBe('6')
     // (A name only in the block the call is in isn't seen.)
-    expect(lineAt(`${F_K}\nBox {\n    k = 2\n    w = f(1)\n}`, 6).error).toMatch(/k/)
+    expect(lineAt(`${F_K}\n@scope(Box) {\n    k = 2\n    w = f(1)\n}`, 6).error).toMatch(/k/)
     // (A one-line function, the same.)
-    expect(lineAt('g(x) = x + k\nBox {\n    k = 2\n    w = g(1)\n}', 4).error).toMatch(/k/)
+    expect(lineAt('g(x) = x + k\n@scope(Box) {\n    k = 2\n    w = g(1)\n}', 4).error).toMatch(/k/)
   })
 
   it('shows a call’s lines in the steps around where it’s written, then around the call, then its own', () => {
@@ -158,7 +158,7 @@ describe('a function\'s block', () => {
     const source = [
       'report(m) = {',
       '    > The mass is {{m}}.',
-      '    Inside {',
+      '    @scope(Inside) {',
       '        w = m * 9.81 m/s^2',
       '    }',
       '    double(u) = 2 * u',

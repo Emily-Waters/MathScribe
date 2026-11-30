@@ -491,7 +491,7 @@
       }
     },
     "node.blockOpener": {
-      "description": "A block’s opener: Title {, or # Title { for one titled as a section (core)",
+      "description": "A @scope block’s opener: @scope(Title) {, @scope(## Title) { for one titled as a subsection, or @scope { (core)",
       "type": "object",
       "required": [
         "kind",
@@ -518,7 +518,7 @@
       }
     },
     "node.block": {
-      "description": "A { } block: its opener, its lines, and its } (core)",
+      "description": "A @scope block: its opener, its lines, and its } (core)",
       "type": "object",
       "required": [
         "kind",
@@ -545,7 +545,7 @@
       }
     },
     "node.layoutOpener": {
-      "description": "An @layout block’s opener: @layout.list Title { (core)",
+      "description": "An @layout block’s opener: @layout.list(1) { (core)",
       "type": "object",
       "required": [
         "kind",
@@ -653,7 +653,7 @@
       }
     },
     "node.proseOpener": {
-      "description": "A prose block’s opener: @layout.text Title {, @layout.titlepage { (core)",
+      "description": "A prose block’s opener: @text(Title) {, @layout.titlepage { (core)",
       "type": "object",
       "required": [
         "kind",
@@ -950,7 +950,7 @@
       }
     },
     "node.function": {
-      "description": "A function’s block: its opener, its lines (any a { } block holds), and its } (core)",
+      "description": "A function’s block: its opener, its lines (any a @scope block holds), and its } (core)",
       "type": "object",
       "required": [
         "kind",
@@ -2217,7 +2217,7 @@
       }
     },
     "token.title": {
-      "description": "A block’s title, in its opener: Steps in @layout.list(1) Steps { (core)",
+      "description": "A block’s title, in its opener: Kinematics in @scope(## Kinematics) { (core)",
       "type": "object",
       "required": [
         "t",

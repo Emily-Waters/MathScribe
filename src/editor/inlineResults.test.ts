@@ -6,7 +6,7 @@ import { collectResults } from '../lib/sheet/sheetIndex.ts'
 import { sheet } from '../test/helpers.ts'
 import { inlineResults, setInlineResults } from './inlineResults.ts'
 
-const SOURCE = 'm = 2.00 kg\nF = m * 9.81 m/s^2\nx = 1/3\nbad = nope\nBox {\n    E = F * 2.00 m\n}'
+const SOURCE = 'm = 2.00 kg\nF = m * 9.81 m/s^2\nx = 1/3\nbad = nope\n@scope(Box) {\n    E = F * 2.00 m\n}'
 
 describe('inline results', () => {
   it('are the results of the lines that work one out, not values typed as they are or lines gone wrong', () => {

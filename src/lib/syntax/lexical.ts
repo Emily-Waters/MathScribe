@@ -42,7 +42,7 @@ export type Keyword = WordOf<typeof KEYWORD>
 /**
  * What starts everything built in rather than written in the sheet: constants
  * (`@c`), functions (`@tuple(…)`, `@table(…)`), namespaces (`@chem.total(…)`,
- * `@layout.text Title {`) and the `@constants { }` block.
+ * `@layout.list {`) and blocks (`@scope(Title) {`, `@constants {`).
  * MathScribe's own functions are written with it; mathjs's maths isn't (sin, sqrt, norm).
  */
 export const SIGIL = '@'

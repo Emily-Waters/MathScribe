@@ -53,7 +53,7 @@ t_fall = @solve(h0 = 1/2*@g*t_fall^2 + v_f*t_fall, t_fall)  // quadratic: positi
 
 ## What if?
 > Variables assigned inside a block are local to it, like a scoped block in code.
-Steeper ramp {          // outer values are readable, and can be shadowed
+@scope(Steeper ramp) {          // outer values are readable, and can be shadowed
   theta = 45 deg        // 2 sig figs, so results here have 2
   a = g * sin(theta)
   v_f = sqrt(2 * a * d)

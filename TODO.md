@@ -266,7 +266,13 @@ tests, or the Create prompt:
       down their depth (like an editor's indent guides); in the exports a
       title is a heading at its level and the lines are plain (the "Blocks as
       cards" option and mdframed go). Covers `@constants`, species' names and
-      a call's working as well as scopes.
+      a call's working as well as scopes. Decided (2026-11-29): `@layout`
+      blocks take no title (wrap one in `@scope(Title)`); `@text` is hidden or
+      set in columns by a layout around it (`@layout.column { @text { } }`,
+      two blank lines starting the next column, a text block of its own).
+      Step 1 done (2026-11-29): the language, every sheet converted, cards
+      still drawn; a `@text(## Title)` is numbered but not yet drawn as a
+      heading. Next: 2, the Rendered tab's indent guides; 3, the exports.
 - [ ] `[low]` **The `raw` step, made** (2026-11-29). `@steps.raw` is read
       and chosen, but no line makes a raw step yet: the value before
       rounding, `1/3 = 0.33333… ≈ 0.333`, only where it differs from the

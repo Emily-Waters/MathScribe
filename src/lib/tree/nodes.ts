@@ -66,7 +66,7 @@ export const TOKEN_KIND = {
   text: 'text',
   /** A comment, `// …`, kept as written. */
   comment: 'comment',
-  /** What a line says, before its note: `m = 2.0 kg`, `Title {`. */
+  /** What a line says, before its note: `m = 2.0 kg`, `@scope(Title) {`. */
   body: 'body',
   /** A note: `// the mass`, to the end of the line. */
   note: 'note',
@@ -78,7 +78,7 @@ export const TOKEN_KIND = {
   maths: 'maths',
   /** A block's `@` name, at the start of its opener: `@layout.list.multiline`, `@constants`, `@chem.species`, `@latex`. */
   blockName: 'blockName',
-  /** A block's title, in its opener: `Steps` in `@layout.list(1) Steps {`. */
+  /** A block's title, in its opener: `Kinematics` in `@scope(## Kinematics) {`. */
   title: 'title',
   /** A block's opening brace, ending its opener. */
   blockOpen: 'blockOpen',
@@ -123,11 +123,11 @@ export const NODE_KIND = {
   /** `}`: the end of a block. */
   blockCloser: 'blockCloser',
 
-  /** `Title {`: a block's opener (`# Title {` too). */
+  /** `@scope(Title) {`: a block's opener (any other line ending in a `{` that opens no other block too). */
   blockOpener: 'blockOpener',
   /** A `{ }` block: its opener, its lines, and its `}`. */
   block: 'block',
-  /** `@layout.list Title {`. */
+  /** `@layout.list {`. */
   layoutOpener: 'layoutOpener',
   /** An `@layout` block: its opener, its lines, and its `}`. */
   layout: 'layout',
@@ -135,7 +135,7 @@ export const NODE_KIND = {
   stepsOpener: 'stepsOpener',
   /** A `@steps` block: its opener, its lines, and its `}`. */
   steps: 'steps',
-  /** `@layout.text Title {`, `@layout.titlepage {`: prose up to its `}`. */
+  /** `@text(Title) {`, `@layout.titlepage {`: prose up to its `}`. */
   proseOpener: 'proseOpener',
   /** A line of prose in one. */
   proseLine: 'proseLine',
@@ -236,7 +236,7 @@ export const isCallKind = (kind: string): boolean => kind === NODE_KIND.call || 
 export const LINE_CONTEXT = {
   /** The sheet, or a `{ }`, `@layout` or function's block in it. */
   sheet: 'sheet',
-  /** An `@layout.text` or `@layout.titlepage` block. */
+  /** A `@text` or `@layout.titlepage` block. */
   prose: 'prose',
   /** An `@latex { }` block. */
   latex: 'latex',

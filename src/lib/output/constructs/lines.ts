@@ -48,7 +48,7 @@ const QUOTE_INDENT = 720
 const QUOTE_ENVIRONMENT = 'quote'
 
 /**
- * `> Prose`, and a paragraph of an @layout.text block: text with `$…$` maths;
+ * `> Prose`, and a paragraph of a @text block: text with `$…$` maths;
  * in a text block, also a heading of its own (not numbered) or a quote.
  */
 export class TextConstruct extends Construct<TextBlock> {
@@ -77,7 +77,7 @@ export class TextConstruct extends Construct<TextBlock> {
   }
 }
 
-/** `---` in an @layout.text block: a rule across the page. */
+/** `---` in a @text block: a rule across the page. */
 export class RuleConstruct extends Construct<RuleBlock> {
   readonly kind = BLOCK_KIND.rule
 

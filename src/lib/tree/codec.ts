@@ -5,7 +5,7 @@
  * A tree is plain data, so it goes through JSON (or an HTTP request) and back unchanged.
  *
  * The tree's top level is the sheet's entries; a line that opens a body
- * (`Title {`, `@import(…)`) makes a block: its head (the opener's entry), its
+ * (`@scope(Title) {`, `@import(…)`) makes a block: its head (the opener's entry), its
  * body (a node of the entries in it, blocks inside it as nodes of their own,
  * and rows), and its closer (the closing line's entry), if it has one. An
  * entry is one thing a body says: its indentation, its statement, and the

@@ -21,7 +21,7 @@
 import { BUILTIN_CONSTANTS, type BuiltinConstant, type NamespaceConstant } from './constants.ts'
 import { INV_FUNCTION, JOIN, TUPLE_FUNCTION } from './sheet/names.ts'
 import {
-  CALL, CONSTANTS_BLOCK, LATEX_BLOCK, LAYOUT_ARRANGEMENT, LAYOUT_MODIFIER, LAYOUT_STYLE, MEMBER_DOT, NAMESPACE, SIGIL,
+  CALL, CONSTANTS_BLOCK, LATEX_BLOCK, LAYOUT_ARRANGEMENT, LAYOUT_MODIFIER, LAYOUT_STYLE, MEMBER_DOT, NAMESPACE, SIGIL, TITLED_BLOCK,
   type LayoutArrangement, type LayoutModifier, type LayoutStyle, type StepsStart, type StepWord, type STEPS_NOT,
 } from './syntax.ts'
 
@@ -318,9 +318,8 @@ class InvFunction extends FunctionMember {
 // @layout's members
 // ---------------------------------------------------------------------------
 
-/** What each layout does, `@layout.list Title { … }`. */
-const LAYOUT_DESCRIPTIONS: Record<LayoutStyle, string> = {
-  text: 'Prose: lines join into paragraphs, nothing is calculated',
+/** What each layout written after `@layout.` does, `@layout.list { … }` (text is `@text`'s). */
+const LAYOUT_DESCRIPTIONS: Record<Exclude<LayoutStyle, typeof LAYOUT_STYLE.text>, string> = {
   list: 'The lines inside as a list: bulleted, or numbered as its brackets say, list(1), list(a), list(A), list(i) or list(I) '
     + '(indent further for a sub-list)',
   center: 'The lines inside, centered',
@@ -369,8 +368,11 @@ export const BUILTINS = new Namespace('', 'Built in', [
   new InvFunction(),
   new LineFormMember(CALL.import, '"file.csv"', 'Import a CSV file: each column becomes a series, x, its values x[1], x[2], …',
     '@import("run1.csv"), or run1 = @import("run1.csv"), with the file’s rows indented under it'),
-  new Namespace(NAMESPACE.layout, 'Blocks that arrange lines (text, list, center, titlepage) or set how they’re shown (hidden, multiline, sci, dec)', [
-    ...LAYOUT_STYLE.words.map((style) => new LayoutMember(style, LAYOUT_DESCRIPTIONS[style])),
+  new BlockMember(TITLED_BLOCK.scope, 'A block whose variables are its own, gone after its }: titled by what’s in its brackets, '
+    + '@scope(## Kinematics) { } a subsection’s heading, @scope(Kinematics) { } a plain title, or untitled, @scope { }'),
+  new BlockMember(TITLED_BLOCK.text, 'Prose, written as Markdown, nothing calculated: titled as @scope is, @text(Discussion) { }'),
+  new Namespace(NAMESPACE.layout, 'Blocks that arrange lines (list, center, titlepage, column) or set how they’re shown (hidden, multiline, sci, dec)', [
+    ...Object.entries(LAYOUT_DESCRIPTIONS).map(([style, description]) => new LayoutMember(style as LayoutStyle, description)),
     new ArrangementMember(LAYOUT_ARRANGEMENT.column, COLUMN_DESCRIPTION),
     ...LAYOUT_MODIFIER.words.map((modifier) => new ModifierMember(modifier, LAYOUT_MODIFIER_DESCRIPTIONS[modifier])),
   ], { atLineStart: true, chained: true }),

@@ -155,7 +155,7 @@ Accept suggestions.
 | `#` after a line's text | display commands, with what each does |
 | `\` and a Greek letter's name | the letter: `\Delta` gives Δ (see Greek letters) |
 
-Nothing is suggested in headings, `>` text, `@layout.text` blocks, `@latex` blocks or notes.
+Nothing is suggested in headings, `>` text, `@text` blocks, `@latex` blocks or notes.
 
 **Hover over a name** to see what it is: a variable's value (typeset) as it is
 at that line (after a line that sets it again, the new value) and where it's
@@ -272,8 +272,9 @@ MathScribe is.
 
 A sheet is lines, worked out from top to bottom: calculations (`F = m * a`),
 headings (`# Title`), prose (`> Some text`, with `{{name}}` for a value), comments
-(`// …`), and blocks (`Title {` … `}`). An `@layout` block (`@steps.only.name.val`,
-`@layout.multiline`) says how much of the lines in it to show; a note goes after `//`. Values carry units, significant figures
+(`// …`), and blocks: `@scope(Title) {` … `}` keeps its variables to itself, `@text(Title) {`
+holds prose. An `@layout` block (`@layout.list`, `@layout.multiline`) arranges the lines in it, and a
+`@steps` block (`@steps.only.name.val`) says which steps of them to show; a note goes after `//`. Values carry units, significant figures
 and uncertainties through every calculation by themselves.
 
 The reference has every part, with the rules for writing it and examples:

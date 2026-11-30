@@ -81,6 +81,8 @@ export interface BlockSettings {
 /** A block that holds others, under a title (`{ }` blocks and layout blocks). */
 export interface ContainerBlock extends BlockBase, Noted, Faulted, BlockSettings {
   title: string
+  /** Its title as a heading (`@scope(# Kinematics) {`, `@text(## Discussion) {`): its level, and number, as a heading's. */
+  section?: SectionTitle
   children: Block[]
   /** Last line that belongs to it (for a `{ }` block, its closing brace, if there is one). */
   endLine?: number
@@ -108,13 +110,13 @@ export interface HeadingBlock extends BlockBase, Faulted {
 export interface TextBlock extends BlockBase, Faulted {
   kind: typeof BLOCK_KIND.text
   text: string
-  /** A heading of an @layout.text block's own, `# Method`: its level, 1 the largest (not numbered). */
+  /** A heading of a @text block's own, `# Method`: its level, 1 the largest (not numbered). */
   heading?: number
-  /** A quote in an @layout.text block, `> …`. */
+  /** A quote in a @text block, `> …`. */
   quote?: boolean
 }
 
-/** `---` in an @layout.text block: a rule across the page. */
+/** `---` in a @text block: a rule across the page. */
 export interface RuleBlock extends BlockBase {
   kind: typeof BLOCK_KIND.rule
 }
@@ -152,13 +154,11 @@ export interface CalcBlock extends BlockBase, Noted, Faulted, Hideable {
   defines?: Definition[]
 }
 
-/** A `Title { … }` block: the variables assigned inside it are local to it. */
+/** A `@scope(Title) { … }` block: the variables assigned inside it are local to it. */
 export interface GroupBlock extends ContainerBlock {
   kind: typeof BLOCK_KIND.group
   /** Variables defined inside this block (not visible after it). */
   locals: VariableSummary[]
-  /** Its title as a section (`# Kinematics {`): its level, and number, as a heading's. */
-  section?: SectionTitle
   /** The function it defines, if it's a function's block (`f(x, y) = { … }`), for the editor. */
   defines?: DefinedFunction
   /**
@@ -175,7 +175,7 @@ export interface DefinedFunction {
   tex: string
 }
 
-/** A block's title written as a heading, `## Energy {`: numbered with the headings, and set as one in its title bar. */
+/** A block's title written as a heading, `@scope(## Energy) {`: numbered with the headings, and set as one. */
 export interface SectionTitle {
   level: HeadingLevel
   /** "2" or "2.1", as LaTeX numbers it (none for a bold paragraph's level). */
@@ -183,9 +183,9 @@ export interface SectionTitle {
 }
 
 /**
- * `@layout.list(1) Title { … }`: a block that only arranges its lines (centered,
+ * `@layout.list(1) { … }`: a block that only arranges its lines (centered,
  * as a list, as prose, as a title page) or sets how they're shown (`@steps.only.name.val`,
- * `@layout.hidden`). Unlike `{ }` blocks, it doesn't scope variables. Indenting
+ * `@layout.hidden`). Unlike `@scope` blocks, it doesn't scope variables. Indenting
  * further inside a list makes a sub-list.
  */
 export interface LayoutBlock extends ContainerBlock {

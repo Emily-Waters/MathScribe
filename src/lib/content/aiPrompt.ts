@@ -83,7 +83,7 @@ export const CREATE_KIND_INFO: Record<CreateKind, {
       { id: 'uncertainty', label: 'Uncertainties carried through', ticked: true, instruction: 'Give measured values uncertainties with `pm`, and show the uncertainty of the main result with a `delta` line.' },
       { id: 'repeats', label: 'Repeated measurements (mean and spread)', ticked: true, instruction: 'Include repeated measurements as a series (`T = [1.21 s, 1.17 s, …]`) and use `T.avg` and `T.std`.' },
       { id: 'graph', label: 'A graph with a best-fit line', ticked: false, instruction: 'Include a data series plotted with `p = @plot(x, y; fit linear)`, and use `p.slope`.' },
-      { id: 'discussion', label: 'Discussion and conclusion', ticked: true, instruction: 'End with `@layout.text Discussion {` and `@layout.text Conclusion {` blocks of prose, each closed by `}`.' },
+      { id: 'discussion', label: 'Discussion and conclusion', ticked: true, instruction: 'End with `@text(# Discussion) {` and `@text(# Conclusion) {` blocks of prose, each closed by `}`.' },
     ],
   },
 }
@@ -111,13 +111,13 @@ export const EXAMPLE_SHEET = `# Kinematics practice test
 
 # Solutions
 
-Question 1 {
+@scope(Question 1) {
     h = 12.0 m
     t_f = sqrt(2 * h / @g)  // time to fall
     v = @g * t_f            // speed on landing
 }
 
-Question 2 {
+@scope(Question 2) {
     theta = 25.0 deg
     mu_k = 0.150
     d = 2.40 m

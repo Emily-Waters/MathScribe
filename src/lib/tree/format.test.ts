@@ -67,8 +67,8 @@ function random(seed: number): () => number {
 describe('formatting a sheet', () => {
   it('lays out a call over several lines: its lines a level in, its bracket under its first, no trailing comma', () => {
     expect(keepsMeaning('val = [\n  1234,\n  5678,\n  ]')).toBe('val = [\n    1234,\n    5678\n]')
-    expect(keepsMeaning('Box {\n  val = [\n      1,\n      2,  // two\n  ]\n}')).toBe(
-      'Box {\n    val = [\n        1,\n        2  // two\n    ]\n}',
+    expect(keepsMeaning('@scope(Box) {\n  val = [\n      1,\n      2,  // two\n  ]\n}')).toBe(
+      '@scope(Box) {\n    val = [\n        1,\n        2  // two\n    ]\n}',
     )
   })
 
@@ -88,7 +88,7 @@ describe('formatting a sheet', () => {
 
   it('brings a value at the wrong indentation back into its call', () => {
     const values = ['0.23100 N pm 0.00410 N', '0.30000 N pm 0.00280 N', '0.83300 N pm 0.00250 N']
-    const call = (first: string) => `Box {\n    Fs = [\n${first}${values[0]},\n        ${values[1]},\n        ${values[2]}\n    ]\n    F = Fs.avg\n}`
+    const call = (first: string) => `@scope(Box) {\n    Fs = [\n${first}${values[0]},\n        ${values[1]},\n        ${values[2]}\n    ]\n    F = Fs.avg\n}`
     expect(worksOutTheSame(call(''))).toBe(call('        '))
     expect(worksOutTheSame(call('    '))).toBe(call('        '))
   })
@@ -147,7 +147,7 @@ describe('formatting a sheet', () => {
   })
 
   it('moves imported data’s rows with their import', () => {
-    expect(keepsMeaning('Box {\n@import("run.csv")\n    t, x\n    1, 2\n}')).toBe('Box {\n    @import("run.csv")\n        t, x\n        1, 2\n}')
+    expect(keepsMeaning('@scope(Box) {\n@import("run.csv")\n    t, x\n    1, 2\n}')).toBe('@scope(Box) {\n    @import("run.csv")\n        t, x\n        1, 2\n}')
   })
 
   it('keeps prose, raw LaTeX, comments and strings as written', () => {

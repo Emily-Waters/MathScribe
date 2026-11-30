@@ -15,7 +15,7 @@ export const ORBITALS = `@a_0:3 to angstrom
 psi_prob(r, psi) = 4 * pi * r^2 * psi^2   // radial probability density
 sigma(Z, r to angstrom) = Z*r/@a_0
 
-Hydrogen 1s orbital {
+@scope(Hydrogen 1s orbital) {
     Z = 1
     r = 0.400 angstrom
     s = sigma(Z, r)
@@ -24,7 +24,7 @@ Hydrogen 1s orbital {
     shell = P * 0.010 angstrom to percent
 }
 
-Hydrogen 2s orbital {
+@scope(Hydrogen 2s orbital) {
     Z = 1
     r = 3.500 angstrom
     s = sigma(Z, r)
@@ -32,7 +32,7 @@ Hydrogen 2s orbital {
     P = psi_prob(r, psi_200)
 }
 
-Hydrogen 2p_z orbital {
+@scope(Hydrogen 2p_z orbital) {
     Z = 1
     r = 3.000 angstrom
     s = sigma(Z, r)

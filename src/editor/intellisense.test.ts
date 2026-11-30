@@ -15,7 +15,7 @@ const SOURCE = [
   'KE(mass to kg, speed) = 1/2 * mass * speed^2', // 3
   'E_0 = 1.0 J', // 4
   'E_1 = 2.0 J', // 5
-  'Hydrogen 1s {', // 6
+  '@scope(Hydrogen 1s) {', // 6
   '    psi_100 = 2', // 7
   '    p = psi_', // 8
   '}', // 9
@@ -38,7 +38,7 @@ const SOURCE = [
   '@tuple(r:3, theta:de', // 26
   'ang(y, x):3:de', // 27
   'polar(x, y):3:de', // 28
-  '@layout.text Notes {', // 29
+  '@text(Notes) {', // 29
   '    the mass ps', // 30
   '}', // 31
   'h = @n', // 32
@@ -81,7 +81,7 @@ describe('suggestions', () => {
 
   it('offer the layouts and display settings after @layout. at the start of a line (not ones already chosen), and not @layout after it', () => {
     expect(suggestions(23)).toEqual(['titlepage'])
-    expect(suggestions(33)).toEqual(['text', 'list', 'center', 'titlepage', 'column', 'hidden', 'multiline', 'dec'])
+    expect(suggestions(33)).toEqual(['list', 'center', 'titlepage', 'column', 'hidden', 'multiline', 'dec'])
     expect(suggestions(32)).toEqual(['@N_A'])
   })
 
@@ -115,6 +115,6 @@ describe('suggestions', () => {
     expect(suggestions(19)).toBeNull()
     expect(suggestions(20)).toBeNull()
     expect(suggestions(21)).toBeNull()
-    expect(suggestions(30)).toBeNull() // prose in an @layout.text block
+    expect(suggestions(30)).toBeNull() // prose in a @text block
   })
 })

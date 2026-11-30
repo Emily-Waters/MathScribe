@@ -65,7 +65,7 @@ describe('a table in LaTeX', () => {
   })
 
   it('is centred where it is in a list, where a float can’t go, its caption by \\captionof', () => {
-    const inList = tableOf(`${DATA}@layout.list Steps {\n    @table(t; title "Times")\n}`, 'center')
+    const inList = tableOf(`${DATA}@layout.list {\n    @table(t; title "Times")\n}`, 'center')
     expect(inList).toContain('\t\\captionof{table}{Times}')
     expect(inList).not.toContain('\\begin{table}')
   })

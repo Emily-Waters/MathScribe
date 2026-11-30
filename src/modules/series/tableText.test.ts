@@ -18,7 +18,7 @@ describe('the ⚙ of a table or a plot', () => {
   })
 
   it('finds one over several lines, up to the bracket closing it', () => {
-    const text = 'Box {\n    @table(\n        t,\n        f(x);\n        rows 2-3\n    )\n}'
+    const text = '@scope(Box) {\n    @table(\n        t,\n        f(x);\n        rows 2-3\n    )\n}'
     expect(found(text)).toEqual([['table', '\n        t,\n        f(x);\n        rows 2-3\n    ']])
   })
 
@@ -30,7 +30,7 @@ describe('the ⚙ of a table or a plot', () => {
 })
 
 describe('the tables the grid edits', () => {
-  const text = 'Box {\n    @table {\n        a | b\n    }\n}\n@table(t, x)\n@table {\n    c\n'
+  const text = '@scope(Box) {\n    @table {\n        a | b\n    }\n}\n@table(t, x)\n@table {\n    c\n'
 
   it('are typed tables (closed ones) and tables of series, in order, each where its text is', () => {
     const tables = sheetTables(text)

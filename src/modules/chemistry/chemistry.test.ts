@@ -156,7 +156,7 @@ describe('display names', () => {
   })
 
   it('draw a formula subscript in headings and block titles too, in both exports', () => {
-    const source = '## Mass of m_{H2O}\nMoles of n_{Na^+} {\n    x = 1\n}'
+    const source = '## Mass of m_{H2O}\n@scope(Moles of n_{Na^+}) {\n    x = 1\n}'
     const tex = toLatexDocument(sheet(source).blocks, DEFAULT_LATEX_OPTIONS)
     expect(tex).toContain('Mass of m${}_{\\ce{H2O}}$')
     expect(tex).toContain('\\usepackage[version=4]{mhchem}')

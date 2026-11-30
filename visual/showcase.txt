@@ -102,26 +102,30 @@ delta y.avg
 
 # Layouts
 
-@layout.list Assumptions {
-    > The ramp is frictionless
-    > Air resistance is negligible
-        > the block is small and slow
+@scope(Assumptions) {
+    @layout.list {
+        > The ramp is frictionless
+        > Air resistance is negligible
+            > the block is small and slow
+    }
 }
 
-@layout.list(1) Steps {
+@layout.list(1) {
     m_2 = 1.50 kg
     W = m_2 * g
         > its weight
             > pulling down
 }
 
-@layout.list(A) Parts {
-    > Find the mass
-    > Find the weight
-        > in newtons
+@scope(### Parts) {
+    @layout.list(A) {
+        > Find the mass
+        > Find the weight
+            > in newtons
+    }
 }
 
-@layout.list(I) Questions {
+@layout.list(I) {
     > Why is it slower?
 }
 
@@ -129,7 +133,7 @@ delta y.avg
     F_W = m_2 * g
 }
 
-@layout.center Key result {
+@layout.center {
     v_bottom = sqrt(2 * g * 1.20 m)
 }
 
@@ -141,12 +145,12 @@ delta y.avg
     a_2 = 3.0 m/s^2
 }
 
-Steeper ramp {  // a block of its own
+@scope(Steeper ramp) {  // a block of its own
     theta = 45 deg
     a = g * sin(theta)
 }
 
-@layout.text Discussion {
+@text(Discussion) {
     The measured acceleration is lower than $g \sin\theta$, because the ramp
     isn't frictionless: $\mu_k \approx 0.05$ would explain it.
 
@@ -156,7 +160,7 @@ Steeper ramp {  // a block of its own
     and 2 * 3 and \*stars\* left as typed.
 }
 
-@layout.text Markdown {
+@text(## Markdown) {
     # A heading of its own
     Not numbered, and smaller than a section. The final speed was {{v_f}}.
 

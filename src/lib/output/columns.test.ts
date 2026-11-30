@@ -18,9 +18,9 @@ const linesOf = (b: LayoutBlock) => columnGrid(b).rows.map((row) => row.map((cel
 
 describe('the opener', () => {
   it('takes how many columns a row has, or none', () => {
-    expect(LAYOUT_SYNTAX.read('@layout.column {')).toMatchObject({ columns: { breaks: [] }, title: '' })
+    expect(LAYOUT_SYNTAX.read('@layout.column {')).toMatchObject({ columns: { breaks: [] } })
     expect(LAYOUT_SYNTAX.read('@layout.column {')!.columns!.count).toBeUndefined()
-    expect(LAYOUT_SYNTAX.read('@layout.column(3).list Steps {')).toMatchObject({ columns: { count: 3 }, style: 'list', title: 'Steps', members: ['column(3)', 'list'] })
+    expect(LAYOUT_SYNTAX.read('@layout.column(3).list {')).toMatchObject({ columns: { count: 3 }, style: 'list', members: ['column(3)', 'list'] })
   })
 
   it('keeps the count from 2 to 4, saying so', () => {
@@ -45,7 +45,7 @@ describe('columns', () => {
   })
 
   it('are each block inside, whatever blank lines are in it', () => {
-    const b = columnsOf('@layout.column {\n  Given {\n    a = 1\n\n    b = 2\n  }\n  Found {\n    c = a + b\n  }\n}')
+    const b = columnsOf('@layout.column {\n  @scope(Given) {\n    a = 1\n\n    b = 2\n  }\n  @scope(Found) {\n    c = a + b\n  }\n}')
     expect(linesOf(b)).toEqual([[[2], [7]]])
   })
 
@@ -67,13 +67,15 @@ describe('columns', () => {
     expect(linesOf(columnsOf('@layout.column {\n  a = 1\n\n  @layout.hidden {\n    h = 2\n  }\n\n  c = 3\n}'))).toEqual([[[2], [8]]])
   })
 
-  it('of prose start at two blank lines (one starts a paragraph)', () => {
-    const b = columnsOf('@layout.column.text {\n  One\n\n  Two\n\n\n  Three\n}')
-    expect(linesOf(b)).toEqual([[[2, 4], [7]]])
+  it('of prose start at two blank lines in a @text block (one starts a paragraph): a text block of its own, untitled', () => {
+    const b = columnsOf('@layout.column {\n  @text(Notes) {\n    One\n\n    Two\n\n\n    Three\n  }\n}')
+    expect(linesOf(b)).toEqual([[[2], [8]]])
+    expect(b.children.map((c) => (c as LayoutBlock).title)).toEqual(['Notes', ''])
+    expect(b.children.map((c) => (c as LayoutBlock).endLine)).toEqual([7, 9])
   })
 
   it('lay each column out as the block says, a numbered list’s count carrying on', () => {
-    const src = '@layout.column.list(1) Steps {\n  a = 1\n  b = 2\n\n  c = 3\n}'
+    const src = '@layout.column.list(1) {\n  a = 1\n  b = 2\n\n  c = 3\n}'
     expect(columnParts(columnsOf(src)).rows[0].map((p) => p.firstNumber)).toEqual([1, 3])
     const tex = toLatexDocument(sheet(src).blocks, DEFAULT_LATEX_OPTIONS)
     expect(tex.match(/\\begin\{enumerate\}/g)).toHaveLength(2)
@@ -83,12 +85,11 @@ describe('columns', () => {
 })
 
 describe('exports', () => {
-  const src = '@layout.column Results {\n  a = 1\n\n  b = 2\n\n  c = 3\n}'
+  const src = '@layout.column {\n  a = 1\n\n  b = 2\n\n  c = 3\n}'
 
   it('are minipages in LaTeX, side by side, as wide as a row’s share', () => {
     const tex = toLatexDocument(sheet(src).blocks, DEFAULT_LATEX_OPTIONS)
-    // (The title on a line of its own, above them: a \paragraph would run into the first.)
-    expect(tex).toContain('\\paragraph{Results}\\mbox{}\\par\\nobreak\\vspace{-\\baselineskip}\n\\noindent\n\\begin{minipage}')
+    expect(tex).toContain('\\noindent\n\\begin{minipage}')
     expect(tex.match(/\\begin\{minipage\}\[t\]\{\\dimexpr\(\\linewidth-2\\columnsep\)\/3\\relax\}\\vspace\{0pt\}/g)).toHaveLength(3)
     expect(tex).toContain('\\end{minipage}%\n\\hspace{\\columnsep}%\n\\begin{minipage}')
   })

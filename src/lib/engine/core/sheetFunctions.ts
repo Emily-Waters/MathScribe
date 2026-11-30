@@ -159,8 +159,9 @@ export class SheetFunctions {
         : multiply(args[d.param] as Value, 0)))
       return shownResult(evaluateCompiled(code, local), head)
     }
-    this.keep(name, fn, { ...head, expression, definedIn, multiline, steps, ownSteps, deltas })
-    return { tex: nestBrackets(tex) }
+    const definition = nestBrackets(tex)
+    this.keep(name, fn, { ...head, expression, definition, definedIn, multiline, steps, ownSteps, deltas })
+    return { tex: definition }
   }
 
   /**
@@ -181,7 +182,7 @@ export class SheetFunctions {
       if (args.length !== head.params.length) throw new Error(wrongArguments(name, head.params, args))
       return this.host.callQuietly(name, this.of(fn)!, args)
     }
-    this.keep(name, fn, { ...head, expression: '', body, definedIn, multiline, steps, deltas: [] })
+    this.keep(name, fn, { ...head, expression: '', definition: head.signature, body, definedIn, multiline, steps, deltas: [] })
     return { tex: head.signature }
   }
 
@@ -216,10 +217,11 @@ export class SheetFunctions {
     const ret = returnSettings.length ? declarationOf(name, returnSettings) : null
     const settings = ret && !('error' in ret) ? ret : null
     const shownUnit = settings?.unit && settings.unit !== PERCENT ? settings.unit : undefined
-    // Its display name (`f(x):"Force"`), shown for its name wherever it is: here, and at each call.
+    // Its display name (`T(t, n):"$T$"`) is how its head is shown, the whole of it (T = t/n), and its name at each
+    // call inside an expression; a line that's just a call shows its formula in the call's place (Calculator.workParsed).
     const named = settings ? this.host.displayName(settings) : {}
     const label = 'tex' in named ? named.tex : undefined
-    const signature = `${label ?? symbolTex(name)}\\left(${parsed.map((p, i) => (p
+    const signature = label ?? `${symbolTex(name)}\\left(${parsed.map((p, i) => (p
       ? `${symbolTex(p.name)}${p.unit ? `\\,[${unitTex(p.unit)}]` : ''}`
       : paramSpecs[i])).join(', ')}\\right)`
     // (The unit its results are shown in is said after the equation: `… = tan⁻¹(y/x)   in °`.)

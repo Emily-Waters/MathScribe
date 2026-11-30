@@ -128,7 +128,7 @@ describe('a function\'s block', () => {
     const source = 'ok(a) = {\n    return a > 1 ? "yes" : "no"\n}\nr = ok(2)'
     const [call, line] = sheet(source).blocks.slice(1) as [GroupBlock, Block]
     expect((call.children[0] as { tex: string }).tex).not.toContain('\\mathtt')
-    expect(line).toMatchObject({ tex: 'r = \\mathrm{ok}\\left(2\\right) = \\text{“yes”}' })
+    expect(line).toMatchObject({ tex: 'r = \\mathrm{ok}\\left(2\\right) = \\text{yes}' })
   })
 
   it('reads its lines as the sheet would where it\'s called, a variable passed in as that variable', () => {

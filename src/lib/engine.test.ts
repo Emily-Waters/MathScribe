@@ -400,13 +400,21 @@ describe('functions', () => {
     expect(c.error).toMatch(/isn't a unit MathScribe knows/)
   })
 
+  it('show their definition, not worked out, on a line of just their name', () => {
+    expect(last('f(x) = x^2 + x\nf')).toMatchObject({ tex: 'f\\left(x\\right) = {x}^{2}+ x' })
+    expect(last('f(x) = x^2 + x\nf').error).toBeUndefined()
+    // (A function's block's is its signature; calling it still works it out.)
+    expect(last('g(a, b) = {\n    return a b\n}\ng').tex).toBe('g\\left(a, b\\right)')
+    expect(value('f(x) = x^2 + x\ny = f(2)')).toBe('6')
+  })
+
   it('give a body’s delta of a parameter the uncertainty of the argument it was given', () => {
     const head = 'k1 = 6.65 N/m pm 0.08 N/m\nk2 = 6.72 N/m pm 0.09 N/m\n'
       + 'agreement(A, B) = abs(A - B) <= delta A + delta B ? "AGREE" : "DOES NOT AGREE"\n'
     const r = last(`${head}r = agreement(k1, k2)`)
     expect(r.error).toBeUndefined()
     expect(readable(r.tex)).toContain('\\delta k_1+ \\delta k_2')
-    expect(readable(r.tex)).toMatch(/= \\text“AGREE”$/)
+    expect(readable(r.tex)).toMatch(/= \\textAGREE$/)
     expect(value(`${head}far = agreement(k1, 2 * k2)`)).toContain('DOES NOT AGREE')
     // (An argument worked out from variables has theirs; what's built from an uncertainty carries none.)
     expect(value(`${head}rel(A) = delta A / A\nv = rel(2 * k1)`)).toBe('0.012')
@@ -802,9 +810,32 @@ describe('MathScribe’s own functions, written with @', () => {
 describe("a function's display name", () => {
   const F = 'F(m, a):"Force" = m * a\n'
 
-  it('is shown for its name where it is defined, and at each call, set apart from a neighbour with ×', () => {
-    expect(last(F).tex).toBe('\\text{Force}\\left(m, a\\right) = m a')
+  it('is its whole head where it is defined, and its name at a call in an expression, set apart from a neighbour with ×', () => {
+    expect(last(F).tex).toBe('\\text{Force} = m a')
+    expect(last(`${F}F`).tex).toBe('\\text{Force} = m a')
     expect(last(`${F}w = 2 * F(2 kg, 3 m/s^2)`).tex).toMatch(/^w = 2\\times \\text\{Force\}\\left\(2\\,\\mathrm\{kg\}, /)
+  })
+
+  describe('a line that is just a call shows its formula in the call’s place', () => {
+    const T = 'T(t, n):"$T$" = t/n\nt_total = 10.0 s\nN = 5\n'
+
+    it('in the names it was given', () => {
+      expect(last(`${T}P = T(t_total, N)`).tex)
+        .toBe('P = \\frac{t_{\\mathrm{total}}}{N} = \\frac{10.0\\,\\mathrm{s}}{5} = 2.00\\,\\mathrm{s}')
+    })
+
+    it('in its parameters’ names where it was given values', () => {
+      expect(last(`${T}R = T(10.0 s, 5)`).tex).toBe('R = \\frac{t}{n} = \\frac{10.0\\,\\mathrm{s}}{5} = 2.00\\,\\mathrm{s}')
+      expect(last(`${T}R = T(t_total, 5)`).tex).toBe('R = \\frac{t_{\\mathrm{total}}}{n} = \\frac{10.0\\,\\mathrm{s}}{5} = 2.00\\,\\mathrm{s}')
+    })
+
+    it('as many of its steps as are shown', () => {
+      expect(last(`${T}@steps.only.name.val {\n    S = T(t_total, N)\n}`).tex).toBe('S = 2.00\\,\\mathrm{s}')
+    })
+  })
+
+  it("is a function's block's head", () => {
+    expect(last('T(t, n):"$T$" = {\n    return t/n\n}\nT').tex).toBe('T')
   })
 
   it("is the function's, not its result's", () => {

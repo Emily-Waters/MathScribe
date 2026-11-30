@@ -560,11 +560,14 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           'Units, sig figs and uncertainties carry through a call. A variable the body reads from outside '
             + 'gives its value but not its uncertainty: pass it as a parameter if that matters.',
           'Your function wins over a built-in of the same name: sum(a, b) = ….',
+          'Its name on its own, f, shows its definition, f(x) = 2x² + 1, without working anything out; so does {{f}} '
+            + 'in text. A function\'s block shows its head, f(x, y).',
         ],
         examples: [{
           source: [
             'f(x) = 2 * x^2 + 1',
             'y = f(3.0)',
+            'f',
           ].join('\n'),
         }],
       },
@@ -683,13 +686,24 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         rules: [
           'The definition says its unit after the equation (… in °); a tuple result takes it on each value.',
           'Settings on the calling line still win: w:2 = ang(y, x).',
-          'A display name is the function\'s, as a variable\'s is the variable\'s: F(m, a):"Force" = m * a is shown '
-            + 'as Force(m, a), where it\'s defined and at each call.',
+          'A display name is how the function\'s head is shown, all of it: T(t, n):"$T$" = t/n is shown as T = t/n, '
+            + 'so a formula can be used again and still read as one. A line that\'s just a call shows the formula '
+            + 'in the call\'s place, in the names it was given (P = T(t_total, N) is P = t_total/N = …), a '
+            + 'parameter given a value as its own name (t/n). Inside a longer expression the call is T(t_total, N).',
+          'For a symbol, put it in $…$ ("$T$", italic as a variable); words in quotes are upright ("Period").',
         ],
         examples: [{
           source: [
             'ang(y, x):3:deg = atan(y / x)',
             'phi = ang(1.0, 2.0)',
+          ].join('\n'),
+        }, {
+          source: [
+            'T(t, n):"$T$" = t / n',
+            't_total = 12.4 s',
+            'N = 10',
+            'P = T(t_total, N)',
+            'Q = T(8.1 s, 5)',
           ].join('\n'),
         }],
       },

@@ -77,6 +77,22 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         }],
       },
       {
+        explain: 'A series can be words, each in quotes: letters = ["a", "b", "c"]. They\'re shown as they are, '
+          + 'without the quotes: letters[2] is b.',
+        rules: [
+          'Maths in $…$ is drawn: "$x^2$" is x squared, "$\\theta_0$" is θ₀. Backslashes are kept as typed, for LaTeX.',
+          'A quote in the words is written \\": "say \\"hi\\"" is say “hi”, in typographic quotes.',        ],
+        examples: [{
+          source: [
+            'letters = ["a", "b", "c"]',
+            'letters[2]',
+            'angles = ["$\\theta_0$", "$\\theta_1$", "$2\\phi$"]',
+            'angles[3]',
+            'quoted = "say \\"hi\\""',
+          ].join('\n'),
+        }],
+      },
+      {
         explain: 'A series can have a display name, as any name can: t:"Time" = […] is shown as Time on its line, '
           + 'heads its column in @table and labels it on @plot (its axis, its row of the legend, and its fit\'s equation).',
         rules: [

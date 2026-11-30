@@ -11,11 +11,24 @@ const shown = (source: string) => readable(made(source).tex)
 const FORCES = 'F = [2.00 N, 3.00 N, 10.0 N]\n'
 
 describe('a series in square brackets', () => {
-  it('keeps a comma in a label in quotes in its value, shown in typographic quotes', () => {
-    expect(value('s = ["KBr, solid", "KCl"]\nw = s[1]')).toContain('“KBr, solid”')
-    expect(value('s = ["KBr, solid", "KCl"]\nw = s[2]')).toContain('“KCl”')
+  it('keeps a comma in words in quotes in its value, shown without the quotes', () => {
+    expect(lines('s = ["KBr, solid", "KCl"]\nw = s[1]').at(-1)!.tex).toBe('w = s_{1} = \\text{KBr, solid}')
+    expect(lines('letters = ["a", "b", "c"]\nw = letters[2]').at(-1)!.tex).toBe('w = \\mathrm{letters}_{2} = \\text{b}')
     // (A formula in braces in it is drawn as one, as in a sheet's text.)
     expect(lines('s = ["{KCl}"]\nw = s[1]').at(-1)!.tex).toContain('\\ce{KCl}')
+  })
+
+  it('draws LaTeX in words as maths, its backslashes as typed', () => {
+    expect(lines('name = "$x^2$"').at(-1)!.tex).toBe('\\mathrm{name} = {x^2}')
+    const angles = String.raw`a = ["$\theta_0$", "$\frac{\nu}{2}$", "at $\beta$ \\ \t"]`
+    expect(lines(`${angles}\nw = a[1]`).at(-1)!.tex).toBe('w = a_{1} = {\\theta_0}')
+    expect(lines(`${angles}\nw = a[2]`).at(-1)!.tex).toBe('w = a_{2} = {\\frac{\\nu}{2}}')
+    // (Only \" and \\ are escapes: \t is a backslash and a t, not a tab.)
+    expect(lines(`${angles}\nw = a[3]`).at(-1)!.tex).toBe('w = a_{3} = \\text{at }{\\beta}\\text{ \\textbackslash{} \\textbackslash{}t}')
+  })
+
+  it('shows a quote escaped in words, \\", as a typographic one', () => {
+    expect(lines(String.raw`q = "say \"hi\""`).at(-1)!.tex).toBe('q = \\text{say “hi”}')
   })
 
   it('makes a series of the values listed, as typed', () => {

@@ -18,7 +18,7 @@ import {
   type SymbolNode, type Unit,
 } from 'mathjs'
 import { words } from '../../syntax/patterns.ts'
-import { MATHJS_SAYS, OP_SYMBOL, UNIT_LOOKS } from './syntax.ts'
+import { ESCAPE_IN_TEXT, MATHJS_SAYS, OP_SYMBOL, TEXT_ESCAPE, TEXT_LITERAL, UNIT_LOOKS } from './syntax.ts'
 
 /** The library's instance: the one every sheet works with, so units and functions added to it work everywhere. */
 export const math = create(all)
@@ -173,11 +173,19 @@ const PARSED_CACHE_SIZE = 20_000
  */
 let compiled = new WeakMap<Expr, CompiledExpr>()
 
+/**
+ * Text in quotes with its backslashes as typed, so LaTeX in it is LaTeX:
+ * `"$\theta$"` is \theta, where mathjs would read `\t` as a tab. Only `\"` (a
+ * quote in the text) and `\\` (a backslash) are escapes.
+ */
+const keepBackslashes = (literal: string) =>
+  literal.replace(ESCAPE_IN_TEXT, (escape, escaped?: string) => (escaped ? escape : TEXT_ESCAPE + TEXT_ESCAPE))
+
 /** Text as an expression (as the library reads it: see `source` for writing what it reads). */
 export function parse(text: string): Expr {
   const kept = parsed.get(text)
   if (kept) return kept
-  const expr = math.parse(text)
+  const expr = math.parse(text.replace(TEXT_LITERAL, keepBackslashes))
   // (Oldest first out: a Map keeps the order its keys were added.)
   if (parsed.size >= PARSED_CACHE_SIZE) parsed.delete(parsed.keys().next().value!)
   parsed.set(text, expr)

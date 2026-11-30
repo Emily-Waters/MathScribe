@@ -12,6 +12,8 @@ export interface UserFunction {
   casts: (string | undefined)[]
   /** What it works out, as typed: `a * b + 1` (none for a function's block: its `body` says). */
   expression: string
+  /** Its definition as LaTeX, `f(x) = x^2 + x` (a function's block's: its signature), which a line of just its name shows. */
+  definition: string
   /** A function's block's lines, read at each call (none for a one-line function). */
   body?: FunctionBody
   definedIn: Variables

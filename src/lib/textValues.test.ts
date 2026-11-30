@@ -55,6 +55,10 @@ describe('values in text', () => {
     expect(text.text).toBe('$27.6\\,\\mathrm{mL}$ or $0.02755\\,\\mathrm{L}$')
   })
 
+  it('show a function, by its name alone, as its definition', () => {
+    expect(blocksOf('f(x) = x^2 + x\n> So {{f}}.', BLOCK_KIND.text)[0].text).toBe('So $f\\left(x\\right) = {x}^{2}+ x$.')
+  })
+
   it('work in headings, @text paragraphs and block titles', () => {
     expect(blocksOf(`${data}## Moles in {{V[1]}}`, BLOCK_KIND.heading)[0].text).toBe('Moles in $27.55\\,\\mathrm{mL}$')
     expect(blocksOf(`${data}@text(Discussion) {\n    It took {{V[2]}}.\n}`, BLOCK_KIND.text)[0].text).toBe('It took $27.10\\,\\mathrm{mL}$.')

@@ -477,6 +477,19 @@ t.sum
 t[2]
 ```
 
+A series can be words, each in quotes: letters = \["a", "b", "c"\]. They're shown as they are, without the quotes: letters\[2\] is b.
+
+- Maths in \$…\$ is drawn: "\$x^2\$" is x squared, "\$\\theta\_0\$" is θ₀. Backslashes are kept as typed, for LaTeX.
+- A quote in the words is written \\": "say \\"hi\\"" is say “hi”, in typographic quotes.
+
+```
+letters = ["a", "b", "c"]
+letters[2]
+angles = ["$\theta_0$", "$\theta_1$", "$2\phi$"]
+angles[3]
+quoted = "say \"hi\""
+```
+
 A series can have a display name, as any name can: t:"Time" = \[…\] is shown as Time on its line, heads its column in @table and labels it on @plot (its axis, its row of the legend, and its fit's equation).
 
 - Its values, slices and row in a rule are shown by it: t\[2\] as Time₂, t\[1:2\] as Time₁:₂, and t in \[2 \* t\] as Time with i below. Other settings on the name, t:"Time":3, are its values', as on t\[2\]:3.
@@ -943,10 +956,12 @@ A one-line function, written as in maths.
 - A function reads variables from where it's defined, as they are when it's called: g = 1.62 m/s^2 after h(t) = g \* t^2 / 2 is the g h(2 s) uses. One defined in a @scope block is only seen in that block.
 - Units, sig figs and uncertainties carry through a call. A variable the body reads from outside gives its value but not its uncertainty: pass it as a parameter if that matters.
 - Your function wins over a built-in of the same name: sum(a, b) = ….
+- Its name on its own, f, shows its definition, f(x) = 2x² + 1, without working anything out; so does \{\{f\}\} in text. A function's block shows its head, f(x, y).
 
 ```
 f(x) = 2 * x^2 + 1
 y = f(3.0)
+f
 ```
 
 A function over several lines is a block with a name and parameters: its head, = and \{, then any lines a block holds, and last, if it gives something back, return with what that is.
@@ -1029,11 +1044,20 @@ Settings after the parameters, f(x):3:deg, apply to every call’s result: its s
 
 - The definition says its unit after the equation (… in °); a tuple result takes it on each value.
 - Settings on the calling line still win: w:2 = ang(y, x).
-- A display name is the function's, as a variable's is the variable's: F(m, a):"Force" = m \* a is shown as Force(m, a), where it's defined and at each call.
+- A display name is how the function's head is shown, all of it: T(t, n):"\$T\$" = t/n is shown as T = t/n, so a formula can be used again and still read as one. A line that's just a call shows the formula in the call's place, in the names it was given (P = T(t\_total, N) is P = t\_total/N = …), a parameter given a value as its own name (t/n). Inside a longer expression the call is T(t\_total, N).
+- For a symbol, put it in \$…\$ ("\$T\$", italic as a variable); words in quotes are upright ("Period").
 
 ```
 ang(y, x):3:deg = atan(y / x)
 phi = ang(1.0, 2.0)
+```
+
+```
+T(t, n):"$T$" = t / n
+t_total = 12.4 s
+N = 10
+P = T(t_total, N)
+Q = T(8.1 s, 5)
 ```
 
 A function can return a tuple of values, such as coordinates.

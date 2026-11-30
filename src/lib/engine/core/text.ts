@@ -1,5 +1,5 @@
 /** Words in display names and text, as LaTeX. */
-import { SUBSCRIPT_BASE, TEXT_QUOTES, TEXT_SUBSCRIPT, outsideMaths, splitInlineMath, subscriptOf, unescapeUnderscores } from '../../syntax.ts'
+import { QUOTE, SUBSCRIPT_BASE, TEXT_QUOTES, TEXT_SUBSCRIPT, outsideMaths, splitInlineMath, subscriptOf, unescapeUnderscores } from '../../syntax.ts'
 import { TEX_LIST, escapeTexChars } from '../../latex/syntax.ts'
 import { moduleSubscriptTex } from './module.ts'
 
@@ -41,22 +41,24 @@ export function wordsTex(text: string): string {
   return out + plainTextTex(text.slice(last))
 }
 
-/** The quotes a text value is shown in: “KCl” (typographic: LaTeX draws a typed `"` as a closing quote). */
-export { TEXT_QUOTES }
+/**
+ * A text value's quotes (`\"` in it, `"say \"hi\""`) as typographic ones, opening and closing in turn:
+ * say “hi” (LaTeX draws a typed `"` as a closing quote).
+ */
+function typographicQuotes(text: string): string {
+  let open = true
+  return text.replaceAll(QUOTE, () => ((open = !open) ? TEXT_QUOTES.close : TEXT_QUOTES.open))
+}
 
 /**
- * A text value, `"KBr, solid"`, as LaTeX: its words in quotes, upright, with a
- * module's notation in them as maths, as a sheet's text has it (`"{KCl}"` is
- * KCl drawn as a formula); `markup` puts the notation in as inline maths.
+ * A text value, `"KBr, solid"`, as LaTeX: its words as they are, upright,
+ * without the quotes it's written in, with its `$…$` maths drawn (`"$x^2$"` is
+ * x²) and a module's notation in it as maths, as a sheet's text has it
+ * (`"{KCl}"` is KCl drawn as a formula); `markup` puts the notation in as
+ * inline maths.
  */
 export function stringTex(value: string, markup: (text: string) => string): string {
-  const pieces = [{ math: false, value: TEXT_QUOTES.open }, ...splitInlineMath(markup(value)), { math: false, value: TEXT_QUOTES.close }]
-  // (Words next to each other in one \text, so a value with no notation in it is one: \text{“KCl”}.)
-  const merged: { math: boolean; value: string }[] = []
-  for (const p of pieces) {
-    const last = merged.at(-1)
-    if (last && !last.math && !p.math) last.value += p.value
-    else merged.push({ ...p })
-  }
-  return merged.map((p) => (p.math ? p.value : `\\text{${escapeTexChars(p.value)}}`)).join('')
+  return splitInlineMath(markup(typographicQuotes(value)))
+    .map((p) => (p.math ? `{${p.value}}` : `\\text{${escapeTexChars(p.value)}}`))
+    .join('')
 }

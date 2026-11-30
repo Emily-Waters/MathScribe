@@ -5,7 +5,8 @@
  * here, so the adapter's code names them; nothing outside the adapter reads
  * this file but through the library's interface (index.ts).
  */
-import { regex, src } from '../../syntax/patterns.ts'
+import { inClass, lit, regex, src } from '../../syntax/patterns.ts'
+import { QUOTE } from '../../syntax/punctuation.ts'
 import type { Op } from './mathjs.ts'
 
 /** The symbol each operator is written with (an OperatorExpr needs both, and the library's types check they match). */
@@ -35,3 +36,14 @@ export const MATHJS_SAYS = {
   unitsDiffer: regex(src`^Units do not match$`),
   cannotConvert: regex(src`^Units do not match \('(.+)' != '[-+\d.e]+\s*(.*)'\)$`),
 } as const
+
+/** What starts an escape in the library's text in quotes: `\"`. */
+export const TEXT_ESCAPE = '\\'
+
+/** Text in quotes in an expression, `"a \"b\""`, its escapes kept whole. */
+export const TEXT_LITERAL = regex(
+  src`${lit(QUOTE)}(?:${lit(TEXT_ESCAPE)}[^]|[^${inClass(QUOTE, TEXT_ESCAPE)}])*${lit(QUOTE)}`, 'g',
+)
+
+/** An escape in text in quotes: a backslash, with the quote or backslash it escapes, if it's before one. */
+export const ESCAPE_IN_TEXT = regex(src`${lit(TEXT_ESCAPE)}(?<escaped>[${inClass(QUOTE, TEXT_ESCAPE)}])?`, 'g')

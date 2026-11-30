@@ -629,7 +629,13 @@ export class Calculator {
     // An argument that uses the enclosing call's parameters is put in terms of
     // what those were given, so nested calls chain.
     const aliases = new Map<string, Expr>()
-    call.args.forEach((a, i) => aliases.set(def.params[i], this.working.withAliases(unwrap(a))))
+    // (A function with a display name isn't shown called, its formula is (workParsed): there, a parameter given a
+    // value is its own name, R = t/n = 10.0 s/5, so the formula shows; one given names is them, t_total/N.)
+    const labelled = this.vars.get(call.fn.name)?.label !== undefined
+    call.args.forEach((a, i) => {
+      if (labelled && findAll(unwrap(a), isConstant).length) return
+      aliases.set(def.params[i], this.working.withAliases(unwrap(a)))
+    })
     // So is a parameter's uncertainty, given a variable: δA, given k1, shows as δk1.
     def.params.forEach((p) => {
       const given = aliases.get(p)
@@ -1001,6 +1007,9 @@ export class Calculator {
       // `f(x):3:deg = …`: settings for what the function gives back.
       return this.functions.define(target.name, params, shape.value, this.multiline, this.lineSteps, target.settings)
     }
+    // `f` on its own, a sheet's function: its definition, f(x) = x^2 + x, not worked out.
+    const named = IS_NAME.test(line.text.trim()) ? this.functions.named(line.text.trim()) : undefined
+    if (named) return { tex: named.definition }
     return undefined
   }
 
@@ -1227,6 +1236,9 @@ export class Calculator {
         trace.push(...t.lines)
         // A line that's a call to a one-line function: the call, then its body with the arguments in, worked out (y = sq(3.0) = 3.0² = 9.0).
         if (call === bare && t.ret) {
+          // A function with a display name is shown by its formula in the call's place, as if typed there:
+          // T(t, n):"$T$" = t/n, then P = T(t_total, N) is P = t_total/N = ….
+          if (this.vars.get(call.fn.name)?.label !== undefined) exprTex = t.ret.expr
           // (Its function's formula, a step in names, and its working: as many of them as its own steps show.)
           if (t.ret.expr !== exprTex && t.shown!.has(STEP_KIND.sym)) steps.push(stepOf(STEP_KIND.sym, t.ret.expr))
           steps.push(...t.ret.steps.filter((s) => t.shown!.has(s.kind)))

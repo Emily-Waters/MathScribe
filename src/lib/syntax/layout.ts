@@ -37,6 +37,8 @@ export const MULTILINE = 'multiline'
  *   list        a list, bulleted, or numbered as its brackets say: list(1), list(a)
  *               (indent further for a sub-list)
  *   center      centered lines
+ *   align       equations lined up at their first =, one under another (each row of
+ *               a .multiline one at its own)
  *   titlepage   a page of its own, of prose: the first line is the title, bold and
  *               larger, and the lines under it are centered, each on its own
  */
@@ -44,6 +46,7 @@ export const LAYOUT_STYLE = words({
   text: 'text',
   list: 'list',
   center: 'center',
+  align: 'align',
   titlepage: 'titlepage',
 })
 export type LayoutStyle = WordOf<typeof LAYOUT_STYLE>

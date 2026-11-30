@@ -1503,6 +1503,27 @@ Settings apply to the blocks inside too, and a @steps block inside another build
 }
 ```
 
+@layout.align lines up the equations inside at their first =, one under another, as a derivation is written. With .multiline, each = of every line is on its own row, all of them lined up.
+
+- Anything else between the equations (text, a line with working inside a function, an error) is shown as it is, and the equations after it line up again among themselves.
+
+```
+m = 2.00 kg
+@layout.align {
+    F_net = m * 9.81 m/s^2
+    a = F_net / m
+    v = a * 3.0 s
+}
+```
+
+```
+m = 2.00 kg
+@layout.align.multiline {
+    F = m * 9.81 m/s^2
+    W = F * 1.50 m
+}
+```
+
 @layout.titlepage makes a title page of prose: the first line is the title, bold and larger; each line after it is centered on its own. The exports start a new page after it.
 
 - Its lines are prose (no \>, nothing worked out; \{\{values\}\} and \$…\$ work), each a line of its own; a blank line leaves a gap.

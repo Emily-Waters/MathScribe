@@ -24,6 +24,8 @@ export interface LatexOut {
   block(b: Block): string
   /** Blocks in a row, as LaTeX: hidden ones left out, equations in a row gathered into one display. */
   join(blocks: Block[]): string
+  /** The same, with the equations in a row lined up at their relations, in one `align*` (`@layout.align`). */
+  joinAligned(blocks: Block[]): string
   /** A block as the content of `\item`. */
   item(b: Block): string
 }
@@ -34,6 +36,8 @@ export interface DocxOut {
   block(b: Block, ctx: Ctx): Item[]
   /** Blocks in a row, hidden ones left out. */
   blocks(list: Block[], ctx: Ctx): Item[]
+  /** The same, with the equations in a row lined up at their relations (`@layout.align`). */
+  alignedBlocks(list: Block[], ctx: Ctx): Item[]
 }
 
 /** One kind of block: how it's written to each export. */

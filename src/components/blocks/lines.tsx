@@ -2,7 +2,8 @@
  * The views of single lines of a sheet in the Rendered tab: headings, prose,
  * raw LaTeX, gaps, and calculations (the app's side of lib/output/constructs/lines.ts).
  */
-import type { CalcBlock, HeadingBlock, LatexBlock, RuleBlock, TextBlock } from '../../lib/sheet/blocks.ts'
+import { BLOCK_KIND, type Block, type CalcBlock, type HeadingBlock, type LatexBlock, type RuleBlock, type TextBlock } from '../../lib/sheet/blocks.ts'
+import { alignedRows } from '../../lib/output/latexKit.ts'
 import { splitInlineMath } from '../../lib/syntax.ts'
 import { moduleFigureKind, type ResultBlock } from '../../lib/engine/index.ts'
 import { BlockMessages, Tex, Title } from './shared.tsx'
@@ -64,6 +65,46 @@ function FigureView({ figure }: { figure: ResultBlock }) {
   return <View data={figure.data} />
 }
 
+/** Whether a line is set as rows of `@layout.align`'s grid: an equation shown on its own (no working above it, figure or error). */
+export const isAlignedLine = (b: Block): b is CalcBlock =>
+  b.kind === BLOCK_KIND.calc && !b.hidden && !b.error && !b.trace?.length && !b.figure && !!b.tex
+
+/**
+ * A line in `@layout.align`: its rows in the block's grid, lined up at their
+ * relation (what's left of it on the right of its column, from it on, on the
+ * left of the next), then anything to say about it across both.
+ */
+export function AlignedCalcView({ block }: { block: CalcBlock }) {
+  const link = useLineLink()
+  const rows = alignedRows(block.tex)
+  return (
+    <div className="calc calc--aligned" {...link(block.line)}>
+      {rows.map((r, i) => (
+        <div className="calc__aligned-row" key={i}>
+          <span className="calc__aligned-left">{r.left && <Tex latex={r.left} display />}</span>
+          <span className="calc__aligned-right">
+            {/* (An empty group before the relation, so it's spaced as one between two things.) */}
+            {r.right && <Tex latex={`{}${r.right}`} display />}
+            {i === rows.length - 1 && block.note && <span className="calc__note"><Title text={block.note} /></span>}
+          </span>
+        </div>
+      ))}
+      <BlockMessages line={block.line} warning={block.warning} />
+      <InfoMessage info={block.info} />
+    </div>
+  )
+}
+
+/** What's said about a line that isn't wrong (`info`), its `$…$` as maths. */
+function InfoMessage({ info }: { info?: string }) {
+  if (!info) return null
+  return (
+    <p className="calc__msg calc__msg--info">
+      {splitInlineMath(info).map((seg, i) => (seg.math ? <Tex key={i} latex={seg.value} /> : <span key={i}>{seg.value}</span>))}
+    </p>
+  )
+}
+
 /** A calculation: the working inside function calls, a figure (a plot), its equation, and anything to say about it. */
 export function CalcView({ block }: { block: CalcBlock }) {
   const link = useLineLink()
@@ -92,12 +133,7 @@ export function CalcView({ block }: { block: CalcBlock }) {
         </div>
       )}
       <BlockMessages line={block.line} error={block.error} warning={block.warning} />
-      {block.info && (
-        <p className="calc__msg calc__msg--info">
-          {splitInlineMath(block.info).map((seg, i) =>
-            seg.math ? <Tex key={i} latex={seg.value} /> : <span key={i}>{seg.value}</span>)}
-        </p>
-      )}
+      <InfoMessage info={block.info} />
     </div>
   )
 }

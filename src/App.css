@@ -1380,6 +1380,44 @@ body {
   text-align: center;
 }
 
+/*
+ * @layout.align: one grid for the block, each equation's rows in its two columns
+ * (what's left of the relation, flush right; from it on, flush left), so every
+ * line's = is under the one above; anything else across both.
+ */
+.layout__aligned {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+}
+
+.calc--aligned,
+.calc__aligned-row {
+  display: contents;
+}
+
+.calc__aligned-left .katex-display,
+.calc__aligned-left .katex-display > .katex {
+  text-align: right;
+}
+
+/* (Its column is as wide as what's in it, so it never scrolls: a glyph's edge past it, δ's, just shows.) */
+.calc__aligned-left .math {
+  overflow: visible;
+}
+
+.calc__aligned-right {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 16px;
+}
+
+.calc--aligned > .calc__msg,
+.layout__aligned-other {
+  grid-column: 1 / -1;
+}
+
 /* A title page: the title large and centered, with a dashed line where the page ends. */
 .layout--titlepage {
   padding: 48px 0 32px;

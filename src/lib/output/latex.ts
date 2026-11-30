@@ -11,7 +11,7 @@ import { BLOCK_KIND, isContainer, type Block } from '../sheet/blocks.ts'
 import { ALIGN } from './alignment.ts'
 import { TEX_LIST } from '../latex/syntax.ts'
 import { readStoredJson, writeStoredJson } from '../data/storage.ts'
-import { LINK_COMMAND, escapeTex, fitMacroDefinition, gather, noteMacroDefinition, type Equation } from './latexKit.ts'
+import { LINK_COMMAND, align, escapeTex, fitMacroDefinition, gather, noteMacroDefinition, type Equation } from './latexKit.ts'
 import { constructOf, type LatexOut } from './constructs/index.ts'
 
 /** The Document options: how an exported document (LaTeX or Word) looks. */
@@ -65,12 +65,15 @@ export function saveLatexOptions(options: LatexOptions): void {
 /** The share of the line's width blocks have outside columns: all of it. */
 const FULL_WIDTH = 1
 
-/** LaTeX for a list of blocks, leaving out hidden ones, with equations in a row gathered together. */
-function joinBlocks(blocks: Block[], o: LatexOptions, share: number): string {
+/**
+ * LaTeX for a list of blocks, leaving out hidden ones, with equations in a row
+ * gathered together (or, `aligned`, lined up at their relations).
+ */
+function joinBlocks(blocks: Block[], o: LatexOptions, share: number, aligned = false): string {
   const out: string[] = []
   let run: Equation[] = []
   const flush = () => {
-    if (run.length) out.push(gather(run, share))
+    if (run.length) out.push(aligned ? align(run) : gather(run, share))
     run = []
   }
   // (A block that only sets how its lines are shown doesn't interrupt a run either: its lines are in it.)
@@ -97,6 +100,7 @@ const writer = (o: LatexOptions, share = FULL_WIDTH): LatexOut => ({
   within: (part) => writer(o, share * part),
   block: (b) => blockToLatex(b, o, share),
   join: (blocks) => joinBlocks(blocks, o, share),
+  joinAligned: (blocks) => joinBlocks(blocks, o, share, true),
   item: (b) => constructOf(b).latexItem(b, writer(o, share)),
 })
 

@@ -9,7 +9,9 @@
  * become Google Docs equations.
  */
 import { strToU8, zipSync } from 'fflate'
-import { isOmitted } from '../sheet/blocks.ts'
+import { flowing, isOmitted } from '../sheet/blocks.ts'
+import { alignedEquation, type Equation } from './latexKit.ts'
+import { escapeTexChars } from '../latex/syntax.ts'
 import { BLOCK_KIND, type Block } from '../sheet/blocks.ts'
 import { ALIGN } from './alignment.ts'
 import { MARGIN_CM, type LatexOptions } from './latex.ts'
@@ -17,7 +19,7 @@ import { WORD_BULLETS, WORD_NUMBER_MARK, xmlEscape } from './syntax.ts'
 import { LIST_MARKER, regex, src, type ListMarker } from '../syntax.ts'
 import {
   CAPTION_STYLE, FONTS, HEADING_SIZE_STEP, LANGUAGE, LIST_INDENT, MATH_WRAP_INDENT, NOTE_CHAR_EMS, NOTE_COLUMN, NOTE_PADDING, PAPER, SPACING,
-  TITLE_SIZE_STEP, TITLE_STYLE, TWIPS_PER_CM, TWIPS_PER_EM_PER_HALF_POINT, WORKING_SIZE_STEP, fontSizeOf, imageRel, itemXml, run,
+  TITLE_SIZE_STEP, TITLE_STYLE, TWIPS_PER_CM, TWIPS_PER_EM_PER_HALF_POINT, WORKING_SIZE_STEP, equation, fontSizeOf, imageRel, itemXml, run,
   type Ctx, type FigureImages, type Item,
 } from './docxKit.ts'
 import { constructOf, type DocxOut } from './constructs/index.ts'
@@ -33,8 +35,37 @@ function blocks(list: Block[], ctx: Ctx): Item[] {
   return list.flatMap((b) => (b.kind !== BLOCK_KIND.spacer && isOmitted(b) ? [] : block(b, ctx)))
 }
 
+/**
+ * The same, with the equations in a row lined up at their relations, as one
+ * equation of `aligned` rows (`@layout.align`), each note after its line.
+ */
+function alignedBlocks(list: Block[], ctx: Ctx): Item[] {
+  const out: Item[] = []
+  let run: Equation[] = []
+  const flush = () => {
+    if (run.length) out.push(equation(ctx, alignedEquation(run, (n) => `\\qquad\\text{${escapeTexChars(n)}}`)))
+    run = []
+  }
+  for (const b of flowing(list)) {
+    const eq = constructOf(b).equation(b)
+    if (eq) {
+      run.push(eq)
+      continue
+    }
+    if (b.kind !== BLOCK_KIND.spacer && isOmitted(b)) continue
+    flush()
+    out.push(...block(b, ctx))
+  }
+  flush()
+  return out
+}
+
 /** What a construct asks of the export, for the blocks inside it. */
-const WRITER: DocxOut = { block: (b, ctx) => block(b, ctx), blocks: (list, ctx) => blocks(list, ctx) }
+const WRITER: DocxOut = {
+  block: (b, ctx) => block(b, ctx),
+  blocks: (list, ctx) => blocks(list, ctx),
+  alignedBlocks: (list, ctx) => alignedBlocks(list, ctx),
+}
 
 /** One block as paragraphs and tables, as its construct writes it. */
 const block = (b: Block, ctx: Ctx): Item[] => constructOf(b).docx(b, ctx, WRITER)

@@ -4,7 +4,8 @@
  * lib/output/constructs/layout.ts).
  */
 import type { ReactNode } from 'react'
-import { hasError, listItems, type LayoutBlock } from '../../lib/sheet/blocks.ts'
+import { flowing, hasError, listItems, type LayoutBlock } from '../../lib/sheet/blocks.ts'
+import { AlignedCalcView, isAlignedLine } from './lines.tsx'
 import { LAYOUT_STYLE, DISPLAY } from '../../lib/syntax.ts'
 import { columnParts } from '../../lib/output/constructs/columns.ts'
 import { BlockMessages } from './shared.tsx'
@@ -45,6 +46,21 @@ export function LayoutView({ block }: { block: LayoutBlock }) {
     if (block.nested) return list(items)
     // (A column of a numbered list carries on from the one before it.)
     return <div className="layout">{title}{list(items, block.firstNumber)}{messages}</div>
+  }
+  // Lined up: one grid for the block, each equation's rows in it (left of the relation, then from it on);
+  // anything else across the grid, as it is.
+  if (block.style === LAYOUT_STYLE.align) {
+    return (
+      <div className="layout layout--align">
+        {title}
+        <div className="layout__aligned">
+          {flowing(block.children).map((b) => (isAlignedLine(b)
+            ? <AlignedCalcView key={`${b.line}-aligned`} block={b} />
+            : <div className="layout__aligned-other" key={`${b.line}-${b.kind}`}><RenderedBlock block={b} /></div>))}
+        </div>
+        {messages}
+      </div>
+    )
   }
   return (
     <div className={`layout layout--${block.style ?? 'plain'}`}>

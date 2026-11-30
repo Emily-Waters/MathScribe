@@ -323,6 +323,7 @@ const LAYOUT_DESCRIPTIONS: Record<Exclude<LayoutStyle, typeof LAYOUT_STYLE.text>
   list: 'The lines inside as a list: bulleted, or numbered as its brackets say, list(1), list(a), list(A), list(i) or list(I) '
     + '(indent further for a sub-list)',
   center: 'The lines inside, centered',
+  align: 'The equations inside lined up at their first =, one under another (with .multiline, each row at its own =)',
   titlepage: 'A title page of prose: the first line is the title, bold and larger; each line after it centered, then a new page',
 }
 

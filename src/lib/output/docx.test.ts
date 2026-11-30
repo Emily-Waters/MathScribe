@@ -100,6 +100,14 @@ describe('the Word export', () => {
     expect(strFromU8(files['word/settings.xml'])).toContain('<w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>')
   })
 
+  it('sets @layout.align’s row of equations as one equation, a matrix row for each, lined up', () => {
+    const doc = exportOf('@layout.align {\n    m = 2.00 kg   // mass\n    F = m * 9.81 m/s^2\n    > Between.\n    a = 3\n}')['word/document.xml']
+    // (Text between them starts another: two equations, the first of two rows.)
+    expect(doc.match(/<m:oMathPara>/g)).toHaveLength(2)
+    expect(doc.match(/<m:mr>/g)).toHaveLength(3)
+    expect(doc).toContain('mass')
+  })
+
   it('puts a note at the right margin, beside a full-size equation', () => {
     const doc = exportOf('m = 2.00 kg   // mass of the block\nF = m * 9.81 m/s^2')['word/document.xml']
     // A borderless row: the equation displayed in one cell, the note right-aligned in the other.

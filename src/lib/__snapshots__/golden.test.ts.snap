@@ -553,12 +553,25 @@ exports[`the Reference tab’s examples > Layout: k = 24.5 N/m 1`] = `"1: k = 24
 
 exports[`the Reference tab’s examples > Layout: m = 2.00 kg 1`] = `
 "1: m = 2.00 kg
+3: F_net = m\\times 9.81 m/s^2 = 2.00 kg\\times 9.81 m/s^2 = 19.6 N
+4: a = \\fracF_netm = \\frac19.6 N2.00 kg = 9.81 m/s^2
+5: v = a\\times 3.0 s = 9.81 m/s^2\\times 3.0 s = 29 m/s"
+`;
+
+exports[`the Reference tab’s examples > Layout: m = 2.00 kg 2`] = `
+"1: m = 2.00 kg
+3: F = m\\times 9.81 m/s^2 = 2.00 kg\\times 9.81 m/s^2 = 19.6 N
+4: W = F\\times 1.50 m = 19.6 N\\times 1.50 m = 29.4 J"
+`;
+
+exports[`the Reference tab’s examples > Layout: m = 2.00 kg 3`] = `
+"1: m = 2.00 kg
 3: F = m\\times 9.81 m/s^2 = 2.00 kg\\times 9.81 m/s^2 = 19.6 N
 6: N = (6.02e23)\\times 2.00 = 1.20e24
 9: \\lambda = 0.000000532 m"
 `;
 
-exports[`the Reference tab’s examples > Layout: m = 2.00 kg 2`] = `
+exports[`the Reference tab’s examples > Layout: m = 2.00 kg 4`] = `
 "1: m = 2.00 kg
 2: g_0 = 9.81 m/s^2
 3: \\theta = 30.0°

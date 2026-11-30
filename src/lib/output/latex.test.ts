@@ -24,6 +24,28 @@ describe('lists', () => {
   })
 })
 
+describe('@layout.align', () => {
+  const ALIGNED = '@layout.align {\n    m = 2.00 kg   // mass\n    F_net = m * 9.81 m/s^2\n    > Between.\n    a = 3\n}'
+
+  it('lines up a row of equations at their first =, in one align*, each note after its line', () => {
+    const tex = body(exportOf(ALIGNED))
+    expect(tex).toContain('\\begin{align*}\n  m &= 2.00\\,\\mathrm{kg}\\qquad{\\small\\itshape mass} \\\\\n  F_{\\mathrm{net}} &= m\\times ')
+    // (Text between them starts another.)
+    expect(tex.match(/\\begin\{align\*\}/g)).toHaveLength(2)
+    expect(tex).not.toContain('gather*')
+  })
+
+  it('lines up each row of a .multiline line at its own =', () => {
+    expect(body(exportOf('m = 2.00 kg\n@layout.align.multiline {\n    F = m * 9.81 m/s^2\n    G = 2 * F\n}'))).toContain([
+      '\\begin{align*}',
+      '  F &= m\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} \\\\',
+      '  &= 2.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} \\\\',
+      '  &= 19.6\\,\\mathrm{N} \\\\',
+      '  G &= 2 F \\\\',
+    ].join('\n'))
+  })
+})
+
 describe('equations', () => {
   it('are flush left by default, centered on request', () => {
     expect(exportOf('x = 1')).toMatch(/^\\documentclass\[11pt,a4paper,fleqn\]\{article\}$/m)

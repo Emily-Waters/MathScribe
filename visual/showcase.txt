@@ -137,6 +137,18 @@ delta y.avg
     v_bottom = sqrt(2 * g * 1.20 m)
 }
 
+@layout.align {
+    F_W = m_2 * g   // lined up at =
+    a_W = F_W / m_2
+    > Text between starts again.
+    t_W = sqrt(2 * 1.20 m / a_W)
+}
+
+@layout.align.multiline {
+    E_p = m_2 * g * 1.20 m
+    E_k = E_p / 2
+}
+
 @layout.column {
     > Left column
     a_1 = 2.0 m/s^2

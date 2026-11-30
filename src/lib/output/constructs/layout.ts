@@ -59,6 +59,20 @@ class CenterLayout extends Layout {
 }
 
 /**
+ * `@layout.align`: the equations in a row lined up at their first relation,
+ * one under another (anything else between them as it is, starting a new run).
+ */
+class AlignLayout extends Layout {
+  latex(b: LayoutBlock, title: string, out: LatexOut): string {
+    return under(title, out.joinAligned(b.children))
+  }
+
+  docx(b: LayoutBlock, ctx: Ctx, title: Item[], out: DocxOut): Item[] {
+    return [...title, ...out.alignedBlocks(b.children, ctx)]
+  }
+}
+
+/**
  * `@layout.list`: each line an item, with sub-lists indented under them;
  * bulleted, or numbered as its marker says (`@layout.list(a)`, see LIST_MARKER).
  */
@@ -183,6 +197,7 @@ const LAYOUTS: Record<LayoutStyle, Layout> = {
   text: new PlainLayout(),
   list: new ListLayout(),
   center: new CenterLayout(),
+  align: new AlignLayout(),
   titlepage: new TitlePageLayout(),
 }
 const NO_LAYOUT = LAYOUTS[LAYOUT_STYLE.text]

@@ -8,7 +8,7 @@ import { TITLE_SEGMENT, titleSegments } from './textSegments.ts'
 import { inClass, lit, regex, src } from '../syntax.ts'
 import {
   ANY_COMMAND, HREF_SPECIAL, TEXT_AS_MATHS, TEXT_AS_MATHS_CHAR, TEX_ALIGN, TEX_ENVIRONMENT, TEX_ESCAPE, TEX_GROUP, TEX_LIST, TEX_RELATION,
-  TEX_ROUND, TEX_SIGN, TEX_SUBSCRIPT, TEX_SUPERSCRIPT, TEX_UNNUMBERED, commands, escapeTexChars, escapedBraceAt, texCommand,
+  TEX_ROUND, TEX_ROW_BREAK, TEX_SIGN, TEX_SUBSCRIPT, TEX_SUPERSCRIPT, TEX_UNNUMBERED, commands, escapeTexChars, escapedBraceAt, texCommand,
 } from '../latex/syntax.ts'
 import { HEADING_LEVEL, type HeadingLevel } from '../sheet/blocks.ts'
 import type { LatexOptions } from './latex.ts'
@@ -258,6 +258,65 @@ function stepsOf(tex: string): { steps: string[]; relations: string[] } {
   })
   steps.push(tex.slice(start))
   return { steps, relations }
+}
+
+/** One row of equations lined up at their relation (`@layout.align`): what's left of it, and from it on (`= a = b`). */
+export interface AlignedRow {
+  left: string
+  right: string
+}
+
+/** The environment .multiline's rows are in, as layoutEquation writes it. */
+const ALIGNED = { open: `${TEX_ENVIRONMENT.open}{aligned}`, close: `${TEX_ENVIRONMENT.close}{aligned}` } as const
+
+/** LaTeX split at each top-level `mark` (not in brackets, braces or an environment). */
+function splitTopLevel(tex: string, mark: string): string[] {
+  const parts: string[] = []
+  let start = 0
+  eachTopLevel(tex, (i) => {
+    if (!tex.startsWith(mark, i)) return
+    parts.push(tex.slice(start, i))
+    start = i + mark.length
+    return start - 1
+  })
+  return [...parts, tex.slice(start)]
+}
+
+/**
+ * An equation's rows as `@layout.align` lines them up: split at its first
+ * relation, `F` and `= m a = 6.0 N`; a .multiline one's rows each so (`= m a`,
+ * then `= 6.0 N` with nothing left of it). One with no relation is all left of it.
+ */
+export function alignedRows(tex: string): AlignedRow[] {
+  if (tex.startsWith(ALIGNED.open) && tex.endsWith(ALIGNED.close)) {
+    return splitTopLevel(tex.slice(ALIGNED.open.length, -ALIGNED.close.length), TEX_ROW_BREAK).map((row) => {
+      const [left, ...right] = splitTopLevel(row, TEX_ALIGN)
+      return { left: left.trim(), right: right.join(TEX_ALIGN).trim() }
+    })
+  }
+  let at: number | undefined
+  eachTopLevel(tex, (i) => {
+    if (at === undefined && matchAt(RELATION_AT, tex, i)) at = i
+  })
+  return at === undefined ? [{ left: tex, right: '' }] : [{ left: tex.slice(0, at).trim(), right: tex.slice(at).trim() }]
+}
+
+/** Equations' rows lined up at their relations, `left & right`, each row a line of an `aligned` (or `align*`) environment. */
+export const alignedBody = (eqs: readonly Equation[], note: (note: string) => string = () => '') => eqs
+  .flatMap((e) => alignedRows(e.tex).map((r, i, rows) => `${r.left ? `${r.left} ` : ''}${TEX_ALIGN}${r.right}${i === rows.length - 1 && e.note ? note(e.note) : ''}`))
+  .join(` ${TEX_ROW_BREAK}\n  `)
+
+/** Equations lined up at their relations as one `aligned` environment (Word's, which has no `align*`). */
+export const alignedEquation = (eqs: readonly Equation[], note?: (note: string) => string) =>
+  `${ALIGNED.open}${alignedBody(eqs, note)}${ALIGNED.close}`
+
+/**
+ * Equations in a row in `@layout.align`, as one `align*`: lined up at their
+ * first relation (each row of a .multiline one at its own), each note after its line.
+ */
+export function align(eqs: Equation[]): string {
+  const body = alignedBody(eqs, (n) => `\\qquad{${NOTE_STYLE}${titleToLatex(n)}}`)
+  return [`${TEX_ENVIRONMENT.open}{align*}`, `  ${body}`, `${TEX_ENVIRONMENT.close}{align*}`].join('\n')
 }
 
 /**

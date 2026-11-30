@@ -955,7 +955,7 @@ A function over several lines is a block with a name and parameters: its head, =
 | --- | --- |
 | `return` | What a function's block gives back, on its last line: return z |
 
-- A call reads its lines as a @scope block written where the function is: they see the variables there, as they are at the call (not names in the block the call is in), and their names are the call's own, gone after it, so z = f(1, 2) is a z of its own. Its card is shown as the lines around the call are.
+- A call reads its lines as a @scope block written where the function is: they see the variables there, as they are at the call (not names in the block the call is in), and their names are the call's own, gone after it, so z = f(1, 2) is a z of its own. Its working is shown as the lines around the call are.
 - A variable passed in is that variable, shown by its own name: given K, delta A works out and reads as delta K does. A value passed in, f(3), keeps the parameter's name: y = x^2 = 3^2.
 - Where it's written, its lines are shown as written, return z as f(x, y) = z. Each call shows its lines worked out with the arguments, as a block titled by the call, before the calling line; a call on a line of its own, f(1, 2), is only that block, whose last line is its result.
 - Without return it gives nothing back: call it on a line of its own, show(3), to show its lines.
@@ -1054,7 +1054,7 @@ f = @inv(T)
 
 ## Formulas
 
-@formula \{ … \} is a card of formulas: each line is typeset, not worked out, and every name in it is a symbol.
+@formula \{ … \} is a block of formulas: each line is typeset, not worked out, and every name in it is a symbol.
 
 - A name in a formula is never a value, a unit or a constant: in E\_k = 1/2 m v^2, m is a mass, not metres.
 - A formula states a relation; it doesn't define anything. Work a value out on a calculation line, or with @solve.

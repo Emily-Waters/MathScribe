@@ -7,20 +7,15 @@ import type { ReactNode } from 'react'
 import { hasError, listItems, type LayoutBlock } from '../../lib/sheet/blocks.ts'
 import { LAYOUT_STYLE, DISPLAY } from '../../lib/syntax.ts'
 import { columnParts } from '../../lib/output/constructs/columns.ts'
-import { BlockMessages, Title } from './shared.tsx'
-import { useLineLink } from './context.ts'
+import { BlockMessages } from './shared.tsx'
 import { RenderedBlock } from './index.tsx'
+import { BlockTitle } from './blocks.tsx'
 
 /** `@layout.…`: a list (with sub-lists), or its lines arranged as its layout says. */
 export function LayoutView({ block }: { block: LayoutBlock }) {
-  const link = useLineLink()
   if (block.display === DISPLAY.hidden && !hasError(block)) return null
-  const title = (block.title || block.note) && (
-    <p className="layout__title" {...link(block.line)}>
-      <Title text={block.title} />
-      {block.note && <span className="calc__note"><Title text={block.note} /></span>}
-    </p>
-  )
+  // (A text block's title, a heading if written as one; a title page's, its first line; another's note.)
+  const title = <BlockTitle line={block.line} title={block.title} note={block.note} section={block.section} />
   const messages = <BlockMessages line={block.line} error={block.error} warning={block.warning} />
   // In columns: each column laid out as the block is, side by side, wrapping to a new row after a row's worth.
   if (block.columns) {

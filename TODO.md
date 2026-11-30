@@ -272,7 +272,10 @@ tests, or the Create prompt:
       two blank lines starting the next column, a text block of its own).
       Step 1 done (2026-11-29): the language, every sheet converted, cards
       still drawn; a `@text(## Title)` is numbered but not yet drawn as a
-      heading. Next: 2, the Rendered tab's indent guides; 3, the exports.
+      heading. Step 2 done (2026-11-29): in the Rendered tab, a block that
+      holds lines of its own (@scope, @constants, species, data, a call's
+      working) is its title (a heading's drawn as one) and its lines with an
+      indent guide; layout and @steps blocks have none. Next: 3, the exports.
 - [ ] `[low]` **The `raw` step, made** (2026-11-29). `@steps.raw` is read
       and chosen, but no line makes a raw step yet: the value before
       rounding, `1/3 = 0.33333… ≈ 0.333`, only where it differs from the

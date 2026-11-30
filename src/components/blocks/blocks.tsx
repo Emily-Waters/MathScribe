@@ -1,11 +1,12 @@
 /**
  * The views of blocks over several lines that aren't layouts, in the Rendered
- * tab: a card (`@constants { }`, species' names), imported data, and a scoped
- * `@scope { }` block (the app's side of lib/output/constructs/blocks.ts).
+ * tab: equations under a title (`@constants { }`, species' names), imported
+ * data, and a `@scope { }` block, each its title and then its lines, indented
+ * with a guide down them (the app's side of lib/output/constructs/blocks.ts).
  */
-import { useContext, type MouseEvent } from 'react'
+import { useContext, type MouseEvent, type ReactNode } from 'react'
 import {
-  HEADING_LEVEL, hasError, type CardBlock, type CustomBlock, type GroupBlock, type HeadingLevel, type ImportBlock,
+  HEADING_LEVEL, hasError, type CardBlock, type CustomBlock, type GroupBlock, type ImportBlock, type SectionTitle,
 } from '../../lib/sheet/blocks.ts'
 import { DIAGNOSTIC_KIND } from '../../lib/sheet/sheetIndex.ts'
 import { DISPLAY } from '../../lib/syntax.ts'
@@ -14,7 +15,43 @@ import { BlockMessages, LineMessage, Tex, Title } from './shared.tsx'
 import { ImportFile, useLineLink } from './context.ts'
 import { RenderedBlock } from './index.tsx'
 
-/** A card of equations under its title: `@constants { … }`, species' names (one on its own line, without the card). */
+/**
+ * A block's title, at the top of it: as a heading (`@scope(## Energy)`), set
+ * as a heading line of its level is, numbered; otherwise plain and bold. Its
+ * note beside it. Nothing if it has neither.
+ */
+export function BlockTitle({ line, title, note, section }: { line: number; title: string; note?: string; section?: SectionTitle }) {
+  const link = useLineLink()
+  if (!title && !note) return null
+  const number = section?.number && <span className="doc__heading-number">{section.number}</span>
+  // (The number and title together, at the left; the note at the right.)
+  const text = <span>{number}{title && <Title text={title} />}</span>
+  const aside = note && <span className="calc__note"><Title text={note} /></span>
+  if (section?.level === HEADING_LEVEL.section) return <h3 className="doc__heading doc__heading--section block__heading" {...link(line)}>{text}{aside}</h3>
+  if (section?.level === HEADING_LEVEL.subsection) return <h4 className="doc__heading doc__heading--subsection block__heading" {...link(line)}>{text}{aside}</h4>
+  return <p className="block__title" {...link(line)}>{text}{aside}</p>
+}
+
+/**
+ * A block that holds lines of its own: its title, then its lines indented a
+ * little, with a guide down their left, as an editor's indent guides (a block
+ * inside it has one of its own, a step further in). In red if it has an error.
+ */
+function GuidedBlock({ failed, title, children, after, untitledLine }: {
+  failed: boolean; title: ReactNode; children: ReactNode; after?: ReactNode; untitledLine?: number
+}) {
+  const link = useLineLink()
+  return (
+    // (Without a title, the block itself goes to the line that opens it.)
+    <section className={`block${failed ? ' block--error' : ''}`} {...(untitledLine === undefined ? {} : link(untitledLine))}>
+      {title}
+      <div className="block__body">{children}</div>
+      {after}
+    </section>
+  )
+}
+
+/** Equations under their title: `@constants { … }`, species' names (one on its own line, without a title). */
 export function CardView({ block }: { block: CardBlock }) {
   const link = useLineLink()
   const failed = hasError(block)
@@ -31,14 +68,10 @@ export function CardView({ block }: { block: CardBlock }) {
   ))
   if (block.single) return <>{entries}</>
   return (
-    <section className={`group group--card${failed ? ' group--error' : ''}`}>
-      <header className="group__header" {...link(block.line)}>
-        <span className="group__title"><span className="group__kind">{block.title}</span></span>
-        {block.note && <span className="calc__note"><Title text={block.note} /></span>}
-      </header>
-      <div className="group__body">{entries}</div>
-      <BlockMessages line={block.line} error={block.error} />
-    </section>
+    <GuidedBlock failed={failed} title={<BlockTitle line={block.line} title={block.title} note={block.note} />}
+      after={<BlockMessages line={block.line} error={block.error} />}>
+      {entries}
+    </GuidedBlock>
   )
 }
 
@@ -55,22 +88,25 @@ export function ImportView({ block }: { block: ImportBlock }) {
     removeImport?.(block.line)
   }
   const loaded = block.columns.length > 0
-  return (
-    <section className={`group group--import${block.error ? ' group--error' : ''}`}>
-      <header className="group__header" {...link(block.line)}>
-        <span className="group__title">
-          <span className="group__kind">Data</span>
-          {block.file ?? 'no file chosen yet: choose one in the import line'}
-          {block.name && <span className="import__rows"> as <strong>{block.name}</strong></span>}
-          {loaded && <span className="import__rows"> · {block.rows} row{block.rows === 1 ? '' : 's'}</span>}
+  const title = (
+    <p className="block__title" {...link(block.line)}>
+      <span>
+        <span className="import__kind">Data</span>
+        {block.file ?? 'no file chosen yet: choose one in the import line'}
+        {block.name && <span className="import__rows"> as <strong>{block.name}</strong></span>}
+        {loaded && <span className="import__rows"> · {block.rows} row{block.rows === 1 ? '' : 's'}</span>}
+      </span>
+      {block.note && <span className="calc__note"><Title text={block.note} /></span>}
+      {removeImport && (
+        <span className="import__actions">
+          <button className="import__choose" onClick={remove} title="Remove this import and its data from the sheet">Remove</button>
         </span>
-        {block.note && <span className="calc__note"><Title text={block.note} /></span>}
-        {removeImport && (
-          <span className="import__actions">
-            <button className="import__choose" onClick={remove} title="Remove this import and its data from the sheet">Remove</button>
-          </span>
-        )}
-      </header>
+      )}
+    </p>
+  )
+  return (
+    <GuidedBlock failed={!!block.error} title={title}
+      after={block.error && <LineMessage kind={DIAGNOSTIC_KIND.error} line={block.line} text={block.error} />}>
       {loaded && (
         <table className="import__columns" {...link(block.line)}>
           <tbody>
@@ -89,42 +125,24 @@ export function ImportView({ block }: { block: ImportBlock }) {
           </tbody>
         </table>
       )}
-      {block.error && <LineMessage kind={DIAGNOSTIC_KIND.error} line={block.line} text={block.error} />}
-    </section>
+    </GuidedBlock>
   )
 }
 
-/** How a block titled as a heading looks, by its level (a modifier of its header's class). */
-const SECTION_LOOK: Record<HeadingLevel, string> = {
-  [HEADING_LEVEL.section]: 'section',
-  [HEADING_LEVEL.subsection]: 'subsection',
-  [HEADING_LEVEL.paragraph]: 'paragraph',
-}
-
-/** `@scope(Title) { … }`: a card, its variables scoped to it. Untitled (and without a note), it has no header. */
+/**
+ * `@scope(Title) { … }`: its title (a heading, numbered, if written as one),
+ * then its lines, guided (GuidedBlock); its variables are its own. A
+ * function's block and a call's working are drawn so too.
+ */
 export function GroupView({ block }: { block: GroupBlock }) {
-  const link = useLineLink()
   if (block.display === DISPLAY.hidden && !hasError(block)) return null
-  const header = !!block.title || !!block.note
-  // A title written as a heading (`# Kinematics {`) is set as one, with its number.
-  const section = block.section ? ` group__header--${SECTION_LOOK[block.section.level]}` : ''
+  const titled = !!block.title || !!block.note
   return (
-    // (Without a header, the card itself goes to the line that opens it.)
-    <section className={`group${block.error ? ' group--error' : ''}`} {...(header ? {} : link(block.line))}>
-      {header && (
-        <header className={`group__header${section}`} {...link(block.line)}>
-          <span className="group__title">
-            {block.section?.number && <span className="doc__heading-number">{block.section.number}</span>}
-            {block.title && <Title text={block.title} />}
-          </span>
-          {block.note && <span className="calc__note"><Title text={block.note} /></span>}
-        </header>
-      )}
-      <div className="group__body">
-        {block.children.map((b) => <RenderedBlock key={`${b.line}-${b.kind}`} block={b} />)}
-      </div>
-      {block.error && <p className="calc__msg calc__msg--error">{block.error}</p>}
-    </section>
+    <GuidedBlock failed={!!block.error} untitledLine={titled ? undefined : block.line}
+      title={<BlockTitle line={block.line} title={block.title} note={block.note} section={block.section} />}
+      after={block.error && <p className="calc__msg calc__msg--error">{block.error}</p>}>
+      {block.children.map((b) => <RenderedBlock key={`${b.line}-${b.kind}`} block={b} />)}
+    </GuidedBlock>
   )
 }
 

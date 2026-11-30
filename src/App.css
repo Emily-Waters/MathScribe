@@ -31,6 +31,8 @@
   --selection: #d3dcf7;
   --selection-match: rgba(58, 91, 217, 0.1);
   --linked-line: #e9eefb;
+  /* The guide down a block's lines in the Rendered tab, as an editor's indent guides. */
+  --guide: #cdd2da;
   color-scheme: light;
 }
 
@@ -53,6 +55,7 @@
   --selection: #2c3650;
   --selection-match: rgba(124, 150, 255, 0.1);
   --linked-line: #222939;
+  --guide: #39404f;
   color-scheme: dark;
 }
 
@@ -75,6 +78,7 @@
   --selection: #264f78;
   --selection-match: rgba(173, 214, 255, 0.09);
   --linked-line: #1f242b;
+  --guide: #404040;
   color-scheme: dark;
 }
 
@@ -97,6 +101,7 @@
   --selection: #1d3156;
   --selection-match: rgba(120, 160, 255, 0.11);
   --linked-line: #10151e;
+  --guide: #333333;
   color-scheme: dark;
 }
 
@@ -688,8 +693,8 @@ body {
 }
 
 /* A block's note sits in its title line, upright beside the title. */
-.group__header .calc__note,
-.layout__title .calc__note {
+.block__title .calc__note,
+.block__heading .calc__note {
   font-style: normal;
 }
 
@@ -721,57 +726,50 @@ body {
   box-shadow: inset 3px 0 0 var(--error);
 }
 
-/* Scoped blocks */
-.group {
-  margin: 12px 0;
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
-  border-radius: 6px;
-  background: var(--surface);
-  /* Keeps the shaded header inside the rounded corners. */
-  overflow: clip;
-}
-
-.group .group {
+/*
+ * A block that holds lines of its own (@scope, @constants, imported data, a
+ * call's working): its title, then its lines indented a little, with a thin
+ * guide down their left, as an editor's indent guides. A block inside has a
+ * guide of its own, a step further in.
+ */
+.block {
   margin: 8px 0;
 }
 
-.group__header {
+.block__title {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 16px;
-  padding: 7px 12px;
-  /* A lightly shaded band with a line under it, setting the title apart from the working. */
-  background: color-mix(in srgb, var(--surface-2) 70%, var(--surface));
-  border-bottom: 1px solid var(--border);
-}
-
-.group__title {
-  font-size: 15px;
+  margin: 12px 0 2px;
   font-weight: 600;
 }
 
-/* A block titled as a heading (`# Kinematics {`): its title set as one, numbered */
-.group__header--section .group__title {
-  font-size: 19px;
+.block__title:first-child {
+  margin-top: 4px;
 }
 
-.group__header--subsection .group__title {
-  font-size: 16px;
+/* A title written as a heading: as a heading line is, its note beside it. */
+.block__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.group__body {
-  padding: 4px 12px 4px;
+.block__heading .calc__note,
+.block__title .calc__note {
+  font-weight: 400;
 }
 
-.group__body > .calc {
-  margin: 2px -6px;
-  padding: 0 6px;
+.block__body {
+  margin-left: 4px;
+  padding-left: 14px;
+  border-left: 1px solid var(--guide);
 }
 
-.group > .calc__msg {
-  padding: 0 12px;
+.block--error > .block__body {
+  border-left-color: var(--error);
 }
 
 /* A figure's equations (a plot's fits'): centred under it, as in the exports */
@@ -797,30 +795,14 @@ body {
   margin: 0.35em 0;
 }
 
-.group__kind {
+/* Imported data: the file, and a row per column (its variables and their range) */
+.import__kind {
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--fn);
-  margin-right: 4px;
-}
-
-.group--card {
-  border-left-color: var(--warn);
-}
-
-.group--card .group__kind {
-  color: var(--warn);
-}
-
-/* Imported data: the file, and a row per column (its variables and their range) */
-.group--import {
-  border-left-color: var(--accent);
-}
-
-.group--import .group__kind {
   color: var(--accent);
+  margin-right: 6px;
 }
 
 .import__rows,
@@ -852,10 +834,6 @@ body {
 
 .import__columns td:last-child {
   color: var(--muted);
-}
-
-.group--error {
-  border-left-color: var(--error);
 }
 
 /* ---------- Toolbar ---------- */
@@ -1046,7 +1024,7 @@ body {
   margin: 4px 0;
 }
 
-.ref__output .group {
+.ref__output .block {
   margin: 0;
 }
 
@@ -1393,18 +1371,6 @@ body {
   margin: 8px 0;
 }
 
-.layout__title {
-  display: flex;
-  align-items: baseline;
-  gap: 16px;
-  margin: 12px 0 4px;
-  font-weight: 600;
-}
-
-.layout__title .calc__note {
-  font-weight: 400;
-}
-
 .layout--center .calc .katex-display,
 .layout--center .calc .katex-display > .katex,
 .layout--center .doc__text,
@@ -1422,7 +1388,7 @@ body {
 }
 
 /* The title bold and about 1.6 times the text, as a lab report's title page usually has it. */
-.layout--titlepage > .layout__title {
+.layout--titlepage > .block__title {
   justify-content: center;
   margin-bottom: 20px;
   font-size: 1.6em;
@@ -1448,7 +1414,7 @@ body {
 }
 
 /* A block that's a column: no extra space above it, so its top lines up with lines beside it */
-.layout__columns .group:first-child {
+.layout__columns .block:first-child {
   margin-top: 0;
 }
 

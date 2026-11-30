@@ -13,7 +13,7 @@ export const FORMULA_TOPICS: readonly PlacedTopic[] = [
     after: 'functions',
     entries: [
       {
-        explain: '@formula { … } is a card of formulas: each line is typeset, not worked out, and every name in it '
+        explain: '@formula { … } is a block of formulas: each line is typeset, not worked out, and every name in it '
           + 'is a symbol.',
         rules: [
           'A name in a formula is never a value, a unit or a constant: in E_k = 1/2 m v^2, m is a mass, not metres.',

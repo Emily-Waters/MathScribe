@@ -577,7 +577,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         rules: [
           'A call reads its lines as a @scope block written where the function is: they see the variables there, as they '
             + 'are at the call (not names in the block the call is in), and their names are the call\'s own, gone after '
-            + 'it, so z = f(1, 2) is a z of its own. Its card is shown as the lines around the call are.',
+            + 'it, so z = f(1, 2) is a z of its own. Its working is shown as the lines around the call are.',
           'A variable passed in is that variable, shown by its own name: given K, delta A works out and reads as delta K '
             + 'does. A value passed in, f(3), keeps the parameter\'s name: y = x^2 = 3^2.',
           'Where it\'s written, its lines are shown as written, return z as f(x, y) = z. Each call shows its lines worked '

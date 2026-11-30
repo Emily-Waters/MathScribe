@@ -117,6 +117,7 @@ export class Calculator {
     tex: (node, source) => this.working.tex(node, typedNumbers(source)),
     lookSetting: (settings) => this.lookSettingOf(settings)?.look,
     lookOfWritten: (expression) => this.modules.map((m) => m.lookOfWritten(expression)).find((l) => l !== undefined),
+    functionBody: (written, params) => this.modules.map((m) => m.functionBody(written, params, this.host)).find((b) => b !== undefined),
     valueOf: (node) => evaluate(node, this.scope),
     uncertaintyOf: (node, value) => this.uncertainty.uncertaintyOf(node, value),
     callQuietly: (name, def, args) => this.callQuietly(name, def, args),
@@ -1194,7 +1195,7 @@ export class Calculator {
     const later: (() => Step[])[] = []
     const step = (make: () => Step[]) => (worksOut ? steps.push(...make()) : later.push(make))
     const parts = (result?: string): EquationParts =>
-      ({ lhs: lhsTex, expr: exprTex, steps, result, bareSymbol: isSymbol(bare) })
+      ({ lhs: lhsTex, expr: exprTex, steps, result, bareSymbol: isSymbol(bare), given: ctx.given })
     /** The line in full, as an error shows it: with its steps, the ones left for later too. */
     const fullParts = (): EquationParts => ({ ...parts(), steps: [...steps, ...later.flatMap((make) => make())] })
 

@@ -5,9 +5,9 @@
  * worked out as any formula is, through the ModuleHost, so units, sig figs and
  * uncertainty carry through.
  */
-import { EngineModule, type LineForm, LineFormMember, type Member } from '../../lib/plugin.ts'
+import { EngineModule, type FunctionBodyRewrite, type LineForm, LineFormMember, type Member, type ModuleHost } from '../../lib/plugin.ts'
 import { SOLVE_FUNCTION } from './syntax.ts'
-import { SolveForm } from './solve.ts'
+import { SolveForm, solvedBody } from './solve.ts'
 import { SolveSystemForm } from './system.ts'
 import { SOLVE_TOPICS } from './language.ts'
 import type { PlacedTopic } from '../../lib/plugin.ts'
@@ -19,6 +19,11 @@ export class SolveModule extends EngineModule {
   }
 
   override readonly lineForms: readonly LineForm[] = [new SolveSystemForm(), new SolveForm()]
+
+  /** `f(F, m) = @solve(F = m a, a)`: the function is the equation rearranged, F / m, shown after it. */
+  override functionBody(written: string, params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
+    return solvedBody(written, params, host)
+  }
 
   override builtinMembers(): Member[] {
     return [new LineFormMember(SOLVE_FUNCTION, 'equation, unknown, guess?',

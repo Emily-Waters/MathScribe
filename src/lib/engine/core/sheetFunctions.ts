@@ -14,7 +14,8 @@ import { EXACT } from '../../maths/sigfigs.ts'
 import type { VariableFields } from '../../sheet/values.ts'
 import { EXACT_SETTING, PERCENT, STEPS_SYNTAX, type StepsChain } from '../../syntax.ts'
 import { nestBrackets } from '../../maths/brackets.ts'
-import { SETTING_PLACE, moduleSettingProblem, type TupleLook } from './module.ts'
+import { SETTING_PLACE, moduleSettingProblem, type FunctionBodyRewrite, type TupleLook } from './module.ts'
+import { TEX_IMPLIES } from '../../latex/syntax.ts'
 import type { LineResult } from './results.ts'
 import { symbolTex, unitTex, resultUnitTex } from './tex.ts'
 import { innerValues, type Variables } from './scope.ts'
@@ -40,6 +41,8 @@ export interface SheetFunctionsHost {
   lookSetting(settings: readonly string[] | undefined): TupleLook | undefined
   /** The look a module reads from how a function's body is written (a vector typed in it), if any. */
   lookOfWritten(expression: string): TupleLook | undefined
+  /** A body in a module's notation as the expression it comes to (`@solve(F = m a, a)` is F / m), if it's one (EngineModule.functionBody). */
+  functionBody(written: string, params: readonly string[]): FunctionBodyRewrite | { error: string } | undefined
   /** An expression's value, worked out in scope. */
   valueOf(node: Expr): unknown
   /** The uncertainty of an expression worked out as `value` (a zero like it if none). */
@@ -125,11 +128,17 @@ export class SheetFunctions {
   define(name: string, paramSpecs: readonly string[], written: string, multiline: boolean, steps: readonly StepsChain[], returnSettings: readonly string[]): LineResult {
     const inline = STEPS_SYNTAX.readInline(written)
     if (inline?.error) return { tex: '', error: inline.error }
-    const expression = inline ? inline.inner : written
+    const typed = inline ? inline.inner : written
     const ownSteps = inline?.chain
-    const head = this.head(name, paramSpecs, returnSettings, expression)
+    const head = this.head(name, paramSpecs, returnSettings, typed)
     if ('failed' in head) return head.failed
-    const { params, signature, inUnit } = head
+    const { params, inUnit } = head
+    // A body in a module's notation is the expression it comes to (`@solve(F = m a, a)`, F / m), shown after
+    // what it follows from: F = m a ⇒ f(F, m) = F/m.
+    const rewritten = this.host.functionBody(typed, params)
+    if (rewritten && 'error' in rewritten) return { tex: head.signature, error: rewritten.error }
+    const expression = rewritten?.expression ?? typed
+    const signature = rewritten?.given ? `{${rewritten.given}} ${TEX_IMPLIES} ${head.signature}` : head.signature
     const fail = (error: string): LineResult => ({ tex: signature, error })
 
     let code: CompiledExpr

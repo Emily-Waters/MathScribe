@@ -49,11 +49,9 @@ exports[`golden sheets > the sample sheet 1`] = `
 42: \\rho_w = 998 kg/m^3
 44: P_water = \\rho_w g\\times 0.250 m = 998 kg/m^3\\times 9.81 m/s^2\\times 0.250 m = 2.45 kPa
 45: E_photon = \\frach c532 nm = \\frac(6.63e-34 J· s)\\times (3.00e8 m/s)532 nm = 2.33 eV
-49: d_stop = \\fracv_f^22 a = \\frac(5.86 m/s)^22\\times 4.91 m/s^2 = (3.500 ± 0.020) m
-     ↳ v_f^2 = 2 a d_stop
+49: v_f^2 = 2 a d_stop \\Rightarrow d_stop = \\fracv_f^22 a = \\frac(5.86 m/s)^22\\times 4.91 m/s^2 = (3.500 ± 0.020) m
 50: h_0 = 2.00 m
-51: t_fall = \\frac\\sqrtv_f^2+ 2 g h_0- v_fg = \\frac\\sqrt(5.86 m/s)^2+ 2\\times 9.81 m/s^2\\times 2.00 m- 5.86 m/s9.81 m/s^2 = (0.2771 ± 0.0015) s
-     ↳ h_0 = \\frac12 g t_fall^2+ v_f t_fall
+51: h_0 = \\frac12 g t_fall^2+ v_f t_fall \\Rightarrow t_fall = \\frac\\sqrtv_f^2+ 2 g h_0- v_fg = \\frac\\sqrt(5.86 m/s)^2+ 2\\times 9.81 m/s^2\\times 2.00 m- 5.86 m/s9.81 m/s^2 = (0.2771 ± 0.0015) s
      INFO Also a solution: $t_{\\mathrm{fall}} = -1.47\\,\\mathrm{s}$. Give a guess to choose it: @solve(…, t_fall, guess).
 56: \\theta = 45°
 57: a = g \\sin(\\theta) = 9.81 m/s^2\\times \\sin(45°) = 6.9 m/s^2
@@ -184,26 +182,10 @@ Built-in constants start with @ (3 sig figs unless you write @name:n or @name:ex
 
 @solve(equation, unknown) rearranges the equation and evaluates the result.
 
-\\begin{msworking}
 \\begin{gather*}
-  \\msnoted{{v_{f}}^{2} = 2 a d_{\\mathrm{stop}}}{\\small\\itshape solving for $d_{\\mathrm{stop}}$}
-\\end{gather*}
-\\end{msworking}
-\\begin{gather*}
-  \\msnoted{d_{\\mathrm{stop}} = \\frac{{v_{f}}^{2}}{2 a} = \\frac{{\\left(5.86\\,\\mathrm{m}/\\mathrm{s}\\right)}^{2}}{2\\times 4.91\\,\\mathrm{m}/\\mathrm{s}^{2}} = \\left(3.500 \\pm 0.020\\right)\\,\\mathrm{m}}{\\small\\itshape ramp length needed to reach v\\textsubscript{f}}
-\\end{gather*}
-
-\\begin{gather*}
-  h_{0} = 2.00\\,\\mathrm{m}
-\\end{gather*}
-
-\\begin{msworking}
-\\begin{gather*}
-  \\msnoted{h_{0} = \\frac{1}{2} g {t_{\\mathrm{fall}}}^{2}+ v_{f} t_{\\mathrm{fall}}}{\\small\\itshape solving for $t_{\\mathrm{fall}}$}
-\\end{gather*}
-\\end{msworking}
-\\begin{gather*}
-  \\msnoted{\\msfit{t_{\\mathrm{fall}} = \\frac{\\sqrt{{v_{f}}^{2}+ 2 g h_{0}}- v_{f}}{g} = \\frac{\\sqrt{{\\left(5.86\\,\\mathrm{m}/\\mathrm{s}\\right)}^{2}+ 2\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 2.00\\,\\mathrm{m}}- 5.86\\,\\mathrm{m}/\\mathrm{s}}{9.81\\,\\mathrm{m}/\\mathrm{s}^{2}} = \\left(0.2771 \\pm 0.0015\\right)\\,\\mathrm{s}}{\\begin{aligned}t_{\\mathrm{fall}} &= \\frac{\\sqrt{{v_{f}}^{2}+ 2 g h_{0}}- v_{f}}{g} \\\\ &= \\frac{\\sqrt{{\\left(5.86\\,\\mathrm{m}/\\mathrm{s}\\right)}^{2}+ 2\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 2.00\\,\\mathrm{m}}- 5.86\\,\\mathrm{m}/\\mathrm{s}}{9.81\\,\\mathrm{m}/\\mathrm{s}^{2}} \\\\ &= \\left(0.2771 \\pm 0.0015\\right)\\,\\mathrm{s}\\end{aligned}}}{\\small\\itshape quadratic: positive root}
+  \\msnoted{{{v_{f}}^{2} = 2 a d_{\\mathrm{stop}}} \\Rightarrow d_{\\mathrm{stop}} = \\frac{{v_{f}}^{2}}{2 a} = \\frac{{\\left(5.86\\,\\mathrm{m}/\\mathrm{s}\\right)}^{2}}{2\\times 4.91\\,\\mathrm{m}/\\mathrm{s}^{2}} = \\left(3.500 \\pm 0.020\\right)\\,\\mathrm{m}}{\\small\\itshape ramp length needed to reach v\\textsubscript{f}} \\msnotesep
+  h_{0} = 2.00\\,\\mathrm{m} \\\\
+  \\msnoted{\\msfit{{h_{0} = \\frac{1}{2} g {t_{\\mathrm{fall}}}^{2}+ v_{f} t_{\\mathrm{fall}}} \\Rightarrow t_{\\mathrm{fall}} = \\frac{\\sqrt{{v_{f}}^{2}+ 2 g h_{0}}- v_{f}}{g} = \\frac{\\sqrt{{\\left(5.86\\,\\mathrm{m}/\\mathrm{s}\\right)}^{2}+ 2\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 2.00\\,\\mathrm{m}}- 5.86\\,\\mathrm{m}/\\mathrm{s}}{9.81\\,\\mathrm{m}/\\mathrm{s}^{2}} = \\left(0.2771 \\pm 0.0015\\right)\\,\\mathrm{s}}{\\begin{aligned}{h_{0} = \\frac{1}{2} g {t_{\\mathrm{fall}}}^{2}+ v_{f} t_{\\mathrm{fall}}} \\Rightarrow t_{\\mathrm{fall}} &= \\frac{\\sqrt{{v_{f}}^{2}+ 2 g h_{0}}- v_{f}}{g} \\\\ &= \\frac{\\sqrt{{\\left(5.86\\,\\mathrm{m}/\\mathrm{s}\\right)}^{2}+ 2\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 2.00\\,\\mathrm{m}}- 5.86\\,\\mathrm{m}/\\mathrm{s}}{9.81\\,\\mathrm{m}/\\mathrm{s}^{2}} \\\\ &= \\left(0.2771 \\pm 0.0015\\right)\\,\\mathrm{s}\\end{aligned}}}{\\small\\itshape quadratic: positive root}
 \\end{gather*}
 
 \\subsection{What if?}
@@ -831,8 +813,7 @@ exports[`the Reference tab’s examples > Solving: m_1 = 3.00 kg 1`] = `
 exports[`the Reference tab’s examples > Solving: v = 5.00 m/s 1`] = `
 "1: v = 5.00 m/s
 2: a = 2.00 m/s^2
-3: d = \\fracv^22 a = \\frac(5.00 m/s)^22\\times 2.00 m/s^2 = 6.25 m
-     ↳ v^2 = 2 a d"
+3: v^2 = 2 a d \\Rightarrow d = \\fracv^22 a = \\frac(5.00 m/s)^22\\times 2.00 m/s^2 = 6.25 m"
 `;
 
 exports[`the Reference tab’s examples > Table settings: all rows 1`] = `

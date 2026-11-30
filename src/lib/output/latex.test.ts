@@ -70,11 +70,14 @@ describe('equations', () => {
     expect(exportOf('x = 1', { align: 'center' })).toContain('\\ifdim\\dimexpr\\wd\\msnoteeqbox+2\\wd\\msnotebox+2\\dimexpr1em\\relax\\relax>\\dimexpr\\linewidth\\relax')
   })
 
-  it('show a name’s subscript in a note, and @solve’s unknown as it’s drawn', () => {
-    const tex = body(exportOf('v_f = 2 m/s   // speed v_f\nd_stop = @solve(v_f^2 = 2 * 1 m/s^2 * d_stop, d_stop)'))
+  it('show a name’s subscript in a note', () => {
+    const tex = body(exportOf('v_f = 2 m/s   // speed v_f\nd = 1 m'))
     expect(tex).toContain('speed v\\textsubscript{f}')
-    expect(tex).toContain('solving for $d_{\\mathrm{stop}}$')
-    expect(tex).not.toContain('h = 3')
+  })
+
+  it('show @solve’s equation before what follows from it, on its line', () => {
+    expect(body(exportOf('v_f = 2 m/s\nd_stop = @solve(v_f^2 = 2 * 1 m/s^2 * d_stop, d_stop)')))
+      .toMatch(/^ {2}\{\{v_\{f\}\}\^\{2\} = 2\\times [^\n]*\} \\Rightarrow d_\{\\mathrm\{stop\}\} = \\frac/m)
   })
 
   it('are split by a heading, text or a gap', () => {
@@ -83,9 +86,9 @@ describe('equations', () => {
     expect(tex).toContain('\\vspace{\\baselineskip}')
   })
 
-  it('show working (the equation being solved) indented and smaller, above the line', () => {
-    const tex = body(exportOf('d = @solve(2 * d = 4.0 m, d)'))
-    expect(tex).toMatch(/\\begin\{msworking\}\n\\begin\{gather\*\}\n {2}[^\n]*\n\\end\{gather\*\}\n\\end\{msworking\}\n\\begin\{gather\*\}\n {2}d = /)
+  it('show working (the equations being solved together) indented and smaller, above the line', () => {
+    const tex = body(exportOf('@tuple(x, y) = @solve(x + y = 3, x - y = 1)'))
+    expect(tex).toMatch(/\\begin\{msworking\}\n\\begin\{gather\*\}\n[^]*?\n\\end\{gather\*\}\n\\end\{msworking\}\n\\begin\{gather\*\}\n {2}\\left\(x, y\\right\) = /)
     expect(exportOf('x = 1')).toContain('\\newenvironment{msworking}{\\par\\small\\addtolength{\\mathindent}{1.5em}}{\\par}')
   })
 

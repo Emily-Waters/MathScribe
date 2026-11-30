@@ -1634,6 +1634,7 @@ theta = 30.0 deg
 
 @solve(equation, unknown) rearranges for the unknown and evaluates it.
 
+- The line shows the equation, then what follows from it: F = m a ⇒ a = F/m = … (the equation goes with the name, so @steps.not.name leaves both out).
 - Give a guess for a hard one: @solve(x = cos(x), x, 0.5).
 - The result is an ordinary formula: units, sig figs, uncertainty, @steps.only.name.sym and @steps.only.name.val work.
 - @solve(…) is the whole right-hand side, with to after it if wanted: theta = @solve(…, theta) to deg. On a line of its own, without =, it shows the answer without keeping it.
@@ -1641,6 +1642,7 @@ theta = 30.0 deg
 - It rearranges when the unknown appears once, collects terms when it's linear, uses the quadratic formula when quadratic, and otherwise works numerically from a guess (which sets the units too: @solve(…, T, 300 K)).
 - With more than one solution (x², √, sin, cos, \|x\|, a quadratic), the principal or positive one is used and the others are noted; a guess chooses the one nearest it.
 - to percent isn't supported on a solve line yet.
+- A function can be an equation solved: f(F, m):"\$a\$" = @solve(F = m a, a) is rearranged once, as it's defined, and shown as F = m a ⇒ a = F/m; each call works out F/m. It has to rearrange (no guess), and of two solutions the first is used.
 
 ```
 v = 5.00 m/s

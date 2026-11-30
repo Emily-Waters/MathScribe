@@ -1,5 +1,5 @@
 /** What evaluating a line gives back, and how its equation is laid out. */
-import { TEX_RELATION } from '../../latex/syntax.ts'
+import { TEX_IMPLIES, TEX_RELATION } from '../../latex/syntax.ts'
 import { SIGIL, STEP_KIND, STEP_WORDS, STEPS_START, regex, src, words, type Notation, type Precision, type StepKind, type StepsChain, type StepWord, UNCERTAINTY_SHOWN, type WordOf } from '../../syntax.ts'
 import { seriesMemberName } from '../../sheet/names.ts'
 import { FunctionMember, builtinAt } from '../../builtins.ts'
@@ -74,6 +74,8 @@ export interface EquationParts {
   bareSymbol?: boolean
   /** The result is rounded and follows ≈, not =. */
   approx?: boolean
+  /** An equation the line follows from, shown before its name with ⇒ (ParsedLine.given). */
+  given?: string
 }
 
 /**
@@ -134,6 +136,9 @@ export function layoutEquation(shown: ShownSteps, p: EquationParts, multiline = 
   // Steps that differ only in spacing (`- 2.0` vs `-2.0`) look the same, so show one.
   const key = (s: string) => s.replace(ALL_SPACE, '')
   const steps = shownParts.filter((s, i) => i === 0 || key(s) !== key(shownParts[i - 1]))
+  // An equation it follows from goes before its name (with it, shown or not), in braces so its = isn't one of
+  // the line's, where it's lined up or broken: {F = m a} ⇒ a = F/m.
+  if (p.given && p.lhs && shown.has(STEP_KIND.name)) steps[0] = `{${p.given}} ${TEX_IMPLIES} ${steps[0]}`
   // The relation before each step after the first: =, or ≈ before a rounded result.
   const rels = steps.slice(1).map((s, i) =>
     p.approx && i === steps.length - 2 && s === p.result ? TEX_RELATION.approx : TEX_RELATION.equals)
@@ -286,6 +291,11 @@ export interface ParsedLine {
   lhs?: string
   /** Lines to show before this one. */
   prelude?: TraceLine[]
+  /**
+   * An equation the line follows from, as LaTeX, shown before its name with ⇒:
+   * `F = m a ⇒ a = F/m = …` (@solve's). It goes with the name, shown or not.
+   */
+  given?: string
   info?: string
   /** Sig figs declared on the left-hand side: `m:3 = …`. */
   declaredSf?: Precision

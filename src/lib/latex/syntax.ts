@@ -133,6 +133,9 @@ export const TEX_UPRIGHT = [texCommand('mathrm'), texCommand('text')] as const
 /** The relations a result's steps are joined with: `=`, and `≈` before a rounded one. */
 export const TEX_RELATION = { equals: '=', approx: texCommand('approx') } as const
 
+/** Between an equation and what follows from it: `F = m a ⇒ a = F/m`. */
+export const TEX_IMPLIES = texCommand('Rightarrow')
+
 // ---------------------------------------------------------------------------
 // Reading
 // ---------------------------------------------------------------------------

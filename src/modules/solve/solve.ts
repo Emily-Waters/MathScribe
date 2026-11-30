@@ -8,8 +8,9 @@ import {
   assign, call as callExpr, compile, constant, contains, type Contributions, CONVERSION_TAIL, countOccurrences, evaluate, evaluateCompiled, EXACT,
   type Expr, FN, type FormLine, IS_NAME, isQuantity, isRealValue, LINE_STAGE, LineForm, type LineResult, magnitudeOf,
   type ModuleHost, normalise, OP, type OperatorExpr, operator, paren, parse, POLYNOMIAL_KIND, type PreparedLine, preprocess, quantity,
-  sameDimension, sameValue, heldName, Solver, splitEquation, symbol, symbolTex, type TraceLine, UNIT, withMagnitude,
+  sameDimension, sameValue, heldName, Solver, splitEquation, symbol, symbolTex, UNIT, withMagnitude,
   ASSIGN, NODE_KIND, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, isToken, textOf, type Part, type SyntaxNode,
+  exprText, lexExpression, type FunctionBodyRewrite,
 } from '../../lib/plugin.ts'
 import { SOLVE_FUNCTION } from './syntax.ts'
 
@@ -96,6 +97,46 @@ function readSolve(parts: readonly Part[]): SolveCall | { error: string } | unde
   return { target: named ? textOf(top[0]).trim() : undefined, args, conversion }
 }
 
+/**
+ * A function's body that's a `@solve(…)`, `f(F, m) = @solve(F = m a, a)`: the
+ * equation rearranged for the unknown once, as it's defined, so the function is
+ * the formula that comes to (F / m), shown after the equation (F = m a ⇒ …).
+ * Of more than one solution, the first (the principal one) is used: there are no
+ * values yet to choose by. Undefined if the body isn't a `@solve`.
+ */
+export function solvedBody(written: string, params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
+  if (!written.includes(`${SIGIL}${SOLVE_FUNCTION}`)) return undefined
+  const read = readSolve(lexExpression(written))
+  if (!read || 'error' in read) return read
+  if (read.conversion) return { error: `A function's ${SIGIL}${SOLVE_FUNCTION} can't convert with to: give the function its unit, f(x):km = ….` }
+  if (read.args.length !== 2) {
+    return { error: `A function's ${SIGIL}${SOLVE_FUNCTION} is rearranged as it's defined, so it takes no guess: ${SIGIL}${SOLVE_FUNCTION}(equation, unknown).` }
+  }
+  const [equation, x] = read.args
+  if (!IS_NAME.test(x)) return { error: `The second part of solve is the unknown to solve for, like d (got "${x}").` }
+  if (params.includes(x)) return { error: `${x} is a parameter, so it's given: solve for something else.` }
+  const sides = splitEquation(equation)
+  if (!sides) return { error: 'The first part of solve is an equation with one =, like v^2 = 2*a*d.' }
+  let lhs: Expr
+  let rhs: Expr
+  try {
+    lhs = host.parse(sides[0])
+    rhs = host.parse(sides[1])
+  } catch (e) {
+    return { error: (e as Error).message }
+  }
+  const occurrences = countOccurrences(lhs, x) + countOccurrences(rhs, x)
+  if (!occurrences) return { error: `${x} doesn't appear in the equation.` }
+  const solver = new Solver()
+  const candidates = (occurrences === 1 ? (contains(lhs, x) ? solver.isolate(lhs, rhs, x) : solver.isolate(rhs, lhs, x)) : null)
+    ?? solver.polynomial(operator(OP.subtract, [lhs, paren(rhs)]), x)?.solutions
+  if (!candidates?.length) {
+    return { error: `Can't rearrange this for ${x}, so it can't be a function (a guess solves it numerically only on a line of its own).` }
+  }
+  const typed = new Map<number, string>()
+  return { expression: exprText(candidates[0]), given: `${host.tex(lhs, typed)} = ${host.tex(rhs, typed)}` }
+}
+
 function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: ModuleHost): LineResult {
   const { literals, declaredSf, displayUnit, notation } = prepared
   const fail = (error: string, tex = '') => ({ tex, error })
@@ -118,7 +159,6 @@ function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: Mo
   }
 
   const equationTex = `${host.tex(lhs, literals)} = ${host.tex(rhs, literals)}`
-  const prelude: TraceLine[] = [{ tex: equationTex, note: `solving for $${symbolTex(x)}$` }] // (the unknown as it's drawn)
   const occurrences = countOccurrences(lhs, x) + countOccurrences(rhs, x)
   if (!occurrences) return fail(`${x} doesn't appear in the equation.`, equationTex)
 
@@ -158,7 +198,7 @@ function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: Mo
     const node = target ? assign(symbol(target), shown) : shown
     return host.evaluateParsed(node, {
       percent: false, literals, warnings: [], shown: line.shown, explicit: line.explicit,
-      lhs: target ? undefined : symbolTex(x), prelude, info, declaredSf, displayUnit, notation,
+      lhs: target ? undefined : symbolTex(x), given: equationTex, info, declaredSf, displayUnit, notation,
     })
   }
 

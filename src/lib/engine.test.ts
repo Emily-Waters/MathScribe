@@ -843,6 +843,29 @@ describe("a function's display name", () => {
   })
 })
 
+describe('a function that’s an equation solved', () => {
+  const A = 'f(F, m):"$a$" = @solve(F = m a, a)\n'
+
+  it('is the equation rearranged, shown after it', () => {
+    expect(last(A).tex).toBe('{F = m a} \\Rightarrow a = \\frac{F}{m}')
+    expect(last(`${A}f`).tex).toBe('{F = m a} \\Rightarrow a = \\frac{F}{m}')
+    expect(last('f(F, m) = @solve(F = m a, a)').tex).toBe('{F = m a} \\Rightarrow f\\left(F, m\\right) = \\frac{F}{m}')
+  })
+
+  it('is called as any function is, units and typed numbers kept', () => {
+    expect(last(`${A}acc = f(6.0 N, 2.0 kg)`).tex)
+      .toBe('\\mathrm{acc} = \\frac{F}{m} = \\frac{6.0\\,\\mathrm{N}}{2.0\\,\\mathrm{kg}} = 3.0\\,\\mathrm{m}/\\mathrm{s}^{2}')
+    expect(value('d(v, a) = @solve(v^2 = 2.00 * a * d, d)\nx = d(5.00 m/s, 2.00 m/s^2)')).toBe('6.25 m')
+    expect(value('tf(h) = @solve(h = 1/2 * 9.81 m/s^2 * t^2, t)\nT = tf(2.00 m)')).toBe('0.639 s')
+  })
+
+  it('has to be one that rearranges, for an unknown that isn’t a parameter', () => {
+    expect(last('g(x) = @solve(x = cos(y), y, 0.5)').error).toMatch(/takes no guess/)
+    expect(last('g(x) = @solve(x = y, x)').error).toMatch(/x is a parameter/)
+    expect(last('g(x) = @solve(x = y + cos(y), y)').error).toMatch(/Can't rearrange this for y/)
+  })
+})
+
 describe('names made from a name with a display name', () => {
   const T2 = 'squared.T:"$T^2$" = 4.0 s^2 pm 0.2 s^2\n'
 

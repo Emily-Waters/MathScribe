@@ -307,15 +307,29 @@ export class SeriesForm extends LineForm {
 
     // A series made again replaces the one before (a lookup of another's, too).
     const before = host.seriesRows(name)
+    // (Another series' rows as the variables they are, read before this one's are emptied: z = z, z a slice of m, is
+    // m's; t = t[2:3] is t's own. Of its own, each value is copied now, before it's forgotten.)
+    const picked = [...(other?.values() ?? [])].map((m) => host.lookedUp(m) ?? m)
+    const own = new Set([...before.values()].map((m) => host.lookedUp(m) ?? m))
+    const copies = picked.some((m) => own.has(m)) ? picked.map((m) => {
+      const source = host.variable(m)
+      return source && { ...Object.fromEntries(SPREAD_KEEPS.map((k) => [k, source[k]])), value: source.value, sf: source.sf }
+    }) : undefined
     host.setView(name, [])
     const forgetBefore = (kept: (n: number, member: string) => boolean) => {
       for (const [n, member] of before) if (!kept(n, member)) host.forget(member)
     }
 
     if (other?.size) {
-      const picked = [...other.values()]
-      forgetBefore(() => false)
-      host.setView(name, picked)
+      // Made from itself, t = t (or a slice of itself, t = t[2:3]): its values copied in place, each the value
+      // itself, as a spread one is; a lookup of its own members would look itself up for ever.
+      if (copies) {
+        forgetBefore(() => false)
+        copies.forEach((copy, i) => copy && host.store(seriesMemberName(name, i + 1), copy))
+      } else {
+        forgetBefore(() => false)
+        host.setView(name, picked)
+      }
       const rows = picked.map((_, i) => i + 1)
       const members = rows.map((n) => seriesMemberName(name, n))
       return {

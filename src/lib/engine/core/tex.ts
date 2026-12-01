@@ -3,7 +3,7 @@ import { AGGREGATE_KIND } from '../../sheet/values.ts'
 import { builtinConstant } from '../../builtins.ts'
 import { GREEK_BY_CHAR, GREEK_BY_NAME, GREEK_CHARS, IS_DIGITS, SCIENTIFIC, SERIES_SUFFIXES, inClass, lit, regex, src, type SeriesSuffix } from '../../syntax.ts'
 import {
-  ENDS_IN_SUBSCRIPT, SUBSCRIPT_TAIL, TEX_GROUP, TEX_LIST, TEX_SUPERSCRIPT, TEX_THIN_SPACE, TEX_TIE,
+  ENDS_IN_BARE_SUBSCRIPT, ENDS_IN_SUBSCRIPT, SUBSCRIPT_TAIL, TEX_GROUP, TEX_LIST, TEX_SUPERSCRIPT, TEX_THIN_SPACE, TEX_TIE,
 } from '../../latex/syntax.ts'
 import { JOIN, parseConstantRefName, parseMemberName, parseNumberedName, parseSeriesStatName, parseSliceName, typedSlice, describedName, parseHeldName, parseUncertaintyName } from '../../sheet/names.ts'
 import {
@@ -51,7 +51,8 @@ export type ShownName = (name: string) => string | undefined
 
 /** TeX with a subscript put on it, after any subscript it ends in: (v_{0}, 2) → v_{0,2}. */
 export function withSubscriptTex(tex: string, subscript: string | number): string {
-  const sub = ENDS_IN_SUBSCRIPT.exec(tex)
+  // (One written without braces, as a display name may be, T^2_1, too: T^2_{1,2}, not a second subscript.)
+  const sub = ENDS_IN_SUBSCRIPT.exec(tex) ?? ENDS_IN_BARE_SUBSCRIPT.exec(tex)
   return sub ? `${sub[1]}_{${sub[2]}${TEX_LIST}${subscript}}` : `${tex}_{${subscript}}`
 }
 
@@ -116,7 +117,11 @@ export function symbolTex(name: string, shown?: ShownName): string {
   const subs = rest.filter(Boolean)
   // (A module's notation first: a formula, `n_H2O`, drawn as chemistry.)
   const sub = (s: string) => moduleNameSubscriptTex(s) ?? subscriptPart(s)
-  return subs.length ? `${namePart(base)}_{${subs.map(sub).join(TEX_LIST)}}` : namePart(base)
+  if (!subs.length) return namePart(base)
+  // (A base ending in digits keeps them first in the subscript, as it alone reads: T2 is T₂, so T2_i is T_{2,i}.)
+  const digits = TRAILING_DIGITS.exec(base)
+  const [letters, first] = digits ? [digits[1], [digits[2]]] : [base, []]
+  return `${namePart(letters)}_{${[...first, ...subs.map(sub)].join(TEX_LIST)}}`
 }
 
 /**

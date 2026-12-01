@@ -1,5 +1,440 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`golden sheets > behaviours 1`] = `
+"6: m = 2.00 kg
+7: g_local = 9.81 m/s^2
+8: F = m g_local = 2.00 kg\\times 9.81 m/s^2 = 19.6 N
+9: F = m g_local = 2.00 kg\\times 9.81 m/s^2 = 0.0196 kN
+10: third = \\frac13 ≈ 0.333
+11: big = 1.2000e4 m
+12: tiny = 0.00012 m
+13: ratio = 0.25
+14: ratio = 25 %
+18: m = (2.00 ± 0.05) kg
+19: v = (12.0 ± 0.5) m/s
+20: p = m v = 2.00 kg\\times 12.0 m/s = (24.0 ± 1.2) kg· m/s
+21: \\delta p = \\sqrt(\\frac\\partial p\\partial m \\delta m)^2 + (\\frac\\partial p\\partial v \\delta v)^2 = \\sqrt(v \\delta m)^2 + (m \\delta v)^2 = \\sqrt(12.0 m/s\\times 0.05 kg)^2 + (2.00 kg\\times 0.5 m/s)^2 = 1.2 kg· m/s
+22: \\Delta p = \\sqrt(\\frac\\partial p\\partial m \\Delta m)^2 + (\\frac\\partial p\\partial v \\Delta v)^2 = \\sqrt(v \\Delta m)^2 + (m \\Delta v)^2 = \\sqrt(12.0 m/s\\times 0.05 kg)^2 + (2.00 kg\\times 0.5 m/s)^2 = 1.2 kg· m/s
+24: q = m v = 2.00 kg\\times 12.0 m/s = 24.0 kg· m/s
+29: letters = (\\texta,\\ \\textb,\\ \\textc)\\quad \\text3 values
+30: letters_2 = \\textb
+31: angles = (\\theta_0,\\ 2\\phi)\\quad \\text2 values
+32: angles_1 = \\theta_0
+33: quoted = \\textsay “hi”
+37: g_m = (9.815 ± 0.001) m/s^2
+38: t = (1.21,\\ 1.17,\\ 1.24) s\\quad \\text3 values
+39: g_m,\\ t
+40: \\bart
+44: n = 15
+45: t = (16.9770 ± 0.0004,\\ 18.1183 ± 0.0004) s\\quad \\text2 values
+46: T_1 = \\fract_1n = \\frac16.9770 s15 = (1.13180 ± 0.00003) s
+48: T_1 = \\fract_1n = \\frac16.9770 s15 = (1.13180 ± 0.00003) s
+51: T_1
+52: t
+53: mass
+56: (16.9770 ± 0.0004,\\ 18.1183 ± 0.0004) s\\quad \\text2 values
+59: v_i = 2 t_i
+64: f(x) = x^2+ x
+65: f(x) = x^2+ x
+66: y = f(2) = 2^2+ 2 = 6
+68: f(x)
+70: T = \\fractn
+71: t_total = 12.4 s
+72: N = 10
+73: P = \\fract_totalN = \\frac12.4 s10 = 1.24 s
+74: Q = \\fractn = \\frac8.1 s5 = 1.6 s
+75: R = 2\\times T(t_total, N) = 2\\times T(12.4 s, 10) = 2.48 s
+79: F = m a \\Rightarrow a = \\fracFm
+80: a_1 = \\fracFm = \\frac6.0 N2.0 kg = 3.0 m/s^2
+81: m = \\frac4 \\pi^2g \\Rightarrow g_s = \\frac4 \\pi^2m
+82: slope_m = (3.99 ± 0.08) s^2/m
+83: g_s = \\frac4 \\pi^2slope_m = \\frac4 \\pi^23.99 s^2/m = (9.89 ± 0.20) m/s^2
+84: g_s = \\frac4 \\pi^2slope_m = \\frac4 \\pi^23.99 s^2/m = (9.89 ± 0.20) m/s^2
+85: \\delta g_s = \\sqrt(\\frac\\partial g_s\\partial slope_m \\delta slope_m)^2 = \\sqrt[(-\\frac4 \\pi^2slope_m^2) \\delta slope_m]^2 = \\sqrt([-\\frac4 \\pi^2(3.99 s^2/m)^2]\\times 0.08 s^2/m)^2 = 0.20 m/s^2
+90: a = x^2
+91: sq(x, y) = a+ y
+90: a = x^2 = 3.0^2 = 9.0
+91: sq(3.0, 2.0) = a+ y = 9.0+ 2.0 = 11.0
+93: w = sq(3.0, 2.0) = 11.0
+95: \\textLeast Squares Slope = \\frac\\sum_i (x_i- \\barx) (y_i- \\bary)\\sum_i (x_i- \\barx)^2
+97: L = (30.8,\\ 35.9,\\ 41.0,\\ \\ldots,\\ 55.6,\\ 60.5) cm\\quad \\text7 values
+98: T_2 = (1.28,\\ 1.46,\\ 1.71,\\ \\ldots,\\ 2.30,\\ 2.44) s^2\\quad \\text7 values
+95: \\textLeast Squares Slope(L, T_2) = \\frac\\sum_i=1^7 (L_i- \\barL) (T_2,i- \\barT_2)\\sum_i=1^7 (L_i- \\barL)^2 = \\frac(L_1- \\barL) (T_2,1- \\barT_2)+ (L_2- \\barL) (T_2,2- \\barT_2)+ ·s+ (L_7- \\barL) (T_2,7- \\barT_2)(L_1- \\barL)^2+(L_2- \\barL)^2+ ·s+(L_7- \\barL)^2 = \\frac(30.8 cm- 46 cm) (1.28 s^2- 1.87 s^2)+ (35.9 cm- 46 cm) (1.46 s^2- 1.87 s^2)+ ·s+ (60.5 cm- 46 cm) (2.44 s^2- 1.87 s^2)(30.8 cm- 46 cm)^2+(35.9 cm- 46 cm)^2+ ·s+(60.5 cm- 46 cm)^2 = 4.0 s^2/m
+99: k = \\textLeast Squares Slope(L, T_2) = 4.0 s^2/m
+103: t = (1.21,\\ 1.17,\\ 1.24) s\\quad \\text3 values
+104: \\bart = \\frac13\\sum_i=1^3 t_i = \\fract_1 + t_2 + t_33 = \\frac1.21 s + 1.17 s + 1.24 s3 = (1.21 ± 0.02) s
+105: \\Sigma t = \\sum_i=1^3 t_i = t_1 + t_2 + t_3 = 1.21 s + 1.17 s + 1.24 s = 3.62 s
+106: t_2 = 1.17 s
+107: d = (2.0,\\ 2.1,\\ 2.2) m\\quad \\text3 values
+108: v_i = \\fracd_it_i = (1.7,\\ 1.8,\\ 1.8) m/s\\quad \\text3 values
+109: z = v_2:3 = (1.8,\\ 1.8) m/s\\quad \\text2 values
+110: r = (0.00,\\ 0.25,\\ 0.50,\\ 0.75,\\ 1.00) s\\quad \\text5 values
+111: more = (1.21,\\ 1.17,\\ 1.24,\\ 1.30) s\\quad \\text4 values
+112: first = 1.21 s,\\qquad rest = (1.17,\\ 1.24,\\ 1.30) s\\quad \\text3 values
+113: \\fracd_it_i = (1.7,\\ 1.8,\\ 1.8) m/s\\quad \\text3 values
+114: \\sum[1,\\ 2,\\ 3] = 1+ 2+ 3 = 6
+115: T^2_i = t_i^2 = (1.46,\\ 1.37,\\ 1.54) s^2\\quad \\text3 values
+116: g_r,i = \\fracd_iT^2_i = (1.4,\\ 1.5,\\ 1.4) m/s^2\\quad \\text3 values
+120: t = (1.0,\\ 2.0,\\ 3.0) s\\quad \\text3 values
+121: t = (1.0,\\ 2.0,\\ 3.0) s\\quad \\text3 values
+122: t = t_2:3 = (2.0,\\ 3.0) s\\quad \\text2 values
+123: \\bart = \\frac12\\sum_i=1^2 t_i = \\fract_1 + t_22 = \\frac2.0 s + 3.0 s2 = (2.5 ± 0.5) s
+124: m = (1.0,\\ 2.0,\\ 3.0) s\\quad \\text3 values
+125: z = m_2:3 = (2.0,\\ 3.0) s\\quad \\text2 values
+126: z = (2.0,\\ 3.0) s\\quad \\text2 values
+127: T^2_1 = (1.0,\\ 2.0) s^2\\quad \\text2 values
+128: T^2_1 = (1.0,\\ 2.0) s^2\\quad \\text2 values
+129: \\overlineT^2_1 = \\frac12\\sum_i=1^2 (T^2_1)_i = \\fracT^2_1,1 + T^2_1,22 = \\frac1.0 s^2 + 2.0 s^22 = (1.5 ± 0.5) s^2
+133: L = (30.8 ± 0.5,\\ 35.9 ± 0.5) cm\\quad \\text2 values
+134: T = (1.13 ± 0.01,\\ 1.21 ± 0.01) s\\quad \\text2 values
+135: g_i = \\frac4 \\pi^2 L_iT_i^2
+136: g_exp,i = \\frac4 \\pi^2 L_iT_i^2 = (9.5 ± 0.2,\\ 9.7 ± 0.2) m/s^2\\quad \\text2 values
+137: \\barg_exp = \\frac12\\sum_i=1^2 (g_exp)_i = \\fracg_exp,1 + g_exp,22 = \\frac9.5 m/s^2 + 9.7 m/s^22 = (9.60 ± 0.08) m/s^2
+138: one = \\frac4 \\pi^2 LT^2 = \\frac4 \\pi^2\\times 30.8 cm(1.13 s)^2 = 9.52 m/s^2
+142: v = 5.00 m/s
+143: a = 2.00 m/s^2
+144: v^2 = 2 a d \\Rightarrow d = \\fracv^22 a = \\frac(5.00 m/s)^22\\times 2.00 m/s^2 = 6.25 m
+145: x = \\cos(x) \\Rightarrow x ≈ 0.739085
+146: m_1 = 3.00 kg
+147: m_2 = 5.00 kg
+148: (T, a_2) = (36.8 N,\\ 2.45 m/s^2)
+     ↳ T- m_1 g = m_1 a_2
+     ↳ m_2 g- T = m_2 a_2
+     ↳ a_2 = \\frac(m_2- m_1) gm_1+ m_2 = \\frac(5.00 kg- 3.00 kg)\\times 9.81 m/s^23.00 kg+ 5.00 kg = 2.45 m/s^2
+     ↳ T = m_1 a_2+ m_1 g = 3.00 kg\\times 2.45 m/s^2+ 3.00 kg\\times 9.81 m/s^2 = 36.8 N
+152: m = 2.00 kg
+154: F_W = m\\times 9.81 m/s^2 = 2.00 kg\\times 9.81 m/s^2 = 19.6 N
+155: a_W = \\fracF_Wm = \\frac19.6 N2.00 kg = 9.81 m/s^2
+157: E = m\\times 9.81 m/s^2\\times 1.50 m = 2.00 kg\\times 9.81 m/s^2\\times 1.50 m = 29.4 J
+160: E_p = m\\times 9.81 m/s^2\\times 1.50 m = 2.00 kg\\times 9.81 m/s^2\\times 1.50 m = 29.4 J
+161: E_k = \\fracE_p2 = \\frac29.4 J2 = 14.7 J
+163: t = (16.9770 ± 0.0004) s
+164: T_1 = \\fract15 = \\frac16.9770 s15 = (1.13180 ± 0.00003) s
+166: \\delta T_1 = \\sqrt(\\frac\\partial T_1\\partial t \\delta t)^2 = \\sqrt(\\frac115 \\delta t)^2 = \\sqrt(\\frac115\\times 0.0004 s)^2 = 0.00003 s
+175: t_mean = (1.21 ± 0.02) s
+176: g_text = 9.8 m/s^2
+184: s = (1.0,\\ 2.0) s\\quad \\text2 values
+185: 
+     ERROR s is a series of 2 values: use one of them, s[1], or a statistic of them, s.avg or s.sum; or work out a series from it, [2 * s].
+186: clash = 2 kg+ 3 s
+     ERROR The units don't match: values in different units (or one with a unit and one without) can't be added, subtracted or compared. That includes amounts of different species (mol {Na^+} and mol {Cl^-}).
+187: 
+     ERROR nope: Undefined symbol nope
+188: rowwise(a, b)
+     ERROR A function's rule is one formula, worked out for each row: G(L, T) = [4 * pi^2 * L / T^2].
+189: solved(x)
+     ERROR x is a parameter, so it's given: solve for something else."
+`;
+
+exports[`golden sheets > behaviours’ LaTeX export 1`] = `
+"% Made with MathScribe
+\\documentclass[11pt,a4paper,fleqn]{article}
+\\usepackage[margin=2.5cm]{geometry}
+\\usepackage{amsmath, amssymb}
+% Long runs of equations may break across pages.
+\\allowdisplaybreaks
+\\usepackage{parskip}
+\\usepackage{etoolbox}
+% Less space around equations (re-applied whenever the font size changes).
+\\newcommand{\\compactdisplays}{%
+  \\setlength{\\abovedisplayskip}{4pt plus 2pt}%
+  \\setlength{\\belowdisplayskip}{4pt plus 2pt}%
+  \\setlength{\\abovedisplayshortskip}{0pt plus 2pt}%
+  \\setlength{\\belowdisplayshortskip}{4pt plus 2pt}}
+\\appto{\\normalsize}{\\compactdisplays}
+\\appto{\\small}{\\compactdisplays}
+\\compactdisplays
+\\setlength{\\mathindent}{1em}
+% An equation too wide for the line is set one = per row, lined up.
+\\newsavebox{\\msfitbox}
+\\newcommand{\\msfitfirst}[2]{#1}
+\\newcommand{\\msfitsecond}[2]{#2}
+\\newcommand{\\msfit}[2]{\\sbox{\\msfitbox}{$\\displaystyle #1$}%
+  \\ifdim\\wd\\msfitbox>\\dimexpr\\linewidth-\\mathindent\\relax
+  \\expandafter\\msfitsecond\\else\\expandafter\\msfitfirst\\fi{#1}{#2}}
+% A row of those too wide for the line, with what comes before it (#1), is set over several rows, at its + and −.
+\\newcommand{\\msfitrow}[3]{\\sbox{\\msfitbox}{$\\displaystyle #1 #2$}%
+  \\ifdim\\wd\\msfitbox>\\dimexpr\\linewidth-\\mathindent\\relax
+  \\expandafter\\msfitsecond\\else\\expandafter\\msfitfirst\\fi{#2}{#3}}
+% A line and its note side by side if they fit; else the note just under it.
+\\newsavebox{\\msnoteeqbox}
+\\newsavebox{\\msnotebox}
+\\newdimen\\msnoteroom
+\\newcommand{\\msnotesep}{\\\\[\\msnoteroom]}
+\\newcommand{\\msnoted}[2]{\\sbox{\\msnoteeqbox}{$\\displaystyle #1$}\\sbox{\\msnotebox}{#2}%
+  \\ifdim\\dimexpr\\wd\\msnoteeqbox+\\wd\\msnotebox+1em\\relax>\\dimexpr\\linewidth-\\mathindent\\relax
+  \\expandafter\\msfitsecond\\else\\expandafter\\msfitfirst\\fi
+  {\\global\\msnoteroom=0pt\\relax #1\\tag*{#2}}
+  {\\global\\msnoteroom=0.5\\baselineskip\\relax #1\\\\*[-\\jot]{}\\tag*{#2}}}
+% The working inside a function call: indented and a little smaller.
+\\newenvironment{msworking}{\\par\\small\\addtolength{\\mathindent}{1.5em}}{\\par}
+
+\\begin{document}
+
+\\section{Behaviours}
+
+A sheet of what MathScribe should do, each part saying what to expect. Its whole output is recorded by the golden tests, so a change to any of it shows.
+
+\\subsection{Values, units and sig figs}
+
+\\begin{gather*}
+  \\msnoted{m = 2.00\\,\\mathrm{kg}}{\\small\\itshape a value as typed keeps its sig figs: 2.00 kg} \\msnotesep
+  g_{\\mathrm{local}} = 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} \\\\
+  \\msnoted{F = m g_{\\mathrm{local}} = 2.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} = 19.6\\,\\mathrm{N}}{\\small\\itshape names, then values, then the result: 19.6 N} \\msnotesep
+  \\msnoted{F = m g_{\\mathrm{local}} = 2.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} = 0.0196\\,\\mathrm{kN}}{\\small\\itshape converted: 0.0196 kN} \\msnotesep
+  \\msnoted{\\mathrm{third} = \\frac{1}{3} \\approx 0.333}{\\small\\itshape declared sig figs, $\\approx$ since it's rounded} \\msnotesep
+  \\msnoted{\\mathrm{big} = 1.2000 \\times 10^{4}\\,\\mathrm{m}}{\\small\\itshape in scientific notation} \\msnotesep
+  \\msnoted{\\mathrm{tiny} = 0.00012\\,\\mathrm{m}}{\\small\\itshape in plain digits} \\msnotesep
+  \\mathrm{ratio} = 0.25 \\\\
+  \\msnoted{\\mathrm{ratio} = 25\\,\\%}{\\small\\itshape 25 \\%}
+\\end{gather*}
+
+\\subsection{Uncertainty}
+
+\\begin{gather*}
+  m = \\left(2.00 \\pm 0.05\\right)\\,\\mathrm{kg} \\\\
+  v = \\left(12.0 \\pm 0.5\\right)\\,\\mathrm{m}/\\mathrm{s} \\\\
+  \\msnoted{p = m v = 2.00\\,\\mathrm{kg}\\times 12.0\\,\\mathrm{m}/\\mathrm{s} = \\left(24.0 \\pm 1.2\\right)\\,\\mathrm{kg}\\cdot \\mathrm{m}/\\mathrm{s}}{\\small\\itshape (24.0 ± 1.2) kg m/s} \\msnotesep
+  \\msnoted{\\msfit{\\delta p = \\sqrt{\\left(\\frac{\\partial p}{\\partial m}\\,\\delta m\\right)^{2} + \\left(\\frac{\\partial p}{\\partial v}\\,\\delta v\\right)^{2}} = \\sqrt{\\left(v\\,\\delta m\\right)^{2} + \\left(m\\,\\delta v\\right)^{2}} = \\sqrt{\\left(12.0\\,\\mathrm{m}/\\mathrm{s}\\times 0.05\\,\\mathrm{kg}\\right)^{2} + \\left(2.00\\,\\mathrm{kg}\\times 0.5\\,\\mathrm{m}/\\mathrm{s}\\right)^{2}} = 1.2\\,\\mathrm{kg}\\cdot \\mathrm{m}/\\mathrm{s}}{\\begin{aligned}\\delta p &= \\sqrt{\\left(\\frac{\\partial p}{\\partial m}\\,\\delta m\\right)^{2} + \\left(\\frac{\\partial p}{\\partial v}\\,\\delta v\\right)^{2}} \\\\ &= \\sqrt{\\left(v\\,\\delta m\\right)^{2} + \\left(m\\,\\delta v\\right)^{2}} \\\\ &= \\sqrt{\\left(12.0\\,\\mathrm{m}/\\mathrm{s}\\times 0.05\\,\\mathrm{kg}\\right)^{2} + \\left(2.00\\,\\mathrm{kg}\\times 0.5\\,\\mathrm{m}/\\mathrm{s}\\right)^{2}} \\\\ &= 1.2\\,\\mathrm{kg}\\cdot \\mathrm{m}/\\mathrm{s}\\end{aligned}}}{\\small\\itshape its working: partial derivatives, then values} \\msnotesep
+  \\msnoted{\\msfit{\\Delta p = \\sqrt{\\left(\\frac{\\partial p}{\\partial m}\\,\\Delta m\\right)^{2} + \\left(\\frac{\\partial p}{\\partial v}\\,\\Delta v\\right)^{2}} = \\sqrt{\\left(v\\,\\Delta m\\right)^{2} + \\left(m\\,\\Delta v\\right)^{2}} = \\sqrt{\\left(12.0\\,\\mathrm{m}/\\mathrm{s}\\times 0.05\\,\\mathrm{kg}\\right)^{2} + \\left(2.00\\,\\mathrm{kg}\\times 0.5\\,\\mathrm{m}/\\mathrm{s}\\right)^{2}} = 1.2\\,\\mathrm{kg}\\cdot \\mathrm{m}/\\mathrm{s}}{\\begin{aligned}\\Delta p &= \\sqrt{\\left(\\frac{\\partial p}{\\partial m}\\,\\Delta m\\right)^{2} + \\left(\\frac{\\partial p}{\\partial v}\\,\\Delta v\\right)^{2}} \\\\ &= \\sqrt{\\left(v\\,\\Delta m\\right)^{2} + \\left(m\\,\\Delta v\\right)^{2}} \\\\ &= \\sqrt{\\left(12.0\\,\\mathrm{m}/\\mathrm{s}\\times 0.05\\,\\mathrm{kg}\\right)^{2} + \\left(2.00\\,\\mathrm{kg}\\times 0.5\\,\\mathrm{m}/\\mathrm{s}\\right)^{2}} \\\\ &= 1.2\\,\\mathrm{kg}\\cdot \\mathrm{m}/\\mathrm{s}\\end{aligned}}}{\\small\\itshape the same, with $\\Delta$} \\msnotesep
+  \\msnoted{q = m v = 2.00\\,\\mathrm{kg}\\times 12.0\\,\\mathrm{m}/\\mathrm{s} = 24.0\\,\\mathrm{kg}\\cdot \\mathrm{m}/\\mathrm{s}}{\\small\\itshape without ±: 24.0 kg m/s}
+\\end{gather*}
+
+\\subsection{Text values}
+
+\\begin{gather*}
+  \\msnoted{\\mathrm{letters} = \\left(\\text{a},\\ \\text{b},\\ \\text{c}\\right)\\quad \\text{3 values}}{\\small\\itshape shown without their quotes} \\msnotesep
+  \\msnoted{\\mathrm{letters}_{2} = \\text{b}}{\\small\\itshape b} \\msnotesep
+  \\msnoted{\\mathrm{angles} = \\left({\\theta_0},\\ {2\\phi}\\right)\\quad \\text{2 values}}{\\small\\itshape LaTeX in quotes is drawn, its backslashes kept} \\msnotesep
+  \\mathrm{angles}_{1} = {\\theta_0} \\\\
+  \\msnoted{\\mathrm{quoted} = \\text{say “hi”}}{\\small\\itshape an escaped quote is a typographic one}
+\\end{gather*}
+
+\\subsection{Names}
+
+\\begin{gather*}
+  \\msnoted{g_m = \\left(9.815 \\pm 0.001\\right)\\,\\mathrm{m}/\\mathrm{s}^{2}}{\\small\\itshape a dotted name with a display name} \\msnotesep
+  t = \\left(1.21,\\ 1.17,\\ 1.24\\right)\\,\\mathrm{s}\\quad \\text{3 values} \\\\
+  \\msnoted{g_m,\\ t}{\\small\\itshape just the names: g\\textsubscript{m}, t} \\msnotesep
+  \\msnoted{\\bar{t}}{\\small\\itshape t̄}
+\\end{gather*}
+
+\\subsection{Steps shown}
+
+\\begin{gather*}
+  n = 15 \\\\
+  t = \\left(16.9770 \\pm 0.0004,\\ 18.1183 \\pm 0.0004\\right)\\,\\mathrm{s}\\quad \\text{2 values} \\\\
+  T_{1} = \\frac{t_{1}}{n} = \\frac{16.9770\\,\\mathrm{s}}{15} = \\left(1.13180 \\pm 0.00003\\right)\\,\\mathrm{s} \\\\
+  \\msnoted{T_{1} = \\frac{t_{1}}{n} = \\frac{16.9770\\,\\mathrm{s}}{15} = \\left(1.13180 \\pm 0.00003\\right)\\,\\mathrm{s}}{\\small\\itshape a line that's just a name: its definition, its values put in, its value} \\msnotesep
+  \\msnoted{T_{1}}{\\small\\itshape just T\\textsubscript{1}} \\msnotesep
+  \\msnoted{t}{\\small\\itshape just t} \\msnotesep
+  \\msnoted{\\mathrm{mass}}{\\small\\itshape a typed value is its val: just mass} \\msnotesep
+  \\msnoted{\\left(16.9770 \\pm 0.0004,\\ 18.1183 \\pm 0.0004\\right)\\,\\mathrm{s}\\quad \\text{2 values}}{\\small\\itshape just the values and their count} \\msnotesep
+  \\msnoted{v_{i} = 2 t_{i}}{\\small\\itshape the rule, v\\textsubscript{i} = 2 t\\textsubscript{i}, no values}
+\\end{gather*}
+
+\\subsection{One-line functions}
+
+\\begin{gather*}
+  \\msnoted{f\\left(x\\right) = {x}^{2}+ x}{\\small\\itshape f(x) = x² + x} \\msnotesep
+  \\msnoted{f\\left(x\\right) = {x}^{2}+ x}{\\small\\itshape its name alone: its definition, not worked out} \\msnotesep
+  \\msnoted{y = f\\left(2\\right) = {2}^{2}+ 2 = 6}{\\small\\itshape y = f(2) = 2² + 2 = 6} \\msnotesep
+  \\msnoted{f\\left(x\\right)}{\\small\\itshape just its head: f(x)} \\msnotesep
+  \\msnoted{T = \\frac{t}{n}}{\\small\\itshape a display name is its whole head: T = t/n} \\msnotesep
+  t_{\\mathrm{total}} = 12.4\\,\\mathrm{s} \\\\
+  N = 10 \\\\
+  \\msnoted{P = \\frac{t_{\\mathrm{total}}}{N} = \\frac{12.4\\,\\mathrm{s}}{10} = 1.24\\,\\mathrm{s}}{\\small\\itshape the call's place shows the formula in the names given: t\\textsubscript{total}/N} \\msnotesep
+  \\msnoted{Q = \\frac{t}{n} = \\frac{8.1\\,\\mathrm{s}}{5} = 1.6\\,\\mathrm{s}}{\\small\\itshape given values, the formula in its own names: t/n} \\msnotesep
+  \\msnoted{R = 2\\times T\\left(t_{\\mathrm{total}}, N\\right) = 2\\times T\\left(12.4\\,\\mathrm{s}, 10\\right) = 2.48\\,\\mathrm{s}}{\\small\\itshape inside a longer formula, the call keeps its brackets}
+\\end{gather*}
+
+\\subsection{Functions defined by solving}
+
+\\begin{gather*}
+  \\msnoted{{F = m a} \\Rightarrow a = \\frac{F}{m}}{\\small\\itshape F = m a ⇒ a = F/m} \\msnotesep
+  \\msnoted{a_{1} = \\frac{F}{m} = \\frac{6.0\\,\\mathrm{N}}{2.0\\,\\mathrm{kg}} = 3.0\\,\\mathrm{m}/\\mathrm{s}^{2}}{\\small\\itshape a\\textsubscript{1} = F/m = 6.0 N / 2.0 kg = 3.0 m/s²} \\msnotesep
+  {m = \\frac{4 {\\pi}^{2}}{g}} \\Rightarrow g_s = \\frac{4 {\\pi}^{2}}{m} \\\\
+  \\mathrm{slope}_{m} = \\left(3.99 \\pm 0.08\\right)\\,\\mathrm{s}^{2}/\\mathrm{m} \\\\
+  g_{s} = \\frac{4 {\\pi}^{2}}{\\mathrm{slope}_{m}} = \\frac{4 {\\pi}^{2}}{3.99\\,\\mathrm{s}^{2}/\\mathrm{m}} = \\left(9.89 \\pm 0.20\\right)\\,\\mathrm{m}/\\mathrm{s}^{2} \\\\
+  \\msnoted{g_{s} = \\frac{4 {\\pi}^{2}}{\\mathrm{slope}_{m}} = \\frac{4 {\\pi}^{2}}{3.99\\,\\mathrm{s}^{2}/\\mathrm{m}} = \\left(9.89 \\pm 0.20\\right)\\,\\mathrm{m}/\\mathrm{s}^{2}}{\\small\\itshape its definition shows the formula, then the values} \\msnotesep
+  \\msnoted{\\msfit{\\delta g_{s} = \\sqrt{\\left(\\frac{\\partial g_{s}}{\\partial \\mathrm{slope}_{m}}\\,\\delta \\mathrm{slope}_{m}\\right)^{2}} = \\sqrt{\\left[\\left(-\\frac{4 {\\pi}^{2}}{{\\mathrm{slope}_{m}}^{2}}\\right)\\,\\delta \\mathrm{slope}_{m}\\right]^{2}} = \\sqrt{\\left(\\left[-\\frac{4 {\\pi}^{2}}{{\\left(3.99\\,\\mathrm{s}^{2}/\\mathrm{m}\\right)}^{2}}\\right]\\times 0.08\\,\\mathrm{s}^{2}/\\mathrm{m}\\right)^{2}} = 0.20\\,\\mathrm{m}/\\mathrm{s}^{2}}{\\begin{aligned}\\delta g_{s} &= \\sqrt{\\left(\\frac{\\partial g_{s}}{\\partial \\mathrm{slope}_{m}}\\,\\delta \\mathrm{slope}_{m}\\right)^{2}} \\\\ &= \\sqrt{\\left[\\left(-\\frac{4 {\\pi}^{2}}{{\\mathrm{slope}_{m}}^{2}}\\right)\\,\\delta \\mathrm{slope}_{m}\\right]^{2}} \\\\ &= \\sqrt{\\left(\\left[-\\frac{4 {\\pi}^{2}}{{\\left(3.99\\,\\mathrm{s}^{2}/\\mathrm{m}\\right)}^{2}}\\right]\\times 0.08\\,\\mathrm{s}^{2}/\\mathrm{m}\\right)^{2}} \\\\ &= 0.20\\,\\mathrm{m}/\\mathrm{s}^{2}\\end{aligned}}}{\\small\\itshape the formula is differentiated: $-$4$\\pi$²/m²}
+\\end{gather*}
+
+\\subsection{Function blocks}
+
+\\noindent\\textbf{$\\mathrm{sq}\\left(x, y\\right)$}\\par\\nobreak
+
+\\begin{gather*}
+  a = {x}^{2} \\\\
+  \\mathrm{sq}\\left(x, y\\right) = a+ y
+\\end{gather*}
+
+\\noindent\\textbf{$\\mathrm{sq}\\left(3.0, 2.0\\right)$}\\par\\nobreak
+
+\\begin{gather*}
+  a = {x}^{2} = {3.0}^{2} = 9.0 \\\\
+  \\mathrm{sq}\\left(3.0, 2.0\\right) = a+ y = 9.0+ 2.0 = 11.0
+\\end{gather*}
+
+\\begin{gather*}
+  \\msnoted{w = \\mathrm{sq}\\left(3.0, 2.0\\right) = 11.0}{\\small\\itshape its lines worked out before the calling line: 11.0}
+\\end{gather*}
+
+\\noindent\\textbf{$\\text{Least Squares Slope}$}\\par\\nobreak
+
+\\begin{gather*}
+  \\msnoted{\\text{Least Squares Slope} = \\frac{\\sum_{i} \\left(x_{i}- \\bar{x}\\right) \\left(y_{i}- \\bar{y}\\right)}{\\sum_{i} {\\left(x_{i}- \\bar{x}\\right)}^{2}}}{\\small\\itshape as a body would be: $\\Sigma$ᵢ (xᵢ $-$ x̄)(yᵢ $-$ ȳ) / $\\Sigma$ᵢ (xᵢ $-$ x̄)²}
+\\end{gather*}
+
+\\begin{gather*}
+  L = \\left(30.8,\\ 35.9,\\ 41.0,\\ \\ldots,\\ 55.6,\\ 60.5\\right)\\,\\mathrm{cm}\\quad \\text{7 values} \\\\
+  T_{2} = \\left(1.28,\\ 1.46,\\ 1.71,\\ \\ldots,\\ 2.30,\\ 2.44\\right)\\,\\mathrm{s}^{2}\\quad \\text{7 values}
+\\end{gather*}
+
+\\noindent\\textbf{$\\text{Least Squares Slope}\\left(L, T_{2}\\right)$}\\par\\nobreak
+
+\\begin{gather*}
+  \\msnoted{\\msfit{\\text{Least Squares Slope}\\left(L, T_{2}\\right) = \\frac{\\sum_{i=1}^{7} \\left(L_{i}- \\bar{L}\\right) \\left(T_{2,i}- \\bar{T}_{2}\\right)}{\\sum_{i=1}^{7} {\\left(L_{i}- \\bar{L}\\right)}^{2}} = \\frac{\\left(L_{1}- \\bar{L}\\right) \\left(T_{2,1}- \\bar{T}_{2}\\right)+ \\left(L_{2}- \\bar{L}\\right) \\left(T_{2,2}- \\bar{T}_{2}\\right)+ \\cdots+ \\left(L_{7}- \\bar{L}\\right) \\left(T_{2,7}- \\bar{T}_{2}\\right)}{{\\left(L_{1}- \\bar{L}\\right)}^{2}+{\\left(L_{2}- \\bar{L}\\right)}^{2}+ \\cdots+{\\left(L_{7}- \\bar{L}\\right)}^{2}} = \\frac{\\left(30.8\\,\\mathrm{cm}- 46\\,\\mathrm{cm}\\right) \\left(1.28\\,\\mathrm{s}^{2}- 1.87\\,\\mathrm{s}^{2}\\right)+ \\left(35.9\\,\\mathrm{cm}- 46\\,\\mathrm{cm}\\right) \\left(1.46\\,\\mathrm{s}^{2}- 1.87\\,\\mathrm{s}^{2}\\right)+ \\cdots+ \\left(60.5\\,\\mathrm{cm}- 46\\,\\mathrm{cm}\\right) \\left(2.44\\,\\mathrm{s}^{2}- 1.87\\,\\mathrm{s}^{2}\\right)}{{\\left(30.8\\,\\mathrm{cm}- 46\\,\\mathrm{cm}\\right)}^{2}+{\\left(35.9\\,\\mathrm{cm}- 46\\,\\mathrm{cm}\\right)}^{2}+ \\cdots+{\\left(60.5\\,\\mathrm{cm}- 46\\,\\mathrm{cm}\\right)}^{2}} = 4.0\\,\\mathrm{s}^{2}/\\mathrm{m}}{\\begin{aligned}\\text{Least Squares Slope}\\left(L, T_{2}\\right) &= \\frac{\\sum_{i=1}^{7} \\left(L_{i}- \\bar{L}\\right) \\left(T_{2,i}- \\bar{T}_{2}\\right)}{\\sum_{i=1}^{7} {\\left(L_{i}- \\bar{L}\\right)}^{2}} \\\\ &= \\frac{\\left(L_{1}- \\bar{L}\\right) \\left(T_{2,1}- \\bar{T}_{2}\\right)+ \\left(L_{2}- \\bar{L}\\right) \\left(T_{2,2}- \\bar{T}_{2}\\right)+ \\cdots+ \\left(L_{7}- \\bar{L}\\right) \\left(T_{2,7}- \\bar{T}_{2}\\right)}{{\\left(L_{1}- \\bar{L}\\right)}^{2}+{\\left(L_{2}- \\bar{L}\\right)}^{2}+ \\cdots+{\\left(L_{7}- \\bar{L}\\right)}^{2}} \\\\ &= \\frac{\\left(30.8\\,\\mathrm{cm}- 46\\,\\mathrm{cm}\\right) \\left(1.28\\,\\mathrm{s}^{2}- 1.87\\,\\mathrm{s}^{2}\\right)+ \\left(35.9\\,\\mathrm{cm}- 46\\,\\mathrm{cm}\\right) \\left(1.46\\,\\mathrm{s}^{2}- 1.87\\,\\mathrm{s}^{2}\\right)+ \\cdots+ \\left(60.5\\,\\mathrm{cm}- 46\\,\\mathrm{cm}\\right) \\left(2.44\\,\\mathrm{s}^{2}- 1.87\\,\\mathrm{s}^{2}\\right)}{{\\left(30.8\\,\\mathrm{cm}- 46\\,\\mathrm{cm}\\right)}^{2}+{\\left(35.9\\,\\mathrm{cm}- 46\\,\\mathrm{cm}\\right)}^{2}+ \\cdots+{\\left(60.5\\,\\mathrm{cm}- 46\\,\\mathrm{cm}\\right)}^{2}} \\\\ &= 4.0\\,\\mathrm{s}^{2}/\\mathrm{m}\\end{aligned}}}{\\small\\itshape as a body would be: $\\Sigma$ᵢ (xᵢ $-$ x̄)(yᵢ $-$ ȳ) / $\\Sigma$ᵢ (xᵢ $-$ x̄)²}
+\\end{gather*}
+
+\\begin{gather*}
+  \\msnoted{k = \\text{Least Squares Slope}\\left(L, T_{2}\\right) = 4.0\\,\\mathrm{s}^{2}/\\mathrm{m}}{\\small\\itshape given series whole (T2\\textsubscript{i} is T with 2,i below, as its rows are); the sums over seven rows show their first two, ⋯, and the last}
+\\end{gather*}
+
+\\subsection{Series}
+
+\\begin{gather*}
+  t = \\left(1.21,\\ 1.17,\\ 1.24\\right)\\,\\mathrm{s}\\quad \\text{3 values} \\\\
+  \\msnoted{\\bar{t} = \\frac{1}{3}\\sum_{i=1}^{3} t_{i} = \\frac{t_{1} + t_{2} + t_{3}}{3} = \\frac{1.21\\,\\mathrm{s} + 1.17\\,\\mathrm{s} + 1.24\\,\\mathrm{s}}{3} = \\left(1.21 \\pm 0.02\\right)\\,\\mathrm{s}}{\\small\\itshape mean ± standard error} \\msnotesep
+  \\Sigma t = \\sum_{i=1}^{3} t_{i} = t_{1} + t_{2} + t_{3} = 1.21\\,\\mathrm{s} + 1.17\\,\\mathrm{s} + 1.24\\,\\mathrm{s} = 3.62\\,\\mathrm{s} \\\\
+  t_{2} = 1.17\\,\\mathrm{s} \\\\
+  d = \\left(2.0,\\ 2.1,\\ 2.2\\right)\\,\\mathrm{m}\\quad \\text{3 values} \\\\
+  \\msnoted{v_{i} = \\frac{d_{i}}{t_{i}} = \\left(1.7,\\ 1.8,\\ 1.8\\right)\\,\\mathrm{m}/\\mathrm{s}\\quad \\text{3 values}}{\\small\\itshape worked out row by row: v\\textsubscript{i} = d\\textsubscript{i} / t\\textsubscript{i}} \\msnotesep
+  \\msnoted{z = v_{2:3} = \\left(1.8,\\ 1.8\\right)\\,\\mathrm{m}/\\mathrm{s}\\quad \\text{2 values}}{\\small\\itshape a slice, renumbered from 1} \\msnotesep
+  \\msnoted{r = \\left(0.00,\\ 0.25,\\ 0.50,\\ 0.75,\\ 1.00\\right)\\,\\mathrm{s}\\quad \\text{5 values}}{\\small\\itshape a range} \\msnotesep
+  \\msnoted{\\mathrm{more} = \\left(1.21,\\ 1.17,\\ 1.24,\\ 1.30\\right)\\,\\mathrm{s}\\quad \\text{4 values}}{\\small\\itshape another's values spread in} \\msnotesep
+  \\msnoted{\\mathrm{first} = 1.21\\,\\mathrm{s},\\qquad \\mathrm{rest} = \\left(1.17,\\ 1.24,\\ 1.30\\right)\\,\\mathrm{s}\\quad \\text{3 values}}{\\small\\itshape taken apart} \\msnotesep
+  \\msnoted{\\frac{d_{i}}{t_{i}} = \\left(1.7,\\ 1.8,\\ 1.8\\right)\\,\\mathrm{m}/\\mathrm{s}\\quad \\text{3 values}}{\\small\\itshape on a line of its own: shown, not kept} \\msnotesep
+  \\msnoted{\\sum\\left[1,\\ 2,\\ 3\\right] = 1+ 2+ 3 = 6}{\\small\\itshape a list added up where it is} \\msnotesep
+  T^2_{i} = {t_{i}}^{2} = \\left(1.46,\\ 1.37,\\ 1.54\\right)\\,\\mathrm{s}^{2}\\quad \\text{3 values} \\\\
+  \\msnoted{g_{r,i} = \\frac{d_{i}}{T^2_{i}} = \\left(1.4,\\ 1.5,\\ 1.4\\right)\\,\\mathrm{m}/\\mathrm{s}^{2}\\quad \\text{3 values}}{\\small\\itshape a series' display name in its rule: d\\textsubscript{i} / T²\\_i}
+\\end{gather*}
+
+\\subsection{Series made from themselves}
+
+\\begin{gather*}
+  t = \\left(1.0,\\ 2.0,\\ 3.0\\right)\\,\\mathrm{s}\\quad \\text{3 values} \\\\
+  \\msnoted{t = \\left(1.0,\\ 2.0,\\ 3.0\\right)\\,\\mathrm{s}\\quad \\text{3 values}}{\\small\\itshape its values again, kept: (1.0, 2.0, 3.0) s} \\msnotesep
+  \\msnoted{t = t_{2:3} = \\left(2.0,\\ 3.0\\right)\\,\\mathrm{s}\\quad \\text{2 values}}{\\small\\itshape a slice of itself: (2.0, 3.0) s} \\msnotesep
+  \\msnoted{\\bar{t} = \\frac{1}{2}\\sum_{i=1}^{2} t_{i} = \\frac{t_{1} + t_{2}}{2} = \\frac{2.0\\,\\mathrm{s} + 3.0\\,\\mathrm{s}}{2} = \\left(2.5 \\pm 0.5\\right)\\,\\mathrm{s}}{\\small\\itshape 2.5 s, from the slice} \\msnotesep
+  m = \\left(1.0,\\ 2.0,\\ 3.0\\right)\\,\\mathrm{s}\\quad \\text{3 values} \\\\
+  z = m_{2:3} = \\left(2.0,\\ 3.0\\right)\\,\\mathrm{s}\\quad \\text{2 values} \\\\
+  \\msnoted{z = \\left(2.0,\\ 3.0\\right)\\,\\mathrm{s}\\quad \\text{2 values}}{\\small\\itshape a slice made from itself: still m's 2.0 and 3.0} \\msnotesep
+  T^2_1 = \\left(1.0,\\ 2.0\\right)\\,\\mathrm{s}^{2}\\quad \\text{2 values} \\\\
+  \\msnoted{T^2_1 = \\left(1.0,\\ 2.0\\right)\\,\\mathrm{s}^{2}\\quad \\text{2 values}}{\\small\\itshape a display name ending in a subscript: its rows T\\^{}2\\textsubscript{1,1}, T\\^{}2\\textsubscript{1,2}} \\msnotesep
+  \\overline{T^2_1} = \\frac{1}{2}\\sum_{i=1}^{2} \\left(T^2_1\\right)_{i} = \\frac{T^2_{1,1} + T^2_{1,2}}{2} = \\frac{1.0\\,\\mathrm{s}^{2} + 2.0\\,\\mathrm{s}^{2}}{2} = \\left(1.5 \\pm 0.5\\right)\\,\\mathrm{s}^{2}
+\\end{gather*}
+
+\\subsection{Functions that work row by row}
+
+\\begin{gather*}
+  L = \\left(30.8 \\pm 0.5,\\ 35.9 \\pm 0.5\\right)\\,\\mathrm{cm}\\quad \\text{2 values} \\\\
+  T = \\left(1.13 \\pm 0.01,\\ 1.21 \\pm 0.01\\right)\\,\\mathrm{s}\\quad \\text{2 values} \\\\
+  \\msnoted{g_{i} = \\frac{4 {\\pi}^{2} L_{i}}{{T_{i}}^{2}}}{\\small\\itshape g\\textsubscript{i} = 4$\\pi$² L\\textsubscript{i} / T\\textsubscript{i}²} \\msnotesep
+  \\msnoted{g_{\\mathrm{exp},i} = \\frac{4 {\\pi}^{2} L_{i}}{{T_{i}}^{2}} = \\left(9.5 \\pm 0.2,\\ 9.7 \\pm 0.2\\right)\\,\\mathrm{m}/\\mathrm{s}^{2}\\quad \\text{2 values}}{\\small\\itshape a series: g\\textsubscript{exp},i = 4$\\pi$² L\\textsubscript{i} / T\\textsubscript{i}²} \\msnotesep
+  \\msfit{\\bar{g}_{\\mathrm{exp}} = \\frac{1}{2}\\sum_{i=1}^{2} \\left(g_{\\mathrm{exp}}\\right)_{i} = \\frac{g_{\\mathrm{exp},1} + g_{\\mathrm{exp},2}}{2} = \\frac{9.5\\,\\mathrm{m}/\\mathrm{s}^{2} + 9.7\\,\\mathrm{m}/\\mathrm{s}^{2}}{2} = \\left(9.60 \\pm 0.08\\right)\\,\\mathrm{m}/\\mathrm{s}^{2}}{\\begin{aligned}\\bar{g}_{\\mathrm{exp}} &= \\frac{1}{2}\\sum_{i=1}^{2} \\left(g_{\\mathrm{exp}}\\right)_{i} \\\\ &= \\frac{g_{\\mathrm{exp},1} + g_{\\mathrm{exp},2}}{2} \\\\ &= \\frac{9.5\\,\\mathrm{m}/\\mathrm{s}^{2} + 9.7\\,\\mathrm{m}/\\mathrm{s}^{2}}{2} \\\\ &= \\left(9.60 \\pm 0.08\\right)\\,\\mathrm{m}/\\mathrm{s}^{2}\\end{aligned}} \\\\
+  \\msnoted{\\mathrm{one} = \\frac{4 {\\pi}^{2} L}{{T}^{2}} = \\frac{4 {\\pi}^{2}\\times 30.8\\,\\mathrm{cm}}{{\\left(1.13\\,\\mathrm{s}\\right)}^{2}} = 9.52\\,\\mathrm{m}/\\mathrm{s}^{2}}{\\small\\itshape given values, one value}
+\\end{gather*}
+
+\\subsection{Solving}
+
+\\begin{gather*}
+  v = 5.00\\,\\mathrm{m}/\\mathrm{s} \\\\
+  a = 2.00\\,\\mathrm{m}/\\mathrm{s}^{2} \\\\
+  \\msnoted{{{v}^{2} = 2 a d} \\Rightarrow d = \\frac{{v}^{2}}{2 a} = \\frac{{\\left(5.00\\,\\mathrm{m}/\\mathrm{s}\\right)}^{2}}{2\\times 2.00\\,\\mathrm{m}/\\mathrm{s}^{2}} = 6.25\\,\\mathrm{m}}{\\small\\itshape the equation ⇒ the rearranged one: v² = 2ad ⇒ d = v²/(2a)} \\msnotesep
+  \\msnoted{{x = \\cos\\left(x\\right)} \\Rightarrow x \\approx 0.739085}{\\small\\itshape numerically, from a guess: x $\\approx$ 0.739} \\msnotesep
+  m_{1} = 3.00\\,\\mathrm{kg} \\\\
+  m_{2} = 5.00\\,\\mathrm{kg}
+\\end{gather*}
+
+\\begin{msworking}
+\\begin{gather*}
+  \\msnoted{T- m_{1} g = m_{1} a_{2}}{\\small\\itshape solving for $T, a_{2}$} \\msnotesep
+  m_{2} g- T = m_{2} a_{2} \\\\
+  \\msfit{a_{2} = \\frac{\\left(m_{2}- m_{1}\\right) g}{m_{1}+ m_{2}} = \\frac{\\left(5.00\\,\\mathrm{kg}- 3.00\\,\\mathrm{kg}\\right)\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}}{3.00\\,\\mathrm{kg}+ 5.00\\,\\mathrm{kg}} = 2.45\\,\\mathrm{m}/\\mathrm{s}^{2}}{\\begin{aligned}a_{2} &= \\frac{\\left(m_{2}- m_{1}\\right) g}{m_{1}+ m_{2}} \\\\ &= \\frac{\\left(5.00\\,\\mathrm{kg}- 3.00\\,\\mathrm{kg}\\right)\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}}{3.00\\,\\mathrm{kg}+ 5.00\\,\\mathrm{kg}} \\\\ &= 2.45\\,\\mathrm{m}/\\mathrm{s}^{2}\\end{aligned}} \\\\
+  T = m_{1} a_{2}+ m_{1} g = 3.00\\,\\mathrm{kg}\\times 2.45\\,\\mathrm{m}/\\mathrm{s}^{2}+ 3.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} = 36.8\\,\\mathrm{N}
+\\end{gather*}
+\\end{msworking}
+\\begin{gather*}
+  \\msnoted{\\left(T, a_{2}\\right) = \\left(36.8\\,\\mathrm{N},\\ 2.45\\,\\mathrm{m}/\\mathrm{s}^{2}\\right)}{\\small\\itshape a system, by substitution}
+\\end{gather*}
+
+\\subsection{Layout}
+
+\\begin{gather*}
+  m = 2.00\\,\\mathrm{kg}
+\\end{gather*}
+
+\\begin{align*}
+  F_{W} &= m\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} = 2.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} = 19.6\\,\\mathrm{N}\\qquad{\\small\\itshape lined up at their first =} \\\\
+  a_{W} &= \\frac{F_{W}}{m} = \\frac{19.6\\,\\mathrm{N}}{2.00\\,\\mathrm{kg}} = 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}
+\\end{align*}
+
+Text between starts a new run.
+
+\\begin{align*}
+  E &= m\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 1.50\\,\\mathrm{m} = 2.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 1.50\\,\\mathrm{m} = 29.4\\,\\mathrm{J}
+\\end{align*}
+
+\\begin{align*}
+  E_{p} &= m\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 1.50\\,\\mathrm{m} \\\\
+  &= 2.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 1.50\\,\\mathrm{m} \\\\
+  &= 29.4\\,\\mathrm{J}\\qquad{\\small\\itshape each = on its own row, all lined up} \\\\
+  E_{k} &= \\frac{E_{p}}{2} \\\\
+  &= \\frac{29.4\\,\\mathrm{J}}{2} \\\\
+  &= 14.7\\,\\mathrm{J}
+\\end{align*}
+
+\\begin{gather*}
+  t = \\left(16.9770 \\pm 0.0004\\right)\\,\\mathrm{s} \\\\
+  T_{1} = \\frac{t}{15} = \\frac{16.9770\\,\\mathrm{s}}{15} = \\left(1.13180 \\pm 0.00003\\right)\\,\\mathrm{s} \\\\
+  \\msnoted{\\delta T_{1} = \\sqrt{\\left(\\frac{\\partial T_{1}}{\\partial t}\\,\\delta t\\right)^{2}} = \\sqrt{\\left(\\frac{1}{15}\\,\\delta t\\right)^{2}} = \\sqrt{\\left(\\frac{1}{15}\\times 0.0004\\,\\mathrm{s}\\right)^{2}} = 0.00003\\,\\mathrm{s}}{\\small\\itshape the working's values in plain digits too: 0.0004 s}
+\\end{gather*}
+
+\\begin{enumerate}
+\\item First
+\\item Second
+\\end{enumerate}
+
+\\subsection{Values in text}
+
+The mean time was $\\left(1.21 \\pm 0.02\\right)\\,\\mathrm{s}$, and $g_{\\mathrm{text}}$ is how a name is drawn.
+
+\\subsection{Errors that should explain themselves}
+
+\\begin{gather*}
+  s = \\left(1.0,\\ 2.0\\right)\\,\\mathrm{s}\\quad \\text{2 values}
+\\end{gather*}
+
+% Line 185: bad = 2 * s
+% Error: s is a series of 2 values: use one of them, s[1], or a statistic of them, s.avg or s.sum; or work out a series from it, [2 * s].
+
+% Line 186: clash = 2 kg + 3 s
+% Error: The units don't match: values in different units (or one with a unit and one without) can't be added, subtracted or compared. That includes amounts of different species (mol {Na^+} and mol {Cl^-}).
+
+% Line 187: @name(nope)
+% Error: nope: Undefined symbol nope
+
+% Line 188: rowwise(a, b) = [a, b]
+% Error: A function's rule is one formula, worked out for each row: G(L, T) = [4 * pi^2 * L / T^2].
+
+% Line 189: solved(x) = @solve(x = y, x)
+% Error: x is a parameter, so it's given: solve for something else.
+
+\\end{document}
+"
+`;
+
 exports[`golden sheets > hydrogen orbitals 1`] = `
 "1: a_0 = 0.529 Å
      INFO Every @a_0 in this sheet uses this value, to 3 sig figs, in angstrom, unless written with its own :n.

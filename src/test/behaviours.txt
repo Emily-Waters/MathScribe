@@ -1,0 +1,190 @@
+# Behaviours
+
+> A sheet of what MathScribe should do, each part saying what to expect. Its whole output is recorded by the golden tests, so a change to any of it shows.
+
+@scope(## Values, units and sig figs) {
+    m = 2.00 kg   // a value as typed keeps its sig figs: 2.00 kg
+    g_local = 9.81 m/s^2
+    F = m * g_local   // names, then values, then the result: 19.6 N
+    F to kN   // converted: 0.0196 kN
+    third:3 = 1/3   // declared sig figs, ≈ since it's rounded
+    big:sci = 12000. m   // in scientific notation
+    tiny:dec = 1.2e-4 m   // in plain digits
+    ratio = 0.25
+    ratio to percent   // 25 %
+}
+
+@scope(## Uncertainty) {
+    m = 2.00 kg pm 0.05 kg
+    v = 12.0 m/s pm 0.5 m/s
+    p = m * v   // (24.0 ± 1.2) kg m/s
+    delta p   // its working: partial derivatives, then values
+    Delta p   // the same, with Δ
+    @steps.not.unc {
+        q = m * v   // without ±: 24.0 kg m/s
+    }
+}
+
+@scope(## Text values) {
+    letters = ["a", "b", "c"]   // shown without their quotes
+    letters[2]   // b
+    angles = ["$\theta_0$", "$2\phi$"]   // LaTeX in quotes is drawn, its backslashes kept
+    angles[1]
+    quoted = "say \"hi\""   // an escaped quote is a typographic one
+}
+
+@scope(## Names) {
+    measured.g:"$g_m$" = 9.815 m/s^2 pm 0.001 m/s^2   // a dotted name with a display name
+    t = [1.21 s, 1.17 s, 1.24 s]
+    @name(measured.g, t)   // just the names: g_m, t
+    @name(t.avg)   // t̄
+}
+
+@scope(## Steps shown) {
+    n = 15
+    t = [16.97701 s pm 0.0004 s, 18.11826 s pm 0.0004 s]
+    T_1 = t[1] / n
+    @steps.full {
+        T_1   // a line that's just a name: its definition, its values put in, its value
+    }
+    @steps.only.name {
+        T_1   // just T_1
+        t   // just t
+        mass = 2.0 kg   // a typed value is its val: just mass
+    }
+    @steps.only.val {
+        t   // just the values and their count
+    }
+    @steps.only.name.sym {
+        v = [2 * t]   // the rule, v_i = 2 t_i, no values
+    }
+}
+
+@scope(## One-line functions) {
+    f(x) = x^2 + x   // f(x) = x² + x
+    f   // its name alone: its definition, not worked out
+    y = f(2)   // y = f(2) = 2² + 2 = 6
+    @steps.only.name {
+        f   // just its head: f(x)
+    }
+    Period(t, n):"$T$" = t / n   // a display name is its whole head: T = t/n
+    t_total = 12.4 s
+    N = 10
+    P = Period(t_total, N)   // the call's place shows the formula in the names given: t_total/N
+    Q = Period(8.1 s, 5)   // given values, the formula in its own names: t/n
+    R = 2 * Period(t_total, N)   // inside a longer formula, the call keeps its brackets
+}
+
+@scope(## Functions defined by solving) {
+    accel(F, m):"$a$" = @solve(F = m a, a)   // F = m a ⇒ a = F/m
+    a_1 = accel(6.0 N, 2.0 kg)   // a_1 = F/m = 6.0 N / 2.0 kg = 3.0 m/s²
+    G(m):"$g_s$" = @solve(m = 4 * pi^2 / g, g)
+    slope_m = 3.99 s^2/m pm 0.08 s^2/m
+    g_s = G(slope_m)
+    g_s   // its definition shows the formula, then the values
+    delta g_s   // the formula is differentiated: −4π²/m²
+}
+
+@scope(## Function blocks) {
+    sq(x, y) = {
+        a = x^2
+        return a + y
+    }
+    w = sq(3.0, 2.0)   // its lines worked out before the calling line: 11.0
+    LS(x, y):"Least Squares Slope" = {
+        return [(x - x.avg) * (y - y.avg)].sum / [(x - x.avg)^2].sum   // as a body would be: Σᵢ (xᵢ − x̄)(yᵢ − ȳ) / Σᵢ (xᵢ − x̄)²
+    }
+    L = [30.8 cm, 35.9 cm, 41.0 cm, 47.0 cm, 51.1 cm, 55.6 cm, 60.5 cm]
+    T2 = [1.28 s^2, 1.46 s^2, 1.71 s^2, 1.84 s^2, 2.07 s^2, 2.30 s^2, 2.44 s^2]
+    k = LS(L, T2)   // given series whole (T2_i is T with 2,i below, as its rows are); the sums over seven rows show their first two, ⋯, and the last
+}
+
+@scope(## Series) {
+    t = [1.21 s, 1.17 s, 1.24 s]
+    t.avg   // mean ± standard error
+    t.sum
+    t[2]
+    d = [2.0 m, 2.1 m, 2.2 m]
+    v = [d / t]   // worked out row by row: v_i = d_i / t_i
+    z = v[2:3]   // a slice, renumbered from 1
+    r = [0 s:1.0 s:0.25 s]   // a range
+    more = [...t, 1.30 s]   // another's values spread in
+    [first, ...rest] = more   // taken apart
+    [d / t]   // on a line of its own: shown, not kept
+    [1, 2, 3].sum   // a list added up where it is
+    squared.T:"$T^2$" = [t^2]
+    g_r = [d / squared.T]   // a series' display name in its rule: d_i / T²_i
+}
+
+@scope(## Series made from themselves) {
+    t = [1.0 s, 2.0 s, 3.0 s]
+    t = t   // its values again, kept: (1.0, 2.0, 3.0) s
+    t = t[2:3]   // a slice of itself: (2.0, 3.0) s
+    t.avg   // 2.5 s, from the slice
+    m = [1.0 s, 2.0 s, 3.0 s]
+    z = m[2:3]
+    z = z   // a slice made from itself: still m's 2.0 and 3.0
+    squared.T:"$T^2_1$" = [1.0 s^2, 2.0 s^2]
+    squared.T:"$T^2_1$" = squared.T   // a display name ending in a subscript: its rows T^2_{1,1}, T^2_{1,2}
+    squared.T.avg
+}
+
+@scope(## Functions that work row by row) {
+    L = [30.8 cm pm 0.5 cm, 35.9 cm pm 0.5 cm]
+    T = [1.13 s pm 0.01 s, 1.21 s pm 0.01 s]
+    G(L, T):"$g$" = [4 * pi^2 * L / T^2]   // g_i = 4π² L_i / T_i²
+    exp.g = G(L, T)   // a series: g_exp,i = 4π² L_i / T_i²
+    exp.g.avg
+    one = G(30.8 cm, 1.13 s)   // given values, one value
+}
+
+@scope(## Solving) {
+    v = 5.00 m/s
+    a = 2.00 m/s^2
+    d = @solve(v^2 = 2 * a * d, d)   // the equation ⇒ the rearranged one: v² = 2ad ⇒ d = v²/(2a)
+    x = @solve(x = cos(x), x, 0.5)   // numerically, from a guess: x ≈ 0.739
+    m_1 = 3.00 kg
+    m_2 = 5.00 kg
+    @tuple(T, a_2) = @solve(T - m_1 * @g = m_1 * a_2, m_2 * @g - T = m_2 * a_2)   // a system, by substitution
+}
+
+@scope(## Layout) {
+    m = 2.00 kg
+    @layout.align {
+        F_W = m * 9.81 m/s^2   // lined up at their first =
+        a_W = F_W / m
+        > Text between starts a new run.
+        E = m * 9.81 m/s^2 * 1.50 m
+    }
+    @layout.align.multiline {
+        E_p = m * 9.81 m/s^2 * 1.50 m   // each = on its own row, all lined up
+        E_k = E_p / 2
+    }
+    t = 16.9770 s pm 0.0004 s
+    T_1 = t / 15
+    @layout.dec {
+        delta T_1   // the working's values in plain digits too: 0.0004 s
+    }
+    @layout.list(1) {
+        > First
+        > Second
+    }
+}
+
+@layout.hidden {
+    t_mean = 1.21 s pm 0.02 s
+    g_text:"$g_{\mathrm{text}}$" = 9.8 m/s^2
+}
+
+@text(## Values in text) {
+    The mean time was {{t_mean}}, and {{@name(g_text)}} is how a name is drawn.
+}
+
+@scope(## Errors that should explain themselves) {
+    s = [1.0 s, 2.0 s]
+    bad = 2 * s   // a series isn't one value in a formula
+    clash = 2 kg + 3 s   // units that don't add
+    @name(nope)   // a name that isn't defined
+    rowwise(a, b) = [a, b]   // a function's rule is one formula
+    solved(x) = @solve(x = y, x)   // can't solve for a parameter
+}

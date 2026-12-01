@@ -118,6 +118,15 @@ describe('a series in square brackets', () => {
     expect(shown(inSteps('only.name.val.unc'))).toMatch(/^m = \(1\.00, 1\.50, 5\.00\) N\s+3 values$/)
   })
 
+  it('is made from itself by copying its values, not looking itself up for ever', () => {
+    const t = 't = [1.0 s, 2.0 s, 3.0 s]\n'
+    expect(value(`${t}t = t\nw = t.avg`)).toBe('(2.0 ± 0.6) s')
+    expect(value(`${t}t = t[2:3]\nw = t.avg`)).toBe('(2.5 ± 0.5) s')
+    expect(value(`${t}z = t[2:3]\nz = z\nw = z[1]`)).toBe('2.0 s')
+    // (A display name ending in a subscript takes a row's after it: T^2_{1,1}, not T^2_1_{1}.)
+    expect(lines(`T:"$T^2_1$" = [1.0 s, 2.0 s]\nT:"$T^2_1$" = T\nT.avg`).at(-1)!.tex).toContain('T^2_{1,1} + T^2_{1,2}')
+  })
+
   it('shows a series on a line of its own, without =, keeping it under no name', () => {
     const data = 'n = 15\nt = [16.97701 s, 18.11826 s]\nP(t, n) = t / n\n'
     expect(lines(`${data}[P(t, n)]`).at(-1)!.tex).toBe('P\\left(t_{i}, n\\right) = \\left(1.131801,\\ 1.207884\\right)\\,\\mathrm{s}\\quad \\text{2 values}')

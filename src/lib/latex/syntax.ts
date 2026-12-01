@@ -153,6 +153,9 @@ const GROUP_INSIDE = src`[^${inClass(TEX_GROUP.open, TEX_GROUP.close)}]*(?:${lit
 /** A name as LaTeX that ends in its subscript's group: `F_{\mathrm{net}}` (1: F, 2: what's in the subscript). */
 export const ENDS_IN_SUBSCRIPT = regex(src`^(.*?)${lit(TEX_SUBSCRIPT)}${lit(TEX_GROUP.open)}(${GROUP_INSIDE})${lit(TEX_GROUP.close)}$`)
 
+/** A name as LaTeX that ends in a one-character subscript, without a group, as a display name may: `T^2_1` (1: T^2, 2: 1). */
+export const ENDS_IN_BARE_SUBSCRIPT = regex(src`^(.*)${lit(TEX_SUBSCRIPT)}([A-Za-z0-9])$`)
+
 /** A name as LaTeX with a subscript's group after it, whatever's in it (1: the name, 2: the subscript, `_{…}`). */
 export const SUBSCRIPT_TAIL = regex(src`^(.*?)(${lit(TEX_SUBSCRIPT)}${lit(TEX_GROUP.open)}.*${lit(TEX_GROUP.close)})$`)
 

@@ -8,6 +8,13 @@ import { LIBRARY } from '../lib/content/library.ts'
 import { treeExamples } from '../lib/language/tree.ts'
 import { languageTopics } from '../lib/engine/index.ts'
 import SHOWCASE from '../../visual/showcase.txt?raw'
+import BEHAVIOURS_TEXT from './behaviours.txt?raw'
+
+/**
+ * What MathScribe should do, part by part, each saying what to expect (behaviours.txt): a golden sheet, its
+ * output recorded, so a change to any of it shows. Kept as plain text, to paste into the app and check by eye.
+ */
+export const BEHAVIOURS: string = BEHAVIOURS_TEXT
 
 /** Hydrogen orbitals: functions, casts, sheet-wide constants, ≈, %, Å and @layout.multiline. */
 export const ORBITALS = `@a_0:3 to angstrom
@@ -59,6 +66,7 @@ export function corpus(): CorpusSheet[] {
   return [
     { name: 'the sample sheet', source: SAMPLE },
     { name: 'hydrogen orbitals (golden)', source: ORBITALS },
+    { name: 'behaviours (golden)', source: BEHAVIOURS },
     { name: 'the visual showcase', source: SHOWCASE },
     ...treeExamples(languageTopics()).map(({ topic, entry, example }) => ({ name: `Reference: ${topic.title} ${entry}`, source: example.source })),
     ...LIBRARY.flatMap((t) => t.entries.map((e) => ({ name: `Library: ${t.title}: ${e.source.slice(0, 30)}`, source: e.source }))),

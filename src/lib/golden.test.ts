@@ -10,7 +10,7 @@ import { treeExamples } from './language/tree.ts'
 import { SAMPLE } from './content/sample.ts'
 import { toLatexDocument } from './output/latex.ts'
 import { lines, readable, sheet } from '../test/helpers.ts'
-import { ORBITALS } from '../test/sheets.ts'
+import { BEHAVIOURS, ORBITALS } from '../test/sheets.ts'
 
 /** Each line's output as readable text, with any error, warning or note. */
 function render(source: string): string {
@@ -35,6 +35,16 @@ describe('golden sheets', () => {
 
   it('the sample sheet’s LaTeX export', () => {
     expect(toLatexDocument(sheet(SAMPLE).blocks)).toMatchSnapshot()
+  })
+
+  // (What MathScribe should do, part by part, each line saying what to expect: test/behaviours.txt. Its errors
+  // are on purpose, the last part's, each explaining itself.)
+  it('behaviours', () => {
+    expect(render(BEHAVIOURS)).toMatchSnapshot()
+  })
+
+  it('behaviours’ LaTeX export', () => {
+    expect(toLatexDocument(sheet(BEHAVIOURS).blocks)).toMatchSnapshot()
   })
 })
 

@@ -997,6 +997,24 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[high]` **Results that are wrong without an error** (2026-11-30, found
+      expanding the behaviours sheet). A lab report is only as good as the
+      trust in its numbers, so each of these should be an error or a warning:
+      - A display name reaches outside its `@scope`: `T:"Period"` in one scope
+        turns `p V = n R T` in another scope's `@formula` into `n R Period`
+        (and `@formula` shouldn't use a sheet's display names at all).
+      - The taken names (below) are part of this.
+      Resolved (2026-11-30): its other parts each have an entry below (`+-`,
+      a name whose line failed, a bare 0 in `@solve`, `sin(30)`, imaginary and
+      infinite values, a `{{value}}` in the export). The display name: a
+      series' display names are put back as each block closes
+      (`seriesNamesOutside`, in pushScope and popScope), so one given in a
+      `@scope` ends with it, as its series does (a plain value's already did);
+      and `@formula` draws every name as typed (`namesAsSymbols`, while
+      formulaTex draws). The behaviours sheet's formulas have `p V = n R T`
+      again. The taken names are their own item, now `[high]`, with what was
+      found here (T read as tesla, m as metres, in a scope without them).
+
 - [x] `[high]` **A `{{value}}` that can't be worked out, in the export**
       (part of "Results that are wrong without an error", 2026-11-30):
       `{{T_mean}}` in `@text`, with `T_mean` undefined, goes into the export

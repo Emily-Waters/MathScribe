@@ -27,6 +27,11 @@ describe('@formula { }', () => {
     expect(formulas('a = v / t = 2 * d / t^2')[0].split(' = ')).toHaveLength(3)
   })
 
+  it('draws a name as typed, never by a display name given it elsewhere', () => {
+    const card = cardOf('T:"Period" = [1.0 s, 2.0 s]\n@formula {\n    p V = n R T\n}')
+    expect(card.entries.map((e) => e.tex)).toEqual(['p V = n R T'])
+  })
+
   it('says what is wrong with a formula that has nothing on one side', () => {
     expect(formulas('F =')[0]).toMatch(/something on each side/)
   })

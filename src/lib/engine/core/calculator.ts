@@ -146,6 +146,8 @@ export class Calculator {
   })
   /** Each series' display name, `t:"Time" = [...]`, by its name (see ModuleHost.nameSeries). */
   private readonly seriesNames = new Map<string, DisplayName>()
+  /** The series' display names as they were outside each block open here, innermost last, put back as it closes (popScope). */
+  private readonly seriesNamesOutside: Map<string, DisplayName>[] = []
   /** Display names: a name's own words in place of its symbol, and the templates that make them (displayNames.ts). */
   private readonly displayNames = new DisplayNames({
     inlineValue: (source) => this.inlineValue(source),
@@ -270,6 +272,8 @@ export class Calculator {
    * a rule, t_i), on that display name.
    */
   shownName(name: string): string | undefined {
+    // (A formula's names are symbols, as typed: see formulaTex.)
+    if (this.namesAsSymbols) return undefined
     const v = this.vars.get(name)
     const own = v?.label ?? v?.symbol ?? this.seriesNames.get(name)?.tex
     if (own !== undefined || v) return own
@@ -1053,12 +1057,20 @@ export class Calculator {
     const sides = formulaSides(line)
     if (sides.some((s) => !s)) return { tex: '', error: 'A formula has something on each side of its =: F = m * a.' }
     const literals = typedNumbers(line)
+    // Every name a symbol, as typed: a formula states a relation, so a variable's or series' display name
+    // (T:"Period", on a line before it) isn't its T.
+    this.namesAsSymbols = true
     try {
       return { tex: sides.map((s) => this.working.tex(parse(s), literals)).join(' = ') }
     } catch (e) {
       return { tex: '', error: `This formula couldn't be read: ${e instanceof Error ? e.message : String(e)}` }
+    } finally {
+      this.namesAsSymbols = false
     }
   }
+
+  /** While a formula is drawn (formulaTex): no name is shown by a display name. */
+  private namesAsSymbols = false
 
   /** Remove a variable, and everything kept about it. */
   private forget(name: string): void {
@@ -1705,12 +1717,19 @@ export class Calculator {
   pushScope(): void {
     this.views.push()
     this.enter(new Scope(this.vars))
+    this.seriesNamesOutside.push(new Map(this.seriesNames))
   }
 
   /** Leave the current block, returning the variables it defined. */
   popScope(): VariableSummary[] {
     const locals = this.describe(this.vars)
     this.views.pop()
+    // (A series' display name given in the block ends with it, as its variables do.)
+    const outside = this.seriesNamesOutside.pop()
+    if (outside) {
+      this.seriesNames.clear()
+      for (const [base, name] of outside) this.seriesNames.set(base, name)
+    }
     this.enter(this.vars.parent ?? this.rootVars)
     return locals
   }

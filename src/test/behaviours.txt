@@ -347,6 +347,7 @@
 @scope(## Formulas, LaTeX and text) {
     @formula {
         E_k = 1/2 m v^2   // as written, not worked out
+        p V = n R T   // T as typed, not a display name given a T elsewhere (the pendulum's "Period")
         F = G m_1 m_2 / r^2
     }
     @latex { \int_0^\infty e^{-x}\,dx = 1 }

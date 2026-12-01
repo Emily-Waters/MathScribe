@@ -278,13 +278,6 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
 Each item is a design decision to settle before changing syntax, the Reference,
 tests, or the Create prompt:
 
-- [ ] `[high]` **Results that are wrong without an error** (2026-11-30, found
-      expanding the behaviours sheet). A lab report is only as good as the
-      trust in its numbers, so each of these should be an error or a warning:
-      - A display name reaches outside its `@scope`: `T:"Period"` in one scope
-        turns `p V = n R T` in another scope's `@formula` into `n R Period`
-        (and `@formula` shouldn't use a sheet's display names at all).
-      - The taken names (below) are part of this.
 - [ ] `[high]` **Errors in MathScribe's words, not mathjs's.** `y = x +` gives
       `Unexpected end of expression (char 12)`, `v = (2.0 m` gives `Parenthesis
       ) expected (char 32)`, `2.00 kg ± 0.05 kg` gives `Syntax error in part
@@ -312,7 +305,7 @@ tests, or the Create prompt:
       for each kind of value where the brackets alone are ambiguous (e.g.,
       `@vec(3, 4)` beside `<3, 4>`), so nothing turns on spacing or what comes
       before.
-- [ ] `[medium]` **Clear errors for names that are taken.** `e`, `pi`, `tau`
+- [ ] `[high]` **Clear errors for names that are taken.** `e`, `pi`, `tau`
       and `phi` are maths' constants; `A` is amperes (not ångströms); `m` is a
       variable or metres by where it is; `delta E` and `ΔE` aren't the same.
       Look at saying so plainly when a sheet shadows or trips over one, rather
@@ -320,7 +313,12 @@ tests, or the Create prompt:
       Found (2026-11-23): after `E = 1/2 * m * v^2` fails (v has no value),
       `v = sqrt(2 * E / m)` quietly gives 2.33 m^-0.5, `E` being mathjs's e
       and `m` metres; and `F = m * a` with neither defined complains only of
-      `a`. A line that works out from a name that failed to be defined (done
+      `a`. Found again (2026-11-30): in a `@scope` where T and m aren't
+      defined, `x = T * 2` is 2 tesla and `w = m * 2` is 2 metres, no error;
+      a name used where it has no value, but a variable of that name exists
+      in another scope, is worth saying so. (Now `[high]`: the last of
+      "Results that are wrong without an error", CHANGELOG.)
+      A line that works out from a name that failed to be defined (done
       2026-11-30: "A name whose line failed", CHANGELOG), or from a maths
       constant spelt as a variable would be, is worth an error.
 - [ ] `[low]` **An import's uncertainty columns, named one way.** `csv.ts`
@@ -342,7 +340,9 @@ tests, or the Create prompt:
       `Undefined symbol F_net[2]` (say to use `:xyz`, or read it); a plot of
       several series labels its axes with units only (`[A]`, `[V]`); `delta
       log(a / 1 cm)` skips its substitution steps; `t[t > 2.30 s].avg` names
-      its rows `t_{t>2.30 s,1}`.
+      its rows `t_{t>2.30 s,1}`; `F = m a` in `@formula`, after `m = 2.0
+      kg`, is drawn `m × a` (the product's × chosen by m's value, which a
+      formula shouldn't look at).
 
 - [ ] `[high]` **The syntax tree and semantic layer** (2026-11-28, Emily;
       design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).

@@ -14,6 +14,13 @@ describe("a series' display name", () => {
     expect(last(`${DATA}t`).tex).toMatch(/^\\text\{Time\} = \\left\(0\.10/)
   })
 
+  it('ends with the @scope it was given in, as the series does', () => {
+    const src = '@scope(A) {\n    T:"Period" = [1.0 s, 2.0 s]\n}\n@scope(B) {\n    T = 3.0 s\n    y = T * 2\n}'
+    expect(last(src).tex).toMatch(/^y = T\\times 2 = /)
+    // Outside a block, it's the sheet's, inside one too.
+    expect(last('T:"Period" = [1.0 s, 2.0 s]\n@scope(A) {\n    T\n}').tex).toMatch(/^\\text\{Period\} = /)
+  })
+
   it("names its values and slices; its other settings are its values'", () => {
     expect(last(`${DATA}t[1]`).tex).toMatch(/^\\text\{Time\}_\{1\} = /)
     expect(last(`${DATA}t[1:2]`).tex).toMatch(/^\\text\{Time\}_\{1:2\} = /)

@@ -417,6 +417,25 @@ describe('text blocks', () => {
     expect(sheet('@text(Notes) {\n    prose').blocks[0]).toMatchObject({ error: '@text(Notes) { is missing its closing }.' })
   })
 
+  it('center lines in a @layout.center block inside, between the paragraphs around it', () => {
+    const centered = ['@text {', '    Before.', '', '    @layout.center {', '        Centred **prose**', '        on two lines.', '    }', '', '    After.', '}', 'x = 1'].join('\n')
+    const [text, after] = sheet(centered).blocks as [LayoutBlock, Block]
+    expect(text.children).toEqual([
+      { kind: BLOCK_KIND.text, line: 2, text: 'Before.' },
+      expect.objectContaining({
+        kind: BLOCK_KIND.layout, style: LAYOUT_STYLE.center, line: 4, endLine: 7,
+        children: [{ kind: BLOCK_KIND.text, line: 5, text: 'Centred **prose** on two lines.' }],
+      }),
+      { kind: BLOCK_KIND.text, line: 9, text: 'After.' },
+    ])
+    expect(text.error).toBeUndefined()
+    expect(after).toMatchObject({ kind: BLOCK_KIND.calc, line: 11 })
+    expect(toLatexDocument(sheet(centered).blocks)).toMatch(/Before\.[\s\S]*\\begin\{center\}[\s\S]*Centred[\s\S]*\\end\{center\}[\s\S]*After\./)
+    // (Only a layout that goes in prose does: a list there is Markdown's.)
+    expect((sheet('@text {\n    @layout.list {\n        a\n    }\n}').blocks[0] as LayoutBlock).children[0])
+      .toMatchObject({ error: '@layout.list { doesn\'t go in prose: only @layout.center { does (a list is written - item).' })
+  })
+
   it('export as plain paragraphs under the title', () => {
     const tex = toLatexDocument(blocks)
     expect(tex).toContain('\\noindent\\textbf{Discussion}\\par\\nobreak\n\nThe result is lower than expected, because x = 5 isn’t calculated here.\n\n'

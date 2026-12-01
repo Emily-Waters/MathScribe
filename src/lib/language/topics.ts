@@ -1161,6 +1161,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
             + 'further to make a list inside the one above it.',
           '> starts a quote, --- on a line of its own is a rule across the page, and $$…$$ (on one line or several, '
             + 'on lines of their own) is maths displayed on its own line.',
+          '@layout.center { } inside it centers the lines up to its }, Markdown too, between the paragraphs around it.',
         ],
         examples: [{
           source: [
@@ -1186,6 +1187,18 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
             '',
             '    ---',
             '    Data from [the lab manual](https://example.com/lab3).',
+            '}',
+          ].join('\n'),
+        }, {
+          source: [
+            '@text {',
+            '    The sample was',
+            '',
+            '    @layout.center {',
+            '        **potassium alum**',
+            '    }',
+            '',
+            '    recrystallised from water.',
             '}',
           ].join('\n'),
         }],

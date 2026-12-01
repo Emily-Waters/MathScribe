@@ -22,7 +22,7 @@ export type { NotedLine }
 export const BODY_END = {
   /** The first `}` line of its own (a block in the sheet: blocks inside it end at theirs first). */
   closer: 'closer',
-  /** The first line starting with `}` (it's the block's: prose and the like hold no blocks). */
+  /** The first line starting with `}` (the innermost block's: prose holds no blocks but a layout's, which ends at its own). */
   brace: 'brace',
   /** The first line that's `}` and nothing else (raw LaTeX has braces of its own). */
   braceAlone: 'braceAlone',

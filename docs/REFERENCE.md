@@ -1602,6 +1602,7 @@ m = 2.00 kg
 - \# Heading, \#\# and \#\#\# are headings of the block's own: not numbered, and smaller than a \# line outside one.
 - - item is a bulleted list and 1. item a numbered one (from the first item's number); indent an item further to make a list inside the one above it.
 - \> starts a quote, --- on a line of its own is a rule across the page, and \$\$…\$\$ (on one line or several, on lines of their own) is maths displayed on its own line.
+- @layout.center \{ \} inside it centers the lines up to its \}, Markdown too, between the paragraphs around it.
 
 ```
 @text(Discussion) {
@@ -1626,6 +1627,18 @@ k = 24.5 N/m
 
     ---
     Data from [the lab manual](https://example.com/lab3).
+}
+```
+
+```
+@text {
+    The sample was
+
+    @layout.center {
+        **potassium alum**
+    }
+
+    recrystallised from water.
 }
 ```
 

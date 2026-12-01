@@ -68,6 +68,12 @@ const SYNTAXES: LineSyntax[] = [
     opens: { node: NODE_KIND.layout, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
   {
+    // `@layout.center {` in prose: some of its lines, laid out (its reader says which layouts go there).
+    kind: NODE_KIND.layoutOpener, contexts: [LINE_CONTEXT.prose], content: CONTENT.opener,
+    matches: (_, split) => LAYOUT_SYNTAX.read(split().body) !== null,
+    opens: { node: NODE_KIND.layout, context: LINE_CONTEXT.prose, ends: BODY_END.brace },
+  },
+  {
     kind: NODE_KIND.stepsOpener, contexts: SHEET, content: CONTENT.opener,
     matches: (_, split) => STEPS_SYNTAX.read(split().body) !== null,
     opens: { node: NODE_KIND.steps, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },

@@ -74,6 +74,9 @@ export const SUB_LIST_MARKER: Readonly<Record<ListMarker, ListMarker>> = {
 /** The layouts whose lines are prose rather than calculations: text blocks and title pages. */
 export const PROSE_LAYOUTS: ReadonlySet<LayoutStyle> = new Set([LAYOUT_STYLE.text, LAYOUT_STYLE.titlepage])
 
+/** The layouts that go inside prose, around some of its lines: `@layout.center { }` in a `@text` block. */
+export const LAYOUTS_IN_PROSE: ReadonlySet<LayoutStyle> = new Set([LAYOUT_STYLE.center])
+
 /**
  * How a layout block's lines are arranged on the page, besides its layout, which
  * then applies within each part: `@layout.column { }` sets them side by side in

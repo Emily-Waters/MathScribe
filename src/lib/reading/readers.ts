@@ -4,7 +4,7 @@
  */
 import {
   BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_BLOCK, EXACT_SETTING, IMPORT, LATEX_BLOCK, LATEX_OPENER, LAYOUT_STYLE, LAYOUT_SYNTAX, STEPS_SYNTAX, DISPLAY, SIGIL,
-  PARAGRAPH_MARK, COMMENT_START, HEADING_MARK, HEADING_MARKS, KEYWORD, RETURN_LINE, TITLED_BLOCK, bracesBalance, readTitled, splitNote, titledOpenerText,
+  PARAGRAPH_MARK, COMMENT_START, HEADING_MARK, HEADING_MARKS, KEYWORD, LAYOUTS_IN_PROSE, RETURN_LINE, TITLED_BLOCK, bracesBalance, readTitled, splitNote, titledOpenerText,
 } from '../syntax.ts'
 import {
   BLOCK_KIND, HEADING_LEVEL, SYMBOL_KIND, type Block, type CalcBlock, type CardBlock, type CardEntry, type DefinedName, type GroupBlock, type HeadingLevel,
@@ -265,9 +265,20 @@ class ProseLayoutReader extends NodeReader {
     let titleSource = ''
     let gap = false
     let blanks = 0
-    for (const bodyLine of bodyLines(item)) {
+    for (const inner of item.body) {
+      if (inner.node.kind === NODE_KIND.comment) continue
+      const bodyLine = inner.line
       const { number, trimmed: text } = bodyLine
       const current = blocks.at(-1)!
+      // (`@layout.center { }` in it: some of its lines, laid out, between its paragraphs.)
+      if (inner.node.kind === NODE_KIND.layout) {
+        markdown.end()
+        current.children.push(layoutInProse(inner, sheet))
+        markdown = new MarkdownReader(sheet, current.children)
+        blanks = 0
+        gap = true
+        continue
+      }
       if (!text) {
         markdown.blank()
         gap = current.children.length > 0
@@ -315,6 +326,38 @@ class ProseLayoutReader extends NodeReader {
     }
     for (const b of blocks) sheet.add(b)
   }
+}
+
+/**
+ * `@layout.center {` inside prose: its lines up to its `}` are prose too,
+ * Markdown, laid out as it says (`LAYOUTS_IN_PROSE`; any other layout is an
+ * error, its lines still read).
+ */
+function layoutInProse(item: TreeItem, sheet: SheetReader): LayoutBlock {
+  const { line } = item
+  const opener = LAYOUT_SYNTAX.read(line.parts.body)!
+  const block: LayoutBlock = {
+    kind: BLOCK_KIND.layout, line: line.number, title: '', note: line.parts.note, style: opener.style, members: opener.members, children: [],
+    indent: line.indent, display: sheet.hiddenHere, endLine: item.last + 1, error: opener.error, warning: opener.warning,
+  }
+  let markdown = new MarkdownReader(sheet, block.children)
+  for (const inner of item.body) {
+    if (inner.node.kind === NODE_KIND.comment) continue
+    if (inner.node.kind === NODE_KIND.layout) {
+      markdown.end()
+      block.children.push(layoutInProse(inner, sheet))
+      markdown = new MarkdownReader(sheet, block.children)
+    } else if (inner.line.trimmed) markdown.line(inner.line)
+    else markdown.blank()
+  }
+  markdown.end()
+  const written = LAYOUT_SYNTAX.openerOf(block)
+  if (!opener.style || !LAYOUTS_IN_PROSE.has(opener.style)) {
+    const allowed = [...LAYOUTS_IN_PROSE].map((s) => LAYOUT_SYNTAX.openerText([s])).join(' or ')
+    block.error ??= `${written} doesn't go in prose: only ${allowed} does (a list is written - item).`
+  } else if (!item.closer) block.error ??= `${written} is missing its closing ${BLOCK_CLOSE}.`
+  else if (!block.children.length) block.error ??= `${written} is empty: put the text that belongs to it before its ${BLOCK_CLOSE}.`
+  return block
 }
 
 /**

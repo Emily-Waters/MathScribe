@@ -153,6 +153,21 @@ describe('uncertainty', () => {
     expect(shown('m = 2.00 kg pm 2%')).toBe('m = 2.00 kg ± 2%')
   })
 
+  it('is an error to use a name whose line failed, not its old value', () => {
+    const src = 'E = 1/2 * m * v^2\nv_2 = sqrt(2 * E / 2.0 kg)'
+    expect(lineAt(src, 2).error).toMatch(/E wasn't worked out/)
+    // Defined again, it's worked out: the lines after use it.
+    expect(last(`${src}\nE = 4.0 J\nw = E * 2`).error).toBeUndefined()
+    // A namespace's member that fails marks the whole namespace (a substance's other members follow from it).
+    const titration = 'HCl = @chem.substance({HCl})\nrx = @chem.reaction({NaOH + HCl -> NaCl + H2O})\n'
+      + 'n_b = 0.002410 mol\nHCl.n = n_b * rx.HCl / rx.NaOH\nc_a = HCl.n / 25.00 mL\nm = HCl.m\nc_2 = c_a * 2'
+    expect(lineAt(titration, 5).error).toMatch(/HCl.n wasn't worked out/)
+    expect(lineAt(titration, 6).error).toMatch(/HCl.n wasn't worked out/)
+    expect(lineAt(titration, 7).error).toMatch(/c_a wasn't worked out/)
+    // A name that failed inside a scope is that scope's: outside it, the name is as it was.
+    expect(last('x = 2.0\n@scope(Inner) {\n    x = y_undefined\n}\nz = x * 2').error).toBeUndefined()
+  })
+
   it('is written only with pm: ± and +- are errors that say so, not a sum', () => {
     expect(last('m = 2.00 kg +- 0.05 kg').error).toMatch(/written with pm/)
     expect(last('m = 2.00 kg ± 0.05 kg').error).toMatch(/written with pm/)

@@ -281,9 +281,6 @@ tests, or the Create prompt:
 - [ ] `[high]` **Results that are wrong without an error** (2026-11-30, found
       expanding the behaviours sheet). A lab report is only as good as the
       trust in its numbers, so each of these should be an error or a warning:
-      - A substance's amount that fails to be set (`HCl.n = n_b * rx.HCl /
-        rx.NaOH`, `n_b` without a species) leaves it at its default 1 mol, and
-        the lines after go on with it: `c_a = HCl.n / V_a` shows 40.00 M HCl.
       - `@solve(0 = v_0^2 - 2 * g_0 * h, h)` says "no real solution": the
         bare `0` has no unit (`0 m^2/s^2` solves, 7.34 m). Read a bare 0 as
         having any unit, or say the units don't match.
@@ -331,8 +328,9 @@ tests, or the Create prompt:
       Found (2026-11-23): after `E = 1/2 * m * v^2` fails (v has no value),
       `v = sqrt(2 * E / m)` quietly gives 2.33 m^-0.5, `E` being mathjs's e
       and `m` metres; and `F = m * a` with neither defined complains only of
-      `a`. A line that works out from a name that failed to be defined, or from
-      a maths constant spelt as a variable would be, is worth an error.
+      `a`. A line that works out from a name that failed to be defined (done
+      2026-11-30: "A name whose line failed", CHANGELOG), or from a maths
+      constant spelt as a variable would be, is worth an error.
 - [ ] `[low]` **An import's uncertainty columns, named one way.** `csv.ts`
       reads `dx`, `δx`, `σx`, `delta_x`, `sigma_x`, `x_unc` and `x_err` as x's
       uncertainties. A CSV's headers often come from elsewhere (a logger, a

@@ -380,6 +380,7 @@
     s = [1.0 s, 2.0 s]
     bad = 2 * s   // a series isn't one value in a formula
     clash = 2 kg + 3 s   // units that don't add
+    twice = clash * 2   // a name whose line failed: an error saying so, not an old value
     @name(nope)   // a name that isn't defined
     rowwise(a, b) = [a, b]   // a function's rule is one formula
     solved(x) = @solve(x = y, x)   // can't solve for a parameter

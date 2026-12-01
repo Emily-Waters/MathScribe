@@ -826,7 +826,15 @@ export class Calculator {
       // (A module's own member, typed: what to write instead. What a module writes for the engine can use it.)
       const internal = internalTyped(input)
       if (internal) return { tex: '', error: internal }
+      // (A name whose line failed, used here: this line can't be what it says. See `unworked`.)
+      const written = expandDots(this.rewriteLine(input))
+      const stale = nested ? undefined : this.unworkedUse(written)
+      if (stale) {
+        this.noteWorked(written, false)
+        return { tex: '', error: stale }
+      }
       const { tex, error, warning, info, trace, calls, shownByCall, figure, block, defines, parts } = this.evaluateLine(this.rewriteLine(input), shown, explicit)
+      if (!nested) this.noteWorked(written, !error)
       // Messages name a namespace's members as typed, a.x_1 (not a__x_1), and a module's inside names as the sheet does.
       // (And it's explained in a module's terms, if one has something to say: a named plot's missing p.slope; one of
       // MathScribe's functions written without its @; a series where a value was wanted.)
@@ -855,6 +863,64 @@ export class Calculator {
 
   /** How many lines are being worked out, one inside another (see evaluate). */
   private evaluating = 0
+
+  /**
+   * Names whose line failed, each with the name as its line assigned it and the
+   * scope it was in. A failed line leaves its name as it was before (undefined,
+   * an older value, or a substance's 1 mol until its amount is set), so a later
+   * line using it would go on quietly with that; instead it's an error naming
+   * it. A namespace's member (`HCl.n`, kept as `HCl__n`) marks the whole
+   * namespace, since its other members follow from it (`HCl.m`). Working the
+   * name out again, in this scope or one inside it, clears it.
+   */
+  private readonly unworked = new Map<string, { name: string, scope: Variables }>()
+
+  /** What a line (as the `names` step leaves it, dots joined) assigns: the names it sets. */
+  private static assignedNames(text: string): string[] {
+    const { target } = lineShape(text.trim())
+    if (!target || target.kind === NODE_KIND.functionHead) return []
+    return target.kind === NODE_KIND.unpack
+      ? (target.entries ?? []).flatMap((e) => assignedOf(e)?.name ?? [])
+      : [target.name]
+  }
+
+  /** The key a name is kept under in `unworked`: a namespace's member's namespace (HCl__n's HCl), or the name. */
+  private static unworkedKey = (name: string): string => name.split(JOIN)[0]
+
+  /** Keeps what a line set as worked out or not (see `unworked`). */
+  private noteWorked(text: string, worked: boolean): void {
+    for (const name of Calculator.assignedNames(text)) {
+      const key = Calculator.unworkedKey(name)
+      if (worked) this.unworked.delete(key)
+      else this.unworked.set(key, { name, scope: this.vars })
+    }
+  }
+
+  /** The error for a line using a name whose line failed (see `unworked`), if it does: not the names it assigns. */
+  private unworkedUse(text: string): string | undefined {
+    if (!this.unworked.size) return undefined
+    const visible = (scope: Variables) => {
+      for (let s: Variables | undefined = this.vars; s; s = s.parent) if (s === scope) return true
+      return false
+    }
+    const used = (parts: readonly Part[]): string | undefined => {
+      for (const p of parts) {
+        if (!isToken(p)) {
+          if (p.kind === NODE_KIND.assigned || p.kind === NODE_KIND.unpack) continue
+          const inner = used(p.parts)
+          if (inner) return inner
+          continue
+        }
+        if (p.t !== TOKEN_KIND.symbol) continue
+        const entry = this.unworked.get(Calculator.unworkedKey(p.text))
+        if (entry && visible(entry.scope)) return entry.name
+      }
+      return undefined
+    }
+    const name = used(lexLine(text))
+    return name === undefined ? undefined
+      : `${readableMembers(name)} wasn't worked out: its line has an error, so this would go on with an old value. Fix that line first.`
+  }
 
   /** A line's text as the modules read it before anything else does (a species' name as its formula). */
   private rewriteLine(text: string): string {

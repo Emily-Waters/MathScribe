@@ -997,6 +997,20 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[high]` **A name whose line failed** (part of "Results that are wrong
+      without an error", 2026-11-30): a substance's amount that fails to be
+      set (`HCl.n = n_b * rx.HCl / rx.NaOH`, `n_b` without a species) leaves
+      it at its default 1 mol, and the lines after go on with it: `c_a = HCl.n
+      / V_a` shows 40.00 M HCl.
+      Resolved (2026-11-30): the calculator keeps the names a failed line
+      assigns (`unworked`, with the scope it was in), and a later line using
+      one is an error naming it ("HCl.n wasn't worked out: its line has an
+      error …"), which marks that line's own names in turn. A namespace's
+      member marks the whole namespace (`HCl.m` follows from `HCl.n`); working
+      the name out again clears it; a failure inside a `@scope` isn't seen
+      outside it. It covers a plain name too: after `E = 1/2 * m * v^2` fails,
+      `sqrt(2 * E / m)` no longer quietly uses mathjs's e.
+
 - [x] `[high]` **`2.0 +- 0.1` is quietly `2.0 + (-0.1)`.** (Raised 2026-11-30:
       `2.00 kg +- 0.05 kg` shows 1.95 kg, a wrong result.) With `pm` the only
       way to write an uncertainty, `+-` is now read as mathjs reads it. It

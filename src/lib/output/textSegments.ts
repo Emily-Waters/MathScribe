@@ -7,7 +7,7 @@
  */
 import { moduleSubscriptTex } from '../engine/index.ts'
 import {
-  EMPHASIS_MARK, EMPHASIS_MARKS, EMPHASIS_RUN, MATHS_MARK, MOST_EMPHASIS_MARKS, TEXT_LINK, TEXT_SUBSCRIPT, regex, splitInlineMath, src, subscriptOf,
+  EMPHASIS_MARK, EMPHASIS_MARKS, EMPHASIS_RUN, MATHS_MARK, MOST_EMPHASIS_MARKS, TEXT_ADDRESS, TEXT_LINK, TEXT_SUBSCRIPT, regex, splitInlineMath, src, subscriptOf,
   unescapeEmphasisMarks, unescapeUnderscores, words, type WordOf,
 } from '../syntax.ts'
 import { TEX_EMPTY_GROUP } from '../latex/syntax.ts'
@@ -48,8 +48,12 @@ export function titleSegments(text: string): TitleSegment[] {
       out.push({ kind: TITLE_SEGMENT.math, value: piece.value, ...emphasis })
       continue
     }
+    // An address in the text (`https://example.com/run_1`) is as typed: no subscripts in it.
+    const addresses = [...piece.value.matchAll(TEXT_ADDRESS)].map((a) => ({ from: a.index, to: a.index + a[0].length }))
+    const inAddress = (at: number) => addresses.some((a) => at >= a.from && at < a.to)
     let last = 0
     for (const m of piece.value.matchAll(TEXT_SUBSCRIPT)) {
+      if (inAddress(m.index)) continue
       plain(piece.value.slice(last, m.index))
       const sub = subscriptOf(m.groups!.subscript)
       // A subscript in a module's notation (`m_{H2O}`, chemistry) is drawn as it says, in maths; anything else is a subscript of text.

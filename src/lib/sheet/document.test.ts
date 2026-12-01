@@ -521,6 +521,15 @@ describe('headings and titles', () => {
     expect(titleSegments('my\\_block')).toEqual([{ kind: TITLE_SEGMENT.text, value: 'my_block' }])
   })
 
+  it('show an address as typed, its underscores not subscripts', () => {
+    expect(titleSegments('Data at https://example.com/run_1 and m_b')).toEqual([
+      { kind: TITLE_SEGMENT.text, value: 'Data at https://example.com/run_1 and m' }, { kind: TITLE_SEGMENT.sub, value: 'b' },
+    ])
+    expect(titleSegments('[https://example.com/run_1](https://example.com/run_1)')).toEqual([
+      { kind: TITLE_SEGMENT.text, value: 'https://example.com/run_1', href: 'https://example.com/run_1' },
+    ])
+  })
+
   it('make emphasis, as Markdown writes it', () => {
     const { text, math, sub } = TITLE_SEGMENT
     expect(titleSegments('a **bold** and *italic* word')).toEqual([

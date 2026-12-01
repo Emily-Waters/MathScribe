@@ -95,6 +95,12 @@ const LINK_ADDRESS = ROUND_BRACKETS
 const LINK_SCHEMES = src`(?:https?:\/\/|mailto:)`
 
 /**
+ * An address in text, `https://example.com/run_1`, to the next space: shown
+ * as it's typed, so its underscores are never subscripts.
+ */
+export const TEXT_ADDRESS = regex(src`${LINK_SCHEMES}\S+`, 'g')
+
+/**
  * A link in text, as Markdown writes it: `[the data](https://example.com/run1)`.
  * Only a web or mail address makes one; anything else is left as typed. (Its
  * groups: text, and url.)

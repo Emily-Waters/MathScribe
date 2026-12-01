@@ -27,8 +27,8 @@ import { isElement, type ElementSymbol } from './elements.ts'
 import { ExplainedError, MEMBER_DOT, oneOf, outsideMaths, regex, SIGIL, src, TEX_GROUP } from '../../lib/plugin.ts'
 import {
   AFTER_A_NAME, BETWEEN_SPECIES, BRACE_CLOSE, BRACE_OPEN, BRACED_SPECIES, CE_COMMAND, CHARGE, CHARGE_SUFFIX, CHEM_FUNCTION, CHEM_NAMESPACE, COEFFICIENT,
-  COUNT, ELECTRON, ELEMENT_COUNT, FORMULA_IN_TEXT, FORMULA_MARK, FORMULA_SUBSCRIPT, GROUP_BRACKETS, HYDRATE_DOT, NOT_IN_A_NAME, PLAIN_FORMULA,
-  REACTION_ARROW, SPECIES_BRACES, SPECIES_DISPLAY, SPECIES_FUNCTION, STATE_SUFFIX, SYMBOL, type SpeciesDisplay,
+  COUNT, ELECTRON, ELEMENT_COUNT, FORMULA_IN_TEXT, FORMULA_MARK, FORMULA_SPACE, FORMULA_SUBSCRIPT, GROUP_BRACKETS, HYDRATE_DOT, NOT_IN_A_NAME, PLAIN_FORMULA,
+  REACTION_ARROW, SPECIES_BRACES, SUM_ARROW, SPECIES_DISPLAY, SPECIES_FUNCTION, STATE_SUFFIX, SYMBOL, type SpeciesDisplay,
 } from './syntax.ts'
 
 /** A line that's a formula on its own, a reaction: `{OH^- + H3O^+ -> 2 H2O}` (1: the formula). */
@@ -203,11 +203,13 @@ function countPart(part: string, formula: string): AtomCounts | { error: string 
  * formula as it is. In a formula of parts joined by a dot, a number written
  * against the first part is that part's count, as the one after each dot is:
  * `7Ca(IO3)2*8CaCrO4` is 7 Ca(IO3)2 and 8 CaCrO4 (dietzeite). With a space, it's
- * a coefficient of the whole: `2 CuSO4*5H2O`.
+ * a coefficient of the whole: `2 CuSO4*5H2O`. In a reaction (`inReaction`) a
+ * number in front is always a coefficient, `2KAl(SO4)2*12H2O` 2 of alum, as
+ * a balanced equation is written; a named species keeps its own (parseReaction).
  */
-export function splitCoefficient(formula: string): { coefficient?: string; compound: string } {
+export function splitCoefficient(formula: string, inReaction = false): { coefficient?: string; compound: string } {
   const m = COEFFICIENT.exec(formula)
-  if (!m || (!m[2] && HYDRATE_DOT.test(m[3]))) return { compound: formula }
+  if (!m || (!inReaction && !m[2] && HYDRATE_DOT.test(m[3]))) return { compound: formula }
   return { coefficient: m[1], compound: m[3] }
 }
 
@@ -292,8 +294,14 @@ function chargeOf(formula: string): number {
   return sign * (m[1] ? Number(m[1]) : 1)
 }
 
-/** A reaction as written, `2 H2 + O2 -> 2 H2O`, read into its species and their coefficients. */
-export function parseReaction(text: string): Reaction | { error: string } {
+/**
+ * A reaction as written, `2 H2 + O2 -> 2 H2O`, read into its species and their
+ * coefficients. A number in front of a species is its coefficient, unless the
+ * species as written is a named one's formula (`isNamed`): a name in the
+ * reaction is its formula by now, and dietzeite's 7Ca(IO3)2*8CaCrO4 starts
+ * with a count of its own.
+ */
+export function parseReaction(text: string, isNamed: (formula: string) => boolean = () => false): Reaction | { error: string } {
   const sides = text.split(REACTION_ARROW)
   if (sides.length !== 2 || !sides[0].trim() || !sides[1].trim()) {
     return { error: `{${text.trim()}} isn't a reaction: write what reacts, an arrow, and what it makes, as in {2 H2 + O2 -> 2 H2O}.` }
@@ -301,7 +309,7 @@ export function parseReaction(text: string): Reaction | { error: string } {
   const side = (part: string): ReactionTerm[] | { error: string } => {
     const terms: ReactionTerm[] = []
     for (const written of part.trim().split(BETWEEN_SPECIES)) {
-      const { coefficient, compound } = splitCoefficient(written)
+      const { coefficient, compound } = isNamed(written) ? { coefficient: undefined, compound: written } : splitCoefficient(written, true)
       // An electron, in a half-reaction: no atoms, a charge of −1.
       const electron = compound.replace(CHARGE_SUFFIX, '').trim() === ELECTRON
       const atoms: AtomCounts | { error: string } = electron ? new Map() : parseFormula(compound)
@@ -348,6 +356,54 @@ export function reactionImbalance(r: Reaction): string | undefined {
 
 /** How far apart two counts can be and still balance (fractional coefficients, 1/2 O2). */
 const BALANCE_TOLERANCE = 1e-9
+
+/** One reaction in a sum of them, and how many times it's taken: −1 is it reversed. */
+export interface ReactionInSum {
+  reaction: Reaction
+  times: number
+}
+
+/**
+ * Reactions added up, as in Hess's law: each species' coefficients, a product's
+ * counted for and a reactant's against, and what's on both sides cancels
+ * (an intermediate, or the electrons of two half-reactions). What's left over
+ * is the overall reaction; balanced reactions add up to a balanced one.
+ */
+export function sumReactions(sum: readonly ReactionInSum[]): Reaction | { error: string } {
+  const net = new Map<string, ReactionTerm>()
+  for (const { reaction, times } of sum) {
+    for (const [terms, sign] of [[reaction.reactants, -1], [reaction.products, 1]] as const) {
+      for (const t of terms) {
+        const soFar = net.get(t.formula)?.coefficient ?? 0
+        net.set(t.formula, { ...t, coefficient: soFar + sign * times * t.coefficient })
+      }
+    }
+  }
+  const left = [...net.values()].filter((t) => t.coefficient < -BALANCE_TOLERANCE).map((t) => ({ ...t, coefficient: -t.coefficient }))
+  const right = [...net.values()].filter((t) => t.coefficient > BALANCE_TOLERANCE)
+  if (!left.length || !right.length) return { error: 'Everything cancels on one side: there\'s no overall reaction left. Check which way round each reaction is taken.' }
+  return { reactants: left, products: right }
+}
+
+/** The largest bottom a coefficient's fraction is written with: 1/2 O2, 3/4 O2; past it, as a decimal. */
+const LARGEST_BOTTOM = 12
+
+/** A coefficient as a reaction writes it: `2`, `1/2`, none for 1. */
+function coefficientText(c: number): string {
+  if (Math.abs(c - 1) < BALANCE_TOLERANCE) return ''
+  for (let bottom = 1; bottom <= LARGEST_BOTTOM; bottom++) {
+    const top = Math.round(c * bottom)
+    if (Math.abs(top / bottom - c) < BALANCE_TOLERANCE) return `${bottom === 1 ? top : `${top}${FORMULA_MARK.fraction}${bottom}`}${FORMULA_SPACE}`
+  }
+  return `${countText(c)}${FORMULA_SPACE}`
+}
+
+/** A reaction written out, as it would be typed: `2 H2 + O2 -> 2 H2O`. */
+export function reactionText(r: Reaction): string {
+  const side = (terms: ReactionTerm[]) => terms.map((t) => `${coefficientText(t.coefficient)}${t.formula}`)
+    .join(`${FORMULA_SPACE}${FORMULA_MARK.plus}${FORMULA_SPACE}`)
+  return `${side(r.reactants)}${FORMULA_SPACE}${SUM_ARROW}${FORMULA_SPACE}${side(r.products)}`
+}
 
 // ---------------------------------------------------------------------------
 // Species names: `@chem.species { dietzeite = {7Ca(IO3)2*8CaCrO4} }`
@@ -412,10 +468,15 @@ export class SpeciesNames {
     return text.replace(BRACED, (_whole: string, inside: string) => `{${this.expandFormula(inside)}}`)
   }
 
-  /** What's inside a pair of braces, each name in it as its formula: `2 dietzeite` → `2 7Ca(IO3)2*8CaCrO4`. */
+  /**
+   * What's inside a pair of braces, each name in it as its formula: `2 dietzeite`
+   * → `2 7Ca(IO3)2*8CaCrO4`. A coefficient written against the name stays apart
+   * from it, `2alum` → `2 KAl(SO4)2*12H2O`, so the formula's own digits don't join it.
+   */
   expandFormula(inside: string): string {
     if (!this.byName.size) return inside
-    return inside.replace(this.pattern(), (_m, lead: string, name: string) => `${lead}${this.byName.get(name)!.formula}`)
+    return inside.replace(this.pattern(), (_m, lead: string, name: string) =>
+      `${lead}${COUNT.test(lead) ? FORMULA_SPACE : ''}${this.byName.get(name)!.formula}`)
   }
 
   /** A name where a formula would start (1: what's before it, 2: the name). */

@@ -1403,6 +1403,17 @@ exports[`the Reference tab’s examples > Chemistry: r = @chem.reaction({2 H2 + 
 6: m_H2O = n_H2O M_H2O = 1.98 mol H2O\\times 18.015 \\fracg H2Omol H2O = 35.7 g H2O"
 `;
 
+exports[`the Reference tab’s examples > Chemistry: r1 = @chem.reaction({C + O2 -> CO2}) 1`] = `
+"1: r_1:\\quad C + O2 -> CO2
+     INFO Balanced. Each species' coefficient is an amount of it: r1.C = 1 mol C, r1.O2 = 1 mol O2, r1.CO2 = 1 mol CO2. A mole ratio is one over another, as in r1.CO2 / r1.C.
+2: r_2:\\quad 2 H2 + O2 -> 2 H2O
+     INFO Balanced. Each species' coefficient is an amount of it: r2.H2 = 2 mol H2, r2.O2 = 1 mol O2, r2.H2O = 2 mol H2O. A mole ratio is one over another, as in r2.H2O / r2.H2.
+3: r_3:\\quad CH4 + 2 O2 -> CO2 + 2 H2O
+     INFO Balanced. Each species' coefficient is an amount of it: r3.CH4 = 1 mol CH4, r3.O2 = 2 mol O2, r3.CO2 = 1 mol CO2, r3.H2O = 2 mol H2O. A mole ratio is one over another, as in r3.H2O / r3.CH4.
+4: overall:\\quad C + 2 H2 -> CH4
+     INFO r1 + r2 - r3 is {C + 2 H2 -> CH4}. Each species' coefficient is an amount of it: overall.C = 1 mol C, overall.H2 = 2 mol H2, overall.CH4 = 1 mol CH4. A mole ratio is one over another, as in overall.CH4 / overall.C."
+`;
+
 exports[`the Reference tab’s examples > Constants: @a_0:3 to angstrom 1`] = `
 "1: a_0 = 0.529 Å
      INFO Every @a_0 in this sheet uses this value, to 3 sig figs, in angstrom, unless written with its own :n.

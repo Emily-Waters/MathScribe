@@ -1322,6 +1322,7 @@ n:name = 0.0100 mol {dietzeite}
 
 - It's checked atom by atom and by charge: \{H2 + O2 -\> H2O\} says O has 2 on the left and 1 on the right. Electrons are e^-; the arrow can be -\>, \<=\>, \<-\> or =.
 - A species whose formula isn't a name is a member by its letters and digits: Ca(OH)2 is r.CaOH2, Na^+ is r.Na.
+- A number in front of a species is its coefficient, with a space or without: 2KAl(SO4)2\*12H2O is 2 of alum. A named species keeps its own counts: dietzeite is still 7Ca(IO3)2\*8CaCrO4.
 - A name's subscript that's a formula (n\_H2O, c\_NaCl) is drawn as chemistry; a single letter, or labels that aren't elements (v\_AB), stay as they are.
 
 ```
@@ -1331,6 +1332,18 @@ H2O = @chem.substance({H2O})
 H2.m = 4.00 g
 H2O.n = H2.n * r.H2O / r.H2
 H2O.m
+```
+
+@chem.reaction of reactions adds them up, as in Hess's law: what's on both sides cancels, and what's left is the overall reaction, with its coefficients as members.
+
+- A number in front takes a reaction more than once (2 r1, 1/2 r1); a minus takes it backwards (- r2).
+- Electrons cancel too, so two half-reactions add up to the cell's.
+
+```
+r1 = @chem.reaction({C + O2 -> CO2})
+r2 = @chem.reaction({2 H2 + O2 -> 2 H2O})
+r3 = @chem.reaction({CH4 + 2 O2 -> CO2 + 2 H2O})
+overall = @chem.reaction(r1 + r2 - r3)
 ```
 
 @inv(x) is 1/x, written turned over: a molar mass as 1 mol over its grams, a conversion factor flipped. @inv(m / V) is V/m.

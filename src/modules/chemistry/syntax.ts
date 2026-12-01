@@ -88,6 +88,12 @@ export const SPECIES_LINE = regex(src`^${CHEM_PREFIX}${SPECIES_BLOCK}\s+(${NAME}
 /** A formula's marks: between a salt and its water (`CuSO4*5H2O`, or `·`), before a charge's size (`^2+`), a charge's signs, and a coefficient's fraction bar (`1/2 O2`). */
 export const FORMULA_MARK = { hydrate: ['*', '·'], charge: '^', plus: '+', minus: '-', fraction: '/' } as const
 
+/** Between a coefficient and its formula, `2 H2O`, and around a reaction's `+` and arrow. */
+export const FORMULA_SPACE = ' '
+
+/** The arrow a reaction made from others is written with: `->`. */
+export const SUM_ARROW = '->'
+
 /** Brackets a group of atoms can be written in, `Ca(OH)2`, `K4[Fe(CN)6]`: each opener's closer. */
 export const GROUP_BRACKETS: Readonly<Record<string, string>> = {
   [ROUND_BRACKETS.open]: ROUND_BRACKETS.close, [SQUARE_BRACKETS.open]: SQUARE_BRACKETS.close,

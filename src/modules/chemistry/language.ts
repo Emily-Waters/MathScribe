@@ -142,6 +142,8 @@ export const CHEMISTRY_TOPICS: readonly PlacedTopic[] = [
             + 'right. Electrons are e^-; the arrow can be ->, <=>, <-> or =.',
           'A species whose formula isn\'t a name is a member by its letters and digits: Ca(OH)2 is r.CaOH2, '
             + 'Na^+ is r.Na.',
+          'A number in front of a species is its coefficient, with a space or without: 2KAl(SO4)2*12H2O is 2 '
+            + 'of alum. A named species keeps its own counts: dietzeite is still 7Ca(IO3)2*8CaCrO4.',
           'A name\'s subscript that\'s a formula (n_H2O, c_NaCl) is drawn as chemistry; a single letter, or '
             + 'labels that aren\'t elements (v_AB), stay as they are.',
         ],
@@ -153,6 +155,22 @@ export const CHEMISTRY_TOPICS: readonly PlacedTopic[] = [
             'H2.m = 4.00 g',
             'H2O.n = H2.n * r.H2O / r.H2',
             'H2O.m',
+          ].join('\n'),
+        }],
+      },
+      {
+        explain: '@chem.reaction of reactions adds them up, as in Hess\'s law: what\'s on both sides cancels, and '
+          + 'what\'s left is the overall reaction, with its coefficients as members.',
+        rules: [
+          'A number in front takes a reaction more than once (2 r1, 1/2 r1); a minus takes it backwards (- r2).',
+          'Electrons cancel too, so two half-reactions add up to the cell\'s.',
+        ],
+        examples: [{
+          source: [
+            'r1 = @chem.reaction({C + O2 -> CO2})',
+            'r2 = @chem.reaction({2 H2 + O2 -> 2 H2O})',
+            'r3 = @chem.reaction({CH4 + 2 O2 -> CO2 + 2 H2O})',
+            'overall = @chem.reaction(r1 + r2 - r3)',
           ].join('\n'),
         }],
       },

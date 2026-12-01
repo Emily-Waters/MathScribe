@@ -295,6 +295,42 @@ describe('@chem.reaction: a balanced reaction', () => {
     expect(value('r = @chem.reaction({Ca(OH)2 + 2 HCl -> CaCl2 + 2 H2O})\nx = r.CaOH2')).toBe('1 mol Ca(OH)2')
   })
 
+  it('reads a number against a hydrate as its coefficient, as an equation is written', () => {
+    const alum = '2Al + 2KOH(aq) + 4H2SO4(aq) + 22H2O -> 2KAl(SO4)2*12H2O + 3H2'
+    expect(value(`r = @chem.reaction({${alum}})\nx = r.KAlSO4212H2O`)).toBe('2 mol KAl(SO4)2*12H2O')
+    // (Read as a double salt, 2 KAl(SO4)2 with 12 H2O, 10 H2O would have balanced.)
+    expect(lines('r = @chem.reaction({2Al + 2KOH(aq) + 4H2SO4(aq) + 10H2O -> 2KAl(SO4)2*12H2O + 3H2})')[0].error).toMatch(/isn't balanced/)
+  })
+
+  it('keeps a named species’ own counts, and a coefficient against its name apart', () => {
+    const named = '@chem.species alum = {KAl(SO4)2*12H2O}\n@chem.species dietzeite = {7Ca(IO3)2*8CaCrO4}\n'
+    expect(value(`${named}r = @chem.reaction({2Al + 2KOH(aq) + 4H2SO4(aq) + 22H2O -> 2alum + 3H2})\nx = r.alum`)).toBe('2 mol alum')
+    expect(value(`${named}r = @chem.reaction({dietzeite -> dietzeite})\nx = r.dietzeite`)).toBe('1 mol dietzeite')
+  })
+
+  it('adds reactions up: what’s on both sides cancels, a number takes one more than once, a minus backwards', () => {
+    const steps = [
+      'r1 = @chem.reaction({C + O2 -> CO2})',
+      'r2 = @chem.reaction({2 H2 + O2 -> 2 H2O})',
+      'r3 = @chem.reaction({CH4 + 2 O2 -> CO2 + 2 H2O})',
+    ].join('\n')
+    const overall = lines(`${steps}\noverall = @chem.reaction(r1 + r2 - r3)`).at(-1)!
+    expect(overall.error).toBeUndefined()
+    expect(overall.info).toMatch(/^r1 \+ r2 - r3 is \{C \+ 2 H2 -> CH4\}\./)
+    expect(value(`${steps}\noverall = @chem.reaction(r1 + r2 - r3)\nx = overall.H2`)).toBe('2 mol H2')
+    expect(value(`${steps}\noverall = @chem.reaction(2 r1 + 1/2 r2)\nx = overall.O2`)).toBe('2.5 mol O2')
+  })
+
+  it('cancels electrons between half-reactions', () => {
+    const halves = 'ox = @chem.reaction({Zn -> Zn^2+ + 2 e^-})\nred = @chem.reaction({Cu^2+ + 2 e^- -> Cu})\n'
+    expect(lines(`${halves}cell = @chem.reaction(ox + red)`).at(-1)!.info).toMatch(/^ox \+ red is \{Zn \+ Cu\^2\+ -> Zn\^2\+ \+ Cu\}\./)
+  })
+
+  it('says what’s wrong with a sum: a name that isn’t a reaction, or nothing left', () => {
+    expect(last('r1 = @chem.reaction({C + O2 -> CO2})\noverall = @chem.reaction(r1 + r9)').error).toMatch(/^r9 isn't a reaction/)
+    expect(last('r1 = @chem.reaction({C + O2 -> CO2})\noverall = @chem.reaction(r1 - r1)').error).toMatch(/Everything cancels/)
+  })
+
   it('is a line of its own: in an expression, it’s explained', () => {
     expect(last('x = 2 * @chem.reaction({H2 -> H2})').error).toMatch(/written on a line of its own, with a name/)
   })

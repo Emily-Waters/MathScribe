@@ -377,6 +377,12 @@ describe('@steps blocks', () => {
 })
 
 describe('text blocks', () => {
+  it('with a value that can’t be worked out, keep their text in the LaTeX export, its error a comment above it', () => {
+    const tex = toLatexDocument(sheet('@text {\n    The mean was {{t_mean}}.\n}\n> Also {{nope}}.').blocks)
+    expect(tex).toMatch(/% Line 2: The mean was \{\{t_mean\}\}\.\n% Error: \{\{t_mean\}\}: Undefined symbol t_mean\nThe mean was /)
+    expect(tex).toMatch(/% Error: \{\{nope\}\}: Undefined symbol nope\nAlso /)
+  })
+
   const src = [
     'x = 2', // 1
     '@text(Discussion) {', // 2

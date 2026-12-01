@@ -997,6 +997,16 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[high]` **A `{{value}}` that can't be worked out, in the export**
+      (part of "Results that are wrong without an error", 2026-11-30):
+      `{{T_mean}}` in `@text`, with `T_mean` undefined, goes into the export
+      as the text `{{T_mean}}`, with no error on the line.
+      Resolved (2026-11-30): the line did have its error (the text block's,
+      shown in the Rendered tab); only the LaTeX export left it out. A text
+      block's or heading's error is now a `% Error:` comment above its text,
+      as a calculation's is, the text kept (`withErrorNoted`,
+      output/constructs/lines.ts). The behaviours sheet shows it.
+
 - [x] `[high]` **Imaginary and infinite values** (part of "Results that are
       wrong without an error", 2026-11-30): `sqrt(-4)` is `2i` and `1/0` is
       `Infinity`, quietly.

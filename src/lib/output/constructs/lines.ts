@@ -8,12 +8,20 @@ import { centredEquation, errorComment, gather, headingLine, titleToLatex, type 
 import { PARA_BORDER, SPACING, baseProps, equation, fontSizeOf, headingParagraph, picture, titleRuns, type Ctx, type Item } from '../docxKit.ts'
 import { Construct, type LatexOut } from './construct.ts'
 
+/**
+ * Text's LaTeX, with its error as a comment above it if it has one (a `{{x}}`
+ * that can't be worked out, kept as typed): the text is still the sheet's, so
+ * it stays, and the comment says what's wrong, as a calculation's does.
+ */
+const withErrorNoted = (b: { line: number, text: string, error?: string }, latex: string): string =>
+  b.error ? `${errorComment(b.line, b.text, b.error)}\n${latex}` : latex
+
 /** `# Title`, `## Title`, `### Title`: a section, a subsection, a bold heading. */
 export class HeadingConstruct extends Construct<HeadingBlock> {
   readonly kind = BLOCK_KIND.heading
 
   latex(b: HeadingBlock, out: LatexOut): string {
-    return headingLine(b.level, titleToLatex(b.text), out.o.numberSections)
+    return withErrorNoted(b, headingLine(b.level, titleToLatex(b.text), out.o.numberSections))
   }
 
   docx(b: HeadingBlock, ctx: Ctx): Item[] {
@@ -52,9 +60,9 @@ export class TextConstruct extends Construct<TextBlock> {
     const text = titleToLatex(b.text)
     if (b.heading) {
       const { latex } = TEXT_HEADINGS[b.heading as TextHeadingLevel]
-      return `\\par\\medskip\\noindent{${latex} ${text}\\par}\\nobreak\\smallskip`
+      return withErrorNoted(b, `\\par\\medskip\\noindent{${latex} ${text}\\par}\\nobreak\\smallskip`)
     }
-    return b.quote ? `\\begin{${QUOTE_ENVIRONMENT}}\n${text}\n\\end{${QUOTE_ENVIRONMENT}}` : text
+    return withErrorNoted(b, b.quote ? `\\begin{${QUOTE_ENVIRONMENT}}\n${text}\n\\end{${QUOTE_ENVIRONMENT}}` : text)
   }
 
   docx(b: TextBlock, ctx: Ctx): Item[] {

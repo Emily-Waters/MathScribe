@@ -281,8 +281,6 @@ tests, or the Create prompt:
 - [ ] `[high]` **Results that are wrong without an error** (2026-11-30, found
       expanding the behaviours sheet). A lab report is only as good as the
       trust in its numbers, so each of these should be an error or a warning:
-      - `{{T_mean}}` in `@text`, with `T_mean` undefined, goes into the export
-        as the text `{{T_mean}}`, with no error on the line.
       - A display name reaches outside its `@scope`: `T:"Period"` in one scope
         turns `p V = n R T` in another scope's `@formula` into `n R Period`
         (and `@formula` shouldn't use a sheet's display names at all).

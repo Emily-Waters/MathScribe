@@ -408,6 +408,17 @@ describe('functions', () => {
     expect(value('f(x) = x^2 + x\ny = f(2)')).toBe('6')
   })
 
+  it('show just their head on a line of their name without the step in names or the value', () => {
+    expect(last('f(x) = x^2 + x\n@steps.only.name {\n    f\n}').tex).toBe('f\\left(x\\right)')
+    expect(last('f(x):"$T^2$" = x^2\n@steps.only.name {\n    f\n}').tex).toBe('T^2')
+  })
+
+  it('are written out as their formula in a variable’s uncertainty working, so it can be differentiated', () => {
+    const tex = last('G(m) = 4 pi^2 / m\nm = 3.99 s^2/m pm 0.08 s^2/m\ng_s = G(m)\ndelta g_s').tex
+    expect(tex).toContain('-\\frac{4 {\\pi}^{2}}{{m}^{2}}')
+    expect(tex).toMatch(/= 0\.20\\,\\mathrm\{m\}\/\\mathrm\{s\}\^\{2\}$/)
+  })
+
   it('give a body’s delta of a parameter the uncertainty of the argument it was given', () => {
     const head = 'k1 = 6.65 N/m pm 0.08 N/m\nk2 = 6.72 N/m pm 0.09 N/m\n'
       + 'agreement(A, B) = abs(A - B) <= delta A + delta B ? "AGREE" : "DOES NOT AGREE"\n'
@@ -757,6 +768,28 @@ describe('display settings on a block', () => {
     expect(readable(lineAt(src, 6).tex)).toBe('G = 19.6 N')
     expect(readable(lineAt(src, 9).tex)).toBe('H = m\\times 9.81 m/s^2')
   })
+
+  it('shows the values in the working in the block’s notation too', () => {
+    const src = 't = 16.9770 s pm 0.0004 s\nT_1 = t / 15\n'
+    expect(last(`${src}@layout.dec {\n    delta T_1\n}`).tex).toContain('\\frac{1}{15}\\times 0.0004\\,\\mathrm{s}')
+    expect(last(`${src}delta T_1`).tex).toContain('4 \\times 10^{-4}')
+  })
+
+  it('shows a value as typed as its value: just its name in @steps.only.name', () => {
+    const typed = (chain: string) => readable(last(`@steps.${chain} {\n    m = 2.0 kg\n}`).tex)
+    expect(typed('only.name')).toBe('m')
+    expect(typed('only.val')).toBe('2.0 kg')
+    expect(typed('only.name.sym')).toBe('m = 2.0 kg')
+  })
+
+  it('shows a system solved as its steps say: the unknowns, their values, the equations as its step in names', () => {
+    const system = (chain: string) => last(`@steps.${chain} {\n    @tuple(x, y) = @solve(x + y = 3, x - y = 1)\n}`)
+    expect(system('only.name').tex).toBe('\\left(x, y\\right)')
+    expect(system('only.val').tex).toBe('\\left(2,\\ 1\\right)')
+    // (Its equations shown only with the step in names: two of them, before each unknown's working.)
+    expect(system('only.name.val').trace).toHaveLength(2)
+    expect(system('only.name.sym.val').trace).toHaveLength(4)
+  })
 })
 
 describe('solving and series', () => {
@@ -832,6 +865,13 @@ describe("a function's display name", () => {
     it('as many of its steps as are shown', () => {
       expect(last(`${T}@steps.only.name.val {\n    S = T(t_total, N)\n}`).tex).toBe('S = 2.00\\,\\mathrm{s}')
     })
+  })
+
+  it('shows a variable defined as a call by the formula, on a line of its name', () => {
+    expect(last('G(m):"$g_s$" = 4 pi^2 / m\nm = 3.99 s^2/m\ng_s = G(m)\ng_s').tex)
+      .toMatch(/^g_\{s\} = \\frac\{4 \{\\pi\}\^\{2\}\}\{m\} = /)
+    // (Without a display name, the call, as written.)
+    expect(last('f(x) = x^2\nm = 2\nw = f(m)\nw').tex).toMatch(/^w = f\\left\(m\\right\) = 4$/)
   })
 
   it("is a function's block's head", () => {

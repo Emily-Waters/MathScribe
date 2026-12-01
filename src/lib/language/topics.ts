@@ -561,7 +561,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
             + 'gives its value but not its uncertainty: pass it as a parameter if that matters.',
           'Your function wins over a built-in of the same name: sum(a, b) = ….',
           'Its name on its own, f, shows its definition, f(x) = 2x² + 1, without working anything out; so does {{f}} '
-            + 'in text. A function\'s block shows its head, f(x, y).',
+            + 'in text. A function\'s block shows its head, f(x, y); so does @steps.only.name (f(x), or its display name).',
         ],
         examples: [{
           source: [
@@ -862,6 +862,9 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           'Steps appear in their order, whatever order they\'re written in. A line with an error shows every step.',
           'On a line that\'s just a name, sym is how it\'s worked out: a variable\'s definition (T = x + y), delta '
             + 'F\'s formula (δF = √(…)), t.avg\'s (t̄ = (1/n)Σ tᵢ).',
+          'Every line has them, whatever it makes: a value typed as it is (m = 2.0 kg) is its val, so '
+            + '@steps.only.name shows m; a series\' values and their count are its val, and its rule (v_i = 2 t_i) or '
+            + 'the series it\'s a slice of its sym; @tuple(x, y) = @solve(…) shows its equations as its sym.',
           'A one-line function\'s body can be in a @steps block of its own, f(x) = @steps.only.name.val { 2 * x }: '
             + 'its working shows those steps whatever a call\'s block says. Otherwise a function\'s working shows the '
             + 'steps of the @steps blocks around where it\'s written, then around the call, then any in its body.',

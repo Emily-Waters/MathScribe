@@ -127,8 +127,8 @@ export function layoutEquation(shown: ShownSteps, p: EquationParts, multiline = 
   const expressionIsName = p.bareSymbol === true && p.lhs === undefined
   const parts = [
     shown.has(STEP_KIND.name) ? p.lhs : undefined,
-    // (With no result, a value typed as it is, the expression is the value.)
-    shown.has(STEP_KIND.sym) || p.result === undefined || (expressionIsName && shown.has(STEP_KIND.name)) ? p.expr : undefined,
+    // (With no result, a value typed as it is, the expression is the value: shown as its value is.)
+    shown.has(STEP_KIND.sym) || (p.result === undefined && shown.has(STEP_KIND.val)) || (expressionIsName && shown.has(STEP_KIND.name)) ? p.expr : undefined,
     ...p.steps.filter((s) => shown.has(s.kind)).map((s) => s.tex),
     shown.has(STEP_KIND.val) ? p.result : undefined,
   ]

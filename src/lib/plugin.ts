@@ -37,7 +37,7 @@ export { settingsTopic, type SettingsTopicPlace } from './language/reference.ts'
 export {
   EngineModule, LINE_STAGE, LINE_STAGES, LineForm, LineStep, SETTING_PLACE, registerModules,
   type DerivedVariable, type DisplayName, type InstallableModule, type LineInProgress, type LineStage, type ModuleBlockKind, type ModuleClass, type FormLine, type LookSetting, type ModuleGrammar, type ModuleHost, type PreparedLine, type SettingPlace,
-  type TupleLook, type FigurePicture, type FunctionBodyRewrite, type ModuleFigureKind,
+  type TupleLook, type FigurePicture, type FunctionBodyRewrite, type ModuleFigureKind, type RowFunction,
 } from './engine/core/module.ts'
 // (markupText: text with every module's notation in it as inline maths, as a sheet's text and titles have it: `{KCl}` a formula.)
 export { markupText } from './engine/core/module.ts'
@@ -95,7 +95,7 @@ export { EXACT } from './maths/sigfigs.ts'
 export { POLYNOMIAL_KIND, Solver, contains, countOccurrences } from './maths/solve.ts'
 export { isRealValue, magnitudeOf, normalise, sameValue, withMagnitude } from './engine/core/normalise.ts'
 export {
-  ExplainedError, readableUnitError, SHOWN_STEPS, seriesDefinitions, showsWorking, type ShownSteps, type Definition, type LineResult, type ResultBlock, type TraceLine,
+  ExplainedError, layoutEquation, readableUnitError, SHOWN_STEPS, seriesDefinitions, showsWorking, type EquationParts, type ShownSteps, type Definition, type LineResult, type ResultBlock, type TraceLine,
 } from './engine/core/results.ts'
 export { CONVERSION_TAIL, NAME_IN_LINE } from './engine/core/literals.ts'
 export {

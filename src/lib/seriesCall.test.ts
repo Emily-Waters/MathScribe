@@ -118,6 +118,49 @@ describe('a series in square brackets', () => {
     expect(shown(inSteps('only.name.val.unc'))).toMatch(/^m = \(1\.00, 1\.50, 5\.00\) N\s+3 values$/)
   })
 
+  it('shows a series in its rule by its display name, a namespaced one too', () => {
+    const tex = lines('T = [1.13 s, 1.21 s]\nsquared.T:"$T^2$" = [T^2]\nL = [30.8 cm, 35.9 cm]\ng = [L / squared.T]').at(-1)!.tex
+    expect(tex).toMatch(/^g_\{i\} = \\frac\{L_\{i\}\}\{T\^2_\{i\}\} = /)
+  })
+
+  describe('a function that works row by row, its rule in square brackets', () => {
+    const data = 'L = [30.8 cm pm 0.5 cm, 35.9 cm pm 0.5 cm]\nT = [1.13 s pm 0.01 s, 1.21 s pm 0.01 s]\n'
+    const G = 'G(L, T):"$g$" = [4 * pi^2 * L / T^2]\n'
+
+    it('is shown as its rule, in a row', () => {
+      expect(lines(G).at(-1)!.tex).toBe('g_{i} = \\frac{4 {\\pi}^{2} L_{i}}{{T_{i}}^{2}}')
+      expect(lines('G(L, T) = [L / T^2]').at(-1)!.tex).toBe('G\\left(L, T\\right) = \\frac{L_{i}}{{T_{i}}^{2}}')
+    })
+
+    it('makes a series on a line that calls it with series, as its rule with them in would', () => {
+      expect(lines(`${data}${G}exp.g = G(L, T)`).at(-1)!.tex).toBe('g_{\\mathrm{exp},i} = \\frac{4 {\\pi}^{2} L_{i}}{{T_{i}}^{2}} = '
+        + '\\left(9.5 \\pm 0.2,\\ 9.7 \\pm 0.2\\right)\\,\\mathrm{m}/\\mathrm{s}^{2}\\quad \\text{2 values}')
+      expect(value(`${data}${G}exp.g = G(L, T)\nw = exp.g.count`)).toBe('2')
+      // (A value given with a series is the same in every row.)
+      expect(value(`${data}${G}exp.g = G(L, 1.13 s)\nw = exp.g[1]`)).toBe('(9.52 ± 0.15) m/s^2')
+    })
+
+    it('is one value, called with values', () => {
+      expect(value(`${G}h = G(30.8 cm, 1.13 s)`)).toBe('9.52 m/s^2')
+    })
+
+    it('is one formula', () => {
+      expect(lines('G(L, T) = [L, T]').at(-1)!.error).toBe('A function\'s rule is one formula, worked out for each row: G(L, T) = [4 * pi^2 * L / T^2].')
+    })
+  })
+
+  it('shows what @steps says on every series line: listed, a rule, a slice, on its own, taken apart', () => {
+    const body = ['t = [1.21 s, 1.17 s, 1.24 s]', 'v = [2 * t]', 'z = t[2:3]', 't', '[a, ...rest] = t']
+    const texOf = (chain: string) => lines(`@steps.${chain} {\n${body.map((b) => `    ${b}`).join('\n')}\n}`)
+      .filter((l) => body.includes(l.source.trim())).map((l) => l.tex)
+    expect(texOf('only.name')).toEqual(['t', 'v', 'z', 't', 'a,\\qquad \\mathrm{rest}'])
+    const values = texOf('only.val')
+    expect(values[0]).toBe('\\left(1.21,\\ 1.17,\\ 1.24\\right)\\,\\mathrm{s}\\quad \\text{3 values}')
+    expect(values.every((tex) => !tex.includes(' = '))).toBe(true)
+    // (In names: a rule's, and the series a slice is of; one listed is its values.)
+    expect(texOf('only.name.sym').slice(1, 4)).toEqual(['v_{i} = 2 t_{i}', 'z = t_{2:3}', 't'])
+  })
+
   it('shortens a long series, and is listed for suggestions by its first and last values', () => {
     const source = 'n = [1, 2, 3, 4, 5, 6, 7, 8]\n'
     expect(shown(source)).toMatch(/^n = \(1, 2, 3, …, 7, 8\)\s+8 values$/)

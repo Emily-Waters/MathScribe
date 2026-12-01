@@ -103,6 +103,8 @@ export interface ModuleHost {
   expandConstants(text: string): { text: string; error?: string }
   /** Whether the sheet defines a function of this name (which then wins over a built-in one). */
   isUserFunction(name: string): boolean
+  /** The sheet's function of this name, if it works row by row (`G(L, T) = [4 * pi^2 * L / T^2]`: FunctionBodyRewrite.byRow). */
+  rowFunction(name: string): RowFunction | undefined
   /** Each uncertainty source's contribution to an expression's value. */
   propagate(node: Expr): Contributions
   /** The sig figs an expression's value has, from the numbers in it as typed. */
@@ -275,6 +277,19 @@ export interface FunctionBodyRewrite {
   expression: string
   /** What it follows from, as LaTeX, shown before the function's head with ⇒: `F = m a`. */
   given?: string
+  /**
+   * It works row by row (`G(L, T) = [4 * pi^2 * L / T^2]`, the series module's): a
+   * line that's a call to it, given series, makes a series (ModuleHost.rowFunction).
+   * Its definition shows its head with each row's subscript and this (`row`, i),
+   * `body`, its formula in rows: G_i = 4π² L_i / T_i².
+   */
+  byRow?: { body: string; row: string }
+}
+
+/** A sheet's function that works row by row (FunctionBodyRewrite.byRow): its parameters, and its formula as typed. */
+export interface RowFunction {
+  params: readonly string[]
+  expression: string
 }
 
 export interface DerivedVariable {

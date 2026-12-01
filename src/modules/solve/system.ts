@@ -10,7 +10,7 @@
 import {
   assign, contains, countOccurrences, type Expr, type FormLine, isSymbol, LineForm, type LineResult, lineShape, type ModuleHost,
   NODE_KIND, OP, operator, paren, parseTupleName, symbol, transform, SIGIL, soleCall, Solver, splitArgs, splitEquation, symbolTex, type TraceLine,
-  type TupleName, typedNumbers,
+  type TupleName, typedNumbers, layoutEquation, STEP_KIND,
 } from '../../lib/plugin.ts'
 import { SOLVE_FUNCTION } from './syntax.ts'
 
@@ -117,7 +117,8 @@ function solveSystem(entries: readonly string[], equationsText: string, line: Fo
   }
 
   // Work each out, last first: the last is in known values only, and each one before it uses those after.
-  const trace: TraceLine[] = [...prelude]
+  // (The equations, as the step in names, shown if it is.)
+  const trace: TraceLine[] = line.shown.has(STEP_KIND.sym) ? [...prelude] : []
   let warning: string | undefined
   for (const { x, expr } of steps.reverse()) {
     const target = targets[names.indexOf(x)]
@@ -133,5 +134,8 @@ function solveSystem(entries: readonly string[], equationsText: string, line: Fo
     const v = host.variable(n)!
     return host.inNotation(v.notation, () => host.valueTex(v.value, v.sf, host.total(v.contributions, v.value), v.uncSf, v.declared === true))
   })
-  return { tex: `\\left(${shownNames}\\right) = \\left(${values.join(',\\ ')}\\right)`, trace, warning }
+  // The unknowns (`name`), then their values (`val`), each if its step is shown.
+  const unknowns = `\\left(${shownNames}\\right)`
+  const tex = layoutEquation(line.shown, { lhs: unknowns, expr: unknowns, steps: [], result: `\\left(${values.join(',\\ ')}\\right)`, bareSymbol: true })
+  return { tex, trace, warning }
 }

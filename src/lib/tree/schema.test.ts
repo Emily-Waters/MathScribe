@@ -53,7 +53,8 @@ describe('the JSON Schema', () => {
       expect(matches(tree, schema, schema)).toBe(true)
       expect(treeProblems(tree)).toEqual([])
     }
-  })
+    // (Every sheet takes a while: past 5 s on a slower machine running the whole suite.)
+  }, 30_000)
 
   it('rejects what isn’t a tree, as the tree’s own check does', () => {
     const line = { kind: NODE_KIND.calc, parts: [{ t: TOKEN_KIND.body, text: 'x = 1' }] }

@@ -477,6 +477,20 @@ t.sum
 t[2]
 ```
 
+A function can work row by row: its formula in square brackets, G(L, T):"\$g\$" = \[4 \* pi^2 \* L / T^2\], shown as its rule, g\_i = 4π² L\_i / T\_i². A line that calls it with series makes a series, as the rule with them in would: exp.g = G(L, T).
+
+- Called with values only, it's one value: G(30.8 cm, 1.13 s). A value given with a series is the same in every row: G(L, 1.13 s).
+- Its call is the whole of the line, as a rule is: inside a formula (2 \* G(L, T)) a series isn't one value.
+- A function without brackets works out one value; \[G(L, T)\] works it out for each row.
+
+```
+L = [30.8 cm pm 0.5 cm, 35.9 cm pm 0.5 cm, 41.0 cm pm 0.5 cm]
+T = [1.13 s pm 0.01 s, 1.21 s pm 0.01 s, 1.31 s pm 0.01 s]
+G(L, T):"$g$" = [4 * pi^2 * L / T^2]
+exp.g = G(L, T)
+exp.g.avg
+```
+
 A series can be words, each in quotes: letters = \["a", "b", "c"\]. They're shown as they are, without the quotes: letters\[2\] is b.
 
 - Maths in \$…\$ is drawn: "\$x^2\$" is x squared, "\$\\theta\_0\$" is θ₀. Backslashes are kept as typed, for LaTeX.
@@ -956,7 +970,7 @@ A one-line function, written as in maths.
 - A function reads variables from where it's defined, as they are when it's called: g = 1.62 m/s^2 after h(t) = g \* t^2 / 2 is the g h(2 s) uses. One defined in a @scope block is only seen in that block.
 - Units, sig figs and uncertainties carry through a call. A variable the body reads from outside gives its value but not its uncertainty: pass it as a parameter if that matters.
 - Your function wins over a built-in of the same name: sum(a, b) = ….
-- Its name on its own, f, shows its definition, f(x) = 2x² + 1, without working anything out; so does \{\{f\}\} in text. A function's block shows its head, f(x, y).
+- Its name on its own, f, shows its definition, f(x) = 2x² + 1, without working anything out; so does \{\{f\}\} in text. A function's block shows its head, f(x, y); so does @steps.only.name (f(x), or its display name).
 
 ```
 f(x) = 2 * x^2 + 1
@@ -1346,6 +1360,7 @@ A line's working is made of steps: its name, the expression in names (sym), the 
 - Blocks inside each other build from the outside in: the nearest .full, .only or .sheet sets the steps, and the chains inside it change them.
 - Steps appear in their order, whatever order they're written in. A line with an error shows every step.
 - On a line that's just a name, sym is how it's worked out: a variable's definition (T = x + y), delta F's formula (δF = √(…)), t.avg's (t̄ = (1/n)Σ tᵢ).
+- Every line has them, whatever it makes: a value typed as it is (m = 2.0 kg) is its val, so @steps.only.name shows m; a series' values and their count are its val, and its rule (v\_i = 2 t\_i) or the series it's a slice of its sym; @tuple(x, y) = @solve(…) shows its equations as its sym.
 - A one-line function's body can be in a @steps block of its own, f(x) = @steps.only.name.val \{ 2 \* x \}: its working shows those steps whatever a call's block says. Otherwise a function's working shows the steps of the @steps blocks around where it's written, then around the call, then any in its body.
 - Which steps show is only ever set by a @steps block: a single line takes its own by sitting in one.
 - An error, each explained: .not twice; .not or .only with nothing after it; a step both shown and left out; .not after .only; more than one of .full, .only and .sheet, or one not first; a word that isn't a step; every step left out (for that, @layout.hidden).

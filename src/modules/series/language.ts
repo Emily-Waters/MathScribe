@@ -77,6 +77,26 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         }],
       },
       {
+        explain: 'A function can work row by row: its formula in square brackets, G(L, T):"$g$" = [4 * pi^2 * L / T^2], '
+          + 'shown as its rule, g_i = 4π² L_i / T_i². A line that calls it with series makes a series, as the rule '
+          + 'with them in would: exp.g = G(L, T).',
+        rules: [
+          'Called with values only, it\'s one value: G(30.8 cm, 1.13 s). A value given with a series is the same in '
+            + 'every row: G(L, 1.13 s).',
+          'Its call is the whole of the line, as a rule is: inside a formula (2 * G(L, T)) a series isn\'t one value.',
+          'A function without brackets works out one value; [G(L, T)] works it out for each row.',
+        ],
+        examples: [{
+          source: [
+            'L = [30.8 cm pm 0.5 cm, 35.9 cm pm 0.5 cm, 41.0 cm pm 0.5 cm]',
+            'T = [1.13 s pm 0.01 s, 1.21 s pm 0.01 s, 1.31 s pm 0.01 s]',
+            'G(L, T):"$g$" = [4 * pi^2 * L / T^2]',
+            'exp.g = G(L, T)',
+            'exp.g.avg',
+          ].join('\n'),
+        }],
+      },
+      {
         explain: 'A series can be words, each in quotes: letters = ["a", "b", "c"]. They\'re shown as they are, '
           + 'without the quotes: letters[2] is b.',
         rules: [

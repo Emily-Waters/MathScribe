@@ -6,7 +6,7 @@
  * again, inside the function, so that stays in the Calculator: traceCall.)
  */
 import {
-  call, compile, evaluateCompiled, isCall, multiply, symbol, transform, type CallExpr, type CompiledExpr, type Expr, type Value,
+  call, compile, evaluateCompiled, isCall, isConstant, isSymbol, multiply, paren, symbol, transform, type CallExpr, type CompiledExpr, type Expr, type Value,
 } from '../../maths/library/index.ts'
 import { parameterDeltas } from './propagation.ts'
 import { argumentUncertaintyName } from '../../sheet/names.ts'
@@ -17,7 +17,7 @@ import { nestBrackets } from '../../maths/brackets.ts'
 import { SETTING_PLACE, moduleSettingProblem, type FunctionBodyRewrite, type TupleLook } from './module.ts'
 import { TEX_IMPLIES } from '../../latex/syntax.ts'
 import type { LineResult } from './results.ts'
-import { symbolTex, unitTex, resultUnitTex } from './tex.ts'
+import { symbolTex, unitTex, resultUnitTex, withSubscriptTex } from './tex.ts'
 import { innerValues, type Variables } from './scope.ts'
 import type { FunctionBody, UserFunction } from './functions.ts'
 import { toDisplayUnit, declarationOf, isDisplayNameSetting, type Declaration } from './declarations.ts'
@@ -138,7 +138,10 @@ export class SheetFunctions {
     const rewritten = this.host.functionBody(typed, params)
     if (rewritten && 'error' in rewritten) return { tex: head.signature, error: rewritten.error }
     const expression = rewritten?.expression ?? typed
-    const signature = rewritten?.given ? `{${rewritten.given}} ${TEX_IMPLIES} ${head.signature}` : head.signature
+    // (One that works row by row, G(L, T) = [4 * pi^2 * L / T^2], has its head in a row: G_i = 4π² L_i / T_i².)
+    const byRow = rewritten?.byRow
+    const shownHead = byRow && head.label !== undefined ? withSubscriptTex(head.signature, byRow.row) : head.signature
+    const signature = rewritten?.given ? `{${rewritten.given}} ${TEX_IMPLIES} ${shownHead}` : shownHead
     const fail = (error: string): LineResult => ({ tex: signature, error })
 
     let code: CompiledExpr
@@ -151,7 +154,7 @@ export class SheetFunctions {
       if (expanded.error) throw new Error(expanded.error)
       const node = this.host.parse(expanded.text)
       code = compile(node)
-      tex = `${signature} = ${this.host.tex(node, expression)}${inUnit}`
+      tex = `${signature} = ${byRow?.body ?? this.host.tex(node, expression)}${inUnit}`
     } catch (e) {
       return fail((e as Error).message)
     }
@@ -169,7 +172,7 @@ export class SheetFunctions {
       return shownResult(evaluateCompiled(code, local), head)
     }
     const definition = nestBrackets(tex)
-    this.keep(name, fn, { ...head, expression, definition, definedIn, multiline, steps, ownSteps, deltas })
+    this.keep(name, fn, { ...head, head: head.signature, expression, definition, byRow: !!byRow, definedIn, multiline, steps, ownSteps, deltas })
     return { tex: definition }
   }
 
@@ -191,7 +194,7 @@ export class SheetFunctions {
       if (args.length !== head.params.length) throw new Error(wrongArguments(name, head.params, args))
       return this.host.callQuietly(name, this.of(fn)!, args)
     }
-    this.keep(name, fn, { ...head, expression: '', definition: head.signature, body, definedIn, multiline, steps, deltas: [] })
+    this.keep(name, fn, { ...head, head: head.signature, expression: '', definition: head.signature, body, definedIn, multiline, steps, deltas: [] })
     return { tex: head.signature }
   }
 
@@ -202,6 +205,30 @@ export class SheetFunctions {
     const local = innerValues(definedIn)
     params.forEach((p, i) => local.set(p, castArgument(p, casts[i], args[i])))
     return local
+  }
+
+  /**
+   * An expression with each call to a one-line function (`only` those it says, if
+   * given) written out as its formula, the arguments in place of its parameters:
+   * g(m), for g(m) = 4 pi^2 / m, is (4 pi^2 / (m)). So its derivative can be
+   * worked out, and a call shown as its formula. A function's block, one that casts
+   * its arguments or uses their uncertainties stays a call.
+   */
+  inlined(node: Expr, only: (name: string) => boolean = () => true): Expr {
+    return transform(node, (n) => {
+      if (!isCall(n) || !only(n.fn.name)) return n
+      const def = this.named(n.fn.name)
+      if (!def || def.body || def.deltas.length || def.casts.some(Boolean) || def.params.length !== n.args.length) return n
+      const expanded = this.host.expandConstants(def.expression)
+      if (expanded.error) return n
+      const args = n.args.map((a) => this.inlined(a, only))
+      const body = this.inlined(this.host.parse(expanded.text), only)
+      return paren(transform(body, (m, path) => {
+        const at = isSymbol(m) && path !== 'fn' ? def.params.indexOf(m.name) : -1
+        // (An argument that's more than a name or a number in brackets, so it stays whole: 2 (a + b).)
+        return at < 0 ? m : isSymbol(args[at]) || isConstant(args[at]) ? args[at] : paren(args[at])
+      }))
+    })
   }
 
   /** Keep a function: what's kept about it, and the callable itself, in scope by its name. */

@@ -20,7 +20,7 @@ import { SERIES_BLOCK, SERIES_FIGURE, TABLE_CAPTION, type TableData } from './ta
 import { TableView } from './tableView.tsx'
 import { SERIES_CALL } from './syntax.ts'
 import { PlotForm } from './plot.ts'
-import { SeriesForm, SeriesShownForm, UnpackedSeriesForm } from './series.ts'
+import { SeriesForm, SeriesShownForm, UnpackedSeriesForm, rowFunctionBody } from './series.ts'
 import { TableForm } from './table.ts'
 import { WhereStep } from './where.ts'
 import { ExtremeStep, PICKED_FUNCTIONS, namedPicks, pickedTex } from './extremes.ts'
@@ -28,7 +28,7 @@ import { LIST_STAT_FUNCTIONS, ListStatStep, listStatTex, namedListStats } from '
 import { tableMenu } from './tableMenu.ts'
 import { memberLabelsExtension } from './memberLabels.ts'
 import { SERIES_TOPICS } from './language.ts'
-import type { CallExpr, Expr, ModuleHost, PlacedTopic } from '../../lib/plugin.ts'
+import type { CallExpr, Expr, FunctionBodyRewrite, ModuleHost, PlacedTopic } from '../../lib/plugin.ts'
 
 /** The series module's kinds of block (one object, as blockKinds asks). */
 const SERIES_BLOCK_KINDS: Readonly<Record<string, ModuleBlockKind>> = {
@@ -78,6 +78,11 @@ export class SeriesModule extends EngineModule implements ReadsLines {
   }
 
   override readonly lineForms: readonly LineForm[] = [new TableForm(), new PlotForm(), new SeriesForm(), new UnpackedSeriesForm(), new SeriesShownForm()]
+
+  /** `G(L, T) = [4 * pi^2 * L / T^2]`: a function that works row by row, a line calling it with series making a series. */
+  override functionBody(written: string, params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
+    return rowFunctionBody(written, params, host)
+  }
 
   /** Its part of a sheet's tree: a call's settings after its `;`, as one token. */
   override grammar(): ModuleGrammar {

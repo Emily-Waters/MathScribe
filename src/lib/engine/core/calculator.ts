@@ -159,6 +159,7 @@ export class Calculator {
     store: (name, fields) => this.store(name, fields),
     displayNumber: (value) => this.display.split(value, EXACT)?.x,
     tex: (node, literals) => this.working.tex(node, literals),
+    inlined: (node) => this.functions.inlined(node),
     nameTex: (name) => this.working.nameTex(name),
     variableNode: (name) => this.working.variableNode(name),
     uncertaintyTex: (unc, like, uncSf) => this.display.uncertaintyTex(unc, like, uncSf),
@@ -206,6 +207,10 @@ export class Calculator {
     evaluateNode: (node) => evaluate(node, this.scope) as unknown,
     expandConstants: (text) => this.constants.expand(text),
     isUserFunction: (name) => this.functions.has(name),
+    rowFunction: (name) => {
+      const def = this.functions.named(name)
+      return def?.byRow ? { params: def.params, expression: def.expression } : undefined
+    },
     propagate: (node) => this.uncertainty.propagate(node),
     sigFigs: (node, literals) => this.sigFigs.of(node, literals, false),
     inScratchScope: (fn) => {
@@ -263,9 +268,13 @@ export class Calculator {
     const v = this.vars.get(name)
     const own = v?.label ?? v?.symbol ?? this.seriesNames.get(name)?.tex
     if (own !== undefined || v) return own
-    const at = name.indexOf(SUBSCRIPT)
-    const series = at > 0 && !name.startsWith(JOIN, at) ? this.seriesNames.get(name.slice(0, at)) : undefined
-    return series && withSubscriptTex(series.tex, subscriptPart(name.slice(at + SUBSCRIPT.length)))
+    // (At any `_` that isn't a dot's join, so a namespaced series' row is its too: squared.T_i, squared__T_i.)
+    for (let at = name.indexOf(SUBSCRIPT); at > 0; at = name.indexOf(SUBSCRIPT, at + SUBSCRIPT.length)) {
+      if (name.startsWith(JOIN, at) || name.startsWith(JOIN, at - SUBSCRIPT.length)) continue
+      const series = this.seriesNames.get(name.slice(0, at))
+      if (series) return withSubscriptTex(series.tex, subscriptPart(name.slice(at + SUBSCRIPT.length)))
+    }
+    return undefined
   }
 
   /** A name (the engine's, a hidden one too: t__2, delta__x) as the working draws it: by its display name, or one made from another's (see WorkingTex.nameTex). */
@@ -1008,9 +1017,10 @@ export class Calculator {
       // `f(x):3:deg = …`: settings for what the function gives back.
       return this.functions.define(target.name, params, shape.value, this.multiline, this.lineSteps, target.settings)
     }
-    // `f` on its own, a sheet's function: its definition, f(x) = x^2 + x, not worked out.
+    // `f` on its own, a sheet's function: its definition, f(x) = x^2 + x, not worked out (its formula is both its
+    // step in names and its value, as {{f}} shows it); its head alone (f(x), or its display name) with neither.
     const named = IS_NAME.test(line.text.trim()) ? this.functions.named(line.text.trim()) : undefined
-    if (named) return { tex: named.definition }
+    if (named) return { tex: line.shown.has(STEP_KIND.sym) || line.shown.has(STEP_KIND.val) ? named.definition : named.head }
     return undefined
   }
 
@@ -1193,7 +1203,10 @@ export class Calculator {
     // only if an error shows the line in full: a sheet's many such lines would otherwise make them all.
     const worksOut = showsWorking(showing)
     const later: (() => Step[])[] = []
-    const step = (make: () => Step[]) => (worksOut ? steps.push(...make()) : later.push(make))
+    // (Its values in the working in a block's `.sci` or `.dec` too, as its result is: 0.0004 s, not 4 × 10⁻⁴ s, in .dec.)
+    const blockNotation = this.lineNotation.block
+    const inBlock = (make: () => Step[]) => (blockNotation ? () => this.display.inNotation(blockNotation, make) : make)
+    const step = (make: () => Step[]) => (worksOut ? steps.push(...inBlock(make)()) : later.push(inBlock(make)))
     const parts = (result?: string): EquationParts =>
       ({ lhs: lhsTex, expr: exprTex, steps, result, bareSymbol: isSymbol(bare), given: ctx.given })
     /** The line in full, as an error shows it: with its steps, the ones left for later too. */
@@ -1264,7 +1277,9 @@ export class Calculator {
     if (agg) step(() => this.aggregates.working(agg))
     // A line that's just a variable's name: what it was defined as, in names (T = x + y), its step in names.
     const definition = isSymbol(bare) && !assigned && !uncRef && !agg ? this.vars.get(bare.name)?.def : undefined
-    if (definition) step(() => [stepOf(STEP_KIND.sym, this.working.tex(definition, new Map()))])
+    // (A call in it to a function with a display name, as its formula, as a line that's the call shows it: g = 4π²/m.)
+    const labelled = (f: string) => this.vars.get(f)?.label !== undefined
+    if (definition) step(() => [stepOf(STEP_KIND.sym, this.working.tex(unwrap(this.functions.inlined(definition, labelled)), new Map()))])
 
     // A module's calls written as the names they come to (`\max(t)` as t_3), as a step of its own, which the values go into.
     const named = wholeLineTraced ? shown : this.modules.reduce((n, m) => m.namedWorking(n, this.host) ?? n, shown)

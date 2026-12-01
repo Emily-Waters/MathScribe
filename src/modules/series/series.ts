@@ -23,10 +23,10 @@
  * them, as a selection does. A series made again replaces the one before.
  */
 import {
-  ASSIGN, type Definition, SHOWN_STEPS, showsWorking, STEP_KIND, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
+  ASSIGN, type Definition, layoutEquation, SHOWN_STEPS, type ShownSteps, STEP_KIND, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
   SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, lexExpression, lineShape, lineTokens, magnitude,
   quantity, parseSliceName, regex, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
-  ROW_SEPARATOR, TERNARY, closingIndex, splitTopLevel, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
+  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, closingIndex, soleCall, splitArgs, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
 } from '../../lib/plugin.ts'
 import { rowErrors, seriesUsedIn, sharedRows, withRowValues } from './columns.ts'
 import { cellParts } from './table.ts'
@@ -61,6 +61,9 @@ const TRAILING_ZERO = WHOLE_ENDING_IN_ZERO
 /** A number's sign. */
 const SIGN = LEADING_MINUS
 
+/** Text that's a number and nothing else: `2`, `-0.5`. */
+const NUMBER_ONLY = regex(src`^${SIGNED_NUMBER}$`)
+
 /** A number as a range's from, to or step is typed, and its unit (1: the number, 2: the unit, if any). */
 const RANGE_PART = regex(src`^(${SIGNED_NUMBER})\s*(.*)$`)
 
@@ -71,6 +74,8 @@ const WRITTEN = {
   range: 't = [0 s:2.0 s:0.1 s]',
   spread: 'y = [...x, 11 s]',
   unpacked: '[a, ...rest] = x',
+  /** A function that works row by row. */
+  ruleFunction: 'G(L, T) = [4 * pi^2 * L / T^2]',
 } as const
 
 /** A setting that's a number of sig figs: `m:3`. */
@@ -134,9 +139,24 @@ export const seriesNameTex = (host: ModuleHost, name: string) => {
   return shown(name) ?? symbolTex(name, shown)
 }
 
-/** A series' name, then its values: `t = (1.52, 1.48) s   2 values`. */
-const listedTex = (host: ModuleHost, name: string, members: string[]) =>
-  `${seriesNameTex(host, name)}${SERIES_TEX.equals}${valuesTex(host, members)}${SERIES_TEX.count(members.length)}`
+/** A series' values and how many there are: `(1.52, 1.48) s   2 values`, its result. */
+const valuesWithCount = (host: ModuleHost, members: string[]) => `${valuesTex(host, members)}${SERIES_TEX.count(members.length)}`
+
+/**
+ * A series' line, showing what its steps (`@steps`) say, as any line does: its
+ * name (`name`), what it's made from (`sym`: a rule, v_i = d_i / t_i, or the
+ * series it's a slice of; for one listed, its values are what it's made from),
+ * and its values with their count (`val`).
+ */
+const seriesLine = (shown: ShownSteps, name: string, from: string | undefined, values: string) =>
+  layoutEquation(shown, { lhs: name, expr: from ?? values, steps: [], result: values })
+
+/** A series' name, then its values: `t = (1.52, 1.48) s   2 values` (each shown if its step is). */
+const listedTex = (host: ModuleHost, shown: ShownSteps, name: string, members: string[]) => {
+  const nameTex = seriesNameTex(host, name)
+  // (On a line of its own, its name is what it's made from: t = (…), not t = t = (…).)
+  return seriesLine(shown, nameTex, nameTex, valuesWithCount(host, members))
+}
 
 /**
  * What's between a value's square brackets, if the whole of it is in them:
@@ -149,6 +169,42 @@ function bracketed(value: string): string | undefined {
   if (first?.t !== TOKEN_KIND.delimiter || first.text !== MEMBER_INDEX.open) return undefined
   const close = closingIndex(tokens, 0)
   return close === tokens.length - 1 && tokens[close].text === MEMBER_INDEX.close ? value.trim().slice(1, -1) : undefined
+}
+
+/** A formula with each name in `names` replaced by its text (each whole, in brackets unless it's a name or a number). */
+function withNamesAs(formula: string, names: readonly string[], texts: readonly string[]): string {
+  const whole = (text: string) => (IS_NAME.test(text) || NUMBER_ONLY.test(text) ? text : `${ROUND_BRACKETS.open}${text}${ROUND_BRACKETS.close}`)
+  return withRowValues(formula, new Map(names.map((n, i) => [n, new Map([[0, whole(texts[i].trim())]])])), 0)
+}
+
+/**
+ * A function's body that's a rule in square brackets, `G(L, T) = [4 * pi^2 * L / T^2]`:
+ * a function that works row by row. Called with values it's its formula; a line
+ * that's a call to it given series (`g = G(L, T)`) makes a series, as the rule with
+ * them in would (rowCall). Its definition shows the formula in a row: G_i = 4π² L_i / T_i².
+ */
+export function rowFunctionBody(written: string, params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
+  const formula = bracketed(written)
+  if (formula === undefined) return undefined
+  if (piecesAt(formula, SEPARATOR).length > 1 || piecesAt(formula, SLICE_COLON).length > 1) {
+    return { error: `A function's rule is one formula, worked out for each row: ${WRITTEN.ruleFunction}.` }
+  }
+  const inRow = withNamesAs(formula, params, params.map((p) => `${p}${SUBSCRIPT}${ROW_INDEX}`))
+  return { expression: formula, byRow: { body: host.expressionTex(host.expandConstants(inRow).text), row: ROW_INDEX } }
+}
+
+/**
+ * A line's value that's a call to a function that works row by row, given at
+ * least one series (`G(L, T)`): its rule with what it's given in place of its
+ * parameters, `4 * pi^2 * L / T^2`; undefined otherwise (called with values, it's a value).
+ */
+function rowCall(host: ModuleHost, parts: readonly Part[]): string | undefined {
+  const call = soleCall(parts)
+  const fn = call && host.rowFunction(call.callee)
+  if (!fn) return undefined
+  const args = splitArgs(call.args)
+  if (args.length !== fn.params.length || !args.some((a) => seriesUsedIn(host, a).size)) return undefined
+  return withNamesAs(fn.expression, fn.params, args)
 }
 
 /** Text split at a delimiter at its top level (not in a call's, a member's or a label's brackets), as the tree reads it, each piece trimmed. */
@@ -206,7 +262,7 @@ export class SeriesShownForm extends LineForm {
     if (!IS_NAME.test(line.text) || host.has(line.text)) return undefined
     const rows = host.seriesRows(line.text)
     if (!rows.size) return undefined
-    return { tex: listedTex(host, line.text, [...rows.values()]) }
+    return { tex: listedTex(host, line.shown, line.text, [...rows.values()]) }
   }
 }
 
@@ -214,7 +270,10 @@ export class SeriesForm extends LineForm {
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
     const shape = lineShape(line.text)
     const target = shape.target
-    const inner = bracketed(shape.value)
+    // `G(L, T) = [4 * pi^2 * L / T^2]`: a function that works row by row, defined as any function is (rowFunctionBody).
+    if (target?.kind === NODE_KIND.functionHead) return undefined
+    // `g = G(L, T)`, a call to one given series: its rule, with what it's given in place of its parameters.
+    const inner = bracketed(shape.value) ?? (target?.kind === NODE_KIND.assigned ? rowCall(host, shape.valueParts) : undefined)
     // Another series, or a slice of one: `z = m[2:4]` (read already as the series it is).
     const other = inner === undefined && target?.kind === NODE_KIND.assigned && IS_NAME.test(shape.value) && !host.has(shape.value)
       ? host.seriesRows(shape.value) : undefined
@@ -243,7 +302,7 @@ export class SeriesForm extends LineForm {
       const rows = picked.map((_, i) => i + 1)
       const members = rows.map((n) => seriesMemberName(name, n))
       return {
-        tex: `${nameTex}${SERIES_TEX.equals}${seriesNameTex(host, shape.value)}${SERIES_TEX.equals}${valuesTex(host, members)}${SERIES_TEX.count(members.length)}`,
+        tex: seriesLine(line.shown, nameTex, seriesNameTex(host, shape.value), valuesWithCount(host, members)),
         defines: definitions(name, rows),
       }
     }
@@ -342,16 +401,12 @@ export class SeriesForm extends LineForm {
 
     const error = rowErrors(errors, (n) => `${n} more`)
     if (!made.length) return { tex: '', error }
-    const values = valuesTex(host, made.map((n) => seriesMemberName(name, n)))
-    const count = SERIES_TEX.count(made.length)
-    // (A rule's left-hand side is the series' member in row i, v_i, by its display name if it has one.)
-    const lhs = rule ? withSubscriptTex(nameTex, ROW_INDEX) : nameTex
-    const pieces = !rule ? [nameTex, values]
-      : !line.shown.has(STEP_KIND.val) ? [lhs, rule]
-        : !showsWorking(line.shown) ? [nameTex, values]
-          : [lhs, rule, values]
+    const values = valuesWithCount(host, made.map((n) => seriesMemberName(name, n)))
+    // (A rule's left-hand side, beside it, is the series' member in row i, v_i, by its display name if it has one;
+    // the series' name, v, beside its values alone.)
+    const lhs = rule && line.shown.has(STEP_KIND.sym) ? withSubscriptTex(nameTex, ROW_INDEX) : nameTex
     return {
-      tex: `${pieces.join(SERIES_TEX.equals)}${count}`,
+      tex: seriesLine(line.shown, lhs, rule, values),
       error,
       warning,
       defines: definitions(name, made),
@@ -390,8 +445,10 @@ export class UnpackedSeriesForm extends LineForm {
     // Each name its value: shown as a line assigning it would show it, and kept as the value itself.
     const shown: string[] = []
     const defines: Definition[] = []
+    // (Each shown as a value is, its name and value, as many of them as the line's steps show.)
+    const asValue = new Set([...line.shown].filter((w) => SHOWN_STEPS.value.has(w))) as ShownSteps
     for (const [i, name] of single.entries()) {
-      const result = host.evaluateLine(`${name} = ${members[i]}`, SHOWN_STEPS.value)
+      const result = host.evaluateLine(`${name} = ${members[i]}`, asValue)
       if (result.error) return { tex: '', error: `${name}: ${result.error}` }
       // (Kept as the value itself, as a spread value is: name − x[1] is exactly 0.)
       const source = host.variable(members[i])
@@ -408,7 +465,7 @@ export class UnpackedSeriesForm extends LineForm {
       host.setView(rest, [])
       host.setView(rest, left)
       const restMembers = left.map((_, i) => seriesMemberName(rest, i + 1))
-      shown.push(left.length ? listedTex(host, rest, restMembers) : `${symbolTex(rest)}${SERIES_TEX.equals}\\left(\\right)`)
+      shown.push(left.length ? listedTex(host, line.shown, rest, restMembers) : `${symbolTex(rest)}${SERIES_TEX.equals}\\left(\\right)`)
       defines.push(...definitions(rest, left.map((_, i) => i + 1)))
     }
     return { tex: shown.join(UNPACKED_BETWEEN), defines }

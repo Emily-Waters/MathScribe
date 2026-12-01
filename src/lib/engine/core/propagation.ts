@@ -86,6 +86,8 @@ type NudgeableValues = ScopeMap
 
 /** What uncertainties need of the Calculator they're worked out in. */
 export interface PropagationHost {
+  /** An expression with its calls to one-line functions written out as their formulas (SheetFunctions.inlined), so it can be differentiated. */
+  inlined(node: Expr): Expr
   /** A variable in scope, with everything kept about it. */
   variable(name: string): Variable | undefined
   /** A name's value in scope (a variable's, or a function). */
@@ -219,8 +221,10 @@ export class Propagation {
    * share an uncertainty source, since the simple formula assumes independence.
    */
   deltaWorking(name: string, letter: UncertaintyWord): Step[] {
-    const def = this.host.variable(name)?.def
-    if (!def) return []
+    const defined = this.host.variable(name)?.def
+    if (!defined) return []
+    // (A call in it, g(m), as its formula: its derivative can be worked out.)
+    const def = this.host.inlined(defined)
     const inputs = this.uncertainInputs(def).filter((n) => !isUncertaintyName(n))
     if (!inputs.length) return []
     const sources = inputs.map((n) => new Set(this.host.variable(n)?.contributions!.keys()))

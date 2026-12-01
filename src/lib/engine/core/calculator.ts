@@ -6,7 +6,7 @@
 import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
-import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, UNCERTAINTY_SHOWN, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, CALL, type Precision } from '../../syntax.ts'
+import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, UNCERTAINTY_SHOWN, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, CALL, OPERATOR, PLUS_MINUS_SIGN, type Precision } from '../../syntax.ts'
 import { TEX_LIST } from '../../latex/syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
@@ -38,7 +38,7 @@ import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions,
 import { NAME_THEN_SETTINGS, expandParenPm, splitPm } from './uncertainty.ts'
 import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
-import { NODE_KIND, TOKEN_KIND, isToken, type Part } from '../../tree/nodes.ts'
+import { NODE_KIND, TOKEN_KIND, isToken, type Part, type Token } from '../../tree/nodes.ts'
 import { lexExpression } from '../../tree/lexer.ts'
 import { assignedOf, lexLine, lineShape, soleCall, type LineShape } from '../../tree/shapes.ts'
 import { splitArgs } from '../../tree/topLevel.ts'
@@ -1121,6 +1121,10 @@ export class Calculator {
    */
   private expand(line: CoreLine): LineResult | undefined {
     const { declaration } = line
+    if (misspeltUncertainty(line.parts)) {
+      return { tex: '', error: `An uncertainty is written with ${KEYWORD.pm}: 2.00 kg ${KEYWORD.pm} 0.05 kg `
+        + `(${PLUS_MINUS_SIGN} is only how it's shown, and ${OPERATOR.add}${OPERATOR.subtract} would subtract it).` }
+    }
     // `delta F =` asks for F's uncertainty; a trailing = is just a prompt.
     const constants = this.constants.expand(withoutTrailingAssign(line.parts).trim())
     if (constants.error) return { tex: '', error: constants.error }
@@ -1661,6 +1665,22 @@ export class Calculator {
  * The variable an argument to a function's block is, if it's one's name and the
  * parameter takes it as it is (no cast): the parameter is then that variable.
  */
+/** Every token in some parts, in order, those inside nodes included. */
+const tokensIn = (parts: readonly Part[]): Token[] => parts.flatMap((p) => isToken(p) ? [p] : tokensIn(p.parts))
+
+/**
+ * Whether a line writes an uncertainty some other way than `pm`: as it's shown,
+ * `±`, or as `+-`, which mathjs reads as adding its negative (`2.00 kg +- 0.05 kg`
+ * would quietly be 1.95 kg). A `+` and a `-` with a space between, `3 + -2`, are
+ * maths as written.
+ */
+function misspeltUncertainty(parts: readonly Part[]): boolean {
+  const tokens = tokensIn(parts)
+  return tokens.some((t, i) => (t.t === TOKEN_KIND.unknown && t.text === PLUS_MINUS_SIGN)
+    || (t.t === TOKEN_KIND.delimiter && t.text === OPERATOR.add
+      && tokens[i + 1]?.t === TOKEN_KIND.delimiter && tokens[i + 1].text === OPERATOR.subtract))
+}
+
 /**
  * A line's text without a `=` it ends with, as the tree reads it (its last
  * token, at the top of the statement or the expression after its name's `=`):

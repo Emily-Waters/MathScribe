@@ -40,6 +40,12 @@ export const KEYWORD = words({ to: 'to', pm: 'pm', return: 'return' })
 export type Keyword = WordOf<typeof KEYWORD>
 
 /**
+ * How an uncertainty is shown, never how it's written (that's `pm`): typed in
+ * a line, it's an error saying so, as `+-` is.
+ */
+export const PLUS_MINUS_SIGN = '±'
+
+/**
  * What starts everything built in rather than written in the sheet: constants
  * (`@c`), functions (`@tuple(…)`, `@table(…)`), namespaces (`@chem.total(…)`,
  * `@layout.list {`) and blocks (`@scope(Title) {`, `@constants {`).

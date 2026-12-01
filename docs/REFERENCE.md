@@ -422,6 +422,7 @@ pm gives a value an uncertainty; it is shown as ±.
 
 - Write pm only where a value is defined, never inside a function's brackets: it propagates by itself.
 - (2.0 pm 0.1) kg brackets it; 3.50 m pm 0.05 takes the value's unit. A value without pm has none.
+- Write pm, never ± or +-: either is an error, as +- would otherwise subtract.
 
 ```
 d = 3.50 m pm 0.02 m

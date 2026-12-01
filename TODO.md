@@ -62,6 +62,23 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
 
 ## 2. Engineering documents (the gap to Mathcad)
 
+- [ ] `[high]` **Units shown as a reader expects** (2026-11-30, found
+      expanding the behaviours sheet). What a marker notices first:
+      - `2.35 s - 2.28 s` shows `7e1 ms`, not 0.07 s: a prefix and scientific
+        notation where plain digits read best.
+      - `2.0 N / 0.050 m` is `40. kg/s^2` (in a table's header too), where
+        `V/A` becomes Ω; it should be N/m.
+      - `8.314 J/(mol K)` shows `kg·m²/(s²·K·mol)`, in its own line and every
+        line using it; `J/mol/K` stays as typed.
+      - `(5.0 cm)^3` is `0.13 L`, while `2.0 cm * 3.0 cm * 4.0 cm` stays cm³.
+      - `12.0 N * 0.250 m` is `3.00 J`, for a torque.
+      - `cal` isn't a unit (calorimetry), and `2 * pi * 50 Hz to rad/s` can't
+        convert.
+      - `25.0 degC to K` is 298 K: an offset is added, so the decimal-place
+        rule gives 298.2 K.
+      - `3000 / 1 min` counts `1 min` as one sig fig (5e1 Hz); a 1 in front of
+        a unit, there to give it its size, is exact.
+
 - [ ] `[medium]` **Conversion-factor working**: show a calculation as a chain of
       fractions (2.755 × 10⁻² L × 0.01000 mol EDTA / 1 L), the factor-label
       method chemistry courses ask for.
@@ -116,7 +133,15 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       with the coefficients usable as mole ratios. `@chem.reaction` already
       checks a reaction balances; this would find its coefficients (1, 5, 3, 4).
 - [ ] `[medium]` **Equilibrium and pH helpers**: ICE tables, pH/pOH, K from
-      concentrations.
+      concentrations. (A log's sig figs: `-log10(1.0e-3)` shows 3.0, where
+      the rule for logs, as many decimals as the value's sig figs, gives 3.00.)
+- [ ] `[medium]` **A plain quantity beside one with a species** (2026-11-30).
+      A titration's `c_b = 0.1000 M` times a volume, put into `HCl.n = n_b *
+      rx.HCl / rx.NaOH`, or a yield's `38.5 g / CO2.m`, is an error until the
+      plain one is given its species (`0.1000 M {NaOH}`, `38.5 g {CO2}`). The
+      message is clear, but it's the step every student will trip on: look at
+      a plain quantity taking the species of what it's combined with, or the
+      error offering the quick fix.
 
 ## 5. Editor and plots
 
@@ -127,6 +152,12 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       through the error bars, and the gradient's uncertainty from them, as often
       taught in school and first-year labs; drawn dashed or dotted, with their
       slopes as variables (`p.slope_max`, `p.slope_min`).
+- [ ] `[high]` **A fit of a unitless series against one with units fails**
+      (2026-11-30): `@plot(x_t, y_t; fit linear)`, with `x_t` in s and `y_t`
+      plain numbers, gives `This couldn't be worked out: Unexpected "^" in
+      "(s)^-1"`, so its slope is undefined. That's every linearised plot: ln N
+      against t (decay), ln V against t (RC discharge), ln k against 1/T
+      (Arrhenius). Its y axis label is also empty (`ylabel={$$}`).
 - [ ] `[medium]` **A fit through the origin**, `fit proportional` (y = kx), for
       Hooke's law, Ohm's law and the like, where the intercept should be 0.
 - [ ] `[medium]` **Other fits**: quadratic, exponential, power law (with their
@@ -247,6 +278,32 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
 Each item is a design decision to settle before changing syntax, the Reference,
 tests, or the Create prompt:
 
+- [ ] `[high]` **Results that are wrong without an error** (2026-11-30, found
+      expanding the behaviours sheet). A lab report is only as good as the
+      trust in its numbers, so each of these should be an error or a warning:
+      - A substance's amount that fails to be set (`HCl.n = n_b * rx.HCl /
+        rx.NaOH`, `n_b` without a species) leaves it at its default 1 mol, and
+        the lines after go on with it: `c_a = HCl.n / V_a` shows 40.00 M HCl.
+      - `@solve(0 = v_0^2 - 2 * g_0 * h, h)` says "no real solution": the
+        bare `0` has no unit (`0 m^2/s^2` solves, 7.34 m). Read a bare 0 as
+        having any unit, or say the units don't match.
+      - `sin(30)` is −0.988 with no hint that degrees were likely meant (a
+        warning for a trig function of a bare number far from radians' range).
+      - `sqrt(-4)` is `2i` and `1/0` is `Infinity`, quietly.
+      - `{{T_mean}}` in `@text`, with `T_mean` undefined, goes into the export
+        as the text `{{T_mean}}`, with no error on the line.
+      - A display name reaches outside its `@scope`: `T:"Period"` in one scope
+        turns `p V = n R T` in another scope's `@formula` into `n R Period`
+        (and `@formula` shouldn't use a sheet's display names at all).
+      - The taken names (below) are part of this.
+- [ ] `[high]` **Errors in MathScribe's words, not mathjs's.** `y = x +` gives
+      `Unexpected end of expression (char 12)`, `v = (2.0 m` gives `Parenthesis
+      ) expected (char 32)`, `2.00 kg ± 0.05 kg` gives `Syntax error in part
+      "± (0.05 * unit("kg"))"` (now an error saying to write `pm`), and `8.314 J
+      mol^-1 K^-1` gives mathjs's `Unexpected type of argument in function
+      pow …`. The syntax tree can say what's wrong and where, as a quick fix
+      where there's one.
+
 - [ ] `[medium]` **How a value is shown, apart from its name.** `to` converts
       units in an expression (`v to km/h`, `to percent`), a function's
       parameters on entry (`m to kg`) and a constant's display (`@a_0:3 to
@@ -281,11 +338,21 @@ tests, or the Create prompt:
       uncertainties. A CSV's headers often come from elsewhere (a logger, a
       spreadsheet), so decide whether to keep one name or treat the headers
       as outside data and read them all.
-- [ ] `[low]` **`2.0 +- 0.1` is quietly `2.0 + (-0.1)`.** With `pm` the only
-      way to write an uncertainty, `+-` is now read as mathjs reads it. It
-      goes with "Clear errors for names that are taken" above.
-
 ## 8. Architecture and polish
+
+- [ ] `[high]` **The tree reads `x to N m` differently from mathjs**
+      (2026-11-30): the tree reads `torque to N m` as `(torque to N) m`,
+      mathjs as `torque to (N m)` (`src/lib/tree/expressions.test.ts`, when the
+      line is in a sheet). A unit after `to` runs to the end of the line. Put
+      `torque to N m` back in the behaviours sheet (Unit conversions) once it
+      reads the same.
+- [ ] `[low]` **Rough edges seen in the behaviours sheet** (2026-11-30):
+      `0.0` shows as `0` in a series or vector (`<1.0, 0.0, 0.0> m` shows
+      `⟨1.0, 0, 0⟩ m`, as a step of its own); `F_net[2]` on a vector is
+      `Undefined symbol F_net[2]` (say to use `:xyz`, or read it); a plot of
+      several series labels its axes with units only (`[A]`, `[V]`); `delta
+      log(a / 1 cm)` skips its substitution steps; `t[t > 2.30 s].avg` names
+      its rows `t_{t>2.30 s,1}`.
 
 - [ ] `[high]` **The syntax tree and semantic layer** (2026-11-28, Emily;
       design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).

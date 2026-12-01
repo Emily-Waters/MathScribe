@@ -153,6 +153,12 @@ describe('uncertainty', () => {
     expect(shown('m = 2.00 kg pm 2%')).toBe('m = 2.00 kg ± 2%')
   })
 
+  it('is written only with pm: ± and +- are errors that say so, not a sum', () => {
+    expect(last('m = 2.00 kg +- 0.05 kg').error).toMatch(/written with pm/)
+    expect(last('m = 2.00 kg ± 0.05 kg').error).toMatch(/written with pm/)
+    expect(last('k = 3 + -2').error).toBeUndefined()
+  })
+
   describe('worked relatively, when asked', () => {
     const head = 'A = 2.00 m pm 0.02 m\nB = 3.0 s pm 0.1 s\nC = 4.00 kg pm 0.05 kg\nD = 1.50 m pm 0.03 m\n'
     const relative = { uncertaintyWorking: UNCERTAINTY_WORKING.relative }

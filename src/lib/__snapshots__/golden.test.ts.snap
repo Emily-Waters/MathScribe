@@ -113,17 +113,171 @@ exports[`golden sheets > behaviours 1`] = `
 166: \\delta T_1 = \\sqrt(\\frac\\partial T_1\\partial t \\delta t)^2 = \\sqrt(\\frac115 \\delta t)^2 = \\sqrt(\\frac115\\times 0.0004 s)^2 = 0.00003 s
 175: t_mean = (1.21 ± 0.02) s
 176: g_text = 9.8 m/s^2
-184: s = (1.0,\\ 2.0) s\\quad \\text2 values
-185: 
+184: v = 25.0 m/s
+185: v = 90.0 km/h
+186: P_atm = 101.325 kPa
+187: P_atm = 1.00000 atm
+188: P_atm = 760.002 mmHg
+189: V_1 = 250. mL
+190: V_1 = 0.250 L
+191: A_1 = 3.0 cm\\times 4.0 cm = 12 cm^2
+192: A_1 = 3.0 cm\\times 4.0 cm = 0.0012 m^2
+193: \\rho = 998 kg/m^3
+194: \\rho = 0.998 g/cm^3
+195: E_w = 1.0 kW\\times 2.0 h = 7.2e6 J
+196: E_ph = \\frach c532 nm = \\frac(6.63e-34 J· s)\\times (3.00e8 m/s)532 nm = 2.33 eV
+200: a = 0.00450 m
+201: c = 1200. m
+202: d = 1.20e3 m
+203: sum_1 = 12.11 m+ 0.3 m = 12.4 m
+204: prod_1 = 4.56 m\\times 1.4 m = 6.4 m^2
+205: diff_1 = 100.0 g- 99.85 g = 0.2 g
+206: lg = \\log_10(2.50e-3) = -2.60
+207: ex = \\exp(2.30) = 9.97
+208: root_2 = \\sqrt2.0 = 1.4
+209: s_30 = \\sin(30.0°) = 0.500
+210: angle = \\sin^-1(0.500) = 30.0°
+214: L = (1.000 ± 0.002) m
+215: T = (2.01 ± 0.02) s
+216: g_p = \\frac4 \\pi^2 LT^2 = \\frac4 \\pi^2\\times 1.000 m(2.01 s)^2 = (9.77 ± 0.20) m/s^2
+217: \\delta g_p = \\sqrt(\\frac\\partial g_p\\partial L \\delta L)^2 + (\\frac\\partial g_p\\partial T \\delta T)^2 = \\sqrt(\\frac4 \\pi^2T^2 \\delta L)^2 + [(-\\frac8 \\pi^2 LT^3) \\delta T]^2 = \\sqrt[\\frac4 \\pi^2(2.01 s)^2\\times 0.002 m]^2 + ([-\\frac8 \\pi^2\\times 1.000 m(2.01 s)^3]\\times 0.02 s)^2 = 0.20 m/s^2
+218: \\frac\\delta g_pg_p = \\frac0.20 m/s^29.77 m/s^2 = 2.0 %
+219: a = (5.0 ± 0.1) cm
+220: b = (3.0 ± 0.1) cm
+221: gap = a- b = 5.0 cm- 3.0 cm = (2.00 ± 0.14) cm
+222: ln_a = \\ln(\\fraca1 cm) = \\ln(\\frac5.0 cm1 cm) = 1.61 ± 0.02
+223: th = (30.0 ± 0.5)°
+224: s_th = \\sin(th) = \\sin(30.0°) = 0.500 ± 0.008
+225: \\delta s_th = \\sqrt(\\frac\\partial s_th\\partial th \\delta th)^2 = \\sqrt(\\cos(th) \\delta th)^2 = \\sqrt(\\cos(30.0°)\\times 0.5°)^2 = 0.008
+226: m_rel = 2.00 kg ± 2%
+227: g_acc = 9.81 m/s^2
+228: err = \\frac\\left| g_p- g_acc\\right|g_acc = \\frac\\left| 9.77 m/s^2- 9.81 m/s^2\\right|9.81 m/s^2 = (0.4 ± 2.0) %
+232: t = (2.31,\\ 2.28,\\ 2.35,\\ 2.30,\\ 2.33,\\ 2.29) s\\quad \\text6 values
+233: \\bart = \\frac16\\sum_i=1^6 t_i = \\fract_1 + t_2 + t_3 + t_4 + t_5 + t_66 = \\frac2.31 s + 2.28 s + 2.35 s + 2.30 s + 2.33 s + 2.29 s6 = (2.310 ± 0.011) s
+234: \\sigma_t = \\sqrt\\frac16-1\\sum_i=1^6 (t_i-\\bart)^2 = 0.03 s
+235: \\sigma_\\bart = \\frac\\sigma_t\\sqrtn = \\frac0.026 s\\sqrt6 = 0.011 s
+236: n_t = 6
+237: \\max(t) = t_3 = 2.35 s
+238: \\min(t) = t_2 = 2.28 s
+239: \\bart_t> 2.30 s = \\frac13\\sum_i=1^3 (t_t> 2.30 s)_i = \\fract_t> 2.30 s,1 + t_t> 2.30 s,2 + t_t> 2.30 s,33 = \\frac2.31 s + 2.35 s + 2.33 s3 = (2.330 ± 0.012) s
+240: \\Sigma t_2:4 = \\sum_i=1^3 (t_2:4)_i = t_2:4,1 + t_2:4,2 + t_2:4,3 = 2.28 s + 2.35 s + 2.30 s = 6.93 s
+241: t_::2 = (2.31,\\ 2.35,\\ 2.33) s\\quad \\text3 values
+245: \\textLength = (0.200,\\ 0.400,\\ 0.600,\\ 0.800,\\ 1.000) m\\quad \\text5 values
+246: \\textPeriod = (0.90 ± 0.02,\\ 1.27 ± 0.02,\\ 1.55 ± 0.02,\\ 1.79 ± 0.02,\\ 2.01 ± 0.02) s\\quad \\text5 values
+247: T^2_i = \\textPeriod_i^2 = (0.81 ± 0.04,\\ 1.61 ± 0.05,\\ 2.40 ± 0.06,\\ 3.20 ± 0.07,\\ 4.04 ± 0.08) s^2\\quad \\text5 values
+248: \\beginarray|r|r|r|r| \\hline \\textLength [m] \\textPeriod [s] T^2 [s^2] \\hline 1 0.200 0.90 ± 0.02 0.81 ± 0.04 \\hline 2 0.400 1.27 ± 0.02 1.61 ± 0.05 \\hline 3 0.600 1.55 ± 0.02 2.40 ± 0.06 \\hline 4 0.800 1.79 ± 0.02 3.20 ± 0.07 \\hline 5 1.000 2.01 ± 0.02 4.04 ± 0.08 \\hline \\endarray
+249: \\begingatheredT^2 = [(4.01 ± 0.09) s^2/m] \\textLength + (0.01 ± 0.05) s^2 R^2 = 0.9999,\\quad \\chi^2_\\nu = 0.045\\quad \\text(weighted by \\delta T^2\\text)\\endgathered
+250: slope_p = (4.01 ± 0.09) s^2/m
+251: intercept_p = (0.01 ± 0.05) s^2
+252: g_fit = \\frac4 \\pi^2slope_p = \\frac4 \\pi^24.01 s^2/m = (9.8 ± 0.2) m/s^2
+257: I_1 = (0.10,\\ 0.20,\\ 0.30,\\ 0.40) A\\quad \\text4 values
+258: V_a = (1.02 ± 0.05,\\ 2.05 ± 0.05,\\ 2.96 ± 0.05,\\ 4.01 ± 0.05) V\\quad \\text4 values
+259: I_2 = (0.10,\\ 0.20,\\ 0.30) A\\quad \\text3 values
+260: V_b = (2.10 ± 0.05,\\ 4.05 ± 0.05,\\ 6.02 ± 0.05) V\\quad \\text3 values
+261: \\begingatheredV_a = [(9.9 ± 0.2) V/A] I_1 + (0.04 ± 0.06) V R^2 = 0.9993,\\quad \\chi^2_\\nu = 0.7\\quad \\text(weighted by \\delta V_a\\text) V_b = [(19.6 ± 0.4) V/A] I_2 + (0.14 ± 0.08) V R^2 = 1.0000,\\quad \\chi^2_\\nu = 0.027\\quad \\text(weighted by \\delta V_b\\text)\\endgathered
+262: R_a = slope_V_a,q = (9.9 ± 0.2) \\Omega
+266: x_d = (0,\\ 1.0,\\ 2.0,\\ 3.0,\\ 4.0) s\\quad \\text5 values
+267: N_d = (1000,\\ 610,\\ 370,\\ 220,\\ 135)\\quad \\text5 values
+268: model(x) = 1000 \\exp(\\frac-0.51 s\\times x)
+269: 
+273: m_s = (0.100,\\ 0.200,\\ 0.300) kg\\quad \\text3 values
+274: x_s = (0.024,\\ 0.049,\\ 0.073) m\\quad \\text3 values
+275: \\beginarray|r|r|r|r| \\hline m_s [kg] x_s [m] F_s [N] \\hline 1 0.100 0.024 0.981 \\hline 2 0.200 0.049 1.96 \\hline 3 0.300 0.073 2.94 \\hline \\endarray
+276: \\Sigma F_s = \\sum_i=1^3 (F_s)_i = F_s,1 + F_s,2 + F_s,3 = 0.981 N + 1.96 N + 2.94 N = 5.89 N
+280: sgn(x) = \\begincases 1, \\quad\\textif \\; x> 0 -1, \\quad\\textif \\; x< 0 0, \\quad\\textotherwise\\endcases
+281: s_1 = sgn(-3.0) = \\begincases 1, \\quad\\textif \\; (-3.0)> 0 -1, \\quad\\textif \\; (-3.0)< 0 0, \\quad\\textotherwise\\endcases = -1
+283: fib(n) = \\begincases 1, \\quad\\textif \\; n\\leq 2 fib(n- 1)+ fib(n- 2), \\quad\\textotherwise\\endcases
+283: fib(10) = \\begincases 1, \\quad\\textif \\; n\\leq 2 fib(n- 1)+ fib(n- 2), \\quad\\textotherwise\\endcases = \\begincases 1, \\quad\\textif \\; 10\\leq 2 fib(10- 1)+ fib(10- 2), \\quad\\textotherwise\\endcases = 55
+285: f_10 = fib(10) = 55
+286: regime(Re) = \\begincases \\textlaminar, \\quad\\textif \\; Re< 2300 \\textturbulent, \\quad\\textotherwise\\endcases
+287: flow = regime(1800) = \\begincases \\textlaminar, \\quad\\textif \\; 1800< 2300 \\textturbulent, \\quad\\textotherwise\\endcases = \\textlaminar
+291: F⃗_1 = ⟨3.0, 4.0⟩ N
+292: F⃗_2 = ⟨-1.0, 2.0⟩ N
+293: F⃗_net = F⃗_1+ F⃗_2 = ⟨3.0, 4.0⟩ N+ ⟨-1.0, 2.0⟩ N = ⟨2.0, 6.0⟩ N
+294: mag = \\left\\| F⃗_net\\right\\| = \\left\\| ⟨2.0, 6.0⟩ N\\right\\| = 6.3 N
+295: W = F⃗_1 · ⟨2.0, 0.0⟩ m = ⟨3.0, 4.0⟩ N · ⟨2.0, 0.0⟩ m = 6.0 J
+296: pos = (3.0 m, 4.0 m) = (3.0, 4.0) m
+297: (p_x, p_y) = pos = (3.0, 4.0) m
+298: dist = \\left\\| pos\\right\\| = \\left\\| (3.0, 4.0) m\\right\\| = 5.0 m
+303: R_gas = 8.314 J/mol/K
+305: n_g = 0.500 mol
+306: T_g = 298 K
+307: V_g = 0.0120 m^3
+308: P_g = \\fracn_g R_gas T_gV_g = \\frac0.500 mol\\times 8.314 J/(mol· K)\\times 298 K0.0120 m^3 = 103 kPa
+309: F_e = \\frack_e\\times (1.6e-19 C)^2(1.0e-10 m)^2 = \\frac(8.99e9 N· m^2/C^2)\\times (1.6e-19 C)^2(1.0e-10 m)^2 = 2.3e-8 N
+310: E_rest = m_e c^2 = (9.11e-31 kg)\\times (3.00e8 m/s)^2 = 0.512 MeV
+314: HCl:\\quad M_HCl = M_H+ M_Cl = 1.008 g/mol+ 35.45 g/mol = 36.46 \\fracg HClmol HCl
+     INFO HCl is 1 mol of HCl until its amount is set (HCl.n = …, or HCl.m = …). Its members: HCl.M, .n, .m, and each element's, as HCl.H.n, .m, .M and .w (its mass fraction).
+315: rx:\\quad NaOH + HCl -> NaCl + H2O
+     INFO Balanced. Each species' coefficient is an amount of it: rx.NaOH = 1 mol NaOH, rx.HCl = 1 mol HCl, rx.NaCl = 1 mol NaCl, rx.H2O = 1 mol H2O. A mole ratio is one over another, as in rx.H2O / rx.NaOH.
+316: c_b = (0.1000 ± 0.0005) M NaOH
+317: V_b = (24.10,\\ 24.05,\\ 24.15) mL\\quad \\text3 values
+318: n_b = c_b \\barV_b = 0.1000 M NaOH\\times 24.10 mL = (0.002410 ± 0.000012) mol NaOH
+319: n_HCl = \\fracn_b· rx_HClrx_NaOH = \\frac0.002410 mol NaOH\\times 1 mol HCl1 mol NaOH = (0.002410 ± 0.000012) mol HCl
+320: V_a = 25.00 mL
+321: c_a = \\fracn_HClV_a = \\frac0.002410 mol HCl25.00 mL = (0.0964 ± 0.0005) M HCl
+325: r_2:\\quad CH4 + 2 O2 -> CO2 + 2 H2O
+     INFO Balanced. Each species' coefficient is an amount of it: r_2.CH4 = 1 mol CH4, r_2.O2 = 2 mol O2, r_2.CO2 = 1 mol CO2, r_2.H2O = 2 mol H2O. A mole ratio is one over another, as in r_2.H2O / r_2.CH4.
+326: CH4:\\quad M_CH4 = M_C+ 4 M_H = 12.011 g/mol+ 4\\times 1.008 g/mol = 16.043 \\fracg CH4mol CH4
+     INFO CH4 is 1 mol of CH4 until its amount is set (CH4.n = …, or CH4.m = …). Its members: CH4.M, .n, .m, and each element's, as CH4.C.n, .m, .M and .w (its mass fraction).
+327: CO2:\\quad M_CO2 = M_C+ 2 M_O = 12.011 g/mol+ 2\\times 15.999 g/mol = 44.009 \\fracg CO2mol CO2
+     INFO CO2 is 1 mol of CO2 until its amount is set (CO2.n = …, or CO2.m = …). Its members: CO2.M, .n, .m, and each element's, as CO2.C.n, .m, .M and .w (its mass fraction).
+328: m_CH4 = 16.0 g CH4
+329: n_CO2 = \\fracn_CH4· r_2_CO2r_2_CH4 = \\frac0.997 mol CH4\\times 1 mol CO21 mol CH4 = 0.997 mol CO2
+330: m_CO2 = n_CO2 M_CO2 = 0.997 mol CO2\\times 44.009 \\fracg CO2mol CO2 = 43.9 g CO2
+331: actual = 38.5 g CO2
+332: yield = \\fracactualm_CO2 = \\frac38.5 g CO243.9 g CO2 = 87.7 %
+333: CuSO4*5H2O:\\quad M_hydrate = M_Cu+ M_S+ 9 M_O+ 10 M_H = 63.546 g/mol+ 32.06 g/mol+ 9\\times 15.999 g/mol+ 10\\times 1.008 g/mol = 249.68 \\fracg CuSO4*5H2Omol CuSO4*5H2O
+     INFO hydrate is 1 mol of CuSO4*5H2O until its amount is set (hydrate.n = …, or hydrate.m = …). Its members: hydrate.M, .n, .m, and each element's, as hydrate.Cu.n, .m, .M and .w (its mass fraction).
+334: M_hydrate = M_Cu+ M_S+ 9 M_O+ 10 M_H = 63.546 g/mol+ 32.06 g/mol+ 9\\times 15.999 g/mol+ 10\\times 1.008 g/mol = 249.68 \\fracg CuSO4*5H2Omol CuSO4*5H2O
+335: w_Cu,hydrate = \\fracm_Cu,hydratem_hydrate = \\frac63.546 g249.68 g = 0.25451
+339: v_0 = 12.0 m/s
+340: g_0 = 9.81 m/s^2
+341: 0 m = v_0 t_f- \\frac12 g_0 t_f^2 \\Rightarrow t_f = \\fracv_0+\\sqrtv_0^2- 2 g_0\\times 0 mg_0 = \\frac12.0 m/s+\\sqrt(12.0 m/s)^2- 2\\times 9.81 m/s^2\\times 0 m9.81 m/s^2 = 2.45 s
+     INFO Also a solution: $t_{f} = 0.000\\,\\mathrm{s}$.
+342: (x_1, y_1) = (2,\\ 1)
+     ↳ 2 x_1+ y_1 = 5
+     ↳ x_1- y_1 = 1
+     ↳ y_1 = 1
+     ↳ x_1 = \\frac5- y_12 = \\frac5- 12 = 2
+343: x^3- 2 x- 5 = 0 \\Rightarrow r_c = x ≈ 2.09455
+348: E_k = \\frac12 m v^2
+349: F = \\fracG m_1 m_2r^2
+352: k = 24.5 N/m
+362: m_c = 2.00 kg
+363: g_c = 9.81 m/s^2
+364: h_c = 1.50 m
+366: E_c = m_c g_c h_c = 2.00 kg\\times 9.81 m/s^2\\times 1.50 m = 29.4 J
+368: E_c = m_c g_c h_c = 2.00 kg\\times 9.81 m/s^2\\times 1.50 m = 0.0294 kJ
+375: N_big = (6.02e23)\\times 2.00 = 1.20e24
+380: s = (1.0,\\ 2.0) s\\quad \\text2 values
+381: 
      ERROR s is a series of 2 values: use one of them, s[1], or a statistic of them, s.avg or s.sum; or work out a series from it, [2 * s].
-186: clash = 2 kg+ 3 s
+382: clash = 2 kg+ 3 s
      ERROR The units don't match: values in different units (or one with a unit and one without) can't be added, subtracted or compared. That includes amounts of different species (mol {Na^+} and mol {Cl^-}).
-187: 
+383: 
      ERROR nope: Undefined symbol nope
-188: rowwise(a, b)
+384: rowwise(a, b)
      ERROR A function's rule is one formula, worked out for each row: G(L, T) = [4 * pi^2 * L / T^2].
-189: solved(x)
-     ERROR x is a parameter, so it's given: solve for something else."
+385: solved(x)
+     ERROR x is a parameter, so it's given: solve for something else.
+386: z_e = undefined_thing\\times 2
+     ERROR Undefined symbol undefined_thing
+387: u_e = 3 kg
+     ERROR This is in kg, which can't be converted to m. Check the units of the values it uses.
+388: f_e(x) = x^2
+389: f_e(1, 2)
+     ERROR f_e takes 1 argument, but was given 2.
+390: 
+     ERROR An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
+391: 
+     ERROR An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
+392: b_w = 1200 m
+     WARNING Trailing zeros in 1200 aren't significant. Add a decimal point (1200.) or use scientific notation if they are.
+393: t_2 = (1,\\ 2) s\\quad \\text2 values
+394: t_3 = (1,\\ 2,\\ 3) s\\quad \\text3 values
+395: rows_i = t_2,i+ t_3,i = (2,\\ 4) s\\quad \\text2 values
+     WARNING t_2 has 2 values and t_3 has 3 values: rows uses the 2 rows both have. Slice them to choose: t_2[1:2]."
 `;
 
 exports[`golden sheets > behaviours’ LaTeX export 1`] = `
@@ -131,6 +285,15 @@ exports[`golden sheets > behaviours’ LaTeX export 1`] = `
 \\documentclass[11pt,a4paper,fleqn]{article}
 \\usepackage[margin=2.5cm]{geometry}
 \\usepackage{amsmath, amssymb}
+% Plots.
+\\usepackage{pgfplots}
+\\pgfplotsset{compat=1.18}
+% Chemical formulas, \\ce{…}.
+\\usepackage[version=4]{mhchem}
+% Tables: full width (tabularx), held where they're written (float), captioned anywhere (caption).
+\\usepackage{tabularx}
+\\usepackage{float}
+\\usepackage{caption}
 % Long runs of equations may break across pages.
 \\allowdisplaybreaks
 \\usepackage{parskip}
@@ -410,26 +573,411 @@ Text between starts a new run.
 
 The mean time was $\\left(1.21 \\pm 0.02\\right)\\,\\mathrm{s}$, and $g_{\\mathrm{text}}$ is how a name is drawn.
 
+\\subsection{Unit conversions}
+
+\\begin{gather*}
+  v = 25.0\\,\\mathrm{m}/\\mathrm{s} \\\\
+  \\msnoted{v = 90.0\\,\\mathrm{km}/\\mathrm{h}}{\\small\\itshape 90.0 km/h} \\msnotesep
+  P_{\\mathrm{atm}} = 101.325\\,\\mathrm{kPa} \\\\
+  \\msnoted{P_{\\mathrm{atm}} = 1.00000\\,\\mathrm{atm}}{\\small\\itshape 1.00000 atm} \\msnotesep
+  \\msnoted{P_{\\mathrm{atm}} = 760.002\\,\\mathrm{mmHg}}{\\small\\itshape 760.002 mmHg} \\msnotesep
+  V_{1} = 250.\\,\\mathrm{mL} \\\\
+  \\msnoted{V_{1} = 0.250\\,\\mathrm{L}}{\\small\\itshape 0.250 L} \\msnotesep
+  \\msnoted{A_{1} = 3.0\\,\\mathrm{cm}\\times 4.0\\,\\mathrm{cm} = 12\\,\\mathrm{cm}^{2}}{\\small\\itshape 12 cm²} \\msnotesep
+  \\msnoted{A_{1} = 3.0\\,\\mathrm{cm}\\times 4.0\\,\\mathrm{cm} = 0.0012\\,\\mathrm{m}^{2}}{\\small\\itshape 0.0012 m²} \\msnotesep
+  \\rho = 998\\,\\mathrm{kg}/\\mathrm{m}^{3} \\\\
+  \\msnoted{\\rho = 0.998\\,\\mathrm{g}/\\mathrm{cm}^{3}}{\\small\\itshape 0.998 g/cm³} \\msnotesep
+  \\msnoted{E_{w} = 1.0\\,\\mathrm{kW}\\times 2.0\\,\\mathrm{h} = 7.2 \\times 10^{6}\\,\\mathrm{J}}{\\small\\itshape 7.2e6 J} \\msnotesep
+  \\msnoted{E_{\\mathrm{ph}} = \\frac{h c}{532\\,\\mathrm{nm}} = \\frac{\\left(6.63 \\times 10^{-34}\\,\\mathrm{J}\\cdot \\mathrm{s}\\right)\\times \\left(3.00 \\times 10^{8}\\,\\mathrm{m}/\\mathrm{s}\\right)}{532\\,\\mathrm{nm}} = 2.33\\,\\mathrm{eV}}{\\small\\itshape the constants' values put in: 2.33 eV}
+\\end{gather*}
+
+\\subsection{Sig figs in arithmetic}
+
+\\begin{gather*}
+  \\msnoted{a = 0.00450\\,\\mathrm{m}}{\\small\\itshape leading zeros don't count: 3 sig figs} \\msnotesep
+  \\msnoted{c = 1200.\\,\\mathrm{m}}{\\small\\itshape the point makes the zeros count} \\msnotesep
+  d = 1.20 \\times 10^{3}\\,\\mathrm{m} \\\\
+  \\msnoted{\\mathrm{sum}_{1} = 12.11\\,\\mathrm{m}+ 0.3\\,\\mathrm{m} = 12.4\\,\\mathrm{m}}{\\small\\itshape a sum keeps the fewest decimals: 12.4 m} \\msnotesep
+  \\msnoted{\\mathrm{prod}_{1} = 4.56\\,\\mathrm{m}\\times 1.4\\,\\mathrm{m} = 6.4\\,\\mathrm{m}^{2}}{\\small\\itshape a product keeps the fewest sig figs: 6.4 m²} \\msnotesep
+  \\msnoted{\\mathrm{diff}_{1} = 100.0\\,\\mathrm{g}- 99.85\\,\\mathrm{g} = 0.2\\,\\mathrm{g}}{\\small\\itshape 0.2 g: one decimal, so one sig fig is left} \\msnotesep
+  \\msnoted{\\mathrm{lg} = \\log_{10}\\left(2.50 \\times 10^{-3}\\right) = -2.60}{\\small\\itshape $-$2.60} \\msnotesep
+  \\msnoted{\\mathrm{ex} = \\exp\\left(2.30\\right) = 9.97}{\\small\\itshape 9.97} \\msnotesep
+  \\msnoted{\\mathrm{root}_{2} = \\sqrt{2.0} = 1.4}{\\small\\itshape 1.4} \\msnotesep
+  \\msnoted{s_{30} = \\sin\\left(30.0^{\\circ}\\right) = 0.500}{\\small\\itshape 0.500} \\msnotesep
+  \\msnoted{\\mathrm{angle} = \\sin^{-1}\\left(0.500\\right) = 30.0^{\\circ}}{\\small\\itshape 30.0°}
+\\end{gather*}
+
+\\subsection{Uncertainty through a lab result}
+
+\\begin{gather*}
+  L = \\left(1.000 \\pm 0.002\\right)\\,\\mathrm{m} \\\\
+  T = \\left(2.01 \\pm 0.02\\right)\\,\\mathrm{s} \\\\
+  \\msnoted{g_{p} = \\frac{4 {\\pi}^{2} L}{{T}^{2}} = \\frac{4 {\\pi}^{2}\\times 1.000\\,\\mathrm{m}}{{\\left(2.01\\,\\mathrm{s}\\right)}^{2}} = \\left(9.77 \\pm 0.20\\right)\\,\\mathrm{m}/\\mathrm{s}^{2}}{\\small\\itshape (9.77 ± 0.20) m/s²} \\msnotesep
+  \\msnoted{\\msfit{\\delta g_{p} = \\sqrt{\\left(\\frac{\\partial g_{p}}{\\partial L}\\,\\delta L\\right)^{2} + \\left(\\frac{\\partial g_{p}}{\\partial T}\\,\\delta T\\right)^{2}} = \\sqrt{\\left(\\frac{4 {\\pi}^{2}}{{T}^{2}}\\,\\delta L\\right)^{2} + \\left[\\left(-\\frac{8 {\\pi}^{2} L}{{T}^{3}}\\right)\\,\\delta T\\right]^{2}} = \\sqrt{\\left[\\frac{4 {\\pi}^{2}}{{\\left(2.01\\,\\mathrm{s}\\right)}^{2}}\\times 0.002\\,\\mathrm{m}\\right]^{2} + \\left(\\left[-\\frac{8 {\\pi}^{2}\\times 1.000\\,\\mathrm{m}}{{\\left(2.01\\,\\mathrm{s}\\right)}^{3}}\\right]\\times 0.02\\,\\mathrm{s}\\right)^{2}} = 0.20\\,\\mathrm{m}/\\mathrm{s}^{2}}{\\begin{aligned}\\delta g_{p} &= \\sqrt{\\left(\\frac{\\partial g_{p}}{\\partial L}\\,\\delta L\\right)^{2} + \\left(\\frac{\\partial g_{p}}{\\partial T}\\,\\delta T\\right)^{2}} \\\\ &= \\sqrt{\\left(\\frac{4 {\\pi}^{2}}{{T}^{2}}\\,\\delta L\\right)^{2} + \\left[\\left(-\\frac{8 {\\pi}^{2} L}{{T}^{3}}\\right)\\,\\delta T\\right]^{2}} \\\\ &= \\sqrt{\\left[\\frac{4 {\\pi}^{2}}{{\\left(2.01\\,\\mathrm{s}\\right)}^{2}}\\times 0.002\\,\\mathrm{m}\\right]^{2} + \\left(\\left[-\\frac{8 {\\pi}^{2}\\times 1.000\\,\\mathrm{m}}{{\\left(2.01\\,\\mathrm{s}\\right)}^{3}}\\right]\\times 0.02\\,\\mathrm{s}\\right)^{2}} \\\\ &= 0.20\\,\\mathrm{m}/\\mathrm{s}^{2}\\end{aligned}}}{\\small\\itshape a partial derivative for each measurement} \\msnotesep
+  \\msnoted{\\frac{\\delta g_{p}}{g_{p}} = \\frac{0.20\\,\\mathrm{m}/\\mathrm{s}^{2}}{9.77\\,\\mathrm{m}/\\mathrm{s}^{2}} = 2.0\\,\\%}{\\small\\itshape relative: 2.0 \\%} \\msnotesep
+  a = \\left(5.0 \\pm 0.1\\right)\\,\\mathrm{cm} \\\\
+  b = \\left(3.0 \\pm 0.1\\right)\\,\\mathrm{cm} \\\\
+  \\msnoted{\\mathrm{gap} = a- b = 5.0\\,\\mathrm{cm}- 3.0\\,\\mathrm{cm} = \\left(2.00 \\pm 0.14\\right)\\,\\mathrm{cm}}{\\small\\itshape uncertainties add in quadrature, even for a difference: (2.00 ± 0.14) cm} \\msnotesep
+  \\msnoted{\\mathrm{ln}_{a} = \\ln\\left(\\frac{a}{1\\,\\mathrm{cm}}\\right) = \\ln\\left(\\frac{5.0\\,\\mathrm{cm}}{1\\,\\mathrm{cm}}\\right) = 1.61 \\pm 0.02}{\\small\\itshape 1.61 ± 0.02} \\msnotesep
+  \\mathrm{th} = \\left(30.0 \\pm 0.5\\right)^{\\circ} \\\\
+  \\msnoted{s_{\\mathrm{th}} = \\sin\\left(\\mathrm{th}\\right) = \\sin\\left(30.0^{\\circ}\\right) = 0.500 \\pm 0.008}{\\small\\itshape the angle's uncertainty in radians: 0.500 ± 0.008} \\msnotesep
+  \\msnoted{\\delta s_{\\mathrm{th}} = \\sqrt{\\left(\\frac{\\partial s_{\\mathrm{th}}}{\\partial \\mathrm{th}}\\,\\delta \\mathrm{th}\\right)^{2}} = \\sqrt{\\left(\\cos\\left(\\mathrm{th}\\right)\\,\\delta \\mathrm{th}\\right)^{2}} = \\sqrt{\\left(\\cos\\left(30.0^{\\circ}\\right)\\times 0.5^{\\circ}\\right)^{2}} = 0.008}{\\small\\itshape cos(30.0°) × 0.5°} \\msnotesep
+  \\msnoted{m_{\\mathrm{rel}} = 2.00\\,\\mathrm{kg} \\pm 2\\%}{\\small\\itshape a relative uncertainty} \\msnotesep
+  g_{\\mathrm{acc}} = 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} \\\\
+  \\msnoted{\\mathrm{err} = \\frac{\\left| g_{p}- g_{\\mathrm{acc}}\\right|}{g_{\\mathrm{acc}}} = \\frac{\\left| 9.77\\,\\mathrm{m}/\\mathrm{s}^{2}- 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\right|}{9.81\\,\\mathrm{m}/\\mathrm{s}^{2}} = \\left(0.4 \\pm 2.0\\right)\\,\\%}{\\small\\itshape the difference from the accepted value: (0.4 ± 2.0) \\%}
+\\end{gather*}
+
+\\subsection{Statistics of repeated measurements}
+
+\\begin{gather*}
+  t = \\left(2.31,\\ 2.28,\\ 2.35,\\ 2.30,\\ 2.33,\\ 2.29\\right)\\,\\mathrm{s}\\quad \\text{6 values} \\\\
+  \\msnoted{\\msfit{\\bar{t} = \\frac{1}{6}\\sum_{i=1}^{6} t_{i} = \\frac{t_{1} + t_{2} + t_{3} + t_{4} + t_{5} + t_{6}}{6} = \\frac{2.31\\,\\mathrm{s} + 2.28\\,\\mathrm{s} + 2.35\\,\\mathrm{s} + 2.30\\,\\mathrm{s} + 2.33\\,\\mathrm{s} + 2.29\\,\\mathrm{s}}{6} = \\left(2.310 \\pm 0.011\\right)\\,\\mathrm{s}}{\\begin{aligned}\\bar{t} &= \\frac{1}{6}\\sum_{i=1}^{6} t_{i} \\\\ &= \\frac{t_{1} + t_{2} + t_{3} + t_{4} + t_{5} + t_{6}}{6} \\\\ &= \\frac{2.31\\,\\mathrm{s} + 2.28\\,\\mathrm{s} + 2.35\\,\\mathrm{s} + 2.30\\,\\mathrm{s} + 2.33\\,\\mathrm{s} + 2.29\\,\\mathrm{s}}{6} \\\\ &= \\left(2.310 \\pm 0.011\\right)\\,\\mathrm{s}\\end{aligned}}}{\\small\\itshape (2.310 ± 0.011) s} \\msnotesep
+  \\msnoted{\\sigma_{t} = \\sqrt{\\frac{1}{6-1}\\sum_{i=1}^{6} \\left(t_{i}-\\bar{t}\\right)^{2}} = 0.03\\,\\mathrm{s}}{\\small\\itshape the sample standard deviation, n $-$ 1} \\msnotesep
+  \\msnoted{\\sigma_{\\bar{t}} = \\frac{\\sigma_{t}}{\\sqrt{n}} = \\frac{0.026\\,\\mathrm{s}}{\\sqrt{6}} = 0.011\\,\\mathrm{s}}{\\small\\itshape $\\sigma$ / $\\surd$n} \\msnotesep
+  \\msnoted{n_{t} = 6}{\\small\\itshape 6} \\msnotesep
+  \\msnoted{\\max\\left(t\\right) = t_{3} = 2.35\\,\\mathrm{s}}{\\small\\itshape which member it is: t\\textsubscript{3} = 2.35 s} \\msnotesep
+  \\min\\left(t\\right) = t_{2} = 2.28\\,\\mathrm{s} \\\\
+  \\msnoted{\\msfit{\\bar{{t}}_{t> 2.30\\,\\mathrm{s}} = \\frac{1}{3}\\sum_{i=1}^{3} \\left({t}_{t> 2.30\\,\\mathrm{s}}\\right)_{i} = \\frac{{t}_{t> 2.30\\,\\mathrm{s},1} + {t}_{t> 2.30\\,\\mathrm{s},2} + {t}_{t> 2.30\\,\\mathrm{s},3}}{3} = \\frac{2.31\\,\\mathrm{s} + 2.35\\,\\mathrm{s} + 2.33\\,\\mathrm{s}}{3} = \\left(2.330 \\pm 0.012\\right)\\,\\mathrm{s}}{\\begin{aligned}\\bar{{t}}_{t> 2.30\\,\\mathrm{s}} &= \\frac{1}{3}\\sum_{i=1}^{3} \\left({t}_{t> 2.30\\,\\mathrm{s}}\\right)_{i} \\\\ &= \\frac{{t}_{t> 2.30\\,\\mathrm{s},1} + {t}_{t> 2.30\\,\\mathrm{s},2} + {t}_{t> 2.30\\,\\mathrm{s},3}}{3} \\\\ &= \\frac{2.31\\,\\mathrm{s} + 2.35\\,\\mathrm{s} + 2.33\\,\\mathrm{s}}{3} \\\\ &= \\left(2.330 \\pm 0.012\\right)\\,\\mathrm{s}\\end{aligned}}}{\\small\\itshape only the rows that meet the condition} \\msnotesep
+  \\msnoted{\\msfit{\\Sigma t_{2:4} = \\sum_{i=1}^{3} \\left(t_{2:4}\\right)_{i} = t_{2:4,1} + t_{2:4,2} + t_{2:4,3} = 2.28\\,\\mathrm{s} + 2.35\\,\\mathrm{s} + 2.30\\,\\mathrm{s} = 6.93\\,\\mathrm{s}}{\\begin{aligned}\\Sigma t_{2:4} &= \\sum_{i=1}^{3} \\left(t_{2:4}\\right)_{i} \\\\ &= t_{2:4,1} + t_{2:4,2} + t_{2:4,3} \\\\ &= 2.28\\,\\mathrm{s} + 2.35\\,\\mathrm{s} + 2.30\\,\\mathrm{s} \\\\ &= 6.93\\,\\mathrm{s}\\end{aligned}}}{\\small\\itshape 6.93 s} \\msnotesep
+  \\msnoted{t_{::2} = \\left(2.31,\\ 2.35,\\ 2.33\\right)\\,\\mathrm{s}\\quad \\text{3 values}}{\\small\\itshape every second value: (2.31, 2.35, 2.33) s}
+\\end{gather*}
+
+\\subsection{A pendulum lab: table, plot and fit}
+
+\\begin{gather*}
+  \\text{Length} = \\left(0.200,\\ 0.400,\\ 0.600,\\ 0.800,\\ 1.000\\right)\\,\\mathrm{m}\\quad \\text{5 values} \\\\
+  \\text{Period} = \\left(0.90 \\pm 0.02,\\ 1.27 \\pm 0.02,\\ 1.55 \\pm 0.02,\\ 1.79 \\pm 0.02,\\ 2.01 \\pm 0.02\\right)\\,\\mathrm{s}\\quad \\text{5 values} \\\\
+  \\msnoted{\\msfit{T^2_{i} = {\\text{Period}_{i}}^{2} = \\left(0.81 \\pm 0.04,\\ 1.61 \\pm 0.05,\\ 2.40 \\pm 0.06,\\ 3.20 \\pm 0.07,\\ 4.04 \\pm 0.08\\right)\\,\\mathrm{s}^{2}\\quad \\text{5 values}}{\\begin{aligned}T^2_{i} &= {\\text{Period}_{i}}^{2} \\\\ &= \\left(0.81 \\pm 0.04,\\ 1.61 \\pm 0.05,\\ 2.40 \\pm 0.06,\\ 3.20 \\pm 0.07,\\ 4.04 \\pm 0.08\\right)\\,\\mathrm{s}^{2}\\quad \\text{5 values}\\end{aligned}}}{\\small\\itshape each row's uncertainty carried}
+\\end{gather*}
+
+\\begin{table}[H]
+	\\centering
+	\\begin{tabularx}{\\linewidth}{|l|*{3}{>{\\centering\\arraybackslash}X|}}
+		\\hline
+		 & \\textbf{\\boldmath $\\text{Length}\\,\\left[\\mathrm{m}\\right]$} & \\textbf{\\boldmath $\\text{Period}\\,\\left[\\mathrm{s}\\right]$} & \\textbf{\\boldmath $T^2\\,\\left[\\mathrm{s}^{2}\\right]$} \\\\
+		\\hline
+		\\textbf{\\boldmath 1} & $0.200$ & $0.90 \\pm 0.02$ & $0.81 \\pm 0.04$ \\\\
+		\\hline
+		\\textbf{\\boldmath 2} & $0.400$ & $1.27 \\pm 0.02$ & $1.61 \\pm 0.05$ \\\\
+		\\hline
+		\\textbf{\\boldmath 3} & $0.600$ & $1.55 \\pm 0.02$ & $2.40 \\pm 0.06$ \\\\
+		\\hline
+		\\textbf{\\boldmath 4} & $0.800$ & $1.79 \\pm 0.02$ & $3.20 \\pm 0.07$ \\\\
+		\\hline
+		\\textbf{\\boldmath 5} & $1.000$ & $2.01 \\pm 0.02$ & $4.04 \\pm 0.08$ \\\\
+		\\hline
+	\\end{tabularx}
+	\\par\\smallskip\\textit{columns headed by their display names and units}
+\\end{table}
+
+\\begin{center}
+\\begin{tikzpicture}
+\\begin{axis}[width=0.8\\linewidth, height=0.5\\linewidth, grid=major, scaled ticks=false, xlabel={$\\text{Length}\\,\\left[\\mathrm{m}\\right]$}, ylabel={$T^2\\,\\left[\\mathrm{s}^{2}\\right]$}, title={Period squared against length}, xmin=0.1, xmax=1.1, xtick={0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,1,1.1}, xticklabels={$0.1$,$0.2$,$0.3$,$0.4$,$0.5$,$0.6$,$0.7$,$0.8$,$0.9$,$1$,$1.1$}, ymin=0.5, ymax=4.5, ytick={0.5,1,1.5,2,2.5,3,3.5,4,4.5}, yticklabels={$0.5$,$1$,$1.5$,$2$,$2.5$,$3$,$3.5$,$4$,$4.5$}]
+\\addplot[color=blue, mark=*, only marks, error bars/.cd, x dir=both, x explicit, y dir=both, y explicit] coordinates {(0.2, 0.81) +- (0, 0.036) (0.4, 1.6129) +- (0, 0.0508) (0.6, 2.4025) +- (0, 0.062) (0.8, 3.2041) +- (0, 0.0716) (1, 4.0401) +- (0, 0.08039999999)};
+\\addplot[color=blue, dashed, no markers, domain=0.1:1.1, samples=2, forget plot] {4.014655706*x + 0.005083751926};
+\\end{axis}
+\\end{tikzpicture}
+\\end{center}
+\\begin{center}
+$\\displaystyle \\begin{gathered}T^2 = \\left[\\left(4.01 \\pm 0.09\\right)\\,\\mathrm{s}^{2}/\\mathrm{m}\\right] \\text{Length} + \\left(0.01 \\pm 0.05\\right)\\,\\mathrm{s}^{2} \\\\ R^{2} = 0.9999,\\quad \\chi^{2}_{\\nu} = 0.045\\quad \\text{(weighted by }\\delta T^2\\text{)}\\end{gathered}$\\quad{\\small\\itshape weighted by $\\delta$T², with R² and $\\chi$²}
+\\end{center}
+
+\\begin{gather*}
+  \\msnoted{\\mathrm{slope}_{p} = \\left(4.01 \\pm 0.09\\right)\\,\\mathrm{s}^{2}/\\mathrm{m}}{\\small\\itshape (4.01 ± 0.09) s²/m} \\msnotesep
+  \\mathrm{intercept}_{p} = \\left(0.01 \\pm 0.05\\right)\\,\\mathrm{s}^{2} \\\\
+  \\msnoted{g_{\\mathrm{fit}} = \\frac{4 {\\pi}^{2}}{\\mathrm{slope}_{p}} = \\frac{4 {\\pi}^{2}}{4.01\\,\\mathrm{s}^{2}/\\mathrm{m}} = \\left(9.8 \\pm 0.2\\right)\\,\\mathrm{m}/\\mathrm{s}^{2}}{\\small\\itshape (9.8 ± 0.2) m/s²}
+\\end{gather*}
+
+The fitted value of g is $\\left(9.8 \\pm 0.2\\right)\\,\\mathrm{m}/\\mathrm{s}^{2}$.
+
+\\subsection{Two data sets on one plot}
+
+\\begin{gather*}
+  I_{1} = \\left(0.10,\\ 0.20,\\ 0.30,\\ 0.40\\right)\\,\\mathrm{A}\\quad \\text{4 values} \\\\
+  V_{a} = \\left(1.02 \\pm 0.05,\\ 2.05 \\pm 0.05,\\ 2.96 \\pm 0.05,\\ 4.01 \\pm 0.05\\right)\\,\\mathrm{V}\\quad \\text{4 values} \\\\
+  I_{2} = \\left(0.10,\\ 0.20,\\ 0.30\\right)\\,\\mathrm{A}\\quad \\text{3 values} \\\\
+  V_{b} = \\left(2.10 \\pm 0.05,\\ 4.05 \\pm 0.05,\\ 6.02 \\pm 0.05\\right)\\,\\mathrm{V}\\quad \\text{3 values}
+\\end{gather*}
+
+\\begin{center}
+\\begin{tikzpicture}
+\\begin{axis}[width=0.8\\linewidth, height=0.5\\linewidth, grid=major, scaled ticks=false, xlabel={$\\left[\\mathrm{A}\\right]$}, ylabel={$\\left[\\mathrm{V}\\right]$}, xmin=0.05, xmax=0.45, xtick={0.05,0.1,0.15,0.2,0.25,0.3,0.35,0.4,0.45}, xticklabels={$0.05$,$0.1$,$0.15$,$0.2$,$0.25$,$0.3$,$0.35$,$0.4$,$0.45$}, ymin=0, ymax=9, ytick={0,1,2,3,4,5,6,7,8,9}, yticklabels={$0$,$1$,$2$,$3$,$4$,$5$,$6$,$7$,$8$,$9$}, legend pos=north west, legend cell align=left]
+\\addplot[color=blue, mark=*, only marks, error bars/.cd, x dir=both, x explicit, y dir=both, y explicit] coordinates {(0.1, 1.02) +- (0, 0.05) (0.2, 2.05) +- (0, 0.05) (0.3, 2.96) +- (0, 0.05) (0.4, 4.01) +- (0, 0.05)};
+\\addlegendentry{$V_{a}$}
+\\addplot[color=blue, dashed, no markers, domain=0.05:0.45, samples=2] {9.88*x + 0.04};
+\\addlegendentry{Best fit, $V_{a}$}
+\\addplot[color=orange, mark=*, only marks, error bars/.cd, x dir=both, x explicit, y dir=both, y explicit] coordinates {(0.1, 2.1) +- (0, 0.05) (0.2, 4.05) +- (0, 0.05) (0.3, 6.02) +- (0, 0.05)};
+\\addlegendentry{$V_{b}$}
+\\addplot[color=orange, dashed, no markers, domain=0.05:0.45, samples=2] {19.6*x + 0.1366666667};
+\\addlegendentry{Best fit, $V_{b}$}
+\\end{axis}
+\\end{tikzpicture}
+\\end{center}
+\\begin{center}
+$\\displaystyle \\begin{gathered}V_{a} = \\left[\\left(9.9 \\pm 0.2\\right)\\,\\mathrm{V}/\\mathrm{A}\\right] I_{1} + \\left(0.04 \\pm 0.06\\right)\\,\\mathrm{V} \\\\ R^{2} = 0.9993,\\quad \\chi^{2}_{\\nu} = 0.7\\quad \\text{(weighted by }\\delta V_{a}\\text{)} \\\\ V_{b} = \\left[\\left(19.6 \\pm 0.4\\right)\\,\\mathrm{V}/\\mathrm{A}\\right] I_{2} + \\left(0.14 \\pm 0.08\\right)\\,\\mathrm{V} \\\\ R^{2} = 1.0000,\\quad \\chi^{2}_{\\nu} = 0.027\\quad \\text{(weighted by }\\delta V_{b}\\text{)}\\end{gathered}$\\quad{\\small\\itshape a fit for each, of its own length}
+\\end{center}
+
+\\begin{gather*}
+  \\msnoted{R_{a} = \\mathrm{slope}_{\\mathrm{V_a},q} = \\left(9.9 \\pm 0.2\\right)\\,\\Omega}{\\small\\itshape (9.9 ± 0.2) $\\Omega$}
+\\end{gather*}
+
+\\subsection{A model drawn over data}
+
+\\begin{gather*}
+  x_{d} = \\left(0,\\ 1.0,\\ 2.0,\\ 3.0,\\ 4.0\\right)\\,\\mathrm{s}\\quad \\text{5 values} \\\\
+  N_{d} = \\left(1000,\\ 610,\\ 370,\\ 220,\\ 135\\right)\\quad \\text{5 values} \\\\
+  \\mathrm{model}\\left(x\\right) = 1000 \\exp\\left(\\frac{-0.5}{1\\,\\mathrm{s}}\\times x\\right)
+\\end{gather*}
+
+\\begin{center}
+\\begin{tikzpicture}
+\\begin{axis}[width=0.8\\linewidth, height=0.5\\linewidth, grid=major, scaled ticks=false, xlabel={$x_{d}\\,\\left[\\mathrm{s}\\right]$}, ylabel={$$}, xmin=0, xmax=4.5, xtick={0,0.5,1,1.5,2,2.5,3,3.5,4,4.5}, xticklabels={$0$,$0.5$,$1$,$1.5$,$2$,$2.5$,$3$,$3.5$,$4$,$4.5$}, ymin=0, ymax=1200, ytick={0,200,400,600,800,1000,1200}, yticklabels={$0$,$200$,$400$,$600$,$800$,$1000$,$1200$}, legend pos=north west, legend cell align=left]
+\\addplot[color=blue, mark=*, only marks] coordinates {(0, 1000) (1, 610) (2, 370) (3, 220) (4, 135)};
+\\addlegendentry{$N_{d}$}
+\\addplot[color=orange, no markers, thick] coordinates {(0, 1000) (0.0225, 988.8130446) (0.045, 977.7512372) (0.0675, 966.8131777) (0.09, 955.9974818) (0.1125, 945.3027807) (0.135, 934.7277206) (0.1575, 924.2709633) (0.18, 913.9311853) (0.2025, 903.7070779) (0.225, 893.5973471) (0.2475, 883.6007135) (0.27, 873.7159117) (0.2925, 863.9416908) (0.315, 854.2768136) (0.3375, 844.720057) (0.36, 835.2702114) (0.3825, 825.9260808) (0.405, 816.6864826) (0.4275, 807.5502474) (0.45, 798.5162188) (0.4725, 789.5832534) (0.495, 780.7502208) (0.5175, 772.0160029) (0.54, 763.3794943) (0.5625, 754.839602) (0.585, 746.395245) (0.6075, 738.0453547) (0.63, 729.7888743) (0.6525, 721.6247587) (0.675, 713.5519747) (0.6975, 705.5695006) (0.72, 697.6763261) (0.7425, 689.8714521) (0.765, 682.153891) (0.7875, 674.5226658) (0.81, 666.9768109) (0.8325, 659.515371) (0.855, 652.137402) (0.8775, 644.84197) (0.9, 637.6281516) (0.9225, 630.4950339) (0.945, 623.4417141) (0.9675, 616.4672995) (0.99, 609.5709073) (1.0125, 602.7516648) (1.035, 596.0087088) (1.0575, 589.3411859) (1.08, 582.7482524) (1.1025, 576.2290737) (1.125, 569.7828247) (1.1475, 563.4086897) (1.17, 557.1058618) (1.1925, 550.8735434) (1.215, 544.7109456) (1.2375, 538.6172886) (1.26, 532.591801) (1.2825, 526.6337203) (1.305, 520.7422924) (1.3275, 514.9167716) (1.35, 509.1564206) (1.3725, 503.4605104) (1.395, 497.8283202) (1.4175, 492.259137) (1.44, 486.752256) (1.4625, 481.3069802) (1.485, 475.9226205) (1.5075, 470.5984953) (1.53, 465.333931) (1.5525, 460.128261) (1.575, 454.9808267) (1.5975, 449.8909765) (1.62, 444.8580662) (1.6425, 439.8814589) (1.665, 434.9605246) (1.6875, 430.0946406) (1.71, 425.2831911) (1.7325, 420.525567) (1.755, 415.8211662) (1.7775, 411.1693934) (1.8, 406.5696597) (1.8225, 402.0213831) (1.845, 397.5239878) (1.8675, 393.0769047) (1.89, 388.6795709) (1.9125, 384.3314299) (1.935, 380.0319313) (1.9575, 375.7805311) (1.98, 371.576691) (2.0025, 367.4198792) (2.025, 363.3095694) (2.0475, 359.2452414) (2.07, 355.2263809) (2.0925, 351.2524792) (2.115, 347.3230334) (2.1375, 343.4375462) (2.16, 339.5955256) (2.1825, 335.7964856) (2.205, 332.0399453) (2.2275, 328.3254293) (2.25, 324.6524674) (2.2725, 321.0205947) (2.295, 317.4293516) (2.3175, 313.8782836) (2.34, 310.3669413) (2.3625, 306.8948801) (2.385, 303.4616608) (2.4075, 300.0668487) (2.43, 296.7100143) (2.4525, 293.3907326) (2.475, 290.1085836) (2.4975, 286.8631518) (2.52, 283.6540265) (2.5425, 280.4808016) (2.565, 277.3430753) (2.5875, 274.2404507) (2.61, 271.172535) (2.6325, 268.13894) (2.655, 265.1392816) (2.6775, 262.1731803) (2.7, 259.2402606) (2.7225, 256.3401514) (2.745, 253.4724856) (2.7675, 250.6369002) (2.79, 247.8330364) (2.8125, 245.0605392) (2.835, 242.3190579) (2.8575, 239.6082454) (2.88, 236.9277587) (2.9025, 234.2772584) (2.925, 231.6564092) (2.9475, 229.0648793) (2.97, 226.5023407) (2.9925, 223.9684691) (3.015, 221.4629438) (3.0375, 218.9854478) (3.06, 216.5356673) (3.0825, 214.1132925) (3.105, 211.7180166) (3.1275, 209.3495366) (3.15, 207.0075527) (3.1725, 204.6917684) (3.195, 202.4018907) (3.2175, 200.1376298) (3.24, 197.8986991) (3.2625, 195.6848152) (3.285, 193.4956979) (3.3075, 191.3310701) (3.33, 189.190658) (3.3525, 187.0741905) (3.375, 184.9813999) (3.3975, 182.9120212) (3.42, 180.8657926) (3.4425, 178.8424551) (3.465, 176.8417525) (3.4875, 174.8634317) (3.51, 172.9072423) (3.5325, 170.9729367) (3.555, 169.0602701) (3.5775, 167.1690004) (3.6, 165.2988882) (3.6225, 163.4496969) (3.645, 161.6211925) (3.6675, 159.8131434) (3.69, 158.0253209) (3.7125, 156.2574987) (3.735, 154.509453) (3.7575, 152.7809626) (3.78, 151.0718088) (3.8025, 149.3817753) (3.825, 147.710648) (3.8475, 146.0582156) (3.87, 144.4242688) (3.8925, 142.808601) (3.915, 141.2110075) (3.9375, 139.6312863) (3.96, 138.0692373) (3.9825, 136.5246629) (4.005, 134.9973676) (4.0275, 133.4871581) (4.05, 131.9938432) (4.0725, 130.517234) (4.095, 129.0571435) (4.1175, 127.613387) (4.14, 126.1857817) (4.1625, 124.774147) (4.185, 123.3783042) (4.2075, 121.9980766) (4.23, 120.6332896) (4.2525, 119.2837703) (4.275, 117.9493481) (4.2975, 116.629854) (4.32, 115.325121) (4.3425, 114.0349841) (4.365, 112.7592798) (4.3875, 111.4978467) (4.41, 110.2505253) (4.4325, 109.0171576) (4.455, 107.7975875) (4.4775, 106.5916607) (4.5, 105.3992246)};
+\\addlegendentry{$\\mathrm{model}$}
+\\end{axis}
+\\end{tikzpicture}
+\\end{center}
+
+\\subsection{A table of columns worked out row by row}
+
+\\begin{gather*}
+  m_{s} = \\left(0.100,\\ 0.200,\\ 0.300\\right)\\,\\mathrm{kg}\\quad \\text{3 values} \\\\
+  x_{s} = \\left(0.024,\\ 0.049,\\ 0.073\\right)\\,\\mathrm{m}\\quad \\text{3 values}
+\\end{gather*}
+
+\\begin{table}[H]
+	\\centering
+	\\begin{tabularx}{\\linewidth}{|l|*{3}{>{\\centering\\arraybackslash}X|}}
+		\\hline
+		 & \\textbf{\\boldmath $m_{s}\\,\\left[\\mathrm{kg}\\right]$} & \\textbf{\\boldmath $x_{s}\\,\\left[\\mathrm{m}\\right]$} & \\textbf{\\boldmath $F_{s}\\,\\left[\\mathrm{N}\\right]$} \\\\
+		\\hline
+		\\textbf{\\boldmath 1} & $0.100$ & $0.024$ & $0.981$ \\\\
+		\\hline
+		\\textbf{\\boldmath 2} & $0.200$ & $0.049$ & $1.96$ \\\\
+		\\hline
+		\\textbf{\\boldmath 3} & $0.300$ & $0.073$ & $2.94$ \\\\
+		\\hline
+	\\end{tabularx}
+	\\par\\smallskip\\textit{F\\textsubscript{s} made here, and kept: 0.981 N, 1.96 N, 2.94 N}
+\\end{table}
+
+\\begin{gather*}
+  \\Sigma F_{s} = \\sum_{i=1}^{3} \\left(F_{s}\\right)_{i} = F_{s,1} + F_{s,2} + F_{s,3} = 0.981\\,\\mathrm{N} + 1.96\\,\\mathrm{N} + 2.94\\,\\mathrm{N} = 5.89\\,\\mathrm{N}
+\\end{gather*}
+
+\\subsection{Conditions and recursion}
+
+\\begin{gather*}
+  \\msnoted{\\mathrm{sgn}\\left(x\\right) = \\begin{cases} {1}, &\\quad{\\text{if }\\;  x> 0}\\\\{-1}, &\\quad{\\text{if }\\;  x< 0}\\\\{0}, &\\quad{\\text{otherwise}}\\end{cases}}{\\small\\itshape shown as cases} \\msnotesep
+  \\msnoted{\\msfit{s_{1} = \\mathrm{sgn}\\left(-3.0\\right) = \\begin{cases} {1}, &\\quad{\\text{if }\\;  \\left(-3.0\\right)> 0}\\\\{-1}, &\\quad{\\text{if }\\;  \\left(-3.0\\right)< 0}\\\\{0}, &\\quad{\\text{otherwise}}\\end{cases} = -1}{\\begin{aligned}s_{1} &= \\mathrm{sgn}\\left(-3.0\\right) \\\\ &= \\begin{cases} {1}, &\\quad{\\text{if }\\;  \\left(-3.0\\right)> 0}\\\\{-1}, &\\quad{\\text{if }\\;  \\left(-3.0\\right)< 0}\\\\{0}, &\\quad{\\text{otherwise}}\\end{cases} = -1\\end{aligned}}}{\\small\\itshape $-$1}
+\\end{gather*}
+
+\\noindent\\textbf{$\\mathrm{fib}\\left(n\\right)$}\\par\\nobreak
+
+\\begin{gather*}
+  \\mathrm{fib}\\left(n\\right) = \\begin{cases} {1}, &\\quad{\\text{if }\\;  n\\leq 2}\\\\{\\mathrm{fib}\\left(n- 1\\right)+ \\mathrm{fib}\\left(n- 2\\right)}, &\\quad{\\text{otherwise}}\\end{cases}
+\\end{gather*}
+
+\\noindent\\textbf{$\\mathrm{fib}\\left(10\\right)$}\\par\\nobreak
+
+\\begin{gather*}
+  \\mathrm{fib}\\left(10\\right) = \\begin{cases} {1}, &\\quad{\\text{if }\\;  n\\leq 2}\\\\{\\mathrm{fib}\\left(n- 1\\right)+ \\mathrm{fib}\\left(n- 2\\right)}, &\\quad{\\text{otherwise}}\\end{cases} = \\begin{cases} {1}, &\\quad{\\text{if }\\;  10\\leq 2}\\\\{\\mathrm{fib}\\left(10- 1\\right)+ \\mathrm{fib}\\left(10- 2\\right)}, &\\quad{\\text{otherwise}}\\end{cases} = 55
+\\end{gather*}
+
+\\begin{gather*}
+  \\msnoted{f_{10} = \\mathrm{fib}\\left(10\\right) = 55}{\\small\\itshape 55} \\msnotesep
+  \\mathrm{regime}\\left(\\mathrm{Re}\\right) = \\begin{cases} {\\text{laminar}}, &\\quad{\\text{if }\\;  \\mathrm{Re}< 2300}\\\\{\\text{turbulent}}, &\\quad{\\text{otherwise}}\\end{cases} \\\\
+  \\msnoted{\\msfit{\\mathrm{flow} = \\mathrm{regime}\\left(1800\\right) = \\begin{cases} {\\text{laminar}}, &\\quad{\\text{if }\\;  1800< 2300}\\\\{\\text{turbulent}}, &\\quad{\\text{otherwise}}\\end{cases} = \\text{laminar}}{\\begin{aligned}\\mathrm{flow} &= \\mathrm{regime}\\left(1800\\right) \\\\ &= \\begin{cases} {\\text{laminar}}, &\\quad{\\text{if }\\;  1800< 2300}\\\\{\\text{turbulent}}, &\\quad{\\text{otherwise}}\\end{cases} = \\text{laminar}\\end{aligned}}}{\\small\\itshape a text value: laminar}
+\\end{gather*}
+
+\\subsection{Vectors and tuples in a problem}
+
+\\begin{gather*}
+  \\vec{F}_{1} = \\left\\langle 3.0, 4.0\\right\\rangle\\,\\mathrm{N} \\\\
+  \\vec{F}_{2} = \\left\\langle -1.0, 2.0\\right\\rangle\\,\\mathrm{N} \\\\
+  \\msnoted{\\vec{F}_{\\mathrm{net}} = \\vec{F}_{1}+ \\vec{F}_{2} = \\left\\langle 3.0, 4.0\\right\\rangle\\,\\mathrm{N}+ \\left\\langle -1.0, 2.0\\right\\rangle\\,\\mathrm{N} = \\left\\langle 2.0, 6.0\\right\\rangle\\,\\mathrm{N}}{\\small\\itshape ⟨2.0, 6.0⟩ N} \\msnotesep
+  \\msnoted{\\mathrm{mag} = \\left\\| \\vec{F}_{\\mathrm{net}}\\right\\| = \\left\\| \\left\\langle 2.0, 6.0\\right\\rangle\\,\\mathrm{N}\\right\\| = 6.3\\,\\mathrm{N}}{\\small\\itshape 6.3 N} \\msnotesep
+  \\msnoted{W = \\vec{F}_{1} \\cdot \\left\\langle 2.0, 0.0\\right\\rangle\\,\\mathrm{m} = \\left\\langle 3.0, 4.0\\right\\rangle\\,\\mathrm{N} \\cdot \\left\\langle 2.0, 0.0\\right\\rangle\\,\\mathrm{m} = 6.0\\,\\mathrm{J}}{\\small\\itshape 6.0 J} \\msnotesep
+  \\mathrm{pos} = \\left(3.0\\,\\mathrm{m}, 4.0\\,\\mathrm{m}\\right) = \\left(3.0, 4.0\\right)\\,\\mathrm{m} \\\\
+  \\msnoted{\\left(p_{x}, p_{y}\\right) = \\mathrm{pos} = \\left(3.0, 4.0\\right)\\,\\mathrm{m}}{\\small\\itshape taken apart} \\msnotesep
+  \\msnoted{\\mathrm{dist} = \\left\\| \\mathrm{pos}\\right\\| = \\left\\| \\left(3.0, 4.0\\right)\\,\\mathrm{m}\\right\\| = 5.0\\,\\mathrm{m}}{\\small\\itshape 5.0 m}
+\\end{gather*}
+
+\\subsection{Constants of the sheet and built in}
+
+\\noindent\\textbf{Constants}\\par\\nobreak
+
+\\begin{gather*}
+  R_{\\mathrm{gas}} = 8.314\\,\\mathrm{J}/\\mathrm{mol}/\\mathrm{K}
+\\end{gather*}
+
+\\begin{gather*}
+  n_{g} = 0.500\\,\\mathrm{mol} \\\\
+  T_{g} = 298\\,\\mathrm{K} \\\\
+  V_{g} = 0.0120\\,\\mathrm{m}^{3} \\\\
+  \\msnoted{P_{g} = \\frac{n_{g} R_{\\mathrm{gas}} T_{g}}{V_{g}} = \\frac{0.500\\,\\mathrm{mol}\\times 8.314\\,\\mathrm{J}/(\\mathrm{mol}\\cdot \\mathrm{K})\\times 298\\,\\mathrm{K}}{0.0120\\,\\mathrm{m}^{3}} = 103\\,\\mathrm{kPa}}{\\small\\itshape 103 kPa} \\msnotesep
+  \\msnoted{\\msfit{F_{e} = \\frac{k_{\\mathrm{e}}\\times {\\left(1.6 \\times 10^{-19}\\,\\mathrm{C}\\right)}^{2}}{{\\left(1.0 \\times 10^{-10}\\,\\mathrm{m}\\right)}^{2}} = \\frac{\\left(8.99 \\times 10^{9}\\,\\mathrm{N}\\cdot \\mathrm{m}^{2}/\\mathrm{C}^{2}\\right)\\times {\\left(1.6 \\times 10^{-19}\\,\\mathrm{C}\\right)}^{2}}{{\\left(1.0 \\times 10^{-10}\\,\\mathrm{m}\\right)}^{2}} = 2.3 \\times 10^{-8}\\,\\mathrm{N}}{\\begin{aligned}F_{e} &= \\frac{k_{\\mathrm{e}}\\times {\\left(1.6 \\times 10^{-19}\\,\\mathrm{C}\\right)}^{2}}{{\\left(1.0 \\times 10^{-10}\\,\\mathrm{m}\\right)}^{2}} \\\\ &= \\frac{\\left(8.99 \\times 10^{9}\\,\\mathrm{N}\\cdot \\mathrm{m}^{2}/\\mathrm{C}^{2}\\right)\\times {\\left(1.6 \\times 10^{-19}\\,\\mathrm{C}\\right)}^{2}}{{\\left(1.0 \\times 10^{-10}\\,\\mathrm{m}\\right)}^{2}} \\\\ &= 2.3 \\times 10^{-8}\\,\\mathrm{N}\\end{aligned}}}{\\small\\itshape 2.3e-8 N} \\msnotesep
+  \\msnoted{E_{\\mathrm{rest}} = m_{\\mathrm{e}} {c}^{2} = \\left(9.11 \\times 10^{-31}\\,\\mathrm{kg}\\right)\\times {\\left(3.00 \\times 10^{8}\\,\\mathrm{m}/\\mathrm{s}\\right)}^{2} = 0.512\\,\\mathrm{MeV}}{\\small\\itshape 0.512 MeV}
+\\end{gather*}
+
+\\subsection{Chemistry: a titration}
+
+\\begin{gather*}
+  \\ce{HCl}:\\quad M_{\\ce{HCl}} = M_{\\ce{H}}+ M_{\\ce{Cl}} = 1.008\\,\\mathrm{g}/\\mathrm{mol}+ 35.45\\,\\mathrm{g}/\\mathrm{mol} = 36.46\\,\\frac{\\mathrm{g}\\,\\ce{HCl}}{\\mathrm{mol}\\,\\ce{HCl}} \\\\
+  \\msnoted{\\mathrm{rx}:\\quad \\ce{NaOH + HCl -> NaCl + H2O}}{\\small\\itshape balanced, its coefficients amounts} \\msnotesep
+  c_{b} = \\left(0.1000 \\pm 0.0005\\right)\\,\\mathrm{M}\\,\\ce{NaOH} \\\\
+  V_{b} = \\left(24.10,\\ 24.05,\\ 24.15\\right)\\,\\mathrm{mL}\\quad \\text{3 values} \\\\
+  \\msnoted{n_{b} = c_{b} \\bar{V}_{b} = 0.1000\\,\\mathrm{M}\\,\\ce{NaOH}\\times 24.10\\,\\mathrm{mL} = \\left(0.002410 \\pm 0.000012\\right)\\,\\mathrm{mol}\\,\\ce{NaOH}}{\\small\\itshape mol of NaOH} \\msnotesep
+  \\msnoted{\\msfit{n_{\\ce{HCl}} = \\frac{n_{b}\\cdot \\mathrm{rx}_{\\ce{HCl}}}{\\mathrm{rx}_{\\ce{NaOH}}} = \\frac{0.002410\\,\\mathrm{mol}\\,\\ce{NaOH}\\times 1\\,\\mathrm{mol}\\,\\ce{HCl}}{1\\,\\mathrm{mol}\\,\\ce{NaOH}} = \\left(0.002410 \\pm 0.000012\\right)\\,\\mathrm{mol}\\,\\ce{HCl}}{\\begin{aligned}n_{\\ce{HCl}} &= \\frac{n_{b}\\cdot \\mathrm{rx}_{\\ce{HCl}}}{\\mathrm{rx}_{\\ce{NaOH}}} \\\\ &= \\frac{0.002410\\,\\mathrm{mol}\\,\\ce{NaOH}\\times 1\\,\\mathrm{mol}\\,\\ce{HCl}}{1\\,\\mathrm{mol}\\,\\ce{NaOH}} \\\\ &= \\left(0.002410 \\pm 0.000012\\right)\\,\\mathrm{mol}\\,\\ce{HCl}\\end{aligned}}}{\\small\\itshape a mole ratio: mol of HCl} \\msnotesep
+  V_{a} = 25.00\\,\\mathrm{mL} \\\\
+  c_{a} = \\frac{n_{\\ce{HCl}}}{V_{a}} = \\frac{0.002410\\,\\mathrm{mol}\\,\\ce{HCl}}{25.00\\,\\mathrm{mL}} = \\left(0.0964 \\pm 0.0005\\right)\\,\\mathrm{M}\\,\\ce{HCl}
+\\end{gather*}
+
+\\subsection{Chemistry: stoichiometry and yield}
+
+\\begin{gather*}
+  r_{2}:\\quad \\ce{CH4 + 2 O2 -> CO2 + 2 H2O} \\\\
+  \\ce{CH4}:\\quad M_{\\ce{CH4}} = M_{\\ce{C}}+ 4 M_{\\ce{H}} = 12.011\\,\\mathrm{g}/\\mathrm{mol}+ 4\\times 1.008\\,\\mathrm{g}/\\mathrm{mol} = 16.043\\,\\frac{\\mathrm{g}\\,\\ce{CH4}}{\\mathrm{mol}\\,\\ce{CH4}} \\\\
+  \\ce{CO2}:\\quad M_{\\ce{CO2}} = M_{\\ce{C}}+ 2 M_{\\ce{O}} = 12.011\\,\\mathrm{g}/\\mathrm{mol}+ 2\\times 15.999\\,\\mathrm{g}/\\mathrm{mol} = 44.009\\,\\frac{\\mathrm{g}\\,\\ce{CO2}}{\\mathrm{mol}\\,\\ce{CO2}} \\\\
+  m_{\\ce{CH4}} = 16.0\\,\\mathrm{g}\\,\\ce{CH4} \\\\
+  n_{\\ce{CO2}} = \\frac{n_{\\ce{CH4}}\\cdot r_{2}_{\\ce{CO2}}}{r_{2}_{\\ce{CH4}}} = \\frac{0.997\\,\\mathrm{mol}\\,\\ce{CH4}\\times 1\\,\\mathrm{mol}\\,\\ce{CO2}}{1\\,\\mathrm{mol}\\,\\ce{CH4}} = 0.997\\,\\mathrm{mol}\\,\\ce{CO2} \\\\
+  \\msnoted{m_{\\ce{CO2}} = n_{\\ce{CO2}} M_{\\ce{CO2}} = 0.997\\,\\mathrm{mol}\\,\\ce{CO2}\\times 44.009\\,\\frac{\\mathrm{g}\\,\\ce{CO2}}{\\mathrm{mol}\\,\\ce{CO2}} = 43.9\\,\\mathrm{g}\\,\\ce{CO2}}{\\small\\itshape 43.9 g of CO2} \\msnotesep
+  \\mathrm{actual} = 38.5\\,\\mathrm{g}\\,\\ce{CO2} \\\\
+  \\mathrm{yield} = \\frac{\\mathrm{actual}}{m_{\\ce{CO2}}} = \\frac{38.5\\,\\mathrm{g}\\,\\ce{CO2}}{43.9\\,\\mathrm{g}\\,\\ce{CO2}} = 87.7\\,\\% \\\\
+  \\msfit{\\ce{CuSO4*5H2O}:\\quad M_{\\mathrm{hydrate}} = M_{\\ce{Cu}}+ M_{\\ce{S}}+ 9 M_{\\ce{O}}+ 10 M_{\\ce{H}} = 63.546\\,\\mathrm{g}/\\mathrm{mol}+ 32.06\\,\\mathrm{g}/\\mathrm{mol}+ 9\\times 15.999\\,\\mathrm{g}/\\mathrm{mol}+ 10\\times 1.008\\,\\mathrm{g}/\\mathrm{mol} = 249.68\\,\\frac{\\mathrm{g}\\,\\ce{CuSO4*5H2O}}{\\mathrm{mol}\\,\\ce{CuSO4*5H2O}}}{\\begin{aligned}\\ce{CuSO4*5H2O}:\\quad M_{\\mathrm{hydrate}} &= M_{\\ce{Cu}}+ M_{\\ce{S}}+ 9 M_{\\ce{O}}+ 10 M_{\\ce{H}} \\\\ &= \\msfitrow{\\ce{CuSO4*5H2O}:\\quad M_{\\mathrm{hydrate}} =}{63.546\\,\\mathrm{g}/\\mathrm{mol}+ 32.06\\,\\mathrm{g}/\\mathrm{mol}+ 9\\times 15.999\\,\\mathrm{g}/\\mathrm{mol}+ 10\\times 1.008\\,\\mathrm{g}/\\mathrm{mol}}{\\begin{aligned}[t]&63.546\\,\\mathrm{g}/\\mathrm{mol} + 32.06\\,\\mathrm{g}/\\mathrm{mol} + 9\\times 15.999\\,\\mathrm{g}/\\mathrm{mol} \\\\ &\\quad + 10\\times 1.008\\,\\mathrm{g}/\\mathrm{mol}\\end{aligned}} \\\\ &= 249.68\\,\\frac{\\mathrm{g}\\,\\ce{CuSO4*5H2O}}{\\mathrm{mol}\\,\\ce{CuSO4*5H2O}}\\end{aligned}} \\\\
+  \\msnoted{\\msfit{M_{\\mathrm{hydrate}} = M_{\\ce{Cu}}+ M_{\\ce{S}}+ 9 M_{\\ce{O}}+ 10 M_{\\ce{H}} = 63.546\\,\\mathrm{g}/\\mathrm{mol}+ 32.06\\,\\mathrm{g}/\\mathrm{mol}+ 9\\times 15.999\\,\\mathrm{g}/\\mathrm{mol}+ 10\\times 1.008\\,\\mathrm{g}/\\mathrm{mol} = 249.68\\,\\frac{\\mathrm{g}\\,\\ce{CuSO4*5H2O}}{\\mathrm{mol}\\,\\ce{CuSO4*5H2O}}}{\\begin{aligned}M_{\\mathrm{hydrate}} &= M_{\\ce{Cu}}+ M_{\\ce{S}}+ 9 M_{\\ce{O}}+ 10 M_{\\ce{H}} \\\\ &= 63.546\\,\\mathrm{g}/\\mathrm{mol}+ 32.06\\,\\mathrm{g}/\\mathrm{mol}+ 9\\times 15.999\\,\\mathrm{g}/\\mathrm{mol}+ 10\\times 1.008\\,\\mathrm{g}/\\mathrm{mol} \\\\ &= 249.68\\,\\frac{\\mathrm{g}\\,\\ce{CuSO4*5H2O}}{\\mathrm{mol}\\,\\ce{CuSO4*5H2O}}\\end{aligned}}}{\\small\\itshape each element's molar mass added up: 249.68 g/mol} \\msnotesep
+  \\msnoted{w_{\\ce{Cu},\\mathrm{hydrate}} = \\frac{m_{\\ce{Cu},\\mathrm{hydrate}}}{m_{\\mathrm{hydrate}}} = \\frac{63.546\\,\\mathrm{g}}{249.68\\,\\mathrm{g}} = 0.25451}{\\small\\itshape copper's mass fraction}
+\\end{gather*}
+
+\\subsection{Solving a projectile}
+
+\\begin{gather*}
+  v_{0} = 12.0\\,\\mathrm{m}/\\mathrm{s} \\\\
+  g_{0} = 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} \\\\
+  \\msnoted{\\msfit{{0\\,\\mathrm{m} = v_{0} t_{f}- \\frac{1}{2} g_{0} {t_{f}}^{2}} \\Rightarrow t_{f} = \\frac{v_{0}+\\sqrt{{v_{0}}^{2}- 2 g_{0}\\times 0\\,\\mathrm{m}}}{g_{0}} = \\frac{12.0\\,\\mathrm{m}/\\mathrm{s}+\\sqrt{{\\left(12.0\\,\\mathrm{m}/\\mathrm{s}\\right)}^{2}- 2\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 0\\,\\mathrm{m}}}{9.81\\,\\mathrm{m}/\\mathrm{s}^{2}} = 2.45\\,\\mathrm{s}}{\\begin{aligned}{0\\,\\mathrm{m} = v_{0} t_{f}- \\frac{1}{2} g_{0} {t_{f}}^{2}} \\Rightarrow t_{f} &= \\frac{v_{0}+\\sqrt{{v_{0}}^{2}- 2 g_{0}\\times 0\\,\\mathrm{m}}}{g_{0}} \\\\ &= \\frac{12.0\\,\\mathrm{m}/\\mathrm{s}+\\sqrt{{\\left(12.0\\,\\mathrm{m}/\\mathrm{s}\\right)}^{2}- 2\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 0\\,\\mathrm{m}}}{9.81\\,\\mathrm{m}/\\mathrm{s}^{2}} \\\\ &= 2.45\\,\\mathrm{s}\\end{aligned}}}{\\small\\itshape the root near the guess, 2.45 s, the other noted}
+\\end{gather*}
+
+\\begin{msworking}
+\\begin{gather*}
+  \\msnoted{2 x_{1}+ y_{1} = 5}{\\small\\itshape solving for $x_{1}, y_{1}$} \\msnotesep
+  x_{1}- y_{1} = 1 \\\\
+  y_{1} = 1 \\\\
+  x_{1} = \\frac{5- y_{1}}{2} = \\frac{5- 1}{2} = 2
+\\end{gather*}
+\\end{msworking}
+\\begin{gather*}
+  \\msnoted{\\left(x_{1}, y_{1}\\right) = \\left(2,\\ 1\\right)}{\\small\\itshape (2, 1)}
+\\end{gather*}
+
+\\begin{gather*}
+  \\msnoted{{{x}^{3}- 2 x- 5 = 0} \\Rightarrow r_{c} = x \\approx 2.09455}{\\small\\itshape numerically: $\\approx$ 2.09455}
+\\end{gather*}
+
+\\subsection{Formulas, LaTeX and text}
+
+\\noindent\\textbf{Formulas}\\par\\nobreak
+
+\\begin{gather*}
+  \\msnoted{E_{k} = \\frac{1}{2} m {v}^{2}}{\\small\\itshape as written, not worked out} \\msnotesep
+  F = \\frac{G m_{1} m_{2}}{{r}^{2}}
+\\end{gather*}
+
+\\begin{gather*}
+  \\int_0^\\infty e^{-x}\\,dx = 1 \\\\
+  k = 24.5\\,\\mathrm{N}/\\mathrm{m}
+\\end{gather*}
+
+The \\textit{spring constant} was $24.5\\,\\mathrm{N}/\\mathrm{m}$, and \\textbf{bold} works.
+
+\\begin{itemize}
+\\item a list item
+\\item another
+\\end{itemize}
+
+\\subsection{More layout}
+
+\\noindent
+\\begin{minipage}[t]{\\dimexpr(\\linewidth-1\\columnsep)/2\\relax}\\vspace{0pt}
+\\begin{gather*}
+  \\msnoted{m_{c} = 2.00\\,\\mathrm{kg}}{\\small\\itshape given values side by side} \\msnotesep
+  g_{c} = 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}
+\\end{gather*}
+\\end{minipage}%
+\\hspace{\\columnsep}%
+\\begin{minipage}[t]{\\dimexpr(\\linewidth-1\\columnsep)/2\\relax}\\vspace{0pt}
+\\begin{gather*}
+  h_{c} = 1.50\\,\\mathrm{m}
+\\end{gather*}
+\\end{minipage}\\par
+
+\\begin{gather*}
+  E_{c} = m_{c} g_{c} h_{c} = 2.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 1.50\\,\\mathrm{m} = 29.4\\,\\mathrm{J}
+\\end{gather*}
+
+\\begin{center}
+\\begin{gather*}
+  \\msnoted{E_{c} = m_{c} g_{c} h_{c} = 2.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 1.50\\,\\mathrm{m} = 0.0294\\,\\mathrm{kJ}}{\\small\\itshape 0.0294 kJ, centred}
+\\end{gather*}
+\\end{center}
+
+\\begin{enumerate}
+\\renewcommand{\\labelenumi}{\\alph{enumi}.}
+\\item Find the mass
+\\item Find the weight
+\\end{enumerate}
+
+\\begin{gather*}
+  \\msnoted{N_{\\mathrm{big}} = \\left(6.02 \\times 10^{23}\\right)\\times 2.00 = 1.20 \\times 10^{24}}{\\small\\itshape 1.20e24}
+\\end{gather*}
+
 \\subsection{Errors that should explain themselves}
 
 \\begin{gather*}
   s = \\left(1.0,\\ 2.0\\right)\\,\\mathrm{s}\\quad \\text{2 values}
 \\end{gather*}
 
-% Line 185: bad = 2 * s
+% Line 381: bad = 2 * s
 % Error: s is a series of 2 values: use one of them, s[1], or a statistic of them, s.avg or s.sum; or work out a series from it, [2 * s].
 
-% Line 186: clash = 2 kg + 3 s
+% Line 382: clash = 2 kg + 3 s
 % Error: The units don't match: values in different units (or one with a unit and one without) can't be added, subtracted or compared. That includes amounts of different species (mol {Na^+} and mol {Cl^-}).
 
-% Line 187: @name(nope)
+% Line 383: @name(nope)
 % Error: nope: Undefined symbol nope
 
-% Line 188: rowwise(a, b) = [a, b]
+% Line 384: rowwise(a, b) = [a, b]
 % Error: A function's rule is one formula, worked out for each row: G(L, T) = [4 * pi^2 * L / T^2].
 
-% Line 189: solved(x) = @solve(x = y, x)
+% Line 385: solved(x) = @solve(x = y, x)
 % Error: x is a parameter, so it's given: solve for something else.
+
+% Line 386: z_e = undefined_thing * 2
+% Error: Undefined symbol undefined_thing
+
+% Line 387: u_e = 3 kg to m
+% Error: This is in kg, which can't be converted to m. Check the units of the values it uses.
+
+\\begin{gather*}
+  f_{e}\\left(x\\right) = {x}^{2}
+\\end{gather*}
+
+% Line 389: f_e(1, 2)
+% Error: f_e takes 1 argument, but was given 2.
+
+% Line 390: m_pm = 2.00 kg +- 0.05 kg
+% Error: An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
+
+% Line 391: m_sign = 2.00 kg ± 0.05 kg
+% Error: An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
+
+\\begin{gather*}
+  \\msnoted{b_{w} = 1200\\,\\mathrm{m}}{\\small\\itshape a warning: trailing zeros that may not count} \\msnotesep
+  t_{2} = \\left(1,\\ 2\\right)\\,\\mathrm{s}\\quad \\text{2 values} \\\\
+  t_{3} = \\left(1,\\ 2,\\ 3\\right)\\,\\mathrm{s}\\quad \\text{3 values} \\\\
+  \\msnoted{\\mathrm{rows}_{i} = t_{2,i}+ t_{3,i} = \\left(2,\\ 4\\right)\\,\\mathrm{s}\\quad \\text{2 values}}{\\small\\itshape a warning: series of different lengths, the rows both have}
+\\end{gather*}
 
 \\end{document}
 "

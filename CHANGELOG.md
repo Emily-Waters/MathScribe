@@ -997,6 +997,17 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[high]` **`2.0 +- 0.1` is quietly `2.0 + (-0.1)`.** (Raised 2026-11-30:
+      `2.00 kg +- 0.05 kg` shows 1.95 kg, a wrong result.) With `pm` the only
+      way to write an uncertainty, `+-` is now read as mathjs reads it. It
+      goes with "Clear errors for names that are taken" above.
+      Resolved (2026-11-30): a line with a `+` touching a `-` (two delimiter
+      tokens, no space), or a `±` (an unknown token, `PLUS_MINUS_SIGN` in
+      syntax/lexical.ts), is an error before it's worked out
+      (`misspeltUncertainty`, in the calculator's `expand`): "An uncertainty is
+      written with pm …". `3 + -2`, with its space, is maths as written. The
+      Uncertainty topic says so, and the behaviours sheet's errors show both.
+
 - [x] `[medium]` **`@scope` and `@text` blocks, and no cards** (2026-11-29,
       Emily; after the steps a line shows). `@scope { }` is the only scoping
       block, titled by an optional argument: `@scope(## Title) { }` a heading

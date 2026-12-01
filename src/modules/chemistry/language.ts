@@ -144,6 +144,7 @@ export const CHEMISTRY_TOPICS: readonly PlacedTopic[] = [
             + 'Na^+ is r.Na.',
           'A number in front of a species is its coefficient, with a space or without: 2KAl(SO4)2*12H2O is 2 '
             + 'of alum. A named species keeps its own counts: dietzeite is still 7Ca(IO3)2*8CaCrO4.',
+          'In text, {{r}} is its equation.',
           'A name\'s subscript that\'s a formula (n_H2O, c_NaCl) is drawn as chemistry; a single letter, or '
             + 'labels that aren\'t elements (v_AB), stay as they are.',
         ],

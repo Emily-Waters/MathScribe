@@ -418,6 +418,9 @@ export class Calculator {
     if (inline?.error) return { error: inline.error }
     if (inline?.chain) return this.inlineSteps(inline.inner, stepsOf([...steps, inline.chain], this.sheetSteps))
     const text = expandDots(this.rewriteLine(source.trim()))
+    // (A name a module shows itself, a reaction's: modules are asked first.)
+    const own = IS_NAME.test(text) ? this.modules.map((m) => m.inlineNameTex(text, this.host)).find((tex) => tex !== undefined) : undefined
+    if (own !== undefined) return { tex: own }
     const settings = NAME_THEN_SETTINGS.exec(text)
     // A name on its own is read as a line of its own, so it shows as the variable
     // does (in the unit it was typed in); anything else is worked out as a value.

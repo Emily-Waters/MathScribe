@@ -592,6 +592,15 @@ export abstract class EngineModule {
   /** After a line is worked out, whatever happened. */
   endLine(): void {}
 
+  /**
+   * A name in text, `{{r}}`, as this module shows it: a name its line form made
+   * that has members but no value of its own (a reaction, shown as its
+   * equation). Undefined leaves it to be worked out as any value.
+   */
+  inlineNameTex(_name: string, _host: ModuleHost): string | undefined {
+    return undefined
+  }
+
   /** The kinds of line this module works out itself (a reaction, a table): steps of a line's pipeline that take the whole line. */
   readonly lineForms: readonly LineForm[] = []
 

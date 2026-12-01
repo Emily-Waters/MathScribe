@@ -6,7 +6,7 @@
  */
 import {
   type BuiltinConstant, type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isSymbol, type LineForm, type Member, type ModuleGrammar,
-  type NamespaceConstant, type NodeReader, type PartWriter, type ReadsLines, unwrap,
+  type ModuleHost, type NamespaceConstant, type NodeReader, type PartWriter, type ReadsLines, unwrap,
 } from '../../lib/plugin.ts'
 
 import { CHEM_WRITERS } from './writers.ts'
@@ -38,7 +38,9 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   /** A named reaction, `r = @chem.reaction({2 H2 + O2 -> 2 H2O})`. */
   /** The sheet's substances, `H2SO4 = @chem.substance({H2SO4})`. */
   readonly substances = new Substances()
-  override readonly lineForms: readonly LineForm[] = [new ReactionForm(this.names), new SubstanceForm(this.substances)]
+  /** The sheet's reactions, `r = @chem.reaction({2 H2 + O2 -> 2 H2O})`. */
+  private readonly reactions = new ReactionForm(this.names)
+  override readonly lineForms: readonly LineForm[] = [this.reactions, new SubstanceForm(this.substances)]
 
   /** Its lines of a sheet: species' names, and a reaction on a line of its own (see ReadsLines). */
   lineReaders(): NodeReader[] {
@@ -149,6 +151,11 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
 
   override endLine(): void {
     showSpeciesOnLine(undefined)
+  }
+
+  /** A reaction in text, `{{r}}`, is its equation. */
+  override inlineNameTex(name: string, host: ModuleHost): string | undefined {
+    return this.reactions.inlineTex(name, host)
   }
 
   override functionTex(n: CallExpr, tex: (n: Expr) => string): string | undefined {

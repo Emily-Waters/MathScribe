@@ -119,12 +119,24 @@ export class ReactionForm extends LineForm {
   override readonly stage = LINE_STAGE.raw
   /** The sheet's species names: a named species is a member by its name (r.dietzeite). */
   private readonly names: SpeciesNames
-  /** The sheet's reactions by name, to add up, and a member of each (its line ran while that's in scope). */
-  private readonly reactions = new Map<string, { reaction: Reaction; member: string }>()
+  /** The sheet's reactions by name, to add up: each as written, and a member of it (its line ran while that's in scope). */
+  private readonly reactions = new Map<string, { reaction: Reaction; written: string; member: string }>()
 
   constructor(names: SpeciesNames) {
     super()
     this.names = names
+  }
+
+  /** A reaction by name, if it's one here (made, and its members in scope). */
+  private known(name: string, host: ModuleHost) {
+    const known = this.reactions.get(name)
+    return known && host.has(memberName(name, known.member)) ? known : undefined
+  }
+
+  /** A reaction in text, `{{r}}`: its equation, as written (an overall one, as it adds up). */
+  inlineTex(name: string, host: ModuleHost): string | undefined {
+    const known = this.known(name, host)
+    return known && formulaTex(known.written)
   }
 
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
@@ -139,12 +151,12 @@ export class ReactionForm extends LineForm {
       if ('error' in parsed) return { tex, error: parsed.error }
       const imbalance = reactionImbalance(parsed)
       if (imbalance) return { tex, error: `{${source.written.trim()}}: ${imbalance}` }
-      return this.define(name, parsed, tex, 'Balanced.', host)
+      return this.define(name, parsed, source.written.trim(), tex, 'Balanced.', host)
     }
     const sum: ReactionInSum[] = []
     for (const { name: of, times } of source.summands) {
-      const known = this.reactions.get(of)
-      if (!known || !host.has(memberName(of, known.member))) {
+      const known = this.known(of, host)
+      if (!known) {
         return { tex: symbolTex(name), error: `${of} isn't a reaction: make it first, as in ${of} = ${REACTION_CALL}({2 H2 + O2 -> 2 H2O}).` }
       }
       sum.push({ reaction: known.reaction, times })
@@ -154,11 +166,11 @@ export class ReactionForm extends LineForm {
     if ('error' in overall) return { tex: symbolTex(name), error: `${added}: ${overall.error}` }
     const written = reactionText(overall)
     const tex = `${symbolTex(name)}:\\quad ${formulaTex(written)}`
-    return this.define(name, overall, tex, `${added} is {${written}}.`, host)
+    return this.define(name, overall, written, tex, `${added} is {${written}}.`, host)
   }
 
   /** A balanced reaction's coefficients as its members, `r.H2O`; what's said first in its message. */
-  private define(name: string, reaction: Reaction, tex: string, said: string, host: ModuleHost): LineResult {
+  private define(name: string, reaction: Reaction, written: string, tex: string, said: string, host: ModuleHost): LineResult {
     const members = new Map<string, ReactionTerm>()
     for (const t of [...reaction.reactants, ...reaction.products]) {
       const member = this.names.nameOf(t.formula)?.name ?? reactionMemberName(t.formula)
@@ -177,7 +189,7 @@ export class ReactionForm extends LineForm {
       })
     }
     const keys = [...members.keys()]
-    this.reactions.set(name, { reaction, member: keys[0] })
+    this.reactions.set(name, { reaction, written, member: keys[0] })
     const listed = [...members].map(([member, t]) => `${name}.${member} = ${t.coefficient} mol ${t.formula}`).join(', ')
     return {
       tex,

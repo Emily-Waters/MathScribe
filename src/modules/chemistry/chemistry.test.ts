@@ -321,6 +321,22 @@ describe('@chem.reaction: a balanced reaction', () => {
     expect(value(`${steps}\noverall = @chem.reaction(2 r1 + 1/2 r2)\nx = overall.O2`)).toBe('2.5 mol O2')
   })
 
+  it('is its equation in text: as written, or as an overall one adds up', () => {
+    const steps = [
+      'r1 = @chem.reaction({2 Al + 2 KOH + 2 H2O -> 2 KAlO2 + 3 H2})',
+      'r2 = @chem.reaction({2 KAlO2 + H2SO4 + 2 H2O -> 2 Al(OH)3 + K2SO4})',
+      'r3 = @chem.reaction({2 Al(OH)3 + 3 H2SO4 -> Al2(SO4)3 + 6 H2O})',
+      'r4 = @chem.reaction({Al2(SO4)3 + K2SO4 + 24 H2O -> 2 KAl(SO4)2*12H2O})',
+      'r = @chem.reaction(r1 + r2 + r3 + r4)',
+    ].join('\n')
+    const [text] = blocksOf(`${steps}\n> First {{r1}}, overall {{r}}.`, BLOCK_KIND.text)
+    expect(text).toMatchObject({
+      text: 'First $\\ce{2 Al + 2 KOH + 2 H2O -> 2 KAlO2 + 3 H2}$, overall $\\ce{2 Al + 2 KOH + 22 H2O + 4 H2SO4 -> 3 H2 + 2 KAl(SO4)2*12H2O}$.',
+    })
+    // (A name that isn't a reaction is still worked out as a value.)
+    expect(blocksOf('x = 2\n> {{x}}', BLOCK_KIND.text)[0]).toMatchObject({ text: '$2$' })
+  })
+
   it('cancels electrons between half-reactions', () => {
     const halves = 'ox = @chem.reaction({Zn -> Zn^2+ + 2 e^-})\nred = @chem.reaction({Cu^2+ + 2 e^- -> Cu})\n'
     expect(lines(`${halves}cell = @chem.reaction(ox + red)`).at(-1)!.info).toMatch(/^ox \+ red is \{Zn \+ Cu\^2\+ -> Zn\^2\+ \+ Cu\}\./)

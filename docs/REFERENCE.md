@@ -1323,6 +1323,7 @@ n:name = 0.0100 mol {dietzeite}
 - It's checked atom by atom and by charge: \{H2 + O2 -\> H2O\} says O has 2 on the left and 1 on the right. Electrons are e^-; the arrow can be -\>, \<=\>, \<-\> or =.
 - A species whose formula isn't a name is a member by its letters and digits: Ca(OH)2 is r.CaOH2, Na^+ is r.Na.
 - A number in front of a species is its coefficient, with a space or without: 2KAl(SO4)2\*12H2O is 2 of alum. A named species keeps its own counts: dietzeite is still 7Ca(IO3)2\*8CaCrO4.
+- In text, \{\{r\}\} is its equation.
 - A name's subscript that's a formula (n\_H2O, c\_NaCl) is drawn as chemistry; a single letter, or labels that aren't elements (v\_AB), stay as they are.
 
 ```

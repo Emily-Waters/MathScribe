@@ -24,6 +24,11 @@ export const OP_SYMBOL = {
 /** Units with a look of their own, as LaTeX and as plain text (others are their name, upright). */
 export const UNIT_LOOKS: Readonly<Record<string, { tex: string; text: string }>> = {
   deg: { tex: '^{\\circ}', text: '°' },
+  // A temperature's degree sign hangs on an empty group, so it keeps its space from the number: 20 °C, beside 30°.
+  degC: { tex: '{}^{\\circ}\\mathrm{C}', text: '°C' },
+  celsius: { tex: '{}^{\\circ}\\mathrm{C}', text: '°C' },
+  degF: { tex: '{}^{\\circ}\\mathrm{F}', text: '°F' },
+  fahrenheit: { tex: '{}^{\\circ}\\mathrm{F}', text: '°F' },
   ohm: { tex: '\\Omega', text: 'Ω' },
   angstrom: { tex: '\\text{\\AA}', text: 'Å' },
   angstroms: { tex: '\\text{\\AA}', text: 'Å' },

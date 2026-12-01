@@ -17,6 +17,7 @@ m = 2.00 kg                      // mass
 g = 9.81 m/s^2                   // gravitational acceleration
 theta = 30.0 deg pm 0.5 deg      // incline angle, measured
 d = 3.50 m pm 0.02 m             // ramp length, measured
+T_room = 21.5 degC               // room temperature
 F_par = m * g * sin(theta)       // along the ramp
 a = F_par / m
 v_f = sqrt(2 * a * d)            // speed at the bottom

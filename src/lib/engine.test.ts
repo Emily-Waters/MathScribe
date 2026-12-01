@@ -266,6 +266,13 @@ describe('names with subscripts', () => {
   })
 })
 
+describe('a temperature in degrees', () => {
+  it('is shown with its degree sign, and a space from the number', () => {
+    expect(last('T = 25.0 degC').tex).toContain('25.0\\,{}^{\\circ}\\mathrm{C}')
+    expect(last('T = 77.0 degF').tex).toContain('{}^{\\circ}\\mathrm{F}')
+  })
+})
+
 describe('to an angle unit', () => {
   it('reads a plain number as radians, as from asin, acos and atan', () => {
     expect(value('theta = asin(0.50) to deg')).toBe('30.°')

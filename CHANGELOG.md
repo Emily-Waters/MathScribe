@@ -997,6 +997,17 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[high]` **`sin(30)` without a hint** (part of "Results that are wrong
+      without an error", 2026-11-30): `sin(30)` is −0.988 with no hint that
+      degrees were likely meant (a warning for a trig function of a bare
+      number far from radians' range).
+      Resolved (2026-11-30): sin, cos or tan given a plain number, or a name
+      holding one, of more than a whole turn (2π) warns: "sin works in
+      radians, so 35.0 is taken as 35.0 rad. For degrees, write it with deg:
+      35.0 deg." (`likelyDegrees` in the calculator, the number as typed). A
+      formula, `sin(2 * pi * f * t)`, is radians on purpose and isn't
+      checked. The Basics topic says so; the behaviours sheet shows it.
+
 - [x] `[high]` **A bare 0 in `@solve`** (part of "Results that are wrong
       without an error", 2026-11-30): `@solve(0 = v_0^2 - 2 * g_0 * h, h)` says
       "no real solution": the bare `0` has no unit (`0 m^2/s^2` solves, 7.34

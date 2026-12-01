@@ -281,8 +281,6 @@ tests, or the Create prompt:
 - [ ] `[high]` **Results that are wrong without an error** (2026-11-30, found
       expanding the behaviours sheet). A lab report is only as good as the
       trust in its numbers, so each of these should be an error or a warning:
-      - `sin(30)` is −0.988 with no hint that degrees were likely meant (a
-        warning for a trig function of a bare number far from radians' range).
       - `sqrt(-4)` is `2i` and `1/0` is `Infinity`, quietly.
       - `{{T_mean}}` in `@text`, with `T_mean` undefined, goes into the export
         as the text `{{T_mean}}`, with no error on the line.

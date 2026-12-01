@@ -19,7 +19,7 @@ import { SheetFunctions } from './sheetFunctions.ts'
 import { ValueTex } from './valueTex.ts'
 import { WorkingTex } from './workingTex.ts'
 import {
-  MATHS_ERROR, OP, UNIT, abs, evaluate, evaluateText, exprText, findAll, fixPrefix, isAssign, isCall, isConstant, isFunctionAssign, isOp, isOperator,
+  FN, MATHS_ERROR, OP, UNIT, abs, evaluate, evaluateText, exprText, findAll, fixPrefix, isAssign, isCall, isConstant, isFunctionAssign, isOp, isOperator,
   isQuantity, isSymbol, isValueMatrix, magnitude, mapValues, mathsError, multiply, parse, quantity, sameDimension, symbol, transform,
   unitText, valuesOf, withFixedPrefix, type CallExpr, type Expr, type Quantity, type SymbolExpr, type Value,
 } from '../../maths/library/index.ts'
@@ -865,6 +865,35 @@ export class Calculator {
   private evaluating = 0
 
   /**
+   * A warning for `sin(30)`, if a line has one: sin, cos or tan given a number
+   * without a unit (or a name holding one) bigger than a whole turn in radians,
+   * which is almost always degrees written without `deg`. Only a number or a
+   * name on its own: a formula, `sin(2 * pi * f * t)`, is radians on purpose.
+   */
+  private likelyDegrees(expr: Expr): string | undefined {
+    const trig: readonly string[] = [FN.sin, FN.cos, FN.tan]
+    const plain = (n: Expr): boolean => isConstant(n) || isSymbol(n)
+      || isLiteral(n) || (isOp(n, OP.unaryMinus) && plain(n.args[0]))
+    for (const call of findAll(expr, (n) => isCall(n) && trig.includes(n.fn.name)) as CallExpr[]) {
+      const arg = call.args.length === 1 ? unwrap(call.args[0]) : undefined
+      if (!arg || !plain(arg)) continue
+      let value: unknown
+      try {
+        value = evaluate(arg, this.scope)
+      } catch {
+        continue
+      }
+      if (typeof value !== 'number' || Math.abs(value) <= FULL_TURN_RAD) continue
+      // (The number as typed, 35.0, so writing it with deg keeps its sig figs.)
+      const typed = isLitCall(arg) && isConstant(arg.args[0]) ? String(arg.args[0].value) : `${value}`
+      const given = isSymbol(arg) ? `${arg.name}, ${typed},` : typed
+      return `${call.fn.name} works in radians, so ${given} is taken as ${typed} rad. `
+        + `For degrees, write it with deg: ${typed} deg.`
+    }
+    return undefined
+  }
+
+  /**
    * Names whose line failed, each with the name as its line assigned it and the
    * scope it was in. A failed line leaves its name as it was before (undefined,
    * an older value, or a substance's 1 mol until its amount is set), so a later
@@ -1458,6 +1487,8 @@ export class Calculator {
           + `Add a decimal point (${ambiguous[0]}.) or use scientific notation if they are.`)
       }
     }
+    const radians = this.likelyDegrees(expr)
+    if (radians) warnings.push(radians)
     let warning = warnings.join(' ') || undefined
 
     let value: unknown
@@ -1731,6 +1762,9 @@ export class Calculator {
  * The variable an argument to a function's block is, if it's one's name and the
  * parameter takes it as it is (no cast): the parameter is then that variable.
  */
+/** A whole turn, in radians: an angle bigger than it, given to sin, cos or tan as a plain number, is likely degrees. */
+const FULL_TURN_RAD = 2 * Math.PI
+
 /** Every token in some parts, in order, those inside nodes included. */
 const tokensIn = (parts: readonly Part[]): Token[] => parts.flatMap((p) => isToken(p) ? [p] : tokensIn(p.parts))
 

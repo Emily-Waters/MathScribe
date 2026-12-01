@@ -831,6 +831,15 @@ describe('solving and series', () => {
     expect(value('v = 5.00 m/s\na = 2.00 m/s^2\nd = @solve(v^2 = 2*a*d, d)')).toBe('6.25 m')
   })
 
+  it('warns when sin, cos or tan is given a plain number too big to be radians', () => {
+    expect(last('s = sin(30)').warning).toMatch(/sin works in radians, so 30 is taken as 30 rad/)
+    expect(last('theta = 45\nc = cos(theta)').warning).toMatch(/theta, 45, is taken as 45 rad/)
+    // Degrees, radians as written, or a formula: no warning.
+    for (const ok of ['s = sin(30.0 deg)', 's = sin(0.5)', 's = sin(pi / 6)', 'f = 50.0 Hz\nt = 0.10 s\ns = sin(2 * pi * f * t)']) {
+      expect(last(ok).warning).toBeUndefined()
+    }
+  })
+
   it('reads a bare 0 on one side as having the other side’s unit', () => {
     const src = 'v_0 = 12.0 m/s\ng_0 = 9.81 m/s^2\nh = @solve(0 = v_0^2 - 2 * g_0 * h, h)'
     expect(value(src)).toBe('7.34 m')

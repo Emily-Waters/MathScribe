@@ -277,9 +277,11 @@ exports[`golden sheets > behaviours 1`] = `
      ERROR An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
 394: b_w = 1200 m
      WARNING Trailing zeros in 1200 aren't significant. Add a decimal point (1200.) or use scientific notation if they are.
-395: t_2 = (1,\\ 2) s\\quad \\text2 values
-396: t_3 = (1,\\ 2,\\ 3) s\\quad \\text3 values
-397: rows_i = t_2,i+ t_3,i = (2,\\ 4) s\\quad \\text2 values
+395: s_deg = \\sin(35.0) = -0.428
+     WARNING sin works in radians, so 35.0 is taken as 35.0 rad. For degrees, write it with deg: 35.0 deg.
+396: t_2 = (1,\\ 2) s\\quad \\text2 values
+397: t_3 = (1,\\ 2,\\ 3) s\\quad \\text3 values
+398: rows_i = t_2,i+ t_3,i = (2,\\ 4) s\\quad \\text2 values
      WARNING t_2 has 2 values and t_3 has 3 values: rows uses the 2 rows both have. Slice them to choose: t_2[1:2]."
 `;
 
@@ -981,6 +983,7 @@ The \\textit{spring constant} was $24.5\\,\\mathrm{N}/\\mathrm{m}$, and \\textbf
 
 \\begin{gather*}
   \\msnoted{b_{w} = 1200\\,\\mathrm{m}}{\\small\\itshape a warning: trailing zeros that may not count} \\msnotesep
+  \\msnoted{s_{\\mathrm{deg}} = \\sin\\left(35.0\\right) = -0.428}{\\small\\itshape a warning: likely degrees written without deg} \\msnotesep
   t_{2} = \\left(1,\\ 2\\right)\\,\\mathrm{s}\\quad \\text{2 values} \\\\
   t_{3} = \\left(1,\\ 2,\\ 3\\right)\\,\\mathrm{s}\\quad \\text{3 values} \\\\
   \\msnoted{\\mathrm{rows}_{i} = t_{2,i}+ t_{3,i} = \\left(2,\\ 4\\right)\\,\\mathrm{s}\\quad \\text{2 values}}{\\small\\itshape a warning: series of different lengths, the rows both have}

@@ -392,6 +392,7 @@
     m_pm = 2.00 kg +- 0.05 kg   // an uncertainty is written with pm, not +- (which would subtract it)
     m_sign = 2.00 kg ± 0.05 kg   // nor ±, which is only how it's shown
     b_w = 1200 m   // a warning: trailing zeros that may not count
+    s_deg = sin(35.0)   // a warning: likely degrees written without deg
     t_2 = [1 s, 2 s]
     t_3 = [1 s, 2 s, 3 s]
     rows = [t_2 + t_3]   // a warning: series of different lengths, the rows both have

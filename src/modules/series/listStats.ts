@@ -22,7 +22,7 @@
 import {
   LINE_STAGE, type LineInProgress, type LineResult, LineStep, MEMBER_DOT, MEMBER_INDEX, OP, ROUND_BRACKETS, SEPARATOR, SLICE_COLON,
   SERIES_STAT_SUFFIX, TOKEN_KIND, constant, isCall, isConstant, isOp, isOperator, isParen, isToken, lexExpression, readExpression, textOf,
-  NODE_KIND, SETTING_MARK, SUBSCRIPT, lineShape, operator, paren, parseSliceName, symbolsIn, transform, typedName, whereOf,
+  NODE_KIND, SETTING_MARK, SUBSCRIPT, TEX_ELIDED, lineShape, operator, paren, parseSliceName, rawNode, symbolsIn, transform, typedName, whereOf,
   type ModuleHost, type Part, type SyntaxNode,
   type CallExpr, type Expr,
 } from '../../lib/plugin.ts'
@@ -38,7 +38,7 @@ const STAT_OF: ReadonlyMap<string, ListStat> = new Map(
 export const LIST_STAT_FUNCTIONS: Readonly<Record<string, (value: unknown) => unknown>> =
   Object.fromEntries([...STAT_OF.keys()].map((f) => [f, (...args: unknown[]) => args.at(-1)]))
 
-/** Most rows a rule's working writes out, (t₁ − t̄)² + (t₂ − t̄)² + …: more, with their values, wouldn't fit on a page's line. */
+/** Most rows a rule's working writes out in full, (t₁ − t̄)² + (t₂ − t̄)² + (t₃ − t̄)²: more, with their values, wouldn't fit on a page's line, so it shows the first two, ⋯, and the last. */
 const ROWS_WRITTEN_OUT = 3
 
 /** Between a list's values as LaTeX, as a series line shows them. */
@@ -278,10 +278,14 @@ export function namedListStats(node: Expr): Expr | undefined {
   let found = false
   const written = transform(node, (n, _path, parent) => {
     const call = listCall(n)
-    // (A rule over many rows stays Σ: its rows written out would be too long to read; and one in a definition, its rows not known.)
-    if (!call || (call.rule !== undefined && (call.count === SOME_ROWS || call.values.length > ROWS_WRITTEN_OUT))) return n
+    // (One in a definition stays Σ, its rows not known.)
+    if (!call || (call.rule !== undefined && call.count === SOME_ROWS)) return n
     found = true
-    const [first, ...rest] = call.values.map(named)
+    // A rule over many rows shows its first two, ⋯, and its last, as a long series' sum does: all of them wouldn't fit.
+    // (Only when ⋯ stands for two or more: for one, the row itself is as short.)
+    const many = call.rule !== undefined && call.values.length > ROWS_WRITTEN_OUT + 1
+    const values = many ? [call.values[0], call.values[1], rawNode(TEX_ELIDED), call.values.at(-1)!] : call.values
+    const [first, ...rest] = values.map(named)
     const added = rest.reduce((sum, v) => operator(OP.add, [sum, v]), first)
     const whole = call.stat === SERIES_STAT_SUFFIX.avg ? operator(OP.divide, [added, constant(call.values.length)]) : added
     return parent && isOperator(parent) ? paren(whole) : whole

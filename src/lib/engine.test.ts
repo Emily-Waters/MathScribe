@@ -408,6 +408,13 @@ describe('functions', () => {
     expect(value('f(x) = x^2 + x\ny = f(2)')).toBe('6')
   })
 
+  it('show their head with @name(…), on a line of its own; it’s only that, not part of a formula', () => {
+    expect(last('f(x):"$T^2$" = x^2\nt = [1.0 s, 2.0 s]\n@name(f, t)').tex).toBe('T^2,\\ t')
+    expect(last('@name()').error).toMatch(/^Give @name the names to show/)
+    expect(last('@name(nope)').error).toBe('nope: Undefined symbol nope')
+    expect(last('m = 2\nx = 2 * @name(m)').error).toMatch(/written on a line of its own/)
+  })
+
   it('show just their head on a line of their name without the step in names or the value', () => {
     expect(last('f(x) = x^2 + x\n@steps.only.name {\n    f\n}').tex).toBe('f\\left(x\\right)')
     expect(last('f(x):"$T^2$" = x^2\n@steps.only.name {\n    f\n}').tex).toBe('T^2')
@@ -769,6 +776,12 @@ describe('display settings on a block', () => {
     expect(readable(lineAt(src, 9).tex)).toBe('H = m\\times 9.81 m/s^2')
   })
 
+  it('shows a variable on a line of its name with its values put in, while they’re still the ones it was worked out from', () => {
+    const src = 'n = 15\nt = 16.97701 s pm 0.0004 s\nT_1 = t / n\n'
+    expect(readable(last(`${src}@steps.full {\n    T_1\n}`).tex)).toBe('T_1 = \\fractn = \\frac16.9770 s15 = (1.13180 ± 0.00003) s')
+    expect(last('x = 2\ny = 3\nT = x + y\nx = 5\nT').tex).toBe('T = x+ y = 5')
+  })
+
   it('shows the values in the working in the block’s notation too', () => {
     const src = 't = 16.9770 s pm 0.0004 s\nT_1 = t / 15\n'
     expect(last(`${src}@layout.dec {\n    delta T_1\n}`).tex).toContain('\\frac{1}{15}\\times 0.0004\\,\\mathrm{s}')
@@ -871,7 +884,7 @@ describe("a function's display name", () => {
     expect(last('G(m):"$g_s$" = 4 pi^2 / m\nm = 3.99 s^2/m\ng_s = G(m)\ng_s').tex)
       .toMatch(/^g_\{s\} = \\frac\{4 \{\\pi\}\^\{2\}\}\{m\} = /)
     // (Without a display name, the call, as written.)
-    expect(last('f(x) = x^2\nm = 2\nw = f(m)\nw').tex).toMatch(/^w = f\\left\(m\\right\) = 4$/)
+    expect(last('f(x) = x^2\nm = 2\nw = f(m)\nw').tex).toBe('w = f\\left(m\\right) = f\\left(2\\right) = 4')
   })
 
   it("is a function's block's head", () => {

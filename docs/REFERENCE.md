@@ -167,6 +167,7 @@ A line starting with \> is a paragraph of text.
 - A value is worked out where the text is, so it must be defined above it: one that isn't is marked as an error, and left as typed.
 - Inside \$…\$, \{\{…\}\} is left alone. In the exports, each value is inline maths.
 - In a @steps block of its own, \{\{@steps.only.name.sym \{ v \}\}\}, it's worked out as a line of the sheet there would be, showing those steps (after the @steps blocks around the text): v = d/t.
+- \{\{@name(v)\}\} is how a name is drawn, with its display name: v, T² for squared.T:"\$T^2\$", t̄ for t.avg, a function's head. Several, @name(L, t), are listed with commas; on a line of its own it shows them too. Each must be defined above it.
 
 ```
 T = [1.21 s, 1.17 s]
@@ -178,6 +179,12 @@ d = 2.00 m
 t = 0.50 s
 v = d / t
 > The speed, {{@steps.only.name.sym.val { v }}}, is steady.
+```
+
+```
+squared.T:"$T^2$" = [1.28 s^2, 1.46 s^2]
+L = [30.8 cm, 35.9 cm]
+> {{@name(squared.T)}} is plotted against {{@name(L)}}.
 ```
 
 @latex \{ … \} is raw LaTeX, displayed but not calculated: for what MathScribe can't write. A formula goes in @formula \{ … \}.
@@ -463,7 +470,7 @@ A series is measurements under one name, t = \[1.21 s, 1.17 s, 1.24 s\] (or a co
 | `t.sem` | Standard error of the mean |
 
 - A name is only a series if something made it one: v\_0, t\_1 and t1 are names of their own, and never make or join a series.
-- On a line of its own, t lists its values, and t.avg, t.std, t.sem, t.count and t.sum each show their working: Σ notation, the members and their values. They're worked out from the series as it is then.
+- On a line of its own, t lists its values, and t.avg, t.std, t.sem, t.count and t.sum each show their working: Σ notation, the members and their values. They're worked out from the series as it is then. A series in square brackets on a line of its own, \[t / n\], shows its values without keeping them.
 - In a formula a series isn't one value: use one of its values, t\[2\], or a statistic, t.avg; or work out a new series from it, \[2 \* t\].
 - The sum carries the members' pm uncertainties; the mean's is σ/√n, from their spread. delta t.avg shows its working. Every use of a mean shares one source, so t.avg twice in a formula is correlated.
 - Members must have compatible units; results are in the first member's unit.
@@ -535,7 +542,7 @@ Values listed in a formula can be added up or averaged where they are, without n
 
 - It's the sum written out, so its units, sig figs (the addition rule) and uncertainty are a sum's: a named value's pm carries through, and the mean has no standard error from their spread (name a series for that, t.avg).
 - The values can be anything a formula can: names, members of a series, t\[1\], or another list's sum.
-- One value that uses series is a rule worked out row by row, as \[F / g\] is, then added up: \[(t - t.avg)^2\].sum is Σᵢ (tᵢ − t̄)², over the rows the series all have.
+- One value that uses series is a rule worked out row by row, as \[F / g\] is, then added up: \[(t - t.avg)^2\].sum is Σᵢ (tᵢ − t̄)², over the rows the series all have. Its working writes the rows out with their values; past four, the first two, ⋯, and the last.
 - Only .sum and .avg follow a list; for the others, t.std, t.sem and t.count, name a series first.
 
 ```
@@ -985,7 +992,7 @@ A function over several lines is a block with a name and parameters: its head, =
 | `return` | What a function's block gives back, on its last line: return z |
 
 - A call reads its lines as a @scope block written where the function is: they see the variables there, as they are at the call (not names in the block the call is in), and their names are the call's own, gone after it, so z = f(1, 2) is a z of its own. Its working is shown as the lines around the call are.
-- A variable passed in is that variable, shown by its own name: given K, delta A works out and reads as delta K does. A value passed in, f(3), keeps the parameter's name: y = x^2 = 3^2.
+- A variable passed in is that variable, shown by its own name: given K, delta A works out and reads as delta K does. A value passed in, f(3), keeps the parameter's name: y = x^2 = 3^2. A series passed in whole is that series inside, as in a one-line function: x.avg, \[(x - x.avg)^2\].sum.
 - Where it's written, its lines are shown as written, return z as f(x, y) = z. Each call shows its lines worked out with the arguments, as a block titled by the call, before the calling line; a call on a line of its own, f(1, 2), is only that block, whose last line is its result.
 - Without return it gives nothing back: call it on a line of its own, show(3), to show its lines.
 - It can call itself, with a condition to stop: return n \<= 1 ? 1 : n \* fact(n - 1). Those calls are worked out, not shown.
@@ -1359,7 +1366,7 @@ A line's working is made of steps: its name, the expression in names (sym), the 
 - A chain starts from the steps of the block it's in, or from where its first word says: .full, every step (@steps.full.not.sub); .only, none but those after it (@steps.only.name.val); .sheet, the sheet's (@steps.sheet.raw).
 - Blocks inside each other build from the outside in: the nearest .full, .only or .sheet sets the steps, and the chains inside it change them.
 - Steps appear in their order, whatever order they're written in. A line with an error shows every step.
-- On a line that's just a name, sym is how it's worked out: a variable's definition (T = x + y), delta F's formula (δF = √(…)), t.avg's (t̄ = (1/n)Σ tᵢ).
+- On a line that's just a name, sym is how it's worked out: a variable's definition (T = x + y), delta F's formula (δF = √(…)), t.avg's (t̄ = (1/n)Σ tᵢ); and sub, its values put in, if they're still the ones it was worked out from (not after x = 5, a value it used, changed).
 - Every line has them, whatever it makes: a value typed as it is (m = 2.0 kg) is its val, so @steps.only.name shows m; a series' values and their count are its val, and its rule (v\_i = 2 t\_i) or the series it's a slice of its sym; @tuple(x, y) = @solve(…) shows its equations as its sym.
 - A one-line function's body can be in a @steps block of its own, f(x) = @steps.only.name.val \{ 2 \* x \}: its working shows those steps whatever a call's block says. Otherwise a function's working shows the steps of the @steps blocks around where it's written, then around the call, then any in its body.
 - Which steps show is only ever set by a @steps block: a single line takes its own by sitting in one.

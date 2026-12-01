@@ -212,6 +212,9 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           'Inside $…$, {{…}} is left alone. In the exports, each value is inline maths.',
           'In a @steps block of its own, {{@steps.only.name.sym { v }}}, it\'s worked out as a line of the sheet '
             + 'there would be, showing those steps (after the @steps blocks around the text): v = d/t.',
+          '{{@name(v)}} is how a name is drawn, with its display name: v, T² for squared.T:"$T^2$", t̄ for t.avg, a '
+            + 'function\'s head. Several, @name(L, t), are listed with commas; on a line of its own it shows them too. '
+            + 'Each must be defined above it.',
         ],
         examples: [{
           source: [
@@ -224,6 +227,12 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
             't = 0.50 s',
             'v = d / t',
             '> The speed, {{@steps.only.name.sym.val { v }}}, is steady.',
+          ].join('\n'),
+        }, {
+          source: [
+            'squared.T:"$T^2$" = [1.28 s^2, 1.46 s^2]',
+            'L = [30.8 cm, 35.9 cm]',
+            '> {{@name(squared.T)}} is plotted against {{@name(L)}}.',
           ].join('\n'),
         }],
       },
@@ -582,7 +591,8 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
             + 'are at the call (not names in the block the call is in), and their names are the call\'s own, gone after '
             + 'it, so z = f(1, 2) is a z of its own. Its working is shown as the lines around the call are.',
           'A variable passed in is that variable, shown by its own name: given K, delta A works out and reads as delta K '
-            + 'does. A value passed in, f(3), keeps the parameter\'s name: y = x^2 = 3^2.',
+            + 'does. A value passed in, f(3), keeps the parameter\'s name: y = x^2 = 3^2. A series passed in whole is '
+            + 'that series inside, as in a one-line function: x.avg, [(x - x.avg)^2].sum.',
           'Where it\'s written, its lines are shown as written, return z as f(x, y) = z. Each call shows its lines worked '
             + 'out with the arguments, as a block titled by the call, before the calling line; a call on a line of its '
             + 'own, f(1, 2), is only that block, whose last line is its result.',
@@ -861,7 +871,8 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
             + 'and the chains inside it change them.',
           'Steps appear in their order, whatever order they\'re written in. A line with an error shows every step.',
           'On a line that\'s just a name, sym is how it\'s worked out: a variable\'s definition (T = x + y), delta '
-            + 'F\'s formula (δF = √(…)), t.avg\'s (t̄ = (1/n)Σ tᵢ).',
+            + 'F\'s formula (δF = √(…)), t.avg\'s (t̄ = (1/n)Σ tᵢ); and sub, its values put in, if they\'re still the '
+            + 'ones it was worked out from (not after x = 5, a value it used, changed).',
           'Every line has them, whatever it makes: a value typed as it is (m = 2.0 kg) is its val, so '
             + '@steps.only.name shows m; a series\' values and their count are its val, and its rule (v_i = 2 t_i) or '
             + 'the series it\'s a slice of its sym; @tuple(x, y) = @solve(…) shows its equations as its sym.',

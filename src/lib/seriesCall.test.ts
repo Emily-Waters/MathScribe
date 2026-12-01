@@ -118,6 +118,22 @@ describe('a series in square brackets', () => {
     expect(shown(inSteps('only.name.val.unc'))).toMatch(/^m = \(1\.00, 1\.50, 5\.00\) N\s+3 values$/)
   })
 
+  it('shows a series on a line of its own, without =, keeping it under no name', () => {
+    const data = 'n = 15\nt = [16.97701 s, 18.11826 s]\nP(t, n) = t / n\n'
+    expect(lines(`${data}[P(t, n)]`).at(-1)!.tex).toBe('P\\left(t_{i}, n\\right) = \\left(1.131801,\\ 1.207884\\right)\\,\\mathrm{s}\\quad \\text{2 values}')
+    expect(lines(`${data}[t / n]`).at(-1)!.tex).toMatch(/^\\frac\{t_\{i\}\}\{n\} = /)
+    expect(lines(`${data}[t / n]`).at(-1)!.error).toBeUndefined()
+    // (Nothing is kept: the series has no name, and no row of it is anyone's.)
+    expect(lines(`${data}[t / n]\nt.count`).at(-1)!.tex).toMatch(/= 2$/)
+  })
+
+  it('writes a rule’s sum out with its values: past four rows, the first two, ⋯, and the last', () => {
+    const tex = (n: number) => lines(`t = [${Array.from({ length: n }, (_, i) => `${i + 1}.0 s`).join(', ')}]\nk = [(t - t.avg)^2].sum`).at(-1)!.tex
+    expect(tex(4)).toContain('{\\left(t_{3}- \\bar{t}\\right)}^{2}')
+    expect(tex(7)).toContain('{\\left(t_{2}- \\bar{t}\\right)}^{2}+ \\cdots+{\\left(t_{7}- \\bar{t}\\right)}^{2} = {\\left(1.0\\,\\mathrm{s}- 4.0\\,\\mathrm{s}\\right)}^{2}')
+    expect(tex(7)).not.toContain('t_{3}')
+  })
+
   it('shows a series in its rule by its display name, a namespaced one too', () => {
     const tex = lines('T = [1.13 s, 1.21 s]\nsquared.T:"$T^2$" = [T^2]\nL = [30.8 cm, 35.9 cm]\ng = [L / squared.T]').at(-1)!.tex
     expect(tex).toMatch(/^g_\{i\} = \\frac\{L_\{i\}\}\{T\^2_\{i\}\} = /)
@@ -220,7 +236,8 @@ describe('a series in square brackets', () => {
   })
 
   it('explains what it can’t do', () => {
-    expect(made('[1, 2]').error).toMatch(/Name the series/)
+    // (On a line of its own, it's shown, not kept.)
+    expect(made('[1, 2]')).toMatchObject({ tex: '\\left(1,\\ 2\\right)\\quad \\text{2 values}' })
     expect(made('t = []').error).toMatch(/Give the series its values/)
     expect(made(`${FORCES}m = [F / 2, 3 kg]`).error).toMatch(/not both/)
     expect(made('t = [1, 2; 3, 4]').error).toMatch(/A ; between rows \(a matrix\) isn't one/)
@@ -229,7 +246,7 @@ describe('a series in square brackets', () => {
     expect(made('t = [0 s:2 s:0 s]').error).toMatch(/step can't be 0/)
     expect(made('t = [0 s:2 s:-1 s]').error).toMatch(/goes away from its end/)
     expect(made('t = [0 s:2 kg]').error).toMatch(/units that convert/)
-    expect(lines('w = 2 * [1, 2]').at(-1)!.error).toMatch(/Square brackets make a series, on a line that names it/)
+    expect(lines('w = 2 * [1, 2]').at(-1)!.error).toMatch(/Square brackets make a series, the whole of a line/)
     expect(made('t = [1 s, 2 kg + 3 s]').error).toMatch(/^Value 2: /)
   })
 })

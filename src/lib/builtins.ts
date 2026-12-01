@@ -367,6 +367,8 @@ export const BUILTINS = new Namespace('', 'Built in', [
   ...Object.entries(BUILTIN_CONSTANTS).map(([name, c]) => new ConstantMember(name, c)),
   new TupleFunction(),
   new InvFunction(),
+  new LineFormMember(CALL.name, 'names', 'How names are drawn, each as a line of just its name shows it: @name(L) is L, '
+    + '@name(exp.g.avg) ḡ_exp; in text, {{@name(L)}}', '@name(L, t), or {{@name(L)}} in text'),
   new LineFormMember(CALL.import, '"file.csv"', 'Import a CSV file: each column becomes a series, x, its values x[1], x[2], …',
     '@import("run1.csv"), or run1 = @import("run1.csv"), with the file’s rows indented under it'),
   new BlockMember(TITLED_BLOCK.scope, 'A block whose variables are its own, gone after its }: titled by what’s in its brackets, '

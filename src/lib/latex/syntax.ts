@@ -136,6 +136,9 @@ export const TEX_RELATION = { equals: '=', approx: texCommand('approx') } as con
 /** Between an equation and what follows from it: `F = m a ⇒ a = F/m`. */
 export const TEX_IMPLIES = texCommand('Rightarrow')
 
+/** Where terms are left out of a sum written out: t_1 + t_2 + ⋯ + t_7. */
+export const TEX_ELIDED = texCommand('cdots')
+
 // ---------------------------------------------------------------------------
 // Reading
 // ---------------------------------------------------------------------------

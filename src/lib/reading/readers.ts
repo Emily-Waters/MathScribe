@@ -462,7 +462,7 @@ class FunctionReader extends NodeReader {
       return call
     }
     const { tex: signature, error } = sheet.calc.defineFunctionBlock(head, body, sheet.context.multiline, defined)
-    const written = new Written(sheet, signature, end < 0 ? undefined : item.body[end])
+    const written = new Written(sheet, head, signature, end < 0 ? undefined : item.body[end])
     sheet.add({
       kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: `$${signature}$`, note, children: written.blocks(item.body), locals: [],
       display: sheet.hiddenHere, defines: { head, tex: signature },
@@ -478,13 +478,16 @@ class FunctionReader extends NodeReader {
  */
 class Written {
   private readonly sheet: SheetReader
+  /** Its function's head, as typed, up to its `=` (`LS(x, y) =`): its lines are read as that function's would be. */
+  private readonly head: string
   private readonly signature: string
   /** Its return line, which ends it (none if it gives nothing back). */
   private readonly returns: TreeItem | undefined
   private after = false
 
-  constructor(sheet: SheetReader, signature: string, returns: TreeItem | undefined) {
+  constructor(sheet: SheetReader, head: string, signature: string, returns: TreeItem | undefined) {
     this.sheet = sheet
+    this.head = head
     this.signature = signature
     this.returns = returns
   }
@@ -508,11 +511,11 @@ class Written {
       if (kind === NODE_KIND.functionReturn) {
         const returned = returnedBy(body)
         if (item !== this.returns) return [shown('', NESTED_RETURN)]
-        const block = returned ? shown(`${this.signature} = ${this.sheet.calc.writtenTex(returned)}`) : shown('', RETURN_WITHOUT_VALUE)
+        const block = returned ? shown(`${this.signature} = ${this.sheet.calc.writtenTex(returned, this.head)}`) : shown('', RETURN_WITHOUT_VALUE)
         this.after = true
         return [block]
       }
-      const tex = kind === NODE_KIND.calc ? this.sheet.calc.writtenTex(body) : ''
+      const tex = kind === NODE_KIND.calc ? this.sheet.calc.writtenTex(body, this.head) : ''
       return [shown(tex)]
     })
   }

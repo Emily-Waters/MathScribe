@@ -95,7 +95,7 @@ export { EXACT } from './maths/sigfigs.ts'
 export { POLYNOMIAL_KIND, Solver, contains, countOccurrences } from './maths/solve.ts'
 export { isRealValue, magnitudeOf, normalise, sameValue, withMagnitude } from './engine/core/normalise.ts'
 export {
-  ExplainedError, layoutEquation, readableUnitError, SHOWN_STEPS, seriesDefinitions, showsWorking, type EquationParts, type ShownSteps, type Definition, type LineResult, type ResultBlock, type TraceLine,
+  ExplainedError, layoutEquation, rawNode, readableUnitError, SHOWN_STEPS, seriesDefinitions, showsWorking, type EquationParts, type ShownSteps, type Definition, type LineResult, type ResultBlock, type TraceLine,
 } from './engine/core/results.ts'
 export { CONVERSION_TAIL, NAME_IN_LINE } from './engine/core/literals.ts'
 export {

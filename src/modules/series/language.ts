@@ -58,7 +58,8 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
           'A name is only a series if something made it one: v_0, t_1 and t1 are names of their own, and never '
             + 'make or join a series.',
           'On a line of its own, t lists its values, and t.avg, t.std, t.sem, t.count and t.sum each show their '
-            + 'working: Σ notation, the members and their values. They\'re worked out from the series as it is then.',
+            + 'working: Σ notation, the members and their values. They\'re worked out from the series as it is then. '
+            + 'A series in square brackets on a line of its own, [t / n], shows its values without keeping them.',
           'In a formula a series isn\'t one value: use one of its values, t[2], or a statistic, t.avg; or work out '
             + 'a new series from it, [2 * t].',
           'The sum carries the members\' pm uncertainties; the mean\'s is σ/√n, from their spread. delta t.avg '
@@ -158,7 +159,8 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
             + 'value\'s pm carries through, and the mean has no standard error from their spread (name a series for that, t.avg).',
           'The values can be anything a formula can: names, members of a series, t[1], or another list\'s sum.',
           'One value that uses series is a rule worked out row by row, as [F / g] is, then added up: '
-            + '[(t - t.avg)^2].sum is Σᵢ (tᵢ − t̄)², over the rows the series all have.',
+            + '[(t - t.avg)^2].sum is Σᵢ (tᵢ − t̄)², over the rows the series all have. Its working writes the rows out '
+            + 'with their values; past four, the first two, ⋯, and the last.',
           'Only .sum and .avg follow a list; for the others, t.std, t.sem and t.count, name a series first.',
         ],
         examples: [{

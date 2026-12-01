@@ -26,7 +26,7 @@ import {
   ASSIGN, type Definition, layoutEquation, SHOWN_STEPS, type ShownSteps, STEP_KIND, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
   SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, lexExpression, lineShape, lineTokens, magnitude,
   quantity, parseSliceName, regex, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
-  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, closingIndex, soleCall, splitArgs, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
+  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, closingIndex, heldName, soleCall, splitArgs, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
 } from '../../lib/plugin.ts'
 import { rowErrors, seriesUsedIn, sharedRows, withRowValues } from './columns.ts'
 import { cellParts } from './table.ts'
@@ -207,6 +207,21 @@ function rowCall(host: ModuleHost, parts: readonly Part[]): string | undefined {
   return withNamesAs(fn.expression, fn.params, args)
 }
 
+/** The name a series on a line of its own is worked out under, in a scope of its own, and shown without (shownAlone). */
+const UNNAMED = heldName(ROW_INDEX)
+
+/**
+ * A series in square brackets on a line of its own, `[t / n]`: worked out as one
+ * assigned would be, in a scope of its own, so nothing is kept; shown without a
+ * name, its rule then its values: t_i / n = (1.13, 1.21) s   2 values.
+ */
+function shownAlone(line: FormLine, host: ModuleHost): LineResult {
+  const withoutName = new Set([...line.shown].filter((w) => w !== STEP_KIND.name)) as ShownSteps
+  // (Nothing it defines is the sheet's: it has no name.)
+  const { defines: _defines, ...shown } = host.inScratchScope(() => host.evaluateLine(`${UNNAMED} ${ASSIGN} ${line.text.trim()}`, withoutName))
+  return shown
+}
+
 /** Text split at a delimiter at its top level (not in a call's, a member's or a label's brackets), as the tree reads it, each piece trimmed. */
 const piecesAt = (text: string, delimiter: string): string[] => splitTopLevel(text, delimiter).map((piece) => piece.trim())
 
@@ -278,6 +293,8 @@ export class SeriesForm extends LineForm {
     const other = inner === undefined && target?.kind === NODE_KIND.assigned && IS_NAME.test(shape.value) && !host.has(shape.value)
       ? host.seriesRows(shape.value) : undefined
     if (inner === undefined && !other?.size) return undefined
+    // `[t / n]` on a line of its own: shown, as any line without = is, and kept under no name.
+    if (!target && inner !== undefined) return shownAlone(line, host)
     if (target?.kind !== NODE_KIND.assigned) {
       return { tex: '', error: `Name the series: ${WRITTEN.listed}, or ${WRITTEN.rule} to work one out from others.` }
     }

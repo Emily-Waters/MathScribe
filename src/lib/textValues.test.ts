@@ -55,6 +55,12 @@ describe('values in text', () => {
     expect(text.text).toBe('$27.6\\,\\mathrm{mL}$ or $0.02755\\,\\mathrm{L}$')
   })
 
+  it('show how names are drawn with @name(…): display names, statistics, a function’s head, several with commas', () => {
+    const data = 'L = [30.8 cm, 35.9 cm]\nmeasured.g:"$g_m$" = 9.815 m/s^2\nsq(g, L):"$T^2$" = 4 * pi^2 * L / g\n'
+    expect(blocksOf(`${data}> {{@name(L)}}, {{@name(sq)}}, {{@name(L.avg)}} and {{@name(measured.g, L)}}.`, BLOCK_KIND.text)[0].text)
+      .toBe('$L$, $T^2$, $\\bar{L}$ and $g_m,\\ L$.')
+  })
+
   it('show a function, by its name alone, as its definition', () => {
     expect(blocksOf('f(x) = x^2 + x\n> So {{f}}.', BLOCK_KIND.text)[0].text).toBe('So $f\\left(x\\right) = {x}^{2}+ x$.')
   })

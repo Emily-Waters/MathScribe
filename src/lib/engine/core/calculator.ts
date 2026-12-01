@@ -6,7 +6,8 @@
 import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
-import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, UNCERTAINTY_SHOWN, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, type Precision } from '../../syntax.ts'
+import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, UNCERTAINTY_SHOWN, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, CALL, type Precision } from '../../syntax.ts'
+import { TEX_LIST } from '../../latex/syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
 import { SheetConstants } from './sheetConstants.ts'
@@ -39,10 +40,11 @@ import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } f
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part } from '../../tree/nodes.ts'
 import { lexExpression } from '../../tree/lexer.ts'
-import { assignedOf, lexLine, lineShape, type LineShape } from '../../tree/shapes.ts'
+import { assignedOf, lexLine, lineShape, soleCall, type LineShape } from '../../tree/shapes.ts'
+import { splitArgs } from '../../tree/topLevel.ts'
 import { readStatement } from '../../tree/expressions.ts'
 import { textOf } from '../../tree/codec.ts'
-import { normalise } from './normalise.ts'
+import { normalise, sameValue } from './normalise.ts'
 import { Scope, Views, type Variables, Values, innerValues } from './scope.ts'
 import {
   ARGUMENT_KEY_SEPARATOR, MAX_CALL_DEPTH, MAX_TRACE_DEPTH, RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, givesNothing, tooDeep, type CallFrame, type FunctionBody, type Returned, type UserFunction,
@@ -216,9 +218,12 @@ export class Calculator {
     inScratchScope: (fn) => {
       const caller = this.vars
       this.enter(new Scope(caller))
+      // (Series made in it, as views of their members, are gone after too.)
+      this.views.push()
       try {
         return fn()
       } finally {
+        this.views.pop()
         this.enter(caller)
       }
     },
@@ -403,6 +408,8 @@ export class Calculator {
    */
   inlineValue(source: string, steps: readonly StepsChain[] = []): { tex?: string; error?: string } {
     if (!this.evaluating) this.quietCalls.clear()
+    const names = this.namesCalled(lineShape(source.trim()))
+    if (names !== undefined) return this.namesShown(names)
     const inline = STEPS_SYNTAX.readInline(source)
     if (inline?.error) return { error: inline.error }
     if (inline?.chain) return this.inlineSteps(inline.inner, stepsOf([...steps, inline.chain], this.sheetSteps))
@@ -428,6 +435,40 @@ export class Calculator {
   private inlineSteps(source: string, shown: ShownSteps): { tex?: string; error?: string } {
     const result = this.evaluateLine(expandDots(this.rewriteLine(source)), shown, true)
     return result.error ? { error: readableMembers(result.error) } : { tex: nestBrackets(result.tex) }
+  }
+
+  /** Whether a variable's definition, worked out with the values now, still gives its value (none of them has changed since). */
+  private stillGives(definition: Expr, name: string): boolean {
+    try {
+      return sameValue(evaluate(definition, this.scope), this.scope.get(name))
+    } catch {
+      return false
+    }
+  }
+
+  /** What `@name(…)` is given, if a line (or a value in text) is a call to it and nothing else: `@name(L, t)` → L, t. */
+  private namesCalled(shape: LineShape): string | undefined {
+    if (shape.target) return undefined
+    const call = soleCall(shape.valueParts)
+    return call?.callee === NAMES_CALL ? call.args : undefined
+  }
+
+  /**
+   * `@name(L, t)`: how names are drawn, each as a line of just its name shows it with
+   * only its name (`@steps.only.name { L }`): L, a series' t, a function's head, ḡ_exp
+   * for exp.g.avg, δL for delta L. Listed with commas.
+   */
+  private namesShown(args: string): LineResult {
+    const names = splitArgs(args).filter(Boolean)
+    if (!names.length) return { tex: '', error: `Give ${NAMES_CALL} the names to show: ${NAMES_CALL}(L), or ${NAMES_CALL}(L, t).` }
+    const onlyName: ShownSteps = new Set([STEP_KIND.name])
+    const shown: string[] = []
+    for (const name of names) {
+      const r = this.evaluateLine(name, onlyName, true)
+      if (r.error) return { tex: '', error: `${name}: ${r.error}` }
+      shown.push(r.tex)
+    }
+    return { tex: shown.join(`${TEX_LIST}\\ `) }
   }
 
   defineConstant(input: string): CalcResult {
@@ -476,10 +517,14 @@ export class Calculator {
    * A line as written, typeset and not worked out: a function's block's, shown
    * where it's defined, when its parameters have no values (`a = x^2`). Empty
    * if it isn't a calculation that can be typeset so (it's then shown as typed).
+   * `head`, its function's, up to its `=` (`LS(x, y) =`): what it works out is
+   * read as that function's body would be, its parameters series where it uses
+   * them so (x.avg, [(x - x.avg)^2].sum: Σᵢ (xᵢ − x̄)²).
    */
-  writtenTex(line: string): string {
-    const { target, value } = lineShape(expandDots(this.rewriteLine(line)))
+  writtenTex(line: string, head?: string): string {
+    const { target, value: typed } = lineShape(expandDots(this.rewriteLine(line)))
     if (target && target.kind !== NODE_KIND.assigned) return ''
+    const value = head ? lineShape(this.beforeShape(`${head} ${typed}`)).value : typed
     try {
       const expanded = this.constants.expand(value)
       if (expanded.error) return ''
@@ -605,8 +650,9 @@ export class Calculator {
 
     // A series given whole, f(t): its parameter is that series (the variables it is, t__1, t__2, …), not a value.
     const series = call.args.map((a) => this.seriesGiven(a))
-    // (A function's block takes values only; a call it makes to itself is worked out, not shown: callQuietly.)
-    if (def.body && (series.some(Boolean) || this.callStack.some((f) => f.def === def))) return null
+    // (A call a function's block makes to itself is worked out, not shown: callQuietly. Given a series, its parameter
+    // is that series inside, as a one-line function's is: x.avg, [(x - x.avg)^2].sum.)
+    if (def.body && this.callStack.some((f) => f.def === def)) return null
     // (A function's block's call is shown titled as it's written here, in the caller's terms.)
     const title = def.body ? this.working.tex(call, literals) : ''
     // Arguments are worked out in the calling scope.
@@ -948,24 +994,26 @@ export class Calculator {
 
   /** A line evaluated (evaluateLine), with its values' ± shown or not as already set. */
   private lineResult(input: string, shown: ShownSteps, explicit: boolean): LineResult {
-    // (Its parts read from its text when first asked for, and again only once a step has changed the text.)
-    let readFrom: string | undefined
-    let read: readonly Part[] = []
-    const line: CoreLine = {
-      text: input, shown, explicit,
-      get parts() {
-        if (readFrom !== this.text) {
-          readFrom = this.text
-          read = readStatement(lexLine(this.text))
-        }
-        return read
-      },
-    }
+    const line = lineInProgress(input, shown, explicit)
     for (const step of this.steps) {
       const result = step.run(line, this.host)
       if (result) return result
     }
     throw new Error('A line went through every step of its pipeline without being worked out.')
+  }
+
+  /**
+   * A line's text as the steps before its shape is read leave it (`names`,
+   * `members`: a.x_1 as a__x_1, a module's notation written out, as a series'
+   * `[(x - x.avg)^2].sum` in a function's body is), nothing worked out.
+   */
+  private beforeShape(text: string): string {
+    const line = lineInProgress(text, SHOWN_STEPS.sheet, false)
+    for (const step of this.steps) {
+      if (LINE_STAGES.indexOf(step.stage) >= LINE_STAGES.indexOf(LINE_STAGE.shape)) break
+      if (step.run(line, this.host)) break
+    }
+    return line.text
   }
 
   /** The core's steps of a line's pipeline, each at its stage. */
@@ -1017,6 +1065,9 @@ export class Calculator {
       // `f(x):3:deg = …`: settings for what the function gives back.
       return this.functions.define(target.name, params, shape.value, this.multiline, this.lineSteps, target.settings)
     }
+    // `@name(L, t)`: how names are drawn.
+    const names = this.namesCalled(shape)
+    if (names !== undefined) return this.namesShown(names)
     // `f` on its own, a sheet's function: its definition, f(x) = x^2 + x, not worked out (its formula is both its
     // step in names and its value, as {{f}} shows it); its head alone (f(x), or its display name) with neither.
     const named = IS_NAME.test(line.text.trim()) ? this.functions.named(line.text.trim()) : undefined
@@ -1279,7 +1330,18 @@ export class Calculator {
     const definition = isSymbol(bare) && !assigned && !uncRef && !agg ? this.vars.get(bare.name)?.def : undefined
     // (A call in it to a function with a display name, as its formula, as a line that's the call shows it: g = 4π²/m.)
     const labelled = (f: string) => this.vars.get(f)?.label !== undefined
-    if (definition) step(() => [stepOf(STEP_KIND.sym, this.working.tex(unwrap(this.functions.inlined(definition, labelled)), new Map()))])
+    if (definition) {
+      const written = unwrap(this.functions.inlined(definition, labelled))
+      step(() => [stepOf(STEP_KIND.sym, this.working.tex(written, new Map()))])
+      // Then its values put in, T = t_1/n = 16.977 s/15: if they're still the ones it was worked out from (they give
+      // its value again; one changed since, x = 5 after T = x + y, would show a working that doesn't come to it).
+      const name = (bare as SymbolExpr).name
+      step(() => {
+        if (!findAll(written, (n, path) => this.isValueSymbol(n, path)).length || !this.stillGives(definition, name)) return []
+        const substituted = transform(written, (n, path) => (this.isValueSymbol(n, path) ? this.working.variableNode(n.name) : n))
+        return [stepOf(STEP_KIND.sub, this.working.tex(substituted, new Map()))]
+      })
+    }
 
     // A module's calls written as the names they come to (`\max(t)` as t_3), as a step of its own, which the values go into.
     const named = wholeLineTraced ? shown : this.modules.reduce((n, m) => m.namedWorking(n, this.host) ?? n, shown)
@@ -1288,7 +1350,8 @@ export class Calculator {
     /** A call given a series, as the hidden name of what it came to (undefined if it isn't one). */
     const calledFor = (n: Expr) => (seriesCalls.size && isCall(n) ? seriesCalls.get(exprText(n)) : undefined)
     const usesVariables = findAll(named, (n, path) => this.isValueSymbol(n, path) || !!calledFor(n)).length > 0
-    if (usesVariables && !isSymbol(unwrap(named)) && !wholeLineTraced) {
+    // (Not a line that's just a call given a series: its values put in would be only its result again, k = 36 cm = (36 ± 3) cm.)
+    if (usesVariables && !isSymbol(unwrap(named)) && !calledFor(unwrap(named)) && !wholeLineTraced) {
       step(() => {
         const substituted = transform(named, (n, path) => {
           const called = calledFor(n)
@@ -1621,8 +1684,27 @@ function withoutTrailingAssign(parts: readonly Part[]): string {
   return parts.map(textOf).join('')
 }
 
+/** A line on its way through its pipeline, its parts read from its text when first asked for, and again only once a step has changed it. */
+function lineInProgress(input: string, shown: ShownSteps, explicit: boolean): CoreLine {
+  let readFrom: string | undefined
+  let read: readonly Part[] = []
+  return {
+    text: input, shown, explicit,
+    get parts() {
+      if (readFrom !== this.text) {
+        readFrom = this.text
+        read = readStatement(lexLine(this.text))
+      }
+      return read
+    },
+  }
+}
+
+/** `@name(…)`, how names are drawn, as it's called (Calculator.namesShown). */
+const NAMES_CALL = `${SIGIL}${CALL.name}`
+
 /** Whether a part only lays a line out: a space, a line break, an indent. */
-const isLayoutPart = (p: Part) => isToken(p) && (p.t === TOKEN_KIND.space || p.t === TOKEN_KIND.eol || p.t === TOKEN_KIND.indent)
+const isLayoutPart =(p: Part) => isToken(p) && (p.t === TOKEN_KIND.space || p.t === TOKEN_KIND.eol || p.t === TOKEN_KIND.indent)
 
 /**
  * A line's text without its `… to percent`, if what it works out is a

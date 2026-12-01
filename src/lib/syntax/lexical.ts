@@ -52,7 +52,7 @@ export const SIGIL = '@'
  * the core's built-in `@tuple(…)`, and `@inv(x)`, 1/x written as its fraction
  * flipped (m/V as V/m). (A module's are its own: `@table`, `@solve`, `@vector`.)
  */
-export const CALL = words({ import: 'import', tuple: 'tuple', inv: 'inv' })
+export const CALL = words({ import: 'import', tuple: 'tuple', inv: 'inv', name: 'name' })
 
 /** MathScribe's namespaces under @, whose members are written with a dot: `@layout.list`, `@steps.not.sub`. (An engine module adds its own: `@chem`.) */
 export const NAMESPACE = words({ layout: 'layout', steps: 'steps' })

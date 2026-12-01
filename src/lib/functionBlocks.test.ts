@@ -48,6 +48,17 @@ describe('a function\'s block', () => {
     ])
   })
 
+  it('is given a series whole, its parameter that series inside, as a one-line function’s is', () => {
+    const LS = 'LS(x, y) = {\n    return [(x - x.avg) * (y - y.avg)].sum / [(x - x.avg)^2].sum\n}'
+    const data = 'L = [30.8 cm, 35.9 cm, 41.0 cm]\nT = [1.28 s^2, 1.46 s^2, 1.71 s^2]\n'
+    // (Where it's written, its lines as that function's body: its parameters series where it uses them so.)
+    expect(shown(LS)).toEqual([{ title: '$LS(x, y)$', lines: ['LS(x, y) = \\frac\\sum_i (x_i- \\barx) (y_i- \\bary)\\sum_i (x_i- \\barx)^2'] }])
+    expect(value(`${data}${LS}\nk = LS(L, T)`)).toBe('4 s^2/m')
+    expect(value(`${data}LA(x) = {\n    return x.avg\n}\nk = LA(L)`)).toBe('(36 ± 3) cm')
+    // (A line that's just the call shows its result once: k = LA(L) = (36 ± 3) cm.)
+    expect(readable(lineAt(`${data}LA(x) = {\n    return x.avg\n}\nk = LA(L)`, 6).tex)).toBe('k = LA(L) = (36 ± 3) cm')
+  })
+
   it('shows a call on a line of its own only as its block, whose last line is its result (still kept for the editor)', () => {
     const evaluated = sheet(`${F}\nf(3.0, 2.0)`)
     const line = evaluated.blocks.at(-1)!

@@ -266,7 +266,11 @@
     x_d = [0.0 s, 1.0 s, 2.0 s, 3.0 s, 4.0 s]
     N_d = [1000, 610, 370, 220, 135]
     model(x) = 1000 * exp(-0.5 / 1 s * x)
-    @plot(x_d, N_d, model)   // the points, and the function as a curve
+    @plot(x_d, N_d, model)   // the points, and the function as a curve (its unitless y axis unlabelled)
+    ln_N = [log(N_d)]
+    lp = @plot(x_d, ln_N; fit linear)   // linearised: a unitless series against one in s
+    k_decay = -lp.slope   // per second: (0.502 ± 0.003), as Hz for now
+    t_half = log(2) / k_decay   // (1.379 ± 0.007) s
 }
 
 @scope(## A table of columns worked out row by row) {

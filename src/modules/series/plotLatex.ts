@@ -42,7 +42,9 @@ function plotLabel(p: PlotName & { unit?: string }, power?: number): string {
   const scale = power === undefined ? '' : `${p.unit ? '' : '\\times '}10^{${power}}`
   const inside = [scale, p.unit ? unitTex(p.unit) : ''].filter(Boolean).join(TEX_THIN_SPACE)
   const unit = inside ? `\\left[${inside}\\right]` : ''
-  return `$${[name, unit].filter(Boolean).join(TEX_THIN_SPACE)}$`
+  const label = [name, unit].filter(Boolean).join(TEX_THIN_SPACE)
+  // (None at all: several unitless series sharing the axis, named in the legend. An empty `$$` would be display maths.)
+  return label ? `$${label}$` : ''
 }
 
 /**

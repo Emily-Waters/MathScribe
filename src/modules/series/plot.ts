@@ -12,7 +12,7 @@
  * curve across the x axis beside the data: see `curvePoints`.
  */
 import {
-  baseMagnitude, type Definition, EXACT, fixPrefix, type FormLine, IS_NAME, isDimensionless, isQuantity, JOIN, LineForm, type LineResult,
+  baseMagnitude, type Definition, divide, EXACT, fixPrefix, type FormLine, IS_NAME, isDimensionless, isQuantity, JOIN, LineForm, type LineResult,
   magnitude, magnitudeOf, memberName, type ModuleHost, normalise, parseMemberName, quantity, type Quantity, sameDimension, unitParts,
   parseSliceName, RESERVED_NAMESPACES, ROUND_BRACKETS, whereOf, seriesDefinitions, splitArgs, SUBSCRIPT, symbolTex, closingBracketAt, TEX_ROW_BREAK,
 } from '../../lib/plugin.ts'
@@ -118,7 +118,14 @@ function fitTex(
   // The slope's unit is y's over x's, as the series give them (N/m, not kg/s², for N against m),
   // unless they cancel (m against mm: a number); the intercept stays in y's unit.
   const slopeQuantity = (v: number, unit: string | undefined) => {
-    if (!unit) return v
+    if (!unit) {
+      // A unitless y against x in a unit (ln N against t): the slope is per x's unit, worked out by dividing,
+      // since no unit text inverts every unit x can have (s⁻¹, but s/m for x in m/s).
+      if (!xUnit) return v
+      const per = divide(v, quantity(1, xUnit))
+      if (isQuantity(per)) fixPrefix(per)
+      return per
+    }
     const u = quantity(v, unit)
     if (isDimensionless(u)) return normalise(u, false)
     fixPrefix(u)
@@ -130,7 +137,7 @@ function fitTex(
     fixPrefix(u)
     return u
   }
-  const slopeUnit = yUnit && xUnit ? `(${yUnit}) / (${xUnit})` : yUnit ?? (xUnit ? `(${xUnit})^-1` : undefined)
+  const slopeUnit = yUnit && xUnit ? `(${yUnit}) / (${xUnit})` : yUnit
   const parts = [
     { value: slopeQuantity(fit.slope, slopeUnit), unc: slopeQuantity(fit.slopeUnc, slopeUnit), suffix: FIT.slope },
     { value: interceptQuantity(fit.intercept), unc: interceptQuantity(fit.interceptUnc), suffix: FIT.intercept },

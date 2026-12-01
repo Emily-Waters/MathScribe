@@ -78,6 +78,8 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
         rule gives 298.2 K.
       - `3000 / 1 min` counts `1 min` as one sig fig (5e1 Hz); a 1 in front of
         a unit, there to give it its size, is exact.
+      - A rate per second is shown as Hz: a decay constant from a fit of ln N
+        against t, `k = -p.slope`, is (0.504 ± 0.004) Hz, where s⁻¹ is usual.
 
 - [ ] `[medium]` **Conversion-factor working**: show a calculation as a chain of
       fractions (2.755 × 10⁻² L × 0.01000 mol EDTA / 1 L), the factor-label
@@ -152,12 +154,6 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       through the error bars, and the gradient's uncertainty from them, as often
       taught in school and first-year labs; drawn dashed or dotted, with their
       slopes as variables (`p.slope_max`, `p.slope_min`).
-- [ ] `[high]` **A fit of a unitless series against one with units fails**
-      (2026-11-30): `@plot(x_t, y_t; fit linear)`, with `x_t` in s and `y_t`
-      plain numbers, gives `This couldn't be worked out: Unexpected "^" in
-      "(s)^-1"`, so its slope is undefined. That's every linearised plot: ln N
-      against t (decay), ln V against t (RC discharge), ln k against 1/T
-      (Arrhenius). Its y axis label is also empty (`ylabel={$$}`).
 - [ ] `[medium]` **A fit through the origin**, `fit proportional` (y = kx), for
       Hooke's law, Ohm's law and the like, where the intercept should be 0.
 - [ ] `[medium]` **Other fits**: quadratic, exponential, power law (with their

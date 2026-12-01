@@ -121,6 +121,21 @@ describe('@plot()', () => {
     expect(value(`${data}@plot(t, x; fit linear)\nx0 = x.intercept`)).toMatch(/ m$/)
   })
 
+  it('fits a unitless series against one with a unit: its slope per the x unit (a linearised plot, ln N against t)', () => {
+    const decay = 't = [0.0 s, 1.0 s, 2.0 s, 3.0 s]\nN = [1000, 610, 370, 220]\nlnN = [log(N)]\n'
+    expect(last(`${decay}p = @plot(t, lnN; fit linear)`).error).toBeUndefined()
+    // (Per second, shown as Hz for now: "Units shown as a reader expects", TODO.md.)
+    expect(value(`${decay}p = @plot(t, lnN; fit linear)\nk = -p.slope`)).toMatch(/^\(0\.50\d ± 0\.00\d\) (Hz|s\^-1)$/)
+    // And x in a unit made of others: per m/s is s/m.
+    const v = 'u = [1.0 m/s, 2.0 m/s, 3.0 m/s]\nr = [2.0, 4.1, 5.9]\n'
+    expect(value(`${v}q = @plot(u, r; fit linear)\nk = q.slope`)).toMatch(/ s\/m$/)
+  })
+
+  it('leaves an axis with no name and no unit unlabelled in LaTeX, not `$$`', () => {
+    const r = last('t = [0.0 s, 1.0 s, 2.0 s]\nN = [1000, 610, 370]\nmodel(x) = 1000 * exp(-0.5 / 1 s * x)\n@plot(t, N, model)')
+    expect(plotToLatex(r.plot!)).toContain('ylabel={}')
+  })
+
   it('keeps to the rows asked for', () => {
     expect(last(`${data}@plot(t, x; rows 2-3)`).plot?.series[0].points.map((p) => p.n)).toEqual([2, 3])
   })

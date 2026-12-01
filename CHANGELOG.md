@@ -410,6 +410,20 @@ active task list stays lean while preserving the full paper trail.
 
 ## Editor & plots
 
+- [x] `[high]` **A fit of a unitless series against one with units fails**
+      (2026-11-30): `@plot(x_t, y_t; fit linear)`, with `x_t` in s and `y_t`
+      plain numbers, gives `This couldn't be worked out: Unexpected "^" in
+      "(s)^-1"`, so its slope is undefined. That's every linearised plot: ln N
+      against t (decay), ln V against t (RC discharge), ln k against 1/T
+      (Arrhenius). Its y axis label is also empty (`ylabel={$$}`).
+      Resolved (2026-11-30): the slope's unit was written as text, `(s)^-1`,
+      which the library can't read. For a unitless y it's now worked out by
+      dividing by 1 of x's unit (series/plot.ts), so x in m/s gives s/m. The
+      empty label: an axis with neither name nor unit (several unitless series
+      sharing it, as data and a model curve do) is now `ylabel={}` in LaTeX,
+      where `$$` was display maths. The behaviours sheet fits ln N against t.
+      (The rate is shown in Hz: under "Units shown as a reader expects".)
+
 - [x] **Format the sheet**, with Ctrl+Shift+F and on Save and Save as: each
   line's indentation from the blocks it's in, a multiline call's lines laid
   out as in Multiline calls (section 3), its trailing comma taken off.

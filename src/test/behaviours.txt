@@ -339,6 +339,7 @@
     v_0 = 12.0 m/s
     g_0 = 9.81 m/s^2
     t_f = @solve(0 m = v_0 * t_f - 1/2 * g_0 * t_f^2, t_f, 2 s)   // the root near the guess, 2.45 s, the other noted
+    h_max = @solve(0 = v_0^2 - 2 * g_0 * h_max, h_max)   // a bare 0 has no unit to clash: v_0²/(2g_0) = 7.34 m
     @tuple(x_1, y_1) = @solve(2 * x_1 + y_1 = 5, x_1 - y_1 = 1)   // (2, 1)
     r_c = @solve(x^3 - 2 * x - 5 = 0, x, 2)   // numerically: ≈ 2.09455
 }

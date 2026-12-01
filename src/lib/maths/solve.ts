@@ -46,8 +46,10 @@ export class Solver {
   private C = (v: number) => constant(v)
   private P = (n: Expr) => paren(n)
   private fn = (name: string, args: Expr[]) => call(name, args)
-  private add = (a: Expr, b: Expr) => operator(OP.add, [a, b])
-  private sub = (a: Expr, b: Expr) => operator(OP.subtract, [a, this.P(b)])
+  // A bare 0 added or taken away is left out: written without a unit, it would clash with the other side's
+  // (`0 = v_0^2 - 2 g h` rearranged is v_0²/(2g), not (v_0² − 0)/(2g), which can't be worked out).
+  private add = (a: Expr, b: Expr) => numericValue(b) === 0 ? a : numericValue(a) === 0 ? b : operator(OP.add, [a, b])
+  private sub = (a: Expr, b: Expr) => numericValue(b) === 0 ? a : numericValue(a) === 0 ? this.neg(b) : operator(OP.subtract, [a, this.P(b)])
   private mul = (a: Expr, b: Expr) => operator(OP.multiply, [this.P(a), this.P(b)])
   private div = (a: Expr, b: Expr) => operator(OP.divide, [this.P(a), this.P(b)])
   private pow = (a: Expr, b: Expr) => operator(OP.pow, [this.P(a), b])

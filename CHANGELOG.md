@@ -997,6 +997,18 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[high]` **A bare 0 in `@solve`** (part of "Results that are wrong
+      without an error", 2026-11-30): `@solve(0 = v_0^2 - 2 * g_0 * h, h)` says
+      "no real solution": the bare `0` has no unit (`0 m^2/s^2` solves, 7.34
+      m). Read a bare 0 as having any unit, or say the units don't match.
+      Resolved (2026-11-30): the rearranged formula was (v_0² − 0)/(2g_0),
+      whose unitless 0 clashed with m²/s², and a branch that can't be worked
+      out was taken for one with no real value. The Solver's `add` and `sub`
+      (lib/maths/solve.ts) now leave out a bare 0, as a hand rearrangement
+      would: h = v_0²/(2g_0) = 7.34 m. The behaviours sheet shows it. (On the
+      way: the golden sheets' tests get 30 s, the behaviours sheet having
+      grown past the usual 5 s under a full run.)
+
 - [x] `[high]` **A name whose line failed** (part of "Results that are wrong
       without an error", 2026-11-30): a substance's amount that fails to be
       set (`HCl.n = n_b * rx.HCl / rx.NaOH`, `n_b` without a species) leaves

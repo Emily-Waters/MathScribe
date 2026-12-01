@@ -24,7 +24,10 @@ function render(source: string): string {
 }
 
 
-describe('golden sheets', () => {
+/** A whole sheet takes seconds, more with the rest of the suite running beside it: more than a test's usual 5 s. */
+const WHOLE_SHEET_TIMEOUT_MS = 30_000
+
+describe('golden sheets', { timeout: WHOLE_SHEET_TIMEOUT_MS }, () => {
   it('hydrogen orbitals', () => {
     expect(render(ORBITALS)).toMatchSnapshot()
   })

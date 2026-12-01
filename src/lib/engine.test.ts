@@ -831,6 +831,14 @@ describe('solving and series', () => {
     expect(value('v = 5.00 m/s\na = 2.00 m/s^2\nd = @solve(v^2 = 2*a*d, d)')).toBe('6.25 m')
   })
 
+  it('reads a bare 0 on one side as having the other side’s unit', () => {
+    const src = 'v_0 = 12.0 m/s\ng_0 = 9.81 m/s^2\nh = @solve(0 = v_0^2 - 2 * g_0 * h, h)'
+    expect(value(src)).toBe('7.34 m')
+    // Left out of the rearranged formula, as it would be by hand.
+    expect(readable(last(src).tex)).toMatch(/h = \\frac\{?v_0\^2\}?\{?2 g_0\}?/)
+    expect(value('v_0 = 12.0 m/s\ng_0 = 9.81 m/s^2\nt = @solve(0 = v_0 * t - 1/2 * g_0 * t^2, t, 2 s)')).toBe('2.45 s')
+  })
+
   it('makes means, counts and sums of a series, each a member of it', () => {
     const src = 't = [1.21 s, 1.17 s, 1.24 s]\nt.avg\nt.count\nt.sum\nt'
     expect(resultOfLine(src, 2)).toBe('(1.21 ± 0.02) s')

@@ -281,7 +281,6 @@ tests, or the Create prompt:
 - [ ] `[high]` **Results that are wrong without an error** (2026-11-30, found
       expanding the behaviours sheet). A lab report is only as good as the
       trust in its numbers, so each of these should be an error or a warning:
-      - `sqrt(-4)` is `2i` and `1/0` is `Infinity`, quietly.
       - `{{T_mean}}` in `@text`, with `T_mean` undefined, goes into the export
         as the text `{{T_mean}}`, with no error on the line.
       - A display name reaches outside its `@scope`: `T:"Period"` in one scope

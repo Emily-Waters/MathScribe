@@ -831,6 +831,14 @@ describe('solving and series', () => {
     expect(value('v = 5.00 m/s\na = 2.00 m/s^2\nd = @solve(v^2 = 2*a*d, d)')).toBe('6.25 m')
   })
 
+  it('is an error for a value that isn’t real and finite, not a result', () => {
+    expect(last('q = sqrt(-4)').error).toMatch(/no real value/)
+    expect(last('q = log(-2.0)').error).toMatch(/no real value/)
+    expect(last('d = 1 / 0').error).toMatch(/infinite or undefined/)
+    expect(last('v = 2.0 m / 0 s').error).toMatch(/infinite or undefined/)
+    expect(last('q = sqrt(4)').error).toBeUndefined()
+  })
+
   it('warns when sin, cos or tan is given a plain number too big to be radians', () => {
     expect(last('s = sin(30)').warning).toMatch(/sin works in radians, so 30 is taken as 30 rad/)
     expect(last('theta = 45\nc = cos(theta)').warning).toMatch(/theta, 45, is taken as 45 rad/)

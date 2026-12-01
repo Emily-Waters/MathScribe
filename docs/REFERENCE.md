@@ -94,6 +94,7 @@ Powers are ^. The functions of maths: sqrt, sin, cos, tan, asin, acos, atan, ata
 - Everything mathjs has works, except matrices: square brackets make a series, \[1.0 s, 2.0 s\].
 - pi, e and the like stay symbols in substitution steps, and so does a variable made only of numbers and them: after theta = pi/4, sin(theta) shows sin(π/4).
 - sin, cos and tan of exact angles are exact: sin(pi) is 0, sin(30 deg) is 0.5.
+- A value is real and finite: sqrt(-4), log(-1) and 1/0 are errors, not 2i or ∞.
 - A plain number is radians: sin(30) is 30 rad, and gets a warning (more than a whole turn is likely degrees). Write degrees with deg: sin(30.0 deg).
 - A name of your own with a number or subscript is a name of its own: with e1 and e\_1 defined, e is still Euler's number.
 - phi and tau are built in too (the golden ratio, 2π): define them before using them as names of your own.

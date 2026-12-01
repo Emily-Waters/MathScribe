@@ -9,7 +9,7 @@ export {
   type AssignExpr, type CallExpr, type CompiledExpr, type ConditionalExpr, type ConstantExpr, type Expr, type FunctionAssignExpr,
   type OperatorExpr, type ParenExpr, type Quantity, type SymbolExpr, type Value, type ValueMatrix,
   isAssign, isCall, isComparisonChain, isConditional, isConstant, isFunctionAssign, isOp, isOperator, isParen, isQuantity,
-  isSymbol, isValueMatrix,
+  isSymbol, isValueMatrix, isComplexValue,
   BASE_DIMENSION, COMPARISONS, FN, LIBRARY_IN, MATH_CONSTANT, OP, OP_SYMBOL, UNIT, UNIT_LOOKS, type Op,
   MATHS_ERROR, mathsError, type MathsError,
   // Expressions

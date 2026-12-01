@@ -11,7 +11,7 @@
  * instance, `math`, directly: see "Maths library behind one interface" in TODO.md.)
  */
 import {
-  all, create, isAssignmentNode, isConditionalNode, isConstantNode, isFunctionAssignmentNode, isFunctionNode, isMatrix,
+  all, create, isAssignmentNode, isComplex, isConditionalNode, isConstantNode, isFunctionAssignmentNode, isFunctionNode, isMatrix,
   isOperatorNode, isParenthesisNode, isRelationalNode, isSymbolNode, isUnit,
   type AssignmentNode, type ConditionalNode, type ConstantNode, type EvalFunction, type FormatOptions, type FunctionAssignmentNode,
   type FunctionNode, type MathNode, type MathType, type Matrix, type OperatorNode, type ParenthesisNode,
@@ -70,6 +70,8 @@ export const isConditional = isConditionalNode
 export const isComparisonChain = isRelationalNode
 export const isQuantity = isUnit
 export const isValueMatrix = isMatrix
+/** A value with an imaginary part, alone or in a quantity: sqrt(-4) is 2i. (MathScribe's values are real.) */
+export const isComplexValue = (v: unknown): boolean => isComplex(v) || (isUnit(v) && isComplex(v.value))
 
 // ---------------------------------------------------------------------------
 // The library's names for what MathScribe works with

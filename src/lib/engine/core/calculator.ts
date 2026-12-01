@@ -19,7 +19,7 @@ import { SheetFunctions } from './sheetFunctions.ts'
 import { ValueTex } from './valueTex.ts'
 import { WorkingTex } from './workingTex.ts'
 import {
-  FN, MATHS_ERROR, OP, UNIT, abs, evaluate, evaluateText, exprText, findAll, fixPrefix, isAssign, isCall, isConstant, isFunctionAssign, isOp, isOperator,
+  FN, MATHS_ERROR, OP, UNIT, abs, baseMagnitude, isComplexValue, evaluate, evaluateText, exprText, findAll, fixPrefix, isAssign, isCall, isConstant, isFunctionAssign, isOp, isOperator,
   isQuantity, isSymbol, isValueMatrix, magnitude, mapValues, mathsError, multiply, parse, quantity, sameDimension, symbol, transform,
   unitText, valuesOf, withFixedPrefix, type CallExpr, type Expr, type Quantity, type SymbolExpr, type Value,
 } from '../../maths/library/index.ts'
@@ -1083,9 +1083,20 @@ export class Calculator {
 
   /** Work a line out: through its pipeline, until a step gives its result (`work`, the last, always does). */
   private evaluateLine(input: string, shown: ShownSteps, explicit = false): LineResult {
-    // (Without `unc`, its values are shown without their ±.)
-    return this.display.showingUncertainty(shown.has(UNCERTAINTY_SHOWN), () => this.lineResult(input, shown, explicit))
+    this.linesInLine++
+    try {
+      // (Without `unc`, its values are shown without their ±.)
+      return this.display.showingUncertainty(shown.has(UNCERTAINTY_SHOWN), () => this.lineResult(input, shown, explicit))
+    } finally {
+      this.linesInLine--
+    }
   }
+
+  /**
+   * How many lines are being worked out inside one another through evaluateLine: 1 for a sheet's
+   * line, more for what's worked out inside it (a table's or a series' rows, by a module).
+   */
+  private linesInLine = 0
 
   /** A line evaluated (evaluateLine), with its values' ± shown or not as already set. */
   private lineResult(input: string, shown: ShownSteps, explicit: boolean): LineResult {
@@ -1510,6 +1521,9 @@ export class Calculator {
         const problem = m.valueProblem(value)
         if (problem) throw new ExplainedError(problem)
       }
+      // (A sheet's own line: a row of a table's column, worked out inside its line, may be ∞ without spoiling the rest.)
+      const unreal = this.evaluating <= 1 && this.linesInLine <= 1 ? notRealProblem(value) : undefined
+      if (unreal) throw new ExplainedError(unreal)
       // A value typed with a unit keeps that unit wherever it's shown (L = 1.00e-10 m
       // stays in m, not 100 pm), as a conversion's result does.
       if (isLiteral(expr) && isQuantity(value)) fixPrefix(value)
@@ -1764,6 +1778,23 @@ export class Calculator {
  */
 /** A whole turn, in radians: an angle bigger than it, given to sin, cos or tan as a plain number, is likely degrees. */
 const FULL_TURN_RAD = 2 * Math.PI
+
+/**
+ * What's wrong with a line's value if it isn't a real, finite one: an imaginary
+ * part (`sqrt(-4)` is 2i, `log(-1)`), or infinite or undefined (`1/0`). The
+ * library works either out without complaint; a lab's values are neither, so
+ * it's an error rather than a result shown as if it were one.
+ */
+function notRealProblem(value: unknown): string | undefined {
+  if (isComplexValue(value)) {
+    return 'This has no real value: a square root or logarithm of a negative number, or the like, gives an imaginary one.'
+  }
+  const magnitude = typeof value === 'number' ? value : isQuantity(value) ? baseMagnitude(value) : undefined
+  if (typeof magnitude === 'number' && !Number.isFinite(magnitude)) {
+    return 'This is infinite or undefined: a division by zero, or the like.'
+  }
+  return undefined
+}
 
 /** Every token in some parts, in order, those inside nodes included. */
 const tokensIn = (parts: readonly Part[]): Token[] => parts.flatMap((p) => isToken(p) ? [p] : tokensIn(p.parts))

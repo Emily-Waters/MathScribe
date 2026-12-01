@@ -271,17 +271,21 @@ exports[`golden sheets > behaviours 1`] = `
 390: f_e(x) = x^2
 391: f_e(1, 2)
      ERROR f_e takes 1 argument, but was given 2.
-392: 
+392: imag = \\sqrt-4
+     ERROR This has no real value: a square root or logarithm of a negative number, or the like, gives an imaginary one.
+393: d_0 = \\frac10
+     ERROR This is infinite or undefined: a division by zero, or the like.
+394: 
      ERROR An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
-393: 
+395: 
      ERROR An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
-394: b_w = 1200 m
+396: b_w = 1200 m
      WARNING Trailing zeros in 1200 aren't significant. Add a decimal point (1200.) or use scientific notation if they are.
-395: s_deg = \\sin(35.0) = -0.428
+397: s_deg = \\sin(35.0) = -0.428
      WARNING sin works in radians, so 35.0 is taken as 35.0 rad. For degrees, write it with deg: 35.0 deg.
-396: t_2 = (1,\\ 2) s\\quad \\text2 values
-397: t_3 = (1,\\ 2,\\ 3) s\\quad \\text3 values
-398: rows_i = t_2,i+ t_3,i = (2,\\ 4) s\\quad \\text2 values
+398: t_2 = (1,\\ 2) s\\quad \\text2 values
+399: t_3 = (1,\\ 2,\\ 3) s\\quad \\text3 values
+400: rows_i = t_2,i+ t_3,i = (2,\\ 4) s\\quad \\text2 values
      WARNING t_2 has 2 values and t_3 has 3 values: rows uses the 2 rows both have. Slice them to choose: t_2[1:2]."
 `;
 
@@ -975,10 +979,16 @@ The \\textit{spring constant} was $24.5\\,\\mathrm{N}/\\mathrm{m}$, and \\textbf
 % Line 391: f_e(1, 2)
 % Error: f_e takes 1 argument, but was given 2.
 
-% Line 392: m_pm = 2.00 kg +- 0.05 kg
+% Line 392: imag = sqrt(-4)
+% Error: This has no real value: a square root or logarithm of a negative number, or the like, gives an imaginary one.
+
+% Line 393: d_0 = 1 / 0
+% Error: This is infinite or undefined: a division by zero, or the like.
+
+% Line 394: m_pm = 2.00 kg +- 0.05 kg
 % Error: An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
 
-% Line 393: m_sign = 2.00 kg ± 0.05 kg
+% Line 395: m_sign = 2.00 kg ± 0.05 kg
 % Error: An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
 
 \\begin{gather*}

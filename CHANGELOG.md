@@ -997,6 +997,17 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[high]` **Imaginary and infinite values** (part of "Results that are
+      wrong without an error", 2026-11-30): `sqrt(-4)` is `2i` and `1/0` is
+      `Infinity`, quietly.
+      Resolved (2026-11-30): a sheet's line whose value has an imaginary part
+      ("This has no real value: …") or is infinite or undefined ("… a
+      division by zero, or the like") is an error (`notRealProblem` in the
+      calculator; the adapter's new `isComplexValue`). A row of a table's
+      column or a series worked out inside a line isn't checked
+      (`linesInLine`), so one row of `1 / a` at a 0 doesn't spoil the table.
+      The Basics topic says so; the behaviours sheet shows both.
+
 - [x] `[high]` **`sin(30)` without a hint** (part of "Results that are wrong
       without an error", 2026-11-30): `sin(30)` is −0.988 with no hint that
       degrees were likely meant (a warning for a trig function of a bare

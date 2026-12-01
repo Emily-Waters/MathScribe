@@ -389,6 +389,8 @@
     u_e = 3 kg to m   // a conversion between units that don't match
     f_e(x) = x^2
     f_e(1, 2)   // too many arguments
+    imag = sqrt(-4)   // no real value
+    d_0 = 1 / 0   // infinite
     m_pm = 2.00 kg +- 0.05 kg   // an uncertainty is written with pm, not +- (which would subtract it)
     m_sign = 2.00 kg ± 0.05 kg   // nor ±, which is only how it's shown
     b_w = 1200 m   // a warning: trailing zeros that may not count

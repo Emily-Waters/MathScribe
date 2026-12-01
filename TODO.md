@@ -64,8 +64,6 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
 
 - [ ] `[high]` **Units shown as a reader expects** (2026-11-30, found
       expanding the behaviours sheet). What a marker notices first:
-      - `2.35 s - 2.28 s` shows `7e1 ms`, not 0.07 s: a prefix and scientific
-        notation where plain digits read best.
       - `2.0 N / 0.050 m` is `40. kg/s^2` (in a table's header too), where
         `V/A` becomes Ω; it should be N/m.
       - `8.314 J/(mol K)` shows `kg·m²/(s²·K·mol)`, in its own line and every

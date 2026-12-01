@@ -1011,6 +1011,15 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[high]` **`7e1 ms` for 0.07 s** (part of "Units shown as a reader
+      expects", 2026-11-30): `2.35 s - 2.28 s` shows `7e1 ms`, not 0.07 s: a
+      prefix and scientific notation where plain digits read best.
+      Resolved (2026-11-30): where the library's prefix leaves more digits
+      before the point than the value has sig figs (70 ms at one), the
+      unit's own prefix is used instead, if it doesn't do the same
+      (ValueTex.split): 0.07 s. Where the library's reads well, 71.2 ms,
+      12.000 km, it's kept. The behaviours sheet shows it.
+
 - [x] `[high]` **Results that are wrong without an error** (2026-11-30, found
       expanding the behaviours sheet). A lab report is only as good as the
       trust in its numbers, so each of these should be an error or a warning:

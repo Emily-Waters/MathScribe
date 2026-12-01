@@ -9,7 +9,7 @@
 import { EXACT, MAX_DIGITS, formatExact, formatSigFigs, formatWithUncertainty } from '../../maths/sigfigs.ts'
 import { VALUE_THEN_UNIT, type Notation } from '../../syntax.ts'
 import {
-  exprTex, formatValue, isQuantity, isValueMatrix, magnitude, parse, valuesOf, type Quantity, type ValueMatrix,
+  exprTex, formatValue, isQuantity, isValueMatrix, magnitude, parse, valuesOf, withFixedPrefix, type Quantity, type ValueMatrix,
 } from '../../maths/library/index.ts'
 import { isTuple } from './math.ts'
 import type { EngineModule, TupleLook } from './module.ts'
@@ -115,11 +115,21 @@ export class ValueTex {
     if (typeof value === 'number') return { x: value, num: this.formatNumber(value, sf, forced) }
     if (isQuantity(value)) {
       // Full precision first (the library picks the unit prefix), then round ourselves.
-      const s = formatValue(displayUnit(value), { precision: MAX_DIGITS })
-      const m = VALUE_THEN_UNIT.exec(s)
-      if (!m) return null
-      const x = Number(m[1])
-      return { x, num: this.formatNumber(x, sf, forced), unit: m[2] }
+      const read = (q: Quantity) => {
+        const m = VALUE_THEN_UNIT.exec(formatValue(q, { precision: MAX_DIGITS }))
+        return m ? { x: Number(m[1]), unit: m[2] } : null
+      }
+      let p = read(displayUnit(value))
+      if (!p) return null
+      // The library's prefix can leave more digits before the point than the value has sig figs: 0.07 s at
+      // one is 70 ms, which only 7e1 ms can write. The unit's own prefix then reads better, 0.07 s, if it
+      // doesn't do the same.
+      const tooWide = (x: number) => (this.autoSigFigs || forced) && !this.notation && Number.isFinite(sf) && Math.abs(x) >= 10 ** sf
+      if (tooWide(p.x)) {
+        const own = read(withFixedPrefix(value))
+        if (own && !tooWide(own.x)) p = own
+      }
+      return { x: p.x, num: this.formatNumber(p.x, sf, forced), unit: p.unit }
     }
     return null
   }

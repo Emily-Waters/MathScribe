@@ -203,6 +203,7 @@
     sum_1 = 12.11 m + 0.3 m   // a sum keeps the fewest decimals: 12.4 m
     prod_1 = 4.56 m * 1.4 m   // a product keeps the fewest sig figs: 6.4 m²
     diff_1 = 100.0 g - 99.85 g   // 0.2 g: one decimal, so one sig fig is left
+    gap_t = 2.35 s - 2.28 s   // 0.07 s: in ms, one sig fig could only be 7e1 ms
     lg = log10(2.50e-3)   // −2.60
     ex = exp(2.30)   // 9.97
     root_2 = sqrt(2.0)   // 1.4

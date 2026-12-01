@@ -142,6 +142,15 @@ describe('significant figures', () => {
   })
 })
 
+describe('a result’s unit prefix', () => {
+  it('stays the unit’s own where the library’s would need more digits than the value has sig figs', () => {
+    expect(value('dt = 2.35 s - 2.28 s')).toBe('0.07 s')
+    // Where the library's prefix reads well, it's kept.
+    expect(value('d = 12000. m * 1')).toBe('12.000 km')
+    expect(value('t = 0.0712 s * 1')).toBe('71.2 ms')
+  })
+})
+
 describe('uncertainty', () => {
   it('propagates in quadrature and shows the relative uncertainty', () => {
     const src = 'd = 3.50 m pm 0.02 m\nt = 1.21 s pm 0.03 s\nv = d / t\ndelta v / v'

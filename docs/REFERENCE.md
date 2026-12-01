@@ -1264,6 +1264,7 @@ n = c * V
 - Groups in brackets work (Ca(OH)2, K4\[Fe(CN)6\]). A charge or state doesn't change the molar mass, but is part of the species. Symbols are case-sensitive: \{Co\} is cobalt, \{CO\} carbon monoxide.
 - In a formula of parts joined by \*, a number against a part is how many of it: \{7Ca(IO3)2\*8CaCrO4\} is 7 Ca(IO3)2 and 8 CaCrO4.
 - A substance is one formula, with no count in front: for 2 mol of water, set H2O.n = 2. A mass worked out from grams stays in grams.
+- In text, \{\{X\}\} is its formula.
 
 ```
 H2SO4 = @chem.substance({H2SO4})

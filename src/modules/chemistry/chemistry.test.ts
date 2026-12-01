@@ -185,6 +185,13 @@ describe('@chem.substance: a substance and its members', () => {
     expect(value(of('7Ca(IO3)2*8CaCrO4', 'X.M'))).toBe('3977.7 \\fracg 7Ca(IO3)2*8CaCrO4mol 7Ca(IO3)2*8CaCrO4')
   })
 
+  it('is its formula in text', () => {
+    const [text] = blocksOf('alum = @chem.substance({KAl(SO4)2*12H2O})\n> Substance: {{alum}}', BLOCK_KIND.text)
+    expect(text).toMatchObject({ text: 'Substance: $\\ce{KAl(SO4)2*12H2O}$' })
+    // (Its members are still values.)
+    expect(blocksOf(of('H2O', '> {{X.M}}'), BLOCK_KIND.text)[0]).toMatchObject({ text: expect.stringContaining('18.015') })
+  })
+
   it('leaves a charge and a state out of the molar mass, but they’re part of the species, as written', () => {
     expect(value(of('SO4^2-', 'X.M'))).toBe('96.06 \\fracg SO4^2-mol SO4^2-')
     expect(value(of('NaCl(aq)', 'X.M'))).toBe('58.44 \\fracg NaCl(aq)mol NaCl(aq)')

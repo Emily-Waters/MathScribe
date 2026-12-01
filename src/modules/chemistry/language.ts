@@ -58,6 +58,7 @@ export const CHEMISTRY_TOPICS: readonly PlacedTopic[] = [
             + 'is 7 Ca(IO3)2 and 8 CaCrO4.',
           'A substance is one formula, with no count in front: for 2 mol of water, set H2O.n = 2. A mass '
             + 'worked out from grams stays in grams.',
+          'In text, {{X}} is its formula.',
         ],
         examples: [{
           source: [

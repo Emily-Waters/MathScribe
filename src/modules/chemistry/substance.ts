@@ -131,6 +131,12 @@ export class Substances {
     const s = this.byName.get(name)
     return s && host.has(memberName(name, SUBSTANCE_MEMBER.molarMass)) ? s : undefined
   }
+
+  /** A substance in text, `{{alum}}`: its formula. */
+  inlineTex(name: string, host: ModuleHost): string | undefined {
+    const s = this.get(name, host)
+    return s && formulaTex(s.formula)
+  }
 }
 
 /** A member's inside name: H2SO4, [H, n] → H2SO4__H__n. */

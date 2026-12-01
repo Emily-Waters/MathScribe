@@ -153,9 +153,9 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
     showSpeciesOnLine(undefined)
   }
 
-  /** A reaction in text, `{{r}}`, is its equation. */
+  /** A reaction in text, `{{r}}`, is its equation; a substance, `{{alum}}`, its formula. */
   override inlineNameTex(name: string, host: ModuleHost): string | undefined {
-    return this.reactions.inlineTex(name, host)
+    return this.reactions.inlineTex(name, host) ?? this.substances.inlineTex(name, host)
   }
 
   override functionTex(n: CallExpr, tex: (n: Expr) => string): string | undefined {

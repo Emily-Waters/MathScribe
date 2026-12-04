@@ -176,6 +176,20 @@ const LEXED_CACHE_SIZE = 20_000
 const withinSpan = (read: Lexed | undefined, pos: number, end: number): read is Lexed =>
   !!read && read.length > 0 && pos + read.length <= end
 
+/**
+ * What the first rule to read something at `pos` reads, within the span (one
+ * that reads past it is passed over, as if it read nothing). Each rule is tried
+ * only until one does: a rule reading a call or a vector reads what's inside it,
+ * so trying every rule at every part read the insides of a nested one again for each.
+ */
+function firstRead(tried: readonly { rule: LexRule }[], pos: number, state: LexState, span: ReadSpan): Lexed | undefined {
+  for (const { rule } of tried) {
+    const read = rule.read(pos, state, span)
+    if (withinSpan(read, pos, state.end)) return read
+  }
+  return undefined
+}
+
 function readSpan(text: string, start: number, end: number, callee: string | undefined, startLhs: boolean, span: ReadSpan): Part[] {
   const parts: Part[] = []
   let prev: Part | undefined
@@ -185,8 +199,7 @@ function readSpan(text: string, start: number, end: number, callee: string | und
     // (A rule's reading counts only within the span: a `{species}` read inside a
     // call's brackets can't take the call's `)` and what's after it, which the
     // span after the call would then read again: `h({)}`.)
-    const read = rules.map((r) => r.rule.read(pos, state, span)).find((r) => withinSpan(r, pos, end))
-      ?? one(token(TOKEN_KIND.unknown, text[pos]), 1)
+    const read = firstRead(rules, pos, state, span) ?? one(token(TOKEN_KIND.unknown, text[pos]), 1)
     parts.push(...read.parts)
     for (const p of read.parts) {
       if (isToken(p) && p.t === TOKEN_KIND.space) continue
@@ -395,7 +408,7 @@ export function unitPartsAt(text: string, pos: number, end = text.length): Lexed
     const from = at + (space[0]?.text.length ?? 0)
     const state: LexState = { text, end, prev: parts[parts.length - 1], lhs: false }
     const span: ReadSpan = (s, e, callee, lhs = false) => readSpan(text, s, e, callee, lhs, span)
-    const read = from < end ? unitRules.map((r) => r.rule.read(from, state, span)).find((r) => withinSpan(r, from, end)) : undefined
+    const read = from < end ? firstRead(unitRules, from, state, span) : undefined
     if (!read) break
     parts.push(...space, ...read.parts)
     at = from + read.length

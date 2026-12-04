@@ -432,25 +432,30 @@ function call(callee: Token, pos: number, state: LexState, span: ReadSpan): Lexe
   return one(node(NODE_KIND.call, [...head, ...span(open + 1, close, callee.text, state.lhs), token(TOKEN_KIND.delimiter, CLOSE)]), close + 1 - pos)
 }
 
-/** A match of a sticky pattern at a position, or undefined. */
+/**
+ * A match of a sticky pattern (one made with the `y` flag, once) at a position,
+ * or undefined. (Making the pattern at each call cost a pattern compiled at nearly
+ * every part read.)
+ */
 function sticky(pattern: RegExp, text: string, pos: number): string | undefined {
-  const re = regex(pattern, 'y')
-  re.lastIndex = pos
-  return re.exec(text)?.[0]
+  pattern.lastIndex = pos
+  return pattern.exec(text)?.[0]
 }
 
+/** The flag that makes a pattern match only where it's told to start (its lastIndex): `y`. */
+const STICKY = 'y'
 /** A name at a position: MathScribe's names, as mathjs reads symbols (letters, Greek too, digits and _ after the first). */
-const NAME_AT = regex(NAME)
+const NAME_AT = regex(NAME, STICKY)
 /** A name after `@`, and its members after dots: `@chem.mm.Na`, `@tuple`. */
-const BUILTIN_AT = regex(src`${SIGIL}${DOTTED_NAME}`)
+const BUILTIN_AT = regex(src`${SIGIL}${DOTTED_NAME}`, STICKY)
 /** A constant's precision after its name: `@c:4`, `@c:exact`. */
-const PRECISION_AT = regex(CONSTANT_PRECISION)
+const PRECISION_AT = regex(CONSTANT_PRECISION, STICKY)
 /** A label in quotes, as mathjs reads a string (`\"` inside it). */
-const STRING_AT = regex(src`${QUOTE}(?:[^${inClass(QUOTE)}\\]|\\.)*${QUOTE}`)
+const STRING_AT = regex(src`${QUOTE}(?:[^${inClass(QUOTE)}\\]|\\.)*${QUOTE}`, STICKY)
 /** Words with a meaning of their own: mathjs's named delimiters, MathScribe's keywords, and `delta F`. */
 const KEYWORDS: ReadonlySet<string> = new Set<string>([...MATHJS_NAMED_DELIMITERS, ...KEYWORD.words, ...UNCERTAINTY_WORDS])
 /** A word ends here (no more name characters after it). */
-const WORD_END = regex(src`(?!${NAME_CHAR})`, 'y')
+const WORD_END = regex(src`(?!${NAME_CHAR})`, STICKY)
 
 const isWordEnd = (text: string, at: number) => {
   WORD_END.lastIndex = at

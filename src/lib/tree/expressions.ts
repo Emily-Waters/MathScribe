@@ -25,6 +25,7 @@ import {
   ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR, SQUARE_BRACKETS, TERNARY, UNCERTAINTY_WORDS,
 } from '../syntax.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from './nodes.ts'
+import { levelled } from './topLevel.ts'
 
 /** Tokens that only lay an expression out: between its terms, never one of them. */
 const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
@@ -584,15 +585,16 @@ function readCall(call: SyntaxNode): SyntaxNode {
   const end = call.parts[last]
   const closed = last > open && isToken(end) && end.t === TOKEN_KIND.delimiter && end.text === ROUND_BRACKETS.close
   const inside = call.parts.slice(open + 1, closed ? last : undefined)
-  // (Each argument read as an expression; the separators between them kept where they are.)
+  // (Each argument read as an expression; the separators between them kept where they are. Only the call's own: a
+  // `,` in a group or a list inside an argument, `f((a, b), [1, 2])`, is that bracket's, read with it.)
   const read: Part[] = []
   let run: Part[] = []
   const flush = () => {
     read.push(...readExpression(run))
     run = []
   }
-  for (const p of inside) {
-    if (isToken(p) && p.t === TOKEN_KIND.delimiter && (p.text === SEPARATOR || p.text === ROW_SEPARATOR)) {
+  for (const { part: p, depth } of levelled(inside)) {
+    if (depth === 0 && isToken(p) && p.t === TOKEN_KIND.delimiter && (p.text === SEPARATOR || p.text === ROW_SEPARATOR)) {
       flush()
       read.push(p)
     } else run.push(p)

@@ -1011,6 +1011,21 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[medium]` **A call's arguments split inside brackets** (2026-12-07,
+      found by step 2 of "The text-splitting helpers on nodes"). `readCall`
+      (tree/expressions.ts) splits a call's arguments at every `,` and `;` the
+      lexer read, whatever their depth, and the lexer makes no node of a group
+      or a list: so `f((a, b), c)`, `max([1, 2], 3)` and `@plot((t1, x1), (t2,
+      x2))` are read with a group or list broken across arguments, its `)` an
+      error node. The text is unchanged and mathjs gets it right, so only what
+      reads the expression's nodes sees it. Split at depth 0 (`levelled`), run
+      side by side over the suite first, as a step of its own.
+      Resolved (2026-12-07): `readCall` splits at the call's own separators
+      only, at depth 0 (`levelled`). Side by side over the suite first: 532 of
+      about 36,700 calls read differently (many of them the literals test's
+      TypeScript), each a group or list with a comma inside an argument, now
+      read whole; outputs unchanged. Pinned in `expressions.test.ts`.
+
 - [x] `[high]` **Errors in MathScribe's words: a line that can't be read**
       (part of "Errors in MathScribe's words, not mathjs's"). `y = x +` gives
       `Unexpected end of expression (char 12)`, `v = (2.0 m` gives `Parenthesis

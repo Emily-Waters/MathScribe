@@ -65,6 +65,9 @@ describe('an expression read into nodes', () => {
   it('reads a call’s arguments inside it, and groups and lists', () => {
     expect(read('f(x + 1, 2 y)')).toBe('call(f ( binary(x + 1) , binary(2 y) ))')
     expect(read('[1, 2 + 3]')).toBe('list([ 1 , binary(2 + 3) ])')
+    // (A call's own commas split its arguments; one in a group or a list inside an argument is that bracket's.)
+    expect(read('max([1, 2], 3)')).toBe('call(max ( list([ 1 , 2 ]) , 3 ))')
+    expect(read('f((a, b), c)')).toBe('call(f ( group(( a , b )) , c ))')
   })
 
   it('reads MathScribe’s own: delta and what it’s of, and a value and its uncertainty', () => {

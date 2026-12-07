@@ -400,15 +400,6 @@ tests, or the Create prompt:
       `@solve` once the constants it expands are expanded on nodes; the
       editor's grid (`tableText.ts`, `tableMenu.ts`) from the tree; then the
       text helpers go.
-- [ ] `[medium]` **A call's arguments split inside brackets** (2026-12-07,
-      found by step 2 above). `readCall` (tree/expressions.ts) splits a call's
-      arguments at every `,` and `;` the lexer read, whatever their depth, and
-      the lexer makes no node of a group or a list: so `f((a, b), c)`,
-      `max([1, 2], 3)` and `@plot((t1, x1), (t2, x2))` are read with a group
-      or list broken across arguments, its `)` an error node. The text is
-      unchanged and mathjs gets it right, so only what reads the expression's
-      nodes sees it. Split at depth 0 (`levelled`), run side by side over the
-      suite first, as a step of its own.
 - [ ] `[low]` **The maths adapter's loose ends** (left from "Core, modules and
       the maths library", in CHANGELOG.md): the adapter throwing typed errors
       as it evaluates, rather than `mathsError` reading message text; and the

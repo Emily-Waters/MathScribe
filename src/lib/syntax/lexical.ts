@@ -12,6 +12,9 @@ export const NEWLINE = regex(src`\r?\n`)
 /** Spaces and tabs, as a line is indented or its tokens spaced: any number of them, or none. */
 export const SPACES = src`[ \t]*`
 
+/** Spaces and tabs between two things: at least one. */
+export const SOME_SPACES = src`[ \t]+`
+
 /** The spaces and tabs at the start of some text (none, too). */
 export const LEADING_SPACES = regex(src`^${SPACES}`)
 

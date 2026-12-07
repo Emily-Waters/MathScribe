@@ -194,6 +194,9 @@
     rho to g/cm^3   // 0.998 g/cm³
     E_w = 1.0 kW * 2.0 h   // 7.2e6 J
     E_ph = @h * @c / 532 nm to eV   // the constants' values put in: 2.33 eV
+    tau = 5.0 N * 0.20 m
+    m = 2.0 kg
+    tau to N m   // after to, the unit runs on: newton metres, though m is a variable here: 1.0 N m
 }
 
 @scope(## Sig figs in arithmetic) {

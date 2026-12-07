@@ -126,172 +126,175 @@ exports[`golden sheets > behaviours 1`] = `
 194: \\rho = 0.998 g/cm^3
 195: E_w = 1.0 kW\\times 2.0 h = 7.2e6 J
 196: E_ph = \\frach c532 nm = \\frac(6.63e-34 J· s)\\times (3.00e8 m/s)532 nm = 2.33 eV
-200: a = 0.00450 m
-201: c = 1200. m
-202: d = 1.20e3 m
-203: sum_1 = 12.11 m+ 0.3 m = 12.4 m
-204: prod_1 = 4.56 m\\times 1.4 m = 6.4 m^2
-205: diff_1 = 100.0 g- 99.85 g = 0.2 g
-206: gap_t = 2.35 s- 2.28 s = 0.07 s
-207: lg = \\log_10(2.50e-3) = -2.60
-208: ex = \\exp(2.30) = 9.97
-209: root_2 = \\sqrt2.0 = 1.4
-210: s_30 = \\sin(30.0°) = 0.500
-211: angle = \\sin^-1(0.500) = 30.0°
-215: L = (1.000 ± 0.002) m
-216: T = (2.01 ± 0.02) s
-217: g_p = \\frac4 \\pi^2 LT^2 = \\frac4 \\pi^2\\times 1.000 m(2.01 s)^2 = (9.77 ± 0.20) m/s^2
-218: \\delta g_p = \\sqrt(\\frac\\partial g_p\\partial L \\delta L)^2 + (\\frac\\partial g_p\\partial T \\delta T)^2 = \\sqrt(\\frac4 \\pi^2T^2 \\delta L)^2 + [(-\\frac8 \\pi^2 LT^3) \\delta T]^2 = \\sqrt[\\frac4 \\pi^2(2.01 s)^2\\times 0.002 m]^2 + ([-\\frac8 \\pi^2\\times 1.000 m(2.01 s)^3]\\times 0.02 s)^2 = 0.20 m/s^2
-219: \\frac\\delta g_pg_p = \\frac0.20 m/s^29.77 m/s^2 = 2.0 %
-220: a = (5.0 ± 0.1) cm
-221: b = (3.0 ± 0.1) cm
-222: gap = a- b = 5.0 cm- 3.0 cm = (2.00 ± 0.14) cm
-223: ln_a = \\ln(\\fraca1 cm) = \\ln(\\frac5.0 cm1 cm) = 1.61 ± 0.02
-224: th = (30.0 ± 0.5)°
-225: s_th = \\sin(th) = \\sin(30.0°) = 0.500 ± 0.008
-226: \\delta s_th = \\sqrt(\\frac\\partial s_th\\partial th \\delta th)^2 = \\sqrt(\\cos(th) \\delta th)^2 = \\sqrt(\\cos(30.0°)\\times 0.5°)^2 = 0.008
-227: m_rel = 2.00 kg ± 2%
-228: g_acc = 9.81 m/s^2
-229: err = \\frac\\left| g_p- g_acc\\right|g_acc = \\frac\\left| 9.77 m/s^2- 9.81 m/s^2\\right|9.81 m/s^2 = (0.4 ± 2.0) %
-233: t = (2.31,\\ 2.28,\\ 2.35,\\ 2.30,\\ 2.33,\\ 2.29) s\\quad \\text6 values
-234: \\bart = \\frac16\\sum_i=1^6 t_i = \\fract_1 + t_2 + t_3 + t_4 + t_5 + t_66 = \\frac2.31 s + 2.28 s + 2.35 s + 2.30 s + 2.33 s + 2.29 s6 = (2.310 ± 0.011) s
-235: \\sigma_t = \\sqrt\\frac16-1\\sum_i=1^6 (t_i-\\bart)^2 = 0.03 s
-236: \\sigma_\\bart = \\frac\\sigma_t\\sqrtn = \\frac0.026 s\\sqrt6 = 0.011 s
-237: n_t = 6
-238: \\max(t) = t_3 = 2.35 s
-239: \\min(t) = t_2 = 2.28 s
-240: \\bart_t> 2.30 s = \\frac13\\sum_i=1^3 (t_t> 2.30 s)_i = \\fract_t> 2.30 s,1 + t_t> 2.30 s,2 + t_t> 2.30 s,33 = \\frac2.31 s + 2.35 s + 2.33 s3 = (2.330 ± 0.012) s
-241: \\Sigma t_2:4 = \\sum_i=1^3 (t_2:4)_i = t_2:4,1 + t_2:4,2 + t_2:4,3 = 2.28 s + 2.35 s + 2.30 s = 6.93 s
-242: t_::2 = (2.31,\\ 2.35,\\ 2.33) s\\quad \\text3 values
-246: \\textLength = (0.200,\\ 0.400,\\ 0.600,\\ 0.800,\\ 1.000) m\\quad \\text5 values
-247: \\textPeriod = (0.90 ± 0.02,\\ 1.27 ± 0.02,\\ 1.55 ± 0.02,\\ 1.79 ± 0.02,\\ 2.01 ± 0.02) s\\quad \\text5 values
-248: T^2_i = \\textPeriod_i^2 = (0.81 ± 0.04,\\ 1.61 ± 0.05,\\ 2.40 ± 0.06,\\ 3.20 ± 0.07,\\ 4.04 ± 0.08) s^2\\quad \\text5 values
-249: \\beginarray|r|r|r|r| \\hline \\textLength [m] \\textPeriod [s] T^2 [s^2] \\hline 1 0.200 0.90 ± 0.02 0.81 ± 0.04 \\hline 2 0.400 1.27 ± 0.02 1.61 ± 0.05 \\hline 3 0.600 1.55 ± 0.02 2.40 ± 0.06 \\hline 4 0.800 1.79 ± 0.02 3.20 ± 0.07 \\hline 5 1.000 2.01 ± 0.02 4.04 ± 0.08 \\hline \\endarray
-250: \\begingatheredT^2 = [(4.01 ± 0.09) s^2/m] \\textLength + (0.01 ± 0.05) s^2 R^2 = 0.9999,\\quad \\chi^2_\\nu = 0.045\\quad \\text(weighted by \\delta T^2\\text)\\endgathered
-251: slope_p = (4.01 ± 0.09) s^2/m
-252: intercept_p = (0.01 ± 0.05) s^2
-253: g_fit = \\frac4 \\pi^2slope_p = \\frac4 \\pi^24.01 s^2/m = (9.8 ± 0.2) m/s^2
-258: I_1 = (0.10,\\ 0.20,\\ 0.30,\\ 0.40) A\\quad \\text4 values
-259: V_a = (1.02 ± 0.05,\\ 2.05 ± 0.05,\\ 2.96 ± 0.05,\\ 4.01 ± 0.05) V\\quad \\text4 values
-260: I_2 = (0.10,\\ 0.20,\\ 0.30) A\\quad \\text3 values
-261: V_b = (2.10 ± 0.05,\\ 4.05 ± 0.05,\\ 6.02 ± 0.05) V\\quad \\text3 values
-262: \\begingatheredV_a = [(9.9 ± 0.2) V/A] I_1 + (0.04 ± 0.06) V R^2 = 0.9993,\\quad \\chi^2_\\nu = 0.7\\quad \\text(weighted by \\delta V_a\\text) V_b = [(19.6 ± 0.4) V/A] I_2 + (0.14 ± 0.08) V R^2 = 1.0000,\\quad \\chi^2_\\nu = 0.027\\quad \\text(weighted by \\delta V_b\\text)\\endgathered
-263: R_a = slope_V_a,q = (9.9 ± 0.2) \\Omega
-267: x_d = (0,\\ 1.0,\\ 2.0,\\ 3.0,\\ 4.0) s\\quad \\text5 values
-268: N_d = (1000,\\ 610,\\ 370,\\ 220,\\ 135)\\quad \\text5 values
-269: model(x) = 1000 \\exp(\\frac-0.51 s\\times x)
-270: 
-271: ln_N,i = \\ln(N_d,i) = (6.90776,\\ 6.41346,\\ 5.9135,\\ 5.39363,\\ 4.90527)\\quad \\text5 values
-272: ln_N = [(-0.502 ± 0.003) Hz] x_d + 6.912 ± 0.006,\\quad R^2 = 0.9999
-273: k_decay = - slope_lp = - (-0.502 Hz) = (0.502 ± 0.003) Hz
-274: t_half = \\frac\\ln(2)k_decay = \\frac\\ln(2)0.502 Hz = (1.379 ± 0.007) s
-278: m_s = (0.100,\\ 0.200,\\ 0.300) kg\\quad \\text3 values
-279: x_s = (0.024,\\ 0.049,\\ 0.073) m\\quad \\text3 values
-280: \\beginarray|r|r|r|r| \\hline m_s [kg] x_s [m] F_s [N] \\hline 1 0.100 0.024 0.981 \\hline 2 0.200 0.049 1.96 \\hline 3 0.300 0.073 2.94 \\hline \\endarray
-281: \\Sigma F_s = \\sum_i=1^3 (F_s)_i = F_s,1 + F_s,2 + F_s,3 = 0.981 N + 1.96 N + 2.94 N = 5.89 N
-285: sgn(x) = \\begincases 1, \\quad\\textif \\; x> 0 -1, \\quad\\textif \\; x< 0 0, \\quad\\textotherwise\\endcases
-286: s_1 = sgn(-3.0) = \\begincases 1, \\quad\\textif \\; (-3.0)> 0 -1, \\quad\\textif \\; (-3.0)< 0 0, \\quad\\textotherwise\\endcases = -1
-288: fib(n) = \\begincases 1, \\quad\\textif \\; n\\leq 2 fib(n- 1)+ fib(n- 2), \\quad\\textotherwise\\endcases
-288: fib(10) = \\begincases 1, \\quad\\textif \\; n\\leq 2 fib(n- 1)+ fib(n- 2), \\quad\\textotherwise\\endcases = \\begincases 1, \\quad\\textif \\; 10\\leq 2 fib(10- 1)+ fib(10- 2), \\quad\\textotherwise\\endcases = 55
-290: f_10 = fib(10) = 55
-291: regime(Re) = \\begincases \\textlaminar, \\quad\\textif \\; Re< 2300 \\textturbulent, \\quad\\textotherwise\\endcases
-292: flow = regime(1800) = \\begincases \\textlaminar, \\quad\\textif \\; 1800< 2300 \\textturbulent, \\quad\\textotherwise\\endcases = \\textlaminar
-296: F⃗_1 = ⟨3.0, 4.0⟩ N
-297: F⃗_2 = ⟨-1.0, 2.0⟩ N
-298: F⃗_net = F⃗_1+ F⃗_2 = ⟨3.0, 4.0⟩ N+ ⟨-1.0, 2.0⟩ N = ⟨2.0, 6.0⟩ N
-299: mag = \\left\\| F⃗_net\\right\\| = \\left\\| ⟨2.0, 6.0⟩ N\\right\\| = 6.3 N
-300: W = F⃗_1 · ⟨2.0, 0.0⟩ m = ⟨3.0, 4.0⟩ N · ⟨2.0, 0.0⟩ m = 6.0 J
-301: pos = (3.0 m, 4.0 m) = (3.0, 4.0) m
-302: (p_x, p_y) = pos = (3.0, 4.0) m
-303: dist = \\left\\| pos\\right\\| = \\left\\| (3.0, 4.0) m\\right\\| = 5.0 m
-308: R_gas = 8.314 J/mol/K
-310: n_g = 0.500 mol
-311: T_g = 298 K
-312: V_g = 0.0120 m^3
-313: P_g = \\fracn_g R_gas T_gV_g = \\frac0.500 mol\\times 8.314 J/(mol· K)\\times 298 K0.0120 m^3 = 103 kPa
-314: F_e = \\frack_e\\times (1.6e-19 C)^2(1.0e-10 m)^2 = \\frac(8.99e9 N· m^2/C^2)\\times (1.6e-19 C)^2(1.0e-10 m)^2 = 2.3e-8 N
-315: E_rest = m_e c^2 = (9.11e-31 kg)\\times (3.00e8 m/s)^2 = 0.512 MeV
-319: HCl:\\quad M_HCl = M_H+ M_Cl = 1.008 g/mol+ 35.45 g/mol = 36.46 \\fracg HClmol HCl
+197: \\tau = 5.0 N\\times 0.20 m = 1.0 J
+198: m = 2.0 kg
+199: \\tau = 5.0 N\\times 0.20 m = 1.0 N· m
+203: a = 0.00450 m
+204: c = 1200. m
+205: d = 1.20e3 m
+206: sum_1 = 12.11 m+ 0.3 m = 12.4 m
+207: prod_1 = 4.56 m\\times 1.4 m = 6.4 m^2
+208: diff_1 = 100.0 g- 99.85 g = 0.2 g
+209: gap_t = 2.35 s- 2.28 s = 0.07 s
+210: lg = \\log_10(2.50e-3) = -2.60
+211: ex = \\exp(2.30) = 9.97
+212: root_2 = \\sqrt2.0 = 1.4
+213: s_30 = \\sin(30.0°) = 0.500
+214: angle = \\sin^-1(0.500) = 30.0°
+218: L = (1.000 ± 0.002) m
+219: T = (2.01 ± 0.02) s
+220: g_p = \\frac4 \\pi^2 LT^2 = \\frac4 \\pi^2\\times 1.000 m(2.01 s)^2 = (9.77 ± 0.20) m/s^2
+221: \\delta g_p = \\sqrt(\\frac\\partial g_p\\partial L \\delta L)^2 + (\\frac\\partial g_p\\partial T \\delta T)^2 = \\sqrt(\\frac4 \\pi^2T^2 \\delta L)^2 + [(-\\frac8 \\pi^2 LT^3) \\delta T]^2 = \\sqrt[\\frac4 \\pi^2(2.01 s)^2\\times 0.002 m]^2 + ([-\\frac8 \\pi^2\\times 1.000 m(2.01 s)^3]\\times 0.02 s)^2 = 0.20 m/s^2
+222: \\frac\\delta g_pg_p = \\frac0.20 m/s^29.77 m/s^2 = 2.0 %
+223: a = (5.0 ± 0.1) cm
+224: b = (3.0 ± 0.1) cm
+225: gap = a- b = 5.0 cm- 3.0 cm = (2.00 ± 0.14) cm
+226: ln_a = \\ln(\\fraca1 cm) = \\ln(\\frac5.0 cm1 cm) = 1.61 ± 0.02
+227: th = (30.0 ± 0.5)°
+228: s_th = \\sin(th) = \\sin(30.0°) = 0.500 ± 0.008
+229: \\delta s_th = \\sqrt(\\frac\\partial s_th\\partial th \\delta th)^2 = \\sqrt(\\cos(th) \\delta th)^2 = \\sqrt(\\cos(30.0°)\\times 0.5°)^2 = 0.008
+230: m_rel = 2.00 kg ± 2%
+231: g_acc = 9.81 m/s^2
+232: err = \\frac\\left| g_p- g_acc\\right|g_acc = \\frac\\left| 9.77 m/s^2- 9.81 m/s^2\\right|9.81 m/s^2 = (0.4 ± 2.0) %
+236: t = (2.31,\\ 2.28,\\ 2.35,\\ 2.30,\\ 2.33,\\ 2.29) s\\quad \\text6 values
+237: \\bart = \\frac16\\sum_i=1^6 t_i = \\fract_1 + t_2 + t_3 + t_4 + t_5 + t_66 = \\frac2.31 s + 2.28 s + 2.35 s + 2.30 s + 2.33 s + 2.29 s6 = (2.310 ± 0.011) s
+238: \\sigma_t = \\sqrt\\frac16-1\\sum_i=1^6 (t_i-\\bart)^2 = 0.03 s
+239: \\sigma_\\bart = \\frac\\sigma_t\\sqrtn = \\frac0.026 s\\sqrt6 = 0.011 s
+240: n_t = 6
+241: \\max(t) = t_3 = 2.35 s
+242: \\min(t) = t_2 = 2.28 s
+243: \\bart_t> 2.30 s = \\frac13\\sum_i=1^3 (t_t> 2.30 s)_i = \\fract_t> 2.30 s,1 + t_t> 2.30 s,2 + t_t> 2.30 s,33 = \\frac2.31 s + 2.35 s + 2.33 s3 = (2.330 ± 0.012) s
+244: \\Sigma t_2:4 = \\sum_i=1^3 (t_2:4)_i = t_2:4,1 + t_2:4,2 + t_2:4,3 = 2.28 s + 2.35 s + 2.30 s = 6.93 s
+245: t_::2 = (2.31,\\ 2.35,\\ 2.33) s\\quad \\text3 values
+249: \\textLength = (0.200,\\ 0.400,\\ 0.600,\\ 0.800,\\ 1.000) m\\quad \\text5 values
+250: \\textPeriod = (0.90 ± 0.02,\\ 1.27 ± 0.02,\\ 1.55 ± 0.02,\\ 1.79 ± 0.02,\\ 2.01 ± 0.02) s\\quad \\text5 values
+251: T^2_i = \\textPeriod_i^2 = (0.81 ± 0.04,\\ 1.61 ± 0.05,\\ 2.40 ± 0.06,\\ 3.20 ± 0.07,\\ 4.04 ± 0.08) s^2\\quad \\text5 values
+252: \\beginarray|r|r|r|r| \\hline \\textLength [m] \\textPeriod [s] T^2 [s^2] \\hline 1 0.200 0.90 ± 0.02 0.81 ± 0.04 \\hline 2 0.400 1.27 ± 0.02 1.61 ± 0.05 \\hline 3 0.600 1.55 ± 0.02 2.40 ± 0.06 \\hline 4 0.800 1.79 ± 0.02 3.20 ± 0.07 \\hline 5 1.000 2.01 ± 0.02 4.04 ± 0.08 \\hline \\endarray
+253: \\begingatheredT^2 = [(4.01 ± 0.09) s^2/m] \\textLength + (0.01 ± 0.05) s^2 R^2 = 0.9999,\\quad \\chi^2_\\nu = 0.045\\quad \\text(weighted by \\delta T^2\\text)\\endgathered
+254: slope_p = (4.01 ± 0.09) s^2/m
+255: intercept_p = (0.01 ± 0.05) s^2
+256: g_fit = \\frac4 \\pi^2slope_p = \\frac4 \\pi^24.01 s^2/m = (9.8 ± 0.2) m/s^2
+261: I_1 = (0.10,\\ 0.20,\\ 0.30,\\ 0.40) A\\quad \\text4 values
+262: V_a = (1.02 ± 0.05,\\ 2.05 ± 0.05,\\ 2.96 ± 0.05,\\ 4.01 ± 0.05) V\\quad \\text4 values
+263: I_2 = (0.10,\\ 0.20,\\ 0.30) A\\quad \\text3 values
+264: V_b = (2.10 ± 0.05,\\ 4.05 ± 0.05,\\ 6.02 ± 0.05) V\\quad \\text3 values
+265: \\begingatheredV_a = [(9.9 ± 0.2) V/A] I_1 + (0.04 ± 0.06) V R^2 = 0.9993,\\quad \\chi^2_\\nu = 0.7\\quad \\text(weighted by \\delta V_a\\text) V_b = [(19.6 ± 0.4) V/A] I_2 + (0.14 ± 0.08) V R^2 = 1.0000,\\quad \\chi^2_\\nu = 0.027\\quad \\text(weighted by \\delta V_b\\text)\\endgathered
+266: R_a = slope_V_a,q = (9.9 ± 0.2) \\Omega
+270: x_d = (0,\\ 1.0,\\ 2.0,\\ 3.0,\\ 4.0) s\\quad \\text5 values
+271: N_d = (1000,\\ 610,\\ 370,\\ 220,\\ 135)\\quad \\text5 values
+272: model(x) = 1000 \\exp(\\frac-0.51 s\\times x)
+273: 
+274: ln_N,i = \\ln(N_d,i) = (6.90776,\\ 6.41346,\\ 5.9135,\\ 5.39363,\\ 4.90527)\\quad \\text5 values
+275: ln_N = [(-0.502 ± 0.003) Hz] x_d + 6.912 ± 0.006,\\quad R^2 = 0.9999
+276: k_decay = - slope_lp = - (-0.502 Hz) = (0.502 ± 0.003) Hz
+277: t_half = \\frac\\ln(2)k_decay = \\frac\\ln(2)0.502 Hz = (1.379 ± 0.007) s
+281: m_s = (0.100,\\ 0.200,\\ 0.300) kg\\quad \\text3 values
+282: x_s = (0.024,\\ 0.049,\\ 0.073) m\\quad \\text3 values
+283: \\beginarray|r|r|r|r| \\hline m_s [kg] x_s [m] F_s [N] \\hline 1 0.100 0.024 0.981 \\hline 2 0.200 0.049 1.96 \\hline 3 0.300 0.073 2.94 \\hline \\endarray
+284: \\Sigma F_s = \\sum_i=1^3 (F_s)_i = F_s,1 + F_s,2 + F_s,3 = 0.981 N + 1.96 N + 2.94 N = 5.89 N
+288: sgn(x) = \\begincases 1, \\quad\\textif \\; x> 0 -1, \\quad\\textif \\; x< 0 0, \\quad\\textotherwise\\endcases
+289: s_1 = sgn(-3.0) = \\begincases 1, \\quad\\textif \\; (-3.0)> 0 -1, \\quad\\textif \\; (-3.0)< 0 0, \\quad\\textotherwise\\endcases = -1
+291: fib(n) = \\begincases 1, \\quad\\textif \\; n\\leq 2 fib(n- 1)+ fib(n- 2), \\quad\\textotherwise\\endcases
+291: fib(10) = \\begincases 1, \\quad\\textif \\; n\\leq 2 fib(n- 1)+ fib(n- 2), \\quad\\textotherwise\\endcases = \\begincases 1, \\quad\\textif \\; 10\\leq 2 fib(10- 1)+ fib(10- 2), \\quad\\textotherwise\\endcases = 55
+293: f_10 = fib(10) = 55
+294: regime(Re) = \\begincases \\textlaminar, \\quad\\textif \\; Re< 2300 \\textturbulent, \\quad\\textotherwise\\endcases
+295: flow = regime(1800) = \\begincases \\textlaminar, \\quad\\textif \\; 1800< 2300 \\textturbulent, \\quad\\textotherwise\\endcases = \\textlaminar
+299: F⃗_1 = ⟨3.0, 4.0⟩ N
+300: F⃗_2 = ⟨-1.0, 2.0⟩ N
+301: F⃗_net = F⃗_1+ F⃗_2 = ⟨3.0, 4.0⟩ N+ ⟨-1.0, 2.0⟩ N = ⟨2.0, 6.0⟩ N
+302: mag = \\left\\| F⃗_net\\right\\| = \\left\\| ⟨2.0, 6.0⟩ N\\right\\| = 6.3 N
+303: W = F⃗_1 · ⟨2.0, 0.0⟩ m = ⟨3.0, 4.0⟩ N · ⟨2.0, 0.0⟩ m = 6.0 J
+304: pos = (3.0 m, 4.0 m) = (3.0, 4.0) m
+305: (p_x, p_y) = pos = (3.0, 4.0) m
+306: dist = \\left\\| pos\\right\\| = \\left\\| (3.0, 4.0) m\\right\\| = 5.0 m
+311: R_gas = 8.314 J/mol/K
+313: n_g = 0.500 mol
+314: T_g = 298 K
+315: V_g = 0.0120 m^3
+316: P_g = \\fracn_g R_gas T_gV_g = \\frac0.500 mol\\times 8.314 J/(mol· K)\\times 298 K0.0120 m^3 = 103 kPa
+317: F_e = \\frack_e\\times (1.6e-19 C)^2(1.0e-10 m)^2 = \\frac(8.99e9 N· m^2/C^2)\\times (1.6e-19 C)^2(1.0e-10 m)^2 = 2.3e-8 N
+318: E_rest = m_e c^2 = (9.11e-31 kg)\\times (3.00e8 m/s)^2 = 0.512 MeV
+322: HCl:\\quad M_HCl = M_H+ M_Cl = 1.008 g/mol+ 35.45 g/mol = 36.46 \\fracg HClmol HCl
      INFO HCl is 1 mol of HCl until its amount is set (HCl.n = …, or HCl.m = …). Its members: HCl.M, .n, .m, and each element's, as HCl.H.n, .m, .M and .w (its mass fraction).
-320: rx:\\quad NaOH + HCl -> NaCl + H2O
+323: rx:\\quad NaOH + HCl -> NaCl + H2O
      INFO Balanced. Each species' coefficient is an amount of it: rx.NaOH = 1 mol NaOH, rx.HCl = 1 mol HCl, rx.NaCl = 1 mol NaCl, rx.H2O = 1 mol H2O. A mole ratio is one over another, as in rx.H2O / rx.NaOH.
-321: c_b = (0.1000 ± 0.0005) M NaOH
-322: V_b = (24.10,\\ 24.05,\\ 24.15) mL\\quad \\text3 values
-323: n_b = c_b \\barV_b = 0.1000 M NaOH\\times 24.10 mL = (0.002410 ± 0.000012) mol NaOH
-324: n_HCl = \\fracn_b· rx_HClrx_NaOH = \\frac0.002410 mol NaOH\\times 1 mol HCl1 mol NaOH = (0.002410 ± 0.000012) mol HCl
-325: V_a = 25.00 mL
-326: c_a = \\fracn_HClV_a = \\frac0.002410 mol HCl25.00 mL = (0.0964 ± 0.0005) M HCl
-330: r_2:\\quad CH4 + 2 O2 -> CO2 + 2 H2O
+324: c_b = (0.1000 ± 0.0005) M NaOH
+325: V_b = (24.10,\\ 24.05,\\ 24.15) mL\\quad \\text3 values
+326: n_b = c_b \\barV_b = 0.1000 M NaOH\\times 24.10 mL = (0.002410 ± 0.000012) mol NaOH
+327: n_HCl = \\fracn_b· rx_HClrx_NaOH = \\frac0.002410 mol NaOH\\times 1 mol HCl1 mol NaOH = (0.002410 ± 0.000012) mol HCl
+328: V_a = 25.00 mL
+329: c_a = \\fracn_HClV_a = \\frac0.002410 mol HCl25.00 mL = (0.0964 ± 0.0005) M HCl
+333: r_2:\\quad CH4 + 2 O2 -> CO2 + 2 H2O
      INFO Balanced. Each species' coefficient is an amount of it: r_2.CH4 = 1 mol CH4, r_2.O2 = 2 mol O2, r_2.CO2 = 1 mol CO2, r_2.H2O = 2 mol H2O. A mole ratio is one over another, as in r_2.H2O / r_2.CH4.
-331: CH4:\\quad M_CH4 = M_C+ 4 M_H = 12.011 g/mol+ 4\\times 1.008 g/mol = 16.043 \\fracg CH4mol CH4
+334: CH4:\\quad M_CH4 = M_C+ 4 M_H = 12.011 g/mol+ 4\\times 1.008 g/mol = 16.043 \\fracg CH4mol CH4
      INFO CH4 is 1 mol of CH4 until its amount is set (CH4.n = …, or CH4.m = …). Its members: CH4.M, .n, .m, and each element's, as CH4.C.n, .m, .M and .w (its mass fraction).
-332: CO2:\\quad M_CO2 = M_C+ 2 M_O = 12.011 g/mol+ 2\\times 15.999 g/mol = 44.009 \\fracg CO2mol CO2
+335: CO2:\\quad M_CO2 = M_C+ 2 M_O = 12.011 g/mol+ 2\\times 15.999 g/mol = 44.009 \\fracg CO2mol CO2
      INFO CO2 is 1 mol of CO2 until its amount is set (CO2.n = …, or CO2.m = …). Its members: CO2.M, .n, .m, and each element's, as CO2.C.n, .m, .M and .w (its mass fraction).
-333: m_CH4 = 16.0 g CH4
-334: n_CO2 = \\fracn_CH4· r_2_CO2r_2_CH4 = \\frac0.997 mol CH4\\times 1 mol CO21 mol CH4 = 0.997 mol CO2
-335: m_CO2 = n_CO2 M_CO2 = 0.997 mol CO2\\times 44.009 \\fracg CO2mol CO2 = 43.9 g CO2
-336: actual = 38.5 g CO2
-337: yield = \\fracactualm_CO2 = \\frac38.5 g CO243.9 g CO2 = 87.7 %
-338: CuSO4*5H2O:\\quad M_hydrate = M_Cu+ M_S+ 9 M_O+ 10 M_H = 63.546 g/mol+ 32.06 g/mol+ 9\\times 15.999 g/mol+ 10\\times 1.008 g/mol = 249.68 \\fracg CuSO4*5H2Omol CuSO4*5H2O
+336: m_CH4 = 16.0 g CH4
+337: n_CO2 = \\fracn_CH4· r_2_CO2r_2_CH4 = \\frac0.997 mol CH4\\times 1 mol CO21 mol CH4 = 0.997 mol CO2
+338: m_CO2 = n_CO2 M_CO2 = 0.997 mol CO2\\times 44.009 \\fracg CO2mol CO2 = 43.9 g CO2
+339: actual = 38.5 g CO2
+340: yield = \\fracactualm_CO2 = \\frac38.5 g CO243.9 g CO2 = 87.7 %
+341: CuSO4*5H2O:\\quad M_hydrate = M_Cu+ M_S+ 9 M_O+ 10 M_H = 63.546 g/mol+ 32.06 g/mol+ 9\\times 15.999 g/mol+ 10\\times 1.008 g/mol = 249.68 \\fracg CuSO4*5H2Omol CuSO4*5H2O
      INFO hydrate is 1 mol of CuSO4*5H2O until its amount is set (hydrate.n = …, or hydrate.m = …). Its members: hydrate.M, .n, .m, and each element's, as hydrate.Cu.n, .m, .M and .w (its mass fraction).
-339: M_hydrate = M_Cu+ M_S+ 9 M_O+ 10 M_H = 63.546 g/mol+ 32.06 g/mol+ 9\\times 15.999 g/mol+ 10\\times 1.008 g/mol = 249.68 \\fracg CuSO4*5H2Omol CuSO4*5H2O
-340: w_Cu,hydrate = \\fracm_Cu,hydratem_hydrate = \\frac63.546 g249.68 g = 0.25451
-344: v_0 = 12.0 m/s
-345: g_0 = 9.81 m/s^2
-346: 0 m = v_0 t_f- \\frac12 g_0 t_f^2 \\Rightarrow t_f = \\fracv_0+\\sqrtv_0^2- 2 g_0\\times 0 mg_0 = \\frac12.0 m/s+\\sqrt(12.0 m/s)^2- 2\\times 9.81 m/s^2\\times 0 m9.81 m/s^2 = 2.45 s
+342: M_hydrate = M_Cu+ M_S+ 9 M_O+ 10 M_H = 63.546 g/mol+ 32.06 g/mol+ 9\\times 15.999 g/mol+ 10\\times 1.008 g/mol = 249.68 \\fracg CuSO4*5H2Omol CuSO4*5H2O
+343: w_Cu,hydrate = \\fracm_Cu,hydratem_hydrate = \\frac63.546 g249.68 g = 0.25451
+347: v_0 = 12.0 m/s
+348: g_0 = 9.81 m/s^2
+349: 0 m = v_0 t_f- \\frac12 g_0 t_f^2 \\Rightarrow t_f = \\fracv_0+\\sqrtv_0^2- 2 g_0\\times 0 mg_0 = \\frac12.0 m/s+\\sqrt(12.0 m/s)^2- 2\\times 9.81 m/s^2\\times 0 m9.81 m/s^2 = 2.45 s
      INFO Also a solution: $t_{f} = 0.000\\,\\mathrm{s}$.
-347: 0 = v_0^2- 2 g_0 h_max \\Rightarrow h_max = \\fracv_0^22 g_0 = \\frac(12.0 m/s)^22\\times 9.81 m/s^2 = 7.34 m
-348: (x_1, y_1) = (2,\\ 1)
+350: 0 = v_0^2- 2 g_0 h_max \\Rightarrow h_max = \\fracv_0^22 g_0 = \\frac(12.0 m/s)^22\\times 9.81 m/s^2 = 7.34 m
+351: (x_1, y_1) = (2,\\ 1)
      ↳ 2 x_1+ y_1 = 5
      ↳ x_1- y_1 = 1
      ↳ y_1 = 1
      ↳ x_1 = \\frac5- y_12 = \\frac5- 12 = 2
-349: x^3- 2 x- 5 = 0 \\Rightarrow r_c = x ≈ 2.09455
-354: E_k = \\frac12 m v^2
-355: p V = n R T
-356: F = \\fracG m_1 m_2r^2
-359: k = 24.5 N/m
-369: m_c = 2.00 kg
-370: g_c = 9.81 m/s^2
-371: h_c = 1.50 m
-373: E_c = m_c g_c h_c = 2.00 kg\\times 9.81 m/s^2\\times 1.50 m = 29.4 J
-375: E_c = m_c g_c h_c = 2.00 kg\\times 9.81 m/s^2\\times 1.50 m = 0.0294 kJ
-382: N_big = (6.02e23)\\times 2.00 = 1.20e24
-387: s = (1.0,\\ 2.0) s\\quad \\text2 values
-388: 
-     ERROR s is a series of 2 values: use one of them, s[1], or a statistic of them, s.avg or s.sum; or work out a series from it, [2 * s].
-389: clash = 2 kg+ 3 s
-     ERROR The units don't match: values in different units (or one with a unit and one without) can't be added, subtracted or compared. That includes amounts of different species (mol {Na^+} and mol {Cl^-}).
-390: 
-     ERROR clash wasn't worked out: its line has an error, so this would go on with an old value. Fix that line first.
+352: x^3- 2 x- 5 = 0 \\Rightarrow r_c = x ≈ 2.09455
+357: E_k = \\frac12 m v^2
+358: p V = n R T
+359: F = \\fracG m_1 m_2r^2
+362: k = 24.5 N/m
+372: m_c = 2.00 kg
+373: g_c = 9.81 m/s^2
+374: h_c = 1.50 m
+376: E_c = m_c g_c h_c = 2.00 kg\\times 9.81 m/s^2\\times 1.50 m = 29.4 J
+378: E_c = m_c g_c h_c = 2.00 kg\\times 9.81 m/s^2\\times 1.50 m = 0.0294 kJ
+385: N_big = (6.02e23)\\times 2.00 = 1.20e24
+390: s = (1.0,\\ 2.0) s\\quad \\text2 values
 391: 
+     ERROR s is a series of 2 values: use one of them, s[1], or a statistic of them, s.avg or s.sum; or work out a series from it, [2 * s].
+392: clash = 2 kg+ 3 s
+     ERROR The units don't match: values in different units (or one with a unit and one without) can't be added, subtracted or compared. That includes amounts of different species (mol {Na^+} and mol {Cl^-}).
+393: 
+     ERROR clash wasn't worked out: its line has an error, so this would go on with an old value. Fix that line first.
+394: 
      ERROR nope: Undefined symbol nope
-392: rowwise(a, b)
+395: rowwise(a, b)
      ERROR A function's rule is one formula, worked out for each row: G(L, T) = [4 * pi^2 * L / T^2].
-393: solved(x)
+396: solved(x)
      ERROR x is a parameter, so it's given: solve for something else.
-394: z_e = undefined_thing\\times 2
+397: z_e = undefined_thing\\times 2
      ERROR Undefined symbol undefined_thing
-395: u_e = 3 kg
+398: u_e = 3 kg
      ERROR This is in kg, which can't be converted to m. Check the units of the values it uses.
-396: f_e(x) = x^2
-397: f_e(1, 2)
+399: f_e(x) = x^2
+400: f_e(1, 2)
      ERROR f_e takes 1 argument, but was given 2.
-399: imag = \\sqrt-4
+402: imag = \\sqrt-4
      ERROR This has no real value: a square root or logarithm of a negative number, or the like, gives an imaginary one.
-400: d_0 = \\frac10
+403: d_0 = \\frac10
      ERROR This is infinite or undefined: a division by zero, or the like.
-401: 
+404: 
      ERROR An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
-402: 
+405: 
      ERROR An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
-403: b_w = 1200 m
+406: b_w = 1200 m
      WARNING Trailing zeros in 1200 aren't significant. Add a decimal point (1200.) or use scientific notation if they are.
-404: s_deg = \\sin(35.0) = -0.428
+407: s_deg = \\sin(35.0) = -0.428
      WARNING sin works in radians, so 35.0 is taken as 35.0 rad. For degrees, write it with deg: 35.0 deg.
-405: t_2 = (1,\\ 2) s\\quad \\text2 values
-406: t_3 = (1,\\ 2,\\ 3) s\\quad \\text3 values
-407: rows_i = t_2,i+ t_3,i = (2,\\ 4) s\\quad \\text2 values
+408: t_2 = (1,\\ 2) s\\quad \\text2 values
+409: t_3 = (1,\\ 2,\\ 3) s\\quad \\text3 values
+410: rows_i = t_2,i+ t_3,i = (2,\\ 4) s\\quad \\text2 values
      WARNING t_2 has 2 values and t_3 has 3 values: rows uses the 2 rows both have. Slice them to choose: t_2[1:2]."
 `;
 
@@ -603,7 +606,10 @@ The mean time was $\\left(1.21 \\pm 0.02\\right)\\,\\mathrm{s}$, and $g_{\\mathr
   \\rho = 998\\,\\mathrm{kg}/\\mathrm{m}^{3} \\\\
   \\msnoted{\\rho = 0.998\\,\\mathrm{g}/\\mathrm{cm}^{3}}{\\small\\itshape 0.998 g/cm³} \\msnotesep
   \\msnoted{E_{w} = 1.0\\,\\mathrm{kW}\\times 2.0\\,\\mathrm{h} = 7.2 \\times 10^{6}\\,\\mathrm{J}}{\\small\\itshape 7.2e6 J} \\msnotesep
-  \\msnoted{E_{\\mathrm{ph}} = \\frac{h c}{532\\,\\mathrm{nm}} = \\frac{\\left(6.63 \\times 10^{-34}\\,\\mathrm{J}\\cdot \\mathrm{s}\\right)\\times \\left(3.00 \\times 10^{8}\\,\\mathrm{m}/\\mathrm{s}\\right)}{532\\,\\mathrm{nm}} = 2.33\\,\\mathrm{eV}}{\\small\\itshape the constants' values put in: 2.33 eV}
+  \\msnoted{E_{\\mathrm{ph}} = \\frac{h c}{532\\,\\mathrm{nm}} = \\frac{\\left(6.63 \\times 10^{-34}\\,\\mathrm{J}\\cdot \\mathrm{s}\\right)\\times \\left(3.00 \\times 10^{8}\\,\\mathrm{m}/\\mathrm{s}\\right)}{532\\,\\mathrm{nm}} = 2.33\\,\\mathrm{eV}}{\\small\\itshape the constants' values put in: 2.33 eV} \\msnotesep
+  \\tau = 5.0\\,\\mathrm{N}\\times 0.20\\,\\mathrm{m} = 1.0\\,\\mathrm{J} \\\\
+  m = 2.0\\,\\mathrm{kg} \\\\
+  \\msnoted{\\tau = 5.0\\,\\mathrm{N}\\times 0.20\\,\\mathrm{m} = 1.0\\,\\mathrm{N}\\cdot \\mathrm{m}}{\\small\\itshape after to, the unit runs on: newton metres, though m is a variable here: 1.0 N m}
 \\end{gather*}
 
 \\subsection{Sig figs in arithmetic}
@@ -977,51 +983,51 @@ The \\textit{spring constant} was $24.5\\,\\mathrm{N}/\\mathrm{m}$, and \\textbf
   s = \\left(1.0,\\ 2.0\\right)\\,\\mathrm{s}\\quad \\text{2 values}
 \\end{gather*}
 
-% Line 388: bad = 2 * s
+% Line 391: bad = 2 * s
 % Error: s is a series of 2 values: use one of them, s[1], or a statistic of them, s.avg or s.sum; or work out a series from it, [2 * s].
 
-% Line 389: clash = 2 kg + 3 s
+% Line 392: clash = 2 kg + 3 s
 % Error: The units don't match: values in different units (or one with a unit and one without) can't be added, subtracted or compared. That includes amounts of different species (mol {Na^+} and mol {Cl^-}).
 
-% Line 390: twice = clash * 2
+% Line 393: twice = clash * 2
 % Error: clash wasn't worked out: its line has an error, so this would go on with an old value. Fix that line first.
 
-% Line 391: @name(nope)
+% Line 394: @name(nope)
 % Error: nope: Undefined symbol nope
 
-% Line 392: rowwise(a, b) = [a, b]
+% Line 395: rowwise(a, b) = [a, b]
 % Error: A function's rule is one formula, worked out for each row: G(L, T) = [4 * pi^2 * L / T^2].
 
-% Line 393: solved(x) = @solve(x = y, x)
+% Line 396: solved(x) = @solve(x = y, x)
 % Error: x is a parameter, so it's given: solve for something else.
 
-% Line 394: z_e = undefined_thing * 2
+% Line 397: z_e = undefined_thing * 2
 % Error: Undefined symbol undefined_thing
 
-% Line 395: u_e = 3 kg to m
+% Line 398: u_e = 3 kg to m
 % Error: This is in kg, which can't be converted to m. Check the units of the values it uses.
 
 \\begin{gather*}
   f_{e}\\left(x\\right) = {x}^{2}
 \\end{gather*}
 
-% Line 397: f_e(1, 2)
+% Line 400: f_e(1, 2)
 % Error: f_e takes 1 argument, but was given 2.
 
-% Line 398: A value in text that can't be worked out, {{t_none}}, stays as typed, its error shown (and in the export, a comment).
+% Line 401: A value in text that can't be worked out, {{t_none}}, stays as typed, its error shown (and in the export, a comment).
 % Error: {{t_none}}: Undefined symbol t_none
 A value in text that can't be worked out, \\{\\{t\\textsubscript{none}\\}\\}, stays as typed, its error shown (and in the export, a comment).
 
-% Line 399: imag = sqrt(-4)
+% Line 402: imag = sqrt(-4)
 % Error: This has no real value: a square root or logarithm of a negative number, or the like, gives an imaginary one.
 
-% Line 400: d_0 = 1 / 0
+% Line 403: d_0 = 1 / 0
 % Error: This is infinite or undefined: a division by zero, or the like.
 
-% Line 401: m_pm = 2.00 kg +- 0.05 kg
+% Line 404: m_pm = 2.00 kg +- 0.05 kg
 % Error: An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
 
-% Line 402: m_sign = 2.00 kg ± 0.05 kg
+% Line 405: m_sign = 2.00 kg ± 0.05 kg
 % Error: An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
 
 \\begin{gather*}

@@ -322,12 +322,11 @@ tests, or the Create prompt:
       as outside data and read them all.
 ## 8. Architecture and polish
 
-- [ ] `[high]` **The tree reads `x to N m` differently from mathjs**
-      (2026-11-30): the tree reads `torque to N m` as `(torque to N) m`,
-      mathjs as `torque to (N m)` (`src/lib/tree/expressions.test.ts`, when the
-      line is in a sheet). A unit after `to` runs to the end of the line. Put
-      `torque to N m` back in the behaviours sheet (Unit conversions) once it
-      reads the same.
+- [ ] `[medium]` **A unit in brackets after `to`** (2026-12-04): `x to
+      J/(mol K)` reads only `J` as the unit, the rest an error node, though
+      mathjs reads `x to J/(mol K)` right (the writer writes the rest as typed).
+      Read the brackets into the unit, as `N m` is ("The tree reads `x to N m`
+      differently from mathjs", CHANGELOG).
 - [ ] `[low]` **Rough edges seen in the behaviours sheet** (2026-11-30):
       `0.0` shows as `0` in a series or vector (`<1.0, 0.0, 0.0> m` shows
       `⟨1.0, 0, 0⟩ m`, as a step of its own); `F_net[2]` on a vector is

@@ -1011,6 +1011,22 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[high]` **The tree reads `x to N m` differently from mathjs**
+      (2026-11-30): the tree reads `torque to N m` as `(torque to N) m`,
+      mathjs as `torque to (N m)` (`src/lib/tree/expressions.test.ts`, when the
+      line is in a sheet). A unit after `to` runs to the end of the line. Put
+      `torque to N m` back in the behaviours sheet (Unit conversions) once it
+      reads the same.
+      Resolved (2026-12-04): after `to`, the lexer reads units joined by
+      spaces as one unit too (`unitAt`'s `spaced`, `literals.ts`'s `nextUnit`
+      and `SPACED_UNIT`), `N m`, `kg m^2`, `J mol^-1 K^-1`, ending at a word of
+      the language's own (`to m in cm`, `to m pm 1`); after a number a space
+      still ends a unit (`1/2 m v^2`). The writer writes it `unit("N*m")`. So
+      `m` there is metres even where m is a variable (before, `torque to N m`
+      with `m = 2.0 kg` was `Units do not match`). Back in the behaviours sheet,
+      with `m` a variable. A unit in brackets after `to`, `to J/(mol K)`, still
+      reads only `J` (mathjs reads it right): left for now.
+
 - [x] `[high]` **`7e1 ms` for 0.07 s** (part of "Units shown as a reader
       expects", 2026-11-30): `2.35 s - 2.28 s` shows `7e1 ms`, not 0.07 s: a
       prefix and scientific notation where plain digits read best.

@@ -18,7 +18,7 @@ import {
   ASSIGN, CARRIED_JOIN, CONSTANT_PRECISION, DOTTED_NAME, MATHJS_DELIMITERS, MATHJS_NAMED_DELIMITERS, NAME, NAME_CHAR, NAME_CHAR_RE, NUMBER, QUOTE, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR,
   SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, UNCERTAINTY_WORDS, inClass, regex, src,
 } from '../syntax.ts'
-import { FIRST_UNIT, NEXT_UNIT, POWER, isUnitName } from '../engine/core/literals.ts'
+import { FIRST_UNIT, POWER, isUnitName, nextUnit } from '../engine/core/literals.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 
 // ---------------------------------------------------------------------------
@@ -350,9 +350,11 @@ export function closingBracket(text: string, open: number, end: number): number 
 /**
  * A unit at a position, as MathScribe reads one after a number or `to`: one or
  * more of mathjs's units, joined by `*`, `/` or `·`, each with a power
- * (`m/s^2`, `kg*m^2`). Its length, or 0 if there isn't one.
+ * (`m/s^2`, `kg*m^2`); and, after `to` (`spaced`), by spaces too, as mathjs
+ * reads a conversion's unit (`to N m`, newton metres; after a number a space
+ * ends it: `1/2 m v^2`). Its length, or 0 if there isn't one.
  */
-export function unitAt(text: string, pos: number): number {
+export function unitAt(text: string, pos: number, spaced = false): number {
   FIRST_UNIT.lastIndex = pos
   const first = FIRST_UNIT.exec(text)
   // (FIRST_UNIT takes spaces before the unit: a unit here starts at pos. A word of the language's own isn't a unit
@@ -365,10 +367,10 @@ export function unitAt(text: string, pos: number): number {
   }
   power()
   for (;;) {
-    NEXT_UNIT.lastIndex = end
-    const next = NEXT_UNIT.exec(text)
-    if (!next || !isUnitName(next[2])) break
-    end = NEXT_UNIT.lastIndex
+    const next = nextUnit(text, end, spaced)
+    // (After a space, a word of the language's own ends it, though mathjs has a unit by its name: `to m in cm`.)
+    if (!next || (next.joiner.trim() === '' && KEYWORDS.has(next.name))) break
+    end = next.end
     power()
   }
   return end - pos
@@ -512,7 +514,7 @@ const CORE_RULES: LexRule[] = [
       const afterTo = isTokenOf(state.prev, TOKEN_KIND.keyword, KEYWORD.to)
       const setting = state.lhs && isTokenOf(state.prev, TOKEN_KIND.delimiter, SETTING_MARK)
       if (afterTo || setting) {
-        const unit = unitAt(state.text, pos)
+        const unit = unitAt(state.text, pos, afterTo)
         if (unit) return one(token(TOKEN_KIND.unit, state.text.slice(pos, pos + unit)), unit)
       }
       const word = sticky(NAME_AT, state.text, pos)

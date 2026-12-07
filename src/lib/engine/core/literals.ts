@@ -1,5 +1,5 @@
 /** Unit literals (`9.81 m/s^2` as a number times a unit) and numbers kept as typed. */
-import { KEYWORD, MEMBER_DOT, NAME, NAME_CHAR, ROUND_BRACKETS, SPACES, inClass, lit, regex, src } from '../../syntax.ts'
+import { KEYWORD, MEMBER_DOT, NAME, NAME_CHAR, ROUND_BRACKETS, SOME_SPACES, SPACES, inClass, lit, regex, src } from '../../syntax.ts'
 import {
   LIBRARY_IN, convert, formatValue, inSI, isValuelessUnit, quantity, sameDimension, unitNames as libraryUnitNames, unitParts, unitText,
 } from '../../maths/library/index.ts'
@@ -87,11 +87,42 @@ const NOT_GOING_ON = src`(?!${NAME_CHAR}|${lit(OPEN)})`
 export const UNIT_WORD = src`(?:[µμ](?=[A-Za-z]))?[A-Za-z]+`
 export const FIRST_UNIT = regex(src`${SPACES}(${UNIT_WORD})${NOT_GOING_ON}`, 'y')
 export const NEXT_UNIT = regex(src`([*/·])(${UNIT_WORD})${NOT_GOING_ON}`, 'y')
+/**
+ * The next unit of a conversion's, after spaces: a product, as mathjs reads one
+ * (`to N m` is newton metres). Only after `to`: after a number, a space ends the
+ * unit, as in `1/2 m v^2` (tree/lexer.ts unitAt).
+ */
+export const SPACED_UNIT = regex(src`${SOME_SPACES}(${UNIT_WORD})${NOT_GOING_ON}`, 'y')
+
+/** The next unit of a compound one: what joins it to the one before (`*`, `/`, `·`, or spaces), its name, and where it ends. */
+export interface NextUnit {
+  readonly joiner: string
+  readonly name: string
+  readonly end: number
+}
+
+/**
+ * The next unit of a compound one at `at`, joined by `*`, `/` or `·`, or, if
+ * `spaced` (a conversion's), by spaces; undefined if what's there isn't one.
+ */
+export function nextUnit(text: string, at: number, spaced: boolean): NextUnit | undefined {
+  NEXT_UNIT.lastIndex = at
+  const joined = NEXT_UNIT.exec(text)
+  if (joined) return isUnitName(joined[2]) ? { joiner: joined[1], name: joined[2], end: NEXT_UNIT.lastIndex } : undefined
+  if (!spaced) return undefined
+  SPACED_UNIT.lastIndex = at
+  const next = SPACED_UNIT.exec(text)
+  if (!next || !isUnitName(next[1])) return undefined
+  return { joiner: next[0].slice(0, -next[1].length), name: next[1], end: SPACED_UNIT.lastIndex }
+}
 
 /** A power's brackets, left out of the unit: `^(-1)` → `^-1`. */
 const POWER_BRACKETS = regex(src`[${inClass(OPEN, CLOSE)}]`, 'g')
 
-/** Read a unit expression like `m/s^2` or `kg*m^2` starting at `pos`. */
+/**
+ * Read a unit expression like `m/s^2` or `kg*m^2` starting at `pos`, from a unit
+ * token's text (a conversion's may be joined by spaces too, `N m`: written `N*m`).
+ */
 export function readUnit(src: string, pos: number): { text: string; end: number } | null {
   FIRST_UNIT.lastIndex = pos
   const first = FIRST_UNIT.exec(src)
@@ -110,11 +141,10 @@ export function readUnit(src: string, pos: number): { text: string; end: number 
   readPower()
 
   for (;;) {
-    NEXT_UNIT.lastIndex = end
-    const next = NEXT_UNIT.exec(src)
-    if (!next || !isUnitName(next[2])) break
-    text += (next[1] === '/' ? '/' : '*') + withMicroPrefix(next[2])
-    end = NEXT_UNIT.lastIndex
+    const next = nextUnit(src, end, true)
+    if (!next) break
+    text += (next.joiner === '/' ? '/' : '*') + withMicroPrefix(next.name)
+    end = next.end
     readPower()
   }
   return { text, end }

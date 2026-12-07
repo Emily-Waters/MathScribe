@@ -461,6 +461,8 @@ export const MATHS_ERROR = words({
   unitsDiffer: 'unitsDiffer',
   /** A value converted to a unit of another kind: `2 m to s` (`to`: the unit asked for; `from`: the value's, '' for none). */
   cannotConvert: 'cannotConvert',
+  /** Text it couldn't read as an expression: `y = x +`. (Where, it says in the text written for it, not the sheet's: the tree says where in the sheet's.) */
+  syntax: 'syntax',
   /** Anything else: its message, as the library says it. */
   other: 'other',
 })
@@ -471,6 +473,7 @@ export type MathsError =
   | { readonly kind: typeof MATHS_ERROR.undefinedFunction; readonly name: string }
   | { readonly kind: typeof MATHS_ERROR.unitsDiffer }
   | { readonly kind: typeof MATHS_ERROR.cannotConvert; readonly to: string; readonly from: string }
+  | { readonly kind: typeof MATHS_ERROR.syntax; readonly message: string }
   | { readonly kind: typeof MATHS_ERROR.other; readonly message: string }
 
 
@@ -488,6 +491,7 @@ export function mathsError(problem: unknown): MathsError {
   if (MATHJS_SAYS.unitsDiffer.test(message)) return { kind: MATHS_ERROR.unitsDiffer }
   const conversion = MATHJS_SAYS.cannotConvert.exec(message)
   if (conversion) return { kind: MATHS_ERROR.cannotConvert, to: conversion[1], from: conversion[2] }
+  if (MATHJS_SAYS.syntax.test(message)) return { kind: MATHS_ERROR.syntax, message }
   return { kind: MATHS_ERROR.other, message }
 }
 

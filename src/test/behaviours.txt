@@ -403,6 +403,11 @@
     d_0 = 1 / 0   // infinite
     m_pm = 2.00 kg +- 0.05 kg   // an uncertainty is written with pm, not +- (which would subtract it)
     m_sign = 2.00 kg ± 0.05 kg   // nor ±, which is only how it's shown
+    y_e = 2.0 m +   // a value missing, said where: after the +
+    p_e = 2 * * 3   // an operator where a value should be
+    q_e = (1 + 2))   // a bracket closing nothing
+    c_e = 2 > 1 ? 1   // a condition without its other case
+    v_e = 2.0 m to   // a conversion without its unit
     b_w = 1200 m   // a warning: trailing zeros that may not count
     s_deg = sin(35.0)   // a warning: likely degrees written without deg
     t_2 = [1 s, 2 s]

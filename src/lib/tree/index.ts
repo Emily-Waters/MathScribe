@@ -26,5 +26,6 @@ export {
   CORE_OWNER, TOKEN_ROLE, declareNodeKinds, declareTokenKinds, declaredNodeKinds, declaredTokenKinds, tokenRoleOf, type KindInfo, type TokenRole,
 } from './registry.ts'
 export { isSheetTree, treeProblems } from './check.ts'
+export { SYNTAX_PROBLEM, firstSyntaxProblem, type SyntaxProblem, type SyntaxProblemKind } from './problems.ts'
 export { JSON_SCHEMA_DRAFT, introspect, jsonSchema, type SchemaListing, type SyntaxInfo } from './schema.ts'
 export { MIGRATIONS, upgrade, versionOf, type Migration } from './migrations.ts'

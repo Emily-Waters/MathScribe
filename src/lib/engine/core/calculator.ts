@@ -43,6 +43,7 @@ import { lexExpression } from '../../tree/lexer.ts'
 import { assignedOf, lexLine, lineShape, soleCall, type LineShape } from '../../tree/shapes.ts'
 import { splitArgs } from '../../tree/topLevel.ts'
 import { readStatement } from '../../tree/expressions.ts'
+import { explainedSyntaxError } from './syntaxErrors.ts'
 import { textOf } from '../../tree/codec.ts'
 import { normalise, sameValue } from './normalise.ts'
 import { Scope, Views, type Variables, Values, innerValues } from './scope.ts'
@@ -840,7 +841,10 @@ export class Calculator {
         this.noteWorked(written, false)
         return { tex: '', error: stale }
       }
-      const { tex, error, warning, info, trace, calls, shownByCall, figure, block, defines, parts } = this.evaluateLine(this.rewriteLine(input), shown, explicit)
+      const worked = this.evaluateLine(this.rewriteLine(input), shown, explicit)
+      const { tex, warning, info, trace, calls, shownByCall, figure, block, defines, parts } = worked
+      // (A line the library couldn't read: what's wrong, from the line as typed.)
+      const error = explainedSyntaxError(worked.error, input)
       if (!nested) this.noteWorked(written, !error)
       // Messages name a namespace's members as typed, a.x_1 (not a__x_1), and a module's inside names as the sheet does.
       // (And it's explained in a module's terms, if one has something to say: a named plot's missing p.slope; one of

@@ -482,6 +482,10 @@ class ExpressionReader {
       const of = this.accessed()
       return this.span(NODE_KIND.delta, [of], from)
     }
+    // (An operator that goes between or after terms where a term should be, `2 * * x`: the term is missing, as
+    // mathjs says, "Value expected"; the operator is read after it, or kept in an error node. A module's delimiter
+    // that starts a term, the series' spread `[...x]`, is a term as it was.)
+    if (this.isOperator(AFTER_A_TERM)) return this.missing()
     const i = this.index()!
     const p = this.parts[i]
     if (!isToken(p) && CALLS.has(p.kind)) this.replaced.set(i, readCall(p))
@@ -557,6 +561,10 @@ class ExpressionReader {
     return Object.freeze({ kind: s.kind, parts: Object.freeze(this.build(s.from, s.to, s.children)) })
   }
 }
+
+/** mathjs's operators that only go between terms or after one (`*`, `^`, `!`), never before one (`-` can: PREFIX_OPERATORS). */
+const AFTER_A_TERM: readonly string[] = [...BINARY_LEVELS.flat(), ...POWER_OPERATORS, ...POSTFIX_OPERATORS]
+  .filter((op) => !PREFIX_OPERATORS.includes(op))
 
 /** Ends what's being read: a closing bracket, or a separator. */
 const ENDS: ReadonlySet<string> = new Set([ROUND_BRACKETS.close, SQUARE_BRACKETS.close, SEPARATOR, ROW_SEPARATOR])

@@ -272,13 +272,13 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
 Each item is a design decision to settle before changing syntax, the Reference,
 tests, or the Create prompt:
 
-- [ ] `[high]` **Errors in MathScribe's words, not mathjs's.** `y = x +` gives
-      `Unexpected end of expression (char 12)`, `v = (2.0 m` gives `Parenthesis
-      ) expected (char 32)`, `2.00 kg ± 0.05 kg` gives `Syntax error in part
-      "± (0.05 * unit("kg"))"` (now an error saying to write `pm`), and `8.314 J
-      mol^-1 K^-1` gives mathjs's `Unexpected type of argument in function
-      pow …`. The syntax tree can say what's wrong and where, as a quick fix
-      where there's one.
+- [ ] `[high]` **Errors in MathScribe's words, not mathjs's: as it works a
+      line out.** A line mathjs can't read is said from its tree now ("Errors in
+      MathScribe's words: a line that can't be read", CHANGELOG); what's left
+      is what it says as it works one out: `8.314 J mol^-1 K^-1` gives mathjs's
+      `Unexpected type of argument in function pow …`. Also: the editor could
+      underline where (a `SyntaxProblem`'s `at`), with a quick fix where
+      there's one.
 
 - [ ] `[medium]` **How a value is shown, apart from its name.** `to` converts
       units in an expression (`v to km/h`, `to percent`), a function's

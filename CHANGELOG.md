@@ -1011,6 +1011,22 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] `[high]` **Errors in MathScribe's words: a line that can't be read**
+      (part of "Errors in MathScribe's words, not mathjs's"). `y = x +` gives
+      `Unexpected end of expression (char 12)`, `v = (2.0 m` gives `Parenthesis
+      ) expected (char 32)`. The syntax tree can say what's wrong and where.
+      Resolved (2026-12-07): where mathjs can't read a line (the adapter's
+      `MATHS_ERROR.syntax`), the engine says what's wrong from the line's tree
+      (`engine/core/syntaxErrors.ts`), from the first problem in it
+      (`tree/problems.ts`, `firstSyntaxProblem`): a missing term ("A value is
+      missing after +."; a conditional's other case; a unit after `to`),
+      parts that fit nowhere ("There's a ) with no ( before it to close.",
+      "2 3 + can't come straight after 1: …"), or a bracket never closed
+      ("sqrt( is never closed: …"). A line mathjs reads is never looked at.
+      On the way, the tree reads an operator where a term should be (`2 * * x`)
+      as a missing term, as mathjs does, not as a term. Examples in the
+      behaviours sheet's errors.
+
 - [x] `[high]` **The tree reads `x to N m` differently from mathjs**
       (2026-11-30): the tree reads `torque to N m` as `(torque to N) m`,
       mathjs as `torque to (N m)` (`src/lib/tree/expressions.test.ts`, when the

@@ -40,6 +40,8 @@ export const MATHJS_SAYS = {
   undefinedFunction: regex(src`^Undefined function (\S+)$`),
   unitsDiffer: regex(src`^Units do not match$`),
   cannotConvert: regex(src`^Units do not match \('(.+)' != '[-+\d.e]+\s*(.*)'\)$`),
+  /** Text it couldn't read as an expression: each such message ends with where, in the text it was given. */
+  syntax: regex(src`\(char \d+\)$`),
 } as const
 
 /** What starts an escape in the library's text in quotes: `\"`. */

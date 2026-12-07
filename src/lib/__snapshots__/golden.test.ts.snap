@@ -288,13 +288,23 @@ exports[`golden sheets > behaviours 1`] = `
      ERROR An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
 405: 
      ERROR An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
-406: b_w = 1200 m
+406: 
+     ERROR A value is missing after +.
+407: 
+     ERROR A value is missing after *.
+408: 
+     ERROR There's a ) with no ( before it to close.
+409: 
+     ERROR A condition needs a value for each case, after its ? and its : (x > 0 ? x : 0).
+410: 
+     ERROR A unit is missing after to: 2.0 m to cm.
+411: b_w = 1200 m
      WARNING Trailing zeros in 1200 aren't significant. Add a decimal point (1200.) or use scientific notation if they are.
-407: s_deg = \\sin(35.0) = -0.428
+412: s_deg = \\sin(35.0) = -0.428
      WARNING sin works in radians, so 35.0 is taken as 35.0 rad. For degrees, write it with deg: 35.0 deg.
-408: t_2 = (1,\\ 2) s\\quad \\text2 values
-409: t_3 = (1,\\ 2,\\ 3) s\\quad \\text3 values
-410: rows_i = t_2,i+ t_3,i = (2,\\ 4) s\\quad \\text2 values
+413: t_2 = (1,\\ 2) s\\quad \\text2 values
+414: t_3 = (1,\\ 2,\\ 3) s\\quad \\text3 values
+415: rows_i = t_2,i+ t_3,i = (2,\\ 4) s\\quad \\text2 values
      WARNING t_2 has 2 values and t_3 has 3 values: rows uses the 2 rows both have. Slice them to choose: t_2[1:2]."
 `;
 
@@ -1029,6 +1039,21 @@ A value in text that can't be worked out, \\{\\{t\\textsubscript{none}\\}\\}, st
 
 % Line 405: m_sign = 2.00 kg ± 0.05 kg
 % Error: An uncertainty is written with pm: 2.00 kg pm 0.05 kg (± is only how it's shown, and +- would subtract it).
+
+% Line 406: y_e = 2.0 m +
+% Error: A value is missing after +.
+
+% Line 407: p_e = 2 * * 3
+% Error: A value is missing after *.
+
+% Line 408: q_e = (1 + 2))
+% Error: There's a ) with no ( before it to close.
+
+% Line 409: c_e = 2 > 1 ? 1
+% Error: A condition needs a value for each case, after its ? and its : (x > 0 ? x : 0).
+
+% Line 410: v_e = 2.0 m to
+% Error: A unit is missing after to: 2.0 m to cm.
 
 \\begin{gather*}
   \\msnoted{b_{w} = 1200\\,\\mathrm{m}}{\\small\\itshape a warning: trailing zeros that may not count} \\msnotesep

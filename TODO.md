@@ -384,6 +384,17 @@ tests, or the Create prompt:
          the adapter builds the library's nodes directly (so each traces back to
          one of ours, and the hidden names stop carrying meaning).
       Formatting rules on expression nodes can land any time after step 2.
+- [ ] `[medium]` **The text-splitting helpers on nodes** (2026-12-07). Five
+      helpers in `tree/topLevel.ts` take text and lex it again (`splitArgs`,
+      `splitEquation`, `topLevelAt`, `closingBracketAt`, `splitTopLevel`), from
+      16 call sites that mostly have only text. Step 1 done 2026-12-07:
+      `soleCall` gives each argument from the call's node (`argList`,
+      `argumentTexts`), and `@name(…)` and the series' row-by-row calls use it
+      (side by side first: 2,354 calls over the suite, none different). Next:
+      a `FunctionMember`'s `expand` given the call's argument parts, not their
+      text (`@chem.total`, the plugin API); `@table` and `@plot` read from the
+      line's call node, not `TABLE_CALL.exec(line.text)`; `@solve` once the
+      constants it expands are expanded on nodes; then the text helpers go.
 - [ ] `[low]` **The maths adapter's loose ends** (left from "Core, modules and
       the maths library", in CHANGELOG.md): the adapter throwing typed errors
       as it evaluates, rather than `mathsError` reading message text; and the

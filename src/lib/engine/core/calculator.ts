@@ -41,7 +41,6 @@ import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type Token } from '../../tree/nodes.ts'
 import { lexExpression } from '../../tree/lexer.ts'
 import { assignedOf, lexLine, lineShape, soleCall, type LineShape } from '../../tree/shapes.ts'
-import { splitArgs } from '../../tree/topLevel.ts'
 import { readStatement } from '../../tree/expressions.ts'
 import { explainedSyntaxError } from './syntaxErrors.ts'
 import { textOf } from '../../tree/codec.ts'
@@ -454,11 +453,11 @@ export class Calculator {
     }
   }
 
-  /** What `@name(…)` is given, if a line (or a value in text) is a call to it and nothing else: `@name(L, t)` → L, t. */
-  private namesCalled(shape: LineShape): string | undefined {
+  /** What `@name(…)` is given, if a line (or a value in text) is a call to it and nothing else, each argument: `@name(L, t)` → L and t. */
+  private namesCalled(shape: LineShape): string[] | undefined {
     if (shape.target) return undefined
     const call = soleCall(shape.valueParts)
-    return call?.callee === NAMES_CALL ? call.args : undefined
+    return call?.callee === NAMES_CALL ? call.argList : undefined
   }
 
   /**
@@ -466,8 +465,8 @@ export class Calculator {
    * only its name (`@steps.only.name { L }`): L, a series' t, a function's head, ḡ_exp
    * for exp.g.avg, δL for delta L. Listed with commas.
    */
-  private namesShown(args: string): LineResult {
-    const names = splitArgs(args).filter(Boolean)
+  private namesShown(args: readonly string[]): LineResult {
+    const names = args.filter(Boolean)
     if (!names.length) return { tex: '', error: `Give ${NAMES_CALL} the names to show: ${NAMES_CALL}(L), or ${NAMES_CALL}(L, t).` }
     const onlyName: ShownSteps = new Set([STEP_KIND.name])
     const shown: string[] = []

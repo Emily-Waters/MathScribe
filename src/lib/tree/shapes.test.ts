@@ -49,7 +49,14 @@ describe('a line’s shape', () => {
   })
 
   it('reads a value that’s one call', () => {
-    expect(soleCall(lineShape('@tuple(x, y) = @solve(x + y = 2, x - y = 0)').valueParts)).toEqual({ callee: '@solve', args: 'x + y = 2, x - y = 0' })
+    expect(soleCall(lineShape('@tuple(x, y) = @solve(x + y = 2, x - y = 0)').valueParts)).toEqual({
+      callee: '@solve', args: 'x + y = 2, x - y = 0', argList: ['x + y = 2', 'x - y = 0'],
+    })
     expect(soleCall(lineShape('x = @solve(x = 2, x) + 1').valueParts)).toBeUndefined()
+  })
+
+  it('splits a call’s arguments at its own commas, not those in brackets or quotes inside one', () => {
+    expect(soleCall(lineShape('f(a, g(b, c), (d, e), "f, g", [1, 2])').valueParts)?.argList).toEqual(['a', 'g(b, c)', '(d, e)', '"f, g"', '[1, 2]'])
+    expect(soleCall(lineShape('f()').valueParts)?.argList).toEqual([''])
   })
 })

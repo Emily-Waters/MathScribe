@@ -13,6 +13,7 @@
 import { APOSTROPHE, ASSIGN, CALL, QUOTE, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL } from '../syntax.ts'
 import { lexExpression, isTokenOf, node, partText as textOf } from './lexer.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from './nodes.ts'
+import { matchesDelimiter, splitParts } from './topLevel.ts'
 
 /** `@tuple`, as typed. */
 const TUPLE_CALL = `${SIGIL}${CALL.tuple}`
@@ -158,11 +159,19 @@ function trimmed(parts: readonly Part[]): readonly Part[] {
   return parts.slice(start, end)
 }
 
-/** Parts that are one call and nothing else, read: what it calls, and its arguments' text; undefined if they aren't. */
-export function soleCall(parts: readonly Part[]): { callee: string; args: string } | undefined {
+/**
+ * A call's arguments, each as typed and trimmed, split at the call's own commas
+ * (not one in brackets or quotes inside an argument): `f(a, g(b, c), (d, e))`
+ * → a, g(b, c), (d, e). `f()` has one, empty.
+ */
+export const argumentTexts = (call: SyntaxNode): string[] =>
+  splitParts(argumentsOf(call), matchesDelimiter(SEPARATOR)).map((piece) => piece.map(textOf).join('').trim())
+
+/** Parts that are one call and nothing else, read: what it calls, its arguments' text, and each argument; undefined if they aren't. */
+export function soleCall(parts: readonly Part[]): { callee: string; args: string; argList: string[] } | undefined {
   const [only, ...rest] = trimmed(parts)
   if (!isCall(only) || rest.length) return undefined
-  return { callee: textOf(only.parts[0]), args: argumentsOf(only).map(textOf).join('') }
+  return { callee: textOf(only.parts[0]), args: argumentsOf(only).map(textOf).join(''), argList: argumentTexts(only) }
 }
 
 /** A name with its settings and nothing else, `theta:3:deg` (one of an unpacking's names), read; undefined if it isn't one. */

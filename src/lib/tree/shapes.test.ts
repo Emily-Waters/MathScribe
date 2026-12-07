@@ -49,7 +49,7 @@ describe('a line’s shape', () => {
   })
 
   it('reads a value that’s one call', () => {
-    expect(soleCall(lineShape('@tuple(x, y) = @solve(x + y = 2, x - y = 0)').valueParts)).toEqual({
+    expect(soleCall(lineShape('@tuple(x, y) = @solve(x + y = 2, x - y = 0)').valueParts)).toMatchObject({
       callee: '@solve', args: 'x + y = 2, x - y = 0', argList: ['x + y = 2', 'x - y = 0'],
     })
     expect(soleCall(lineShape('x = @solve(x = 2, x) + 1').valueParts)).toBeUndefined()

@@ -70,7 +70,7 @@ export type Columns = { columns: SeriesColumn[]; errors: string[]; hidden: strin
  * that can't be worked out are listed in `errors`; `purpose` finishes the
  * message for a name that isn't a series ("show it in a table").
  */
-export function seriesColumns(host: ModuleHost, args: string[], purpose: string): Columns {
+export function seriesColumns(host: ModuleHost, args: readonly string[], purpose: string): Columns {
   const columns: SeriesColumn[] = []
   const errors: string[] = []
   const hidden: string[] = []

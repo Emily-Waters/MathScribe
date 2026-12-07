@@ -10,7 +10,8 @@
  */
 
 import {
-  ChoiceSetting, FlagSetting, INDENT, NameSetting, RowsSetting, SettingsSpec, SwitchSetting, TitleSetting, matchesDelimiter, topLevelAt,
+  ASSIGN, ChoiceSetting, FlagSetting, INDENT, NODE_KIND, NameSetting, RowsSetting, SEPARATOR, SettingsSpec, SwitchSetting, TOKEN_KIND, TitleSetting,
+  argumentsOf, isToken, matchesDelimiter, soleCall, splitParts, textOf, topLevelAt, unreadExpression, type Part, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { SETTINGS_START } from './syntax.ts'
 
@@ -81,6 +82,54 @@ const LINE_BREAK = '\n'
 export function splitCallArgs(inner: string): { columns: string; settings?: string } {
   const at = topLevelAt(inner, matchesDelimiter(SETTINGS_START))
   return at < 0 ? { columns: inner } : { columns: inner.slice(0, at), settings: inner.slice(at + SETTINGS_START.length) }
+}
+
+/** A table's or plot's call, read from its node (see readCall). */
+export interface SeriesCall {
+  /** The name it's given, `p = @plot(…)`; undefined if none is. */
+  readonly name?: string
+  /** Each column it's given, as typed and trimmed (empty ones left out): `t`, `v = x / t`. */
+  readonly columns: readonly string[]
+  /** Its settings' text, after its `;` (undefined without one). */
+  readonly settings?: string
+}
+
+/** Parts as typed. */
+const textOfParts = (parts: readonly Part[]) => parts.map(textOf).join('')
+
+/** Parts without the spaces between them. */
+const said = (parts: readonly Part[]) => parts.filter((p) => !isToken(p) || p.t !== TOKEN_KIND.space)
+
+/**
+ * A line that's a call to `callee` and nothing else, `@table(t, x)`, or (if
+ * `named` may be) one given a name, `p = @plot(…)`, read from the line's parts:
+ * its name, its columns and its settings. Undefined for any other line (a name
+ * with settings, `p:3 = @plot(…)`, too). Read from the parts as the lexer has
+ * them: a plot's datasets, `(t, x)`, are its own notation, not expressions.
+ */
+export function readCall(parts: readonly Part[], callee: string, named: boolean): SeriesCall | undefined {
+  const sides = splitParts(unreadExpression(parts), matchesDelimiter(ASSIGN))
+  if (sides.length > (named ? 2 : 1)) return undefined
+  const value = soleCall(sides.at(-1)!)
+  if (value?.callee !== callee) return undefined
+  let name: string | undefined
+  if (sides.length === 2) {
+    const [target, ...more] = said(sides[0])
+    const names = target && !isToken(target) && target.kind === NODE_KIND.assigned ? said(target.parts) : []
+    const [only] = names
+    if (more.length || names.length !== 1 || !isToken(only) || only.t !== TOKEN_KIND.symbol) return undefined
+    name = only.text
+  }
+  return { name, ...callColumns(value.call) }
+}
+
+/** A table's or plot's call's columns and settings, from its node: its arguments, split at the first top-level `;`, then at each `,` before it. */
+function callColumns(call: SyntaxNode): Omit<SeriesCall, 'name'> {
+  const [columns, ...settings] = splitParts(argumentsOf(call), matchesDelimiter(SETTINGS_START))
+  return {
+    columns: splitParts(columns, matchesDelimiter(SEPARATOR)).map((c) => textOfParts(c).trim()).filter(Boolean),
+    ...(settings.length ? { settings: settings.map(textOfParts).join(SETTINGS_START) } : {}),
+  }
 }
 
 /**

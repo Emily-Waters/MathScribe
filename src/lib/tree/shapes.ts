@@ -24,8 +24,8 @@ export const TARGET_KINDS: ReadonlySet<string> = new Set([NODE_KIND.assigned, NO
 const isSpace = (p: Part | undefined) => isTokenOf(p, TOKEN_KIND.space)
 const isCall = (p: Part | undefined): p is SyntaxNode => !!p && !isToken(p) && p.kind === NODE_KIND.call
 
-/** A call's arguments: its parts between its brackets. */
-const argumentsOf = (call: SyntaxNode) => {
+/** A (closed) call's arguments: its parts between its brackets, as read (a module's after them too: `@table(t, x; lines header)`'s settings). */
+export const argumentsOf = (call: SyntaxNode): readonly Part[] => {
   const open = call.parts.findIndex((p) => isTokenOf(p, TOKEN_KIND.delimiter, ROUND_BRACKETS.open))
   return call.parts.slice(open + 1, -1)
 }
@@ -167,11 +167,11 @@ function trimmed(parts: readonly Part[]): readonly Part[] {
 export const argumentTexts = (call: SyntaxNode): string[] =>
   splitParts(argumentsOf(call), matchesDelimiter(SEPARATOR)).map((piece) => piece.map(textOf).join('').trim())
 
-/** Parts that are one call and nothing else, read: what it calls, its arguments' text, and each argument; undefined if they aren't. */
-export function soleCall(parts: readonly Part[]): { callee: string; args: string; argList: string[] } | undefined {
+/** Parts that are one call and nothing else, read: the call's node, what it calls, its arguments' text, and each argument; undefined if they aren't. */
+export function soleCall(parts: readonly Part[]): { call: SyntaxNode; callee: string; args: string; argList: string[] } | undefined {
   const [only, ...rest] = trimmed(parts)
   if (!isCall(only) || rest.length) return undefined
-  return { callee: textOf(only.parts[0]), args: argumentsOf(only).map(textOf).join(''), argList: argumentTexts(only) }
+  return { call: only, callee: textOf(only.parts[0]), args: argumentsOf(only).map(textOf).join(''), argList: argumentTexts(only) }
 }
 
 /** A name with its settings and nothing else, `theta:3:deg` (one of an unpacking's names), read; undefined if it isn't one. */

@@ -390,11 +390,25 @@ tests, or the Create prompt:
       16 call sites that mostly have only text. Step 1 done 2026-12-07:
       `soleCall` gives each argument from the call's node (`argList`,
       `argumentTexts`), and `@name(…)` and the series' row-by-row calls use it
-      (side by side first: 2,354 calls over the suite, none different). Next:
-      a `FunctionMember`'s `expand` given the call's argument parts, not their
-      text (`@chem.total`, the plugin API); `@table` and `@plot` read from the
-      line's call node, not `TABLE_CALL.exec(line.text)`; `@solve` once the
-      constants it expands are expanded on nodes; then the text helpers go.
+      (side by side first: 2,354 calls over the suite, none different). Step 2
+      done 2026-12-07: `@table` and `@plot` read their call from the line's
+      parts (series `readCall`: name, columns, settings), not `TABLE_CALL` and
+      `PLOT_CALL` on its text, both gone (side by side first: 370 calls, none
+      different). Next: a `FunctionMember`'s `expand` given the call's argument
+      parts, not their text (`@chem.total`, the plugin API); a plot's dataset,
+      `(t, x)`, split from its parts (plot.ts `bracketedDataset`'s `splitArgs`);
+      `@solve` once the constants it expands are expanded on nodes; the
+      editor's grid (`tableText.ts`, `tableMenu.ts`) from the tree; then the
+      text helpers go.
+- [ ] `[medium]` **A call's arguments split inside brackets** (2026-12-07,
+      found by step 2 above). `readCall` (tree/expressions.ts) splits a call's
+      arguments at every `,` and `;` the lexer read, whatever their depth, and
+      the lexer makes no node of a group or a list: so `f((a, b), c)`,
+      `max([1, 2], 3)` and `@plot((t1, x1), (t2, x2))` are read with a group
+      or list broken across arguments, its `)` an error node. The text is
+      unchanged and mathjs gets it right, so only what reads the expression's
+      nodes sees it. Split at depth 0 (`levelled`), run side by side over the
+      suite first, as a step of its own.
 - [ ] `[low]` **The maths adapter's loose ends** (left from "Core, modules and
       the maths library", in CHANGELOG.md): the adapter throwing typed errors
       as it evaluates, rather than `mathsError` reading message text; and the

@@ -68,8 +68,10 @@ export {
 } from './tree/topLevel.ts'
 export { closesBracket, lexExpression, node, opensBracket, token, withUnit, type LexRule } from './tree/lexer.ts'
 // (readExpression: an expression's parts with its structure read, what applies to what, for text that isn't a line's
-// own: a value inside a list, an argument; a line's step has its line's already, LineInProgress.parts.)
-export { readExpression } from './tree/expressions.ts'
+// own: a value inside a list, an argument; a line's step has its line's already, LineInProgress.parts.
+// unreadExpression: parts with that structure taken out again, as the lexer read them, for a module's own notation
+// that isn't an expression: `@plot((t, x), (t2, x2))`'s datasets.)
+export { readExpression, unreadExpression } from './tree/expressions.ts'
 export type { TextRule } from './tree/lines.ts'
 // (encode: a sheet's text as its tree, for a module's part of the editor that finds its lines in it, as the series' ⚙ does;
 // statementNodeOf: an entry's statement, its node of its line's kind; blockParts: a block's head, body and closer;
@@ -77,7 +79,7 @@ export type { TextRule } from './tree/lines.ts'
 export { blockParts, encode, statementNodeOf, textOf, type BlockParts } from './tree/codec.ts'
 export { sheetStatements, type PlacedToken, type SheetStatement, type Statement } from './tree/statements.ts'
 // (The punctuation a line is built from, `=`, `:`, `,`, brackets, is the language's: syntax/punctuation.ts, above.)
-export { lineShape, soleCall } from './tree/shapes.ts'
+export { argumentsOf, lineShape, soleCall } from './tree/shapes.ts'
 
 // Reading a sheet into blocks.
 export { NodeReader, SheetWideReader, bodyLines, type ReadsLines, type TreeItem } from './reading/reader.ts'

@@ -9,11 +9,11 @@
  * worked out here is its cells, and the block writes them to each export.
  */
 import {
-  attachUnit, EXACT, type FormLine, LineForm, type LineResult, markupText, type ModuleHost, nestBrackets, numberTex, splitArgs, unitTex,
+  attachUnit, EXACT, type FormLine, LineForm, type LineResult, markupText, type ModuleHost, nestBrackets, numberTex, SIGIL, unitTex,
 } from '../../lib/plugin.ts'
-import { parseTableSettings, splitCallArgs } from './tableSettings.ts'
+import { parseTableSettings, readCall } from './tableSettings.ts'
 import { rowErrors, seriesColumns } from './columns.ts'
-import { TABLE_CALL } from './syntax.ts'
+import { SERIES_CALL } from './syntax.ts'
 import { SERIES_BLOCK, TABLE_CELL, type TableData } from './tableData.ts'
 
 /** How many rows a table shows: all of them up to `max`; past that, the `first` and the `last`, with ⋮ between. */
@@ -55,15 +55,17 @@ function labelText(host: ModuleHost, name: string | undefined): string {
   return `$${unit ? attachUnit(num, unitTex(unit)) : num}$`
 }
 
+/** `@table`, as a table's line calls it. */
+const TABLE_CALLEE = `${SIGIL}${SERIES_CALL.table}`
+
 export class TableForm extends LineForm {
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
-    const table = TABLE_CALL.exec(line.text)
+    const table = readCall(line.parts, TABLE_CALLEE, false)
     if (!table) return undefined
     // The settings come after a semicolon (see tableSettings.ts).
-    const parts = splitCallArgs(table[1])
-    const { settings, error: settingsError } = parseTableSettings(parts.settings)
+    const { settings, error: settingsError } = parseTableSettings(table.settings)
     if (settingsError) return { tex: '', error: settingsError }
-    const args = splitArgs(parts.columns).map((a) => a.trim()).filter(Boolean)
+    const args = table.columns
     if (!args.length) {
       return { tex: '', error: 'Name the series to show, @table(t, x), and any columns worked out from them: @table(t, x, v = x / t).' }
     }

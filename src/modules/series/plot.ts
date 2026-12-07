@@ -14,14 +14,14 @@
 import {
   baseMagnitude, type Definition, divide, EXACT, fixPrefix, type FormLine, IS_NAME, isDimensionless, isQuantity, JOIN, LineForm, type LineResult,
   magnitude, magnitudeOf, memberName, type ModuleHost, normalise, parseMemberName, quantity, type Quantity, sameDimension, unitParts,
-  parseSliceName, RESERVED_NAMESPACES, ROUND_BRACKETS, whereOf, seriesDefinitions, splitArgs, SUBSCRIPT, symbolTex, closingBracketAt, TEX_ROW_BREAK,
+  parseSliceName, RESERVED_NAMESPACES, ROUND_BRACKETS, whereOf, seriesDefinitions, SIGIL, splitArgs, SUBSCRIPT, symbolTex, closingBracketAt, TEX_ROW_BREAK,
 } from '../../lib/plugin.ts'
 import { linearFit, plotScales, type LinearFit, type PlotData, type PlotName, type PlotPoint, type PlotSeries } from './plotGraph.ts'
 import { SERIES_FIGURE } from './tableData.ts'
-import { splitCallArgs } from './tableSettings.ts'
+import { readCall } from './tableSettings.ts'
 import { PLOT_FIT, parsePlotSettings } from './plotSettings.ts'
 import { rowErrors, seriesColumns, type SeriesColumn } from './columns.ts'
-import { FIT, PLOT_CALL } from './syntax.ts'
+import { FIT, SERIES_CALL } from './syntax.ts'
 
 /** The digits a fit's R² is shown to, and its reduced χ²'s sig figs. */
 const FIT_DIGITS = { r2: 4, chi2: 2 } as const
@@ -55,7 +55,7 @@ function bracketedDataset(arg: string): string[] | null {
  * against t); a dataset in brackets, `(t2, x2)`, is one with an x of its own,
  * and what follows it, up to the next, goes with it: `@plot((t1, x1), (t2, x2, y2))`.
  */
-function plotDatasets(args: string[]): DatasetArgs[] | { error: string } {
+function plotDatasets(args: readonly string[]): DatasetArgs[] | { error: string } {
   const sets: DatasetArgs[] = []
   for (const arg of args) {
     const bracketed = bracketedDataset(arg)
@@ -162,12 +162,15 @@ function fitTex(
   return `${line} \\\\ ${r2}${chi2}\\quad \\text{(weighted by }${by}\\text{)}`
 }
 
+/** `@plot`, as a plot's line calls it. */
+const PLOT_CALLEE = `${SIGIL}${SERIES_CALL.plot}`
+
 export class PlotForm extends LineForm {
   override readonly assignsNamespace = true
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
-    const call = PLOT_CALL.exec(line.text)
+    const call = readCall(line.parts, PLOT_CALLEE, true)
     if (!call) return undefined
-    const [, plotName, argsText] = call
+    const plotName = call.name
     if (plotName && RESERVED_NAMESPACES.has(plotName)) return { tex: '', error: `${plotName} is a reserved word: choose another name for the plot.` }
     // A plot named again forgets what it held (p.slope from a fit since taken off).
     if (plotName) {
@@ -175,10 +178,9 @@ export class PlotForm extends LineForm {
       const prefix = memberName(plotName, '')
       for (const old of [...host.names()]) if (old.startsWith(prefix)) host.forget(old)
     }
-    const parts = splitCallArgs(argsText)
-    const { settings, error: settingsError } = parsePlotSettings(parts.settings)
+    const { settings, error: settingsError } = parsePlotSettings(call.settings)
     if (settingsError) return { tex: '', error: settingsError }
-    const found = plotDatasets(splitArgs(parts.columns).map((a) => a.trim()).filter(Boolean))
+    const found = plotDatasets(call.columns)
     if ('error' in found) return { tex: '', error: found.error }
     // A function of the sheet's, by its name, is a curve; everything else a series (or a column worked out from them).
     const isCurve = (arg: string) => IS_NAME.test(arg) && host.isUserFunction(arg) && !host.seriesRows(arg).size

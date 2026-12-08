@@ -8,7 +8,7 @@ import { TITLE_SEGMENT, titleSegments } from './textSegments.ts'
 import { inClass, lit, regex, src } from '../syntax.ts'
 import {
   ANY_COMMAND, HREF_SPECIAL, TEXT_AS_MATHS, TEXT_AS_MATHS_CHAR, TEX_ALIGN, TEX_ENVIRONMENT, TEX_ESCAPE, TEX_GROUP, TEX_LIST, TEX_RELATION,
-  TEX_ROUND, TEX_ROW_BREAK, TEX_SIGN, TEX_SUBSCRIPT, TEX_SUPERSCRIPT, TEX_UNNUMBERED, commands, escapeTexChars, escapedBraceAt, texCommand,
+  TEX_ROUND, TEX_ROW_BREAK, TEX_SIGN, TEX_SUBSCRIPT, TEX_SUPERSCRIPT, TEX_UNNUMBERED, TEX_UPRIGHT, commands, escapeTexChars, escapedBraceAt, texCommand,
 } from '../latex/syntax.ts'
 import { HEADING_LEVEL, type HeadingLevel } from '../sheet/blocks.ts'
 import type { LatexOptions } from './latex.ts'
@@ -149,6 +149,8 @@ export const noteMacroDefinition = (flushLeft: boolean) => {
 
 /** How a line's note is set, in its \tag*: small and italic (maths in it stays upright). */
 const NOTE_STYLE = '\\small\\itshape '
+/** A note in a row of maths is text: `\text{…}` (its style can't be set in maths). */
+const NOTE_TEXT = TEX_UPRIGHT[1]
 
 // ---------------------------------------------------------------------------
 // Equations too wide for the line
@@ -315,7 +317,8 @@ export const alignedEquation = (eqs: readonly Equation[], note?: (note: string) 
  * first relation (each row of a .multiline one at its own), each note after its line.
  */
 export function align(eqs: Equation[]): string {
-  const body = alignedBody(eqs, (n) => `\\qquad{${NOTE_STYLE}${titleToLatex(n)}}`)
+  // (The note is text in the maths: in align*, unlike gather*'s \tag*, it's in the row itself.)
+  const body = alignedBody(eqs, (n) => `\\qquad${NOTE_TEXT}${TEX_GROUP.open}${NOTE_STYLE}${titleToLatex(n)}${TEX_GROUP.close}`)
   return [`${TEX_ENVIRONMENT.open}{align*}`, `  ${body}`, `${TEX_ENVIRONMENT.close}{align*}`].join('\n')
 }
 

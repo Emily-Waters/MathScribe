@@ -66,8 +66,6 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       expanding the behaviours sheet). What a marker notices first:
       - `2.0 N / 0.050 m` is `40. kg/s^2` (in a table's header too), where
         `V/A` becomes Ω; it should be N/m.
-      - `8.314 J/(mol K)` shows `kg·m²/(s²·K·mol)`, in its own line and every
-        line using it; `J/mol/K` stays as typed.
       - `(5.0 cm)^3` is `0.13 L`, while `2.0 cm * 3.0 cm * 4.0 cm` stays cm³.
       - `12.0 N * 0.250 m` is `3.00 J`, for a torque.
       - `cal` isn't a unit (calorimetry), and `2 * pi * 50 Hz to rad/s` can't

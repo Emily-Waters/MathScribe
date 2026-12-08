@@ -569,7 +569,7 @@ A sheet of what MathScribe should do, each part saying what to expect. Its whole
 \\end{gather*}
 
 \\begin{align*}
-  F_{W} &= m\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} = 2.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} = 19.6\\,\\mathrm{N}\\qquad{\\small\\itshape lined up at their first =} \\\\
+  F_{W} &= m\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} = 2.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} = 19.6\\,\\mathrm{N}\\qquad\\text{\\small\\itshape lined up at their first =} \\\\
   a_{W} &= \\frac{F_{W}}{m} = \\frac{19.6\\,\\mathrm{N}}{2.00\\,\\mathrm{kg}} = 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}
 \\end{align*}
 
@@ -582,7 +582,7 @@ Text between starts a new run.
 \\begin{align*}
   E_{p} &= m\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 1.50\\,\\mathrm{m} \\\\
   &= 2.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2}\\times 1.50\\,\\mathrm{m} \\\\
-  &= 29.4\\,\\mathrm{J}\\qquad{\\small\\itshape each = on its own row, all lined up} \\\\
+  &= 29.4\\,\\mathrm{J}\\qquad\\text{\\small\\itshape each = on its own row, all lined up} \\\\
   E_{k} &= \\frac{E_{p}}{2} \\\\
   &= \\frac{29.4\\,\\mathrm{J}}{2} \\\\
   &= 14.7\\,\\mathrm{J}

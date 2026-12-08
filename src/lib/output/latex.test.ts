@@ -29,7 +29,7 @@ describe('@layout.align', () => {
 
   it('lines up a row of equations at their first =, in one align*, each note after its line', () => {
     const tex = body(exportOf(ALIGNED))
-    expect(tex).toContain('\\begin{align*}\n  m &= 2.00\\,\\mathrm{kg}\\qquad{\\small\\itshape mass} \\\\\n  F_{\\mathrm{net}} &= m\\times ')
+    expect(tex).toContain('\\begin{align*}\n  m &= 2.00\\,\\mathrm{kg}\\qquad\\text{\\small\\itshape mass} \\\\\n  F_{\\mathrm{net}} &= m\\times ')
     // (Text between them starts another.)
     expect(tex.match(/\\begin\{align\*\}/g)).toHaveLength(2)
     expect(tex).not.toContain('gather*')

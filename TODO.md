@@ -322,11 +322,23 @@ tests, or the Create prompt:
       as outside data and read them all.
 ## 8. Architecture and polish
 
-- [ ] `[medium]` **A unit in brackets after `to`** (2026-12-04): `x to
-      J/(mol K)` reads only `J` as the unit, the rest an error node, though
-      mathjs reads `x to J/(mol K)` right (the writer writes the rest as typed).
-      Read the brackets into the unit, as `N m` is ("The tree reads `x to N m`
-      differently from mathjs", CHANGELOG).
+- [ ] `[high]` **A unit's `/` and `*` made explicit** (2026-12-08, Emily).
+      `c = 2.09 J/g*celsius` reads left to right, as J·°C/g, where J/(g·°C)
+      was meant, and `q:J = m c T` then can't be shown in J. It's now shown as
+      read (unitTex's `asRead`: J·°C/g, and `J/g/celsius` as J/(g·°C)). Emily's
+      direction: make it explicit, a unit after `/` then `*` written with
+      brackets, `J/(g*celsius)`, or with a division each, `J/g/celsius`; an
+      error (or warning) saying so for `J/g*celsius`. First, a unit in brackets
+      read as one (below): after a number, `2.09 J/(g*celsius)` reads only `J`
+      as its unit, so the highlighting breaks and `g` and `celsius` are shown
+      as variables.
+- [ ] `[high]` **A unit in brackets, after a number or `to`** (2026-12-04;
+      after a number too, 2026-12-08): `x to J/(mol K)` and `2.09
+      J/(g*celsius)` read only `J` as the unit, the rest as maths (an error
+      node after `to`; a group of symbols after a number, shown as variables),
+      though mathjs reads both right. Read the brackets into the unit, as `N m`
+      is after `to` ("The tree reads `x to N m` differently from mathjs",
+      CHANGELOG).
 - [ ] `[low]` **Rough edges seen in the behaviours sheet** (2026-11-30):
       `0.0` shows as `0` in a series or vector (`<1.0, 0.0, 0.0> m` shows
       `⟨1.0, 0, 0⟩ m`, as a step of its own); `F_net[2]` on a vector is

@@ -1,0 +1,25 @@
+/** How a unit is typeset (tex.ts unitTex). */
+import { describe, expect, it } from 'vitest'
+import { unitTex } from './tex.ts'
+import { lines } from '../../../test/helpers.ts'
+
+describe('a unit, typeset', () => {
+  it('is shown as it’s read, left to right: a unit after * above the line, wherever it’s written', () => {
+    expect(unitTex('J/g*celsius')).toBe('\\mathrm{J}\\cdot {}^{\\circ}\\mathrm{C}/\\mathrm{g}')
+    expect(unitTex('J/mol/K')).toBe('\\mathrm{J}/(\\mathrm{mol}\\cdot \\mathrm{K})')
+  })
+
+  it('keeps one written plainly, or with brackets (as the library writes one), as it is', () => {
+    expect(unitTex('kg*m/s^2')).toBe('\\mathrm{kg}\\cdot \\mathrm{m}/\\mathrm{s}^{2}')
+    expect(unitTex('km/h')).toBe('\\mathrm{km}/\\mathrm{h}')
+    expect(unitTex('J / (mol K)')).toBe('\\mathrm{J}/(\\mathrm{mol}\\cdot \\mathrm{K})')
+    expect(unitTex('(kg m^2) / s^2')).toBe('\\mathrm{kg}\\cdot \\mathrm{m}^{2}/\\mathrm{s}^{2}')
+  })
+
+  it('shows a value typed as it is in the unit its working uses', () => {
+    const [, c, q] = lines('m = 2.5 g\nc = 2.09 J/g*celsius\nq = m * c')
+    const unit = '\\mathrm{J}\\cdot {}^{\\circ}\\mathrm{C}/\\mathrm{g}'
+    expect(c.tex).toContain(unit)
+    expect(q.tex).toContain(unit)
+  })
+})

@@ -207,7 +207,7 @@ exports[`golden sheets > behaviours 1`] = `
 304: pos = (3.0 m, 4.0 m) = (3.0, 4.0) m
 305: (p_x, p_y) = pos = (3.0, 4.0) m
 306: dist = \\left\\| pos\\right\\| = \\left\\| (3.0, 4.0) m\\right\\| = 5.0 m
-311: R_gas = 8.314 J/mol/K
+311: R_gas = 8.314 J/(mol· K)
 313: n_g = 0.500 mol
 314: T_g = 298 K
 315: V_g = 0.0120 m^3
@@ -863,7 +863,7 @@ $\\displaystyle \\mathrm{ln}_{N} = \\left[\\left(-0.502 \\pm 0.003\\right)\\,\\m
 \\noindent\\textbf{Constants}\\par\\nobreak
 
 \\begin{gather*}
-  R_{\\mathrm{gas}} = 8.314\\,\\mathrm{J}/\\mathrm{mol}/\\mathrm{K}
+  R_{\\mathrm{gas}} = 8.314\\,\\mathrm{J}/(\\mathrm{mol}\\cdot \\mathrm{K})
 \\end{gather*}
 
 \\begin{gather*}

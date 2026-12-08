@@ -1,7 +1,9 @@
 /** Names, numbers and units as LaTeX. */
 import { AGGREGATE_KIND } from '../../sheet/values.ts'
 import { builtinConstant } from '../../builtins.ts'
-import { GREEK_BY_CHAR, GREEK_BY_NAME, GREEK_CHARS, IS_DIGITS, SCIENTIFIC, SERIES_SUFFIXES, inClass, lit, regex, src, type SeriesSuffix } from '../../syntax.ts'
+import {
+  GREEK_BY_CHAR, GREEK_BY_NAME, GREEK_CHARS, IS_DIGITS, OPERATOR, ROUND_BRACKETS, SCIENTIFIC, SERIES_SUFFIXES, inClass, lit, regex, src, type SeriesSuffix,
+} from '../../syntax.ts'
 import {
   ENDS_IN_BARE_SUBSCRIPT, ENDS_IN_SUBSCRIPT, SUBSCRIPT_TAIL, TEX_GROUP, TEX_LIST, TEX_SUPERSCRIPT, TEX_THIN_SPACE, TEX_TIE,
 } from '../../latex/syntax.ts'
@@ -195,6 +197,7 @@ export function unitTex(s: string): string {
     .replace(/^\(([^()]*)\)\//, '$1/')
     .replace(/\(\s*/g, '(').replace(/\s*\)/g, ')')
     .replace(/\s*[*·]\s*|\s+/g, '*')
+  norm = asRead(norm)
   // A label unit (a species, whose names are small letters) goes after its unit with a space, not a dot: mol EDTA, M NaOH.
   // A unit of labels alone is a ratio of them (mol X / mol EDTA): its module shows it as one.
   const words = norm.match(/[A-Za-z]+/g) ?? []
@@ -221,6 +224,42 @@ export function unitTex(s: string): string {
     return `\\frac{${tex(stacked[1])}}{${tex(stacked[2].replace(/^\((.*)\)$/, '$1'))}}`
   }
   return tex(norm)
+}
+
+/**
+ * A unit without brackets, its units joined by `*` and `/`, put as it's read:
+ * left to right, each `/` dividing by the one unit after it, so a unit after a
+ * `*` is above the line wherever it's written. `J/g*celsius` is J·°C/g (not
+ * J/(g·°C), as it can look), and `J/g/celsius` is J/(g·°C). A label unit (a
+ * species) stays with the unit before it: `g*H2O/mol*H2O`. A unit with brackets,
+ * as the library writes one, is as it is.
+ */
+function asRead(unit: string): string {
+  if (!unit.includes(OPERATOR.divide) || [...unit].some((c) => c === ROUND_BRACKETS.open || c === ROUND_BRACKETS.close)) return unit
+  const above: string[] = []
+  const below: string[] = []
+  let last: string[] = above
+  let joiner = OPERATOR.multiply as string
+  let piece = ''
+  const place = () => {
+    // (A label's word, before any power: mol*edta's edta.)
+    const word = piece.split(OPERATOR.pow)[0]
+    if (joiner === OPERATOR.multiply && last.length && isLabelUnit(word)) last[last.length - 1] += OPERATOR.multiply + piece
+    else {
+      last = joiner === OPERATOR.divide ? below : above
+      last.push(piece)
+    }
+    piece = ''
+  }
+  for (const c of unit) {
+    if (c === OPERATOR.multiply || c === OPERATOR.divide) {
+      place()
+      joiner = c
+    } else piece += c
+  }
+  place()
+  const over = below.length > 1 ? `${ROUND_BRACKETS.open}${below.join(OPERATOR.multiply)}${ROUND_BRACKETS.close}` : below[0]
+  return below.length ? `${above.join(OPERATOR.multiply)}${OPERATOR.divide}${over}` : above.join(OPERATOR.multiply)
 }
 
 /** A unit with one division in it, at the top (1: above the line, 2: below it). */

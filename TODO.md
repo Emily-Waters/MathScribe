@@ -33,6 +33,20 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       → 2x sin x + x² cos x), by way of a computer algebra library. A formula
       in `@formula { }` is the natural thing to act on (its names are already
       symbols: `Calculator.formulaTex`, `formulaSides`).
+- [ ] `[medium]` **Limits**: `@limit(f(x), x, 0)`, shaped like `@derivative`
+      and `@integral` (expression, variable, where), not a prefix
+      `@lim(x, 0) f(x)` (new grammar, and unclear where it ends). The variable
+      is the call's own, as `@solve`'s unknown is: it hides an `x` defined
+      above only inside the call; other names come from above, as in a
+      function body; a sheet's function works (`@limit(f(x), x, 0)`); the
+      point sets the units (`@limit(…, t, 0 s)`); `inf` for infinity. On a
+      calculation line it's worked out numerically from both sides, an error
+      where they disagree or don't settle (watch cancellation near 0/0, and
+      how sig figs and uncertainty carry); in `@formula { }` the same text is
+      only typeset, lim with x → 0 underneath (`\lim_{x \to 0}`; Word's
+      `m:limLow`, already in `omml.ts`), which needs `@formula` to read `@`
+      calls. The typeset-only form is the cheap part and could come first;
+      a symbolic limit waits on the computer algebra choice above.
 - [ ] `[medium]` **Systems solved numerically**: non-linear systems that
       substitution can't rearrange, from starting guesses (Newton's method), and
       a choice between a quadratic's solutions.

@@ -45,6 +45,8 @@ export class SheetReader {
   readonly duplicateDeclarations = new Map<number, string>()
   /** The readers: the modules' first (chemistry's `@chem.species { }`), then MathScribe's own. */
   private readonly readers: readonly NodeReader[]
+  /** The modules the sheet is worked out with (its own, which keep the sheet's state). */
+  private readonly modules: readonly EngineModule[]
   /** The reader of each kind of node. */
   private readonly readerOf = new Map<string, NodeReader>()
 
@@ -52,6 +54,7 @@ export class SheetReader {
   constructor(source: string, options: CalcOptions, modules: EngineModule[] = sheetModules()) {
     // (The modules first: installing one declares its kinds of line, which reading the tree needs.)
     this.calc = new Calculator(options, modules)
+    this.modules = modules
     this.lines = splitLines(source).map((l) => l.text)
     this.items = itemsOf(encode(source).body, { at: 0 })
     this.readers = [...modules.filter(readsLines).flatMap((m) => m.lineReaders()), ...lineReaders()]
@@ -69,6 +72,8 @@ export class SheetReader {
     for (const r of this.readers) r.prepare(this)
     this.readItems(this.items)
     this.closeAll()
+    // What goes after the rest, wherever it's written, last.
+    for (const r of this.readers) r.finish(this)
     // The variables are listed when first asked for (for hover information): with
     // imported data there can be thousands, and most edits never need them. (Not
     // enumerable, so code that walks the sheet's properties doesn't list them all.)
@@ -183,10 +188,17 @@ export class SheetReader {
    * sheet, and the modules' notation (a formula, `{Na^+}`) as they draw it, in inline maths; and what's
    * wrong with the first value that can't be worked out.
    */
-  withValues(text: string): { text: string; error?: string } {
-    // (Both a value, `{{x}}`, and a module's notation start with a curly bracket: without one, there's nothing to fill.)
-    if (!text.includes(CURLY_BRACKETS.open)) return { text }
+  withValues(written: string): { text: string; error?: string } {
+    // What the sheet's modules fill in as this sheet has it first (a citation: EngineModule.fillText).
+    let text = written
     let error: string | undefined
+    for (const m of this.modules) {
+      const own = m.fillText(text)
+      text = own.text
+      error ??= own.error
+    }
+    // (Both a value, `{{x}}`, and a module's notation start with a curly bracket: without one, there's nothing more to fill.)
+    if (!text.includes(CURLY_BRACKETS.open)) return { text, error }
     const filled = outsideMaths(text, (part) => part.replace(VALUE_IN_TEXT, (whole, source: string) => {
       const v = this.calc.inlineValue(source, this.context.steps)
       if (v.tex !== undefined) return `$${v.tex}$`

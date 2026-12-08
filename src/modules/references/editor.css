@@ -1,0 +1,176 @@
+/* The list of references' panel, in the Output pane's place (editor.tsx), in the app's colours. */
+
+.ms-refs {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  max-width: 720px;
+}
+
+/* The style, at the top. */
+.ms-refs__style {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* A reference: a card of boxes. */
+.ms-refs__entry {
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.ms-refs__entry-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.ms-refs__number {
+  font-weight: 700;
+}
+
+.ms-refs__cite {
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+
+.ms-refs__spacer {
+  flex: 1;
+}
+
+.ms-refs__boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+/* A box's row: its label, then the box. */
+.ms-refs__row {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.ms-refs__row > span:first-child {
+  color: var(--muted);
+}
+
+/* An author's two boxes, family name and given names, and their ×. */
+.ms-refs__author {
+  display: grid;
+  grid-template-columns: 1fr 1fr 26px;
+  gap: 6px;
+}
+
+.ms-refs__box {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg, transparent);
+  color: var(--text);
+  font: 13px var(--mono);
+}
+
+.ms-refs__box:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+/* The reference as its style lists it, under its boxes. */
+.ms-refs__preview {
+  margin: 10px 0 0;
+  padding-left: 2em;
+  text-indent: -2em;
+  font-size: 13px;
+}
+
+.ms-refs__tool {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ms-refs__tool:hover:not(:disabled) {
+  background: var(--selection-match);
+  color: var(--text);
+}
+
+.ms-refs__remove:hover:not(:disabled) {
+  color: var(--error);
+}
+
+.ms-refs__tool:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.ms-refs__add {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ms-refs__add:hover {
+  border-color: var(--accent);
+}
+
+.ms-refs__help {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ms-refs__unread {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ms-refs__error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--error);
+}
+
+/* On a phone, room for a finger, and the boxes under their labels. */
+@media (max-width: 720px) {
+  .ms-refs__row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .ms-refs__tool {
+    width: 36px;
+    height: 36px;
+  }
+
+  .ms-refs__author {
+    grid-template-columns: 1fr 1fr 36px;
+  }
+}

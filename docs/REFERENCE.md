@@ -7,7 +7,7 @@ shows the same, with each example worked out beside it.
 <!-- Made from the language tree (src/lib/language/), as the Reference tab and the AI primer are:
 don't edit it by hand. `npm run docs` writes it again after the tree changes. -->
 
-**Topics:** [Basics](#basics) · [Units](#units) · [Significant figures](#significant-figures) · [Uncertainty](#uncertainty) · [Repeated measurements](#repeated-measurements) · [Table settings](#table-settings) · [Typed table settings](#typed-table-settings) · [Plot settings](#plot-settings) · [Functions](#functions) · [Formulas](#formulas) · [Vectors](#vectors) · [Tuples and coordinates](#tuples-and-coordinates) · [Constants](#constants) · [Chemistry](#chemistry) · [How lines are shown](#how-lines-are-shown) · [Layout](#layout) · [Solving](#solving) · [Built-in constants](#built-in-constants)
+**Topics:** [Basics](#basics) · [Units](#units) · [Significant figures](#significant-figures) · [Uncertainty](#uncertainty) · [Repeated measurements](#repeated-measurements) · [Table settings](#table-settings) · [Typed table settings](#typed-table-settings) · [Plot settings](#plot-settings) · [Functions](#functions) · [Formulas](#formulas) · [Vectors](#vectors) · [Tuples and coordinates](#tuples-and-coordinates) · [Constants](#constants) · [Chemistry](#chemistry) · [How lines are shown](#how-lines-are-shown) · [Layout](#layout) · [References](#references) · [Solving](#solving) · [What a reference says](#what-a-reference-says) · [Built-in constants](#built-in-constants)
 
 ## Basics
 
@@ -1690,6 +1690,34 @@ theta = 30.0 deg
 }
 ```
 
+## References
+
+@references \{ … \} is the sheet's list of references, a reference a line; @cite\[1\] in text cites the first, as the list's style does: (Smith and Doe, 2020) in Harvard's, (Smith and Doe) in MLA's.
+
+- The list goes on a page of its own at the end of the document, wherever it's written; a citation works above it too.
+- A sheet has one @references block.
+- @cite\[n\] cites the nth reference as written in the block (the list itself is in the style's order, by author); @cite\[1, 3\] cites two at once.
+- Each reference says what's known of it, separated by commas: an author "Family, Given" for each, in order, year, title, and what its type needs. The same line suits either style.
+- Its ⚙ in the editor opens a panel to choose the style and fill in each reference.
+- A citation goes in text: a paragraph, a heading, a typed table's cell.
+
+```
+> Hooke's law holds for small extensions @cite[1], as later measured @cite[2].
+@references {
+    author "Smith, John", author "Doe, Jane", year 2020, title "Fundamentals of Physics", publisher "Wiley", place "London", edition 2
+    type article, author "Lee, Ann", year 2019, title "On springs", publication "Journal of Physics", volume 12, issue 3, pages 45-67
+}
+```
+
+`@references(style mla) {`: How references are cited and listed: Harvard (unless it says) or MLA. harvard: author and year, (Smith, 2020); a list of References; mla: the author alone, (Smith); a list of Works Cited.
+
+```
+> As shown @cite[1].
+@references(style mla) {
+    author "Smith, John", year 2020, title "Physics"
+}
+```
+
 ## Solving
 
 @solve(equation, unknown) rearranges for the unknown and evaluates it.
@@ -1721,6 +1749,134 @@ Several unknowns: name them in @tuple(…) on the left, and give as many equatio
 m_1 = 3.00 kg
 m_2 = 5.00 kg
 @tuple(T, a) = @solve(T - m_1 * @g = m_1 * a, m_2 * @g - T = m_2 * a)
+```
+
+## What a reference says
+
+`type article`: What's cited: a book (unless it says), a journal article or a web page. book: a book: its publisher, and where it was published; article: an article in a journal: its volume, issue and pages; website: a page on the web: its address, and when it was looked at.
+
+```
+> As shown @cite[1].
+@references {
+    type article
+}
+```
+
+`author "Smith, John"`: An author, family name first: one for each, in the order they're credited; or an organisation.
+
+```
+> As shown @cite[1].
+@references {
+    author "Smith, John"
+}
+```
+
+`year 2020`: The year it was published.
+
+```
+> As shown @cite[1].
+@references {
+    year 2020
+}
+```
+
+`title "Fundamentals of Physics"`: Its title.
+
+```
+> As shown @cite[1].
+@references {
+    title "Fundamentals of Physics"
+}
+```
+
+`publication "Journal of Physics"`: The journal an article is in, or the website a page is on.
+
+```
+> As shown @cite[1].
+@references {
+    publication "Journal of Physics"
+}
+```
+
+`publisher "Wiley"`: Who published it.
+
+```
+> As shown @cite[1].
+@references {
+    publisher "Wiley"
+}
+```
+
+`place "London"`: Where a book was published.
+
+```
+> As shown @cite[1].
+@references {
+    place "London"
+}
+```
+
+`edition 2`: A book's edition, after the first: 2.
+
+```
+> As shown @cite[1].
+@references {
+    edition 2
+}
+```
+
+`volume 12`: A journal's volume.
+
+```
+> As shown @cite[1].
+@references {
+    volume 12
+}
+```
+
+`issue 3`: A journal's issue.
+
+```
+> As shown @cite[1].
+@references {
+    issue 3
+}
+```
+
+`pages 45-67`: The pages an article is on: 45-67.
+
+```
+> As shown @cite[1].
+@references {
+    pages 45-67
+}
+```
+
+`doi 10.1000/xyz123`: An article's DOI, without https://doi.org/.
+
+```
+> As shown @cite[1].
+@references {
+    doi 10.1000/xyz123
+}
+```
+
+`url "https://example.com/page"`: Where it is on the web.
+
+```
+> As shown @cite[1].
+@references {
+    url "https://example.com/page"
+}
+```
+
+`accessed "4 March 2026"`: When a page on the web was looked at.
+
+```
+> As shown @cite[1].
+@references {
+    accessed "4 March 2026"
+}
 ```
 
 ## Built-in constants

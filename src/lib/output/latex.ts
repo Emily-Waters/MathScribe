@@ -152,7 +152,8 @@ function preamble(o: LatexOptions, figures: readonly string[] = [], modules: rea
     ...fitMacroDefinition(left),
     ...noteMacroDefinition(left),
     // (Links, `[text](https://…)`, coloured as links are: hyperref after the other packages, as it asks.)
-    ...(links ? ['\\usepackage[colorlinks, urlcolor=blue]{hyperref}'] : []),
+    // (And an address shown in one, \nolinkurl, broken across lines anywhere it needs to be, xurl, in the text's own type, as in Word.)
+    ...(links ? ['\\usepackage[colorlinks, urlcolor=blue]{hyperref}', '\\usepackage{xurl}', '\\urlstyle{same}'] : []),
     '% The working inside a function call: indented and a little smaller.',
     left
       ? '\\newenvironment{msworking}{\\par\\small\\addtolength{\\mathindent}{1.5em}}{\\par}'

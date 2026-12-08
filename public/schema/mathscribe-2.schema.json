@@ -206,6 +206,15 @@
           "$ref": "#/$defs/node.formula"
         },
         {
+          "$ref": "#/$defs/node.referencesOpener"
+        },
+        {
+          "$ref": "#/$defs/node.reference"
+        },
+        {
+          "$ref": "#/$defs/node.references"
+        },
+        {
           "$ref": "#/$defs/node.typedTableOpener"
         },
         {
@@ -295,6 +304,9 @@
         },
         {
           "$ref": "#/$defs/token.formula"
+        },
+        {
+          "$ref": "#/$defs/token.citation"
         },
         {
           "$ref": "#/$defs/token.settings"
@@ -1921,6 +1933,87 @@
         }
       }
     },
+    "node.referencesOpener": {
+      "description": "An @references block’s opener, with its style in its brackets: @references(style mla) { (ReferencesModule)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "referencesOpener"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.reference": {
+      "description": "A reference in an @references block: author \"Smith, John\", year 2020, title \"Physics\" (ReferencesModule)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "reference"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.references": {
+      "description": "An @references block: its opener, its references, and its } (ReferencesModule)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "references"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
     "node.typedTableOpener": {
       "description": "A typed table’s opener, with any settings in its brackets: @table(title \"Runs\") { (SeriesModule)",
       "type": "object",
@@ -2448,6 +2541,23 @@
       "properties": {
         "t": {
           "const": "formula"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "token.citation": {
+      "description": "A citation of the sheet’s references in text: @cite[1], @cite[1, 3] (ReferencesModule)",
+      "type": "object",
+      "required": [
+        "t",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "const": "citation"
         },
         "text": {
           "type": "string"

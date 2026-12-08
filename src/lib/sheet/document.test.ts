@@ -504,6 +504,10 @@ describe('text blocks, as Markdown', () => {
     expect(tex).toContain('\\rule{\\linewidth}{0.4pt}')
     expect(tex).toContain('See \\href{https://example.com/a_b\\#3}{the manual}.')
     expect(tex).toContain('{hyperref}')
+    expect(tex).toContain('\\usepackage{xurl}')
+    // A link whose text is its address: set as an address, so it can break across lines.
+    expect(toLatexDocument(sheet('> At [https://example.com/a_b#3](https://example.com/a_b#3).').blocks))
+      .toContain('At \\href{https://example.com/a_b\\#3}{\\nolinkurl{https://example.com/a_b\\#3}}.')
     // Without a link, no hyperref.
     expect(toLatexDocument(sheet(src).blocks)).not.toContain('hyperref')
   })

@@ -1,0 +1,18 @@
+/* A list of references in the Rendered tab (view.tsx): on a page of its own, each reference with a hanging indent, as in the exports. */
+
+.ms-references {
+  padding-top: 12px;
+}
+
+/* Where its page starts, in the exports. */
+.ms-references__page {
+  border: none;
+  border-top: 1px dashed var(--border);
+  margin: 0 0 12px;
+}
+
+.ms-references__entry {
+  margin: 0 0 8px;
+  padding-left: 2em;
+  text-indent: -2em;
+}

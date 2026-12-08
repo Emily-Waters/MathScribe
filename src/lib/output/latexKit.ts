@@ -5,7 +5,7 @@
  * export (latex.ts) being involved.
  */
 import { TITLE_SEGMENT, titleSegments } from './textSegments.ts'
-import { inClass, lit, regex, src } from '../syntax.ts'
+import { IS_ADDRESS, inClass, lit, regex, src } from '../syntax.ts'
 import {
   ANY_COMMAND, HREF_SPECIAL, TEXT_AS_MATHS, TEXT_AS_MATHS_CHAR, TEX_ALIGN, TEX_ENVIRONMENT, TEX_ESCAPE, TEX_GROUP, TEX_LIST, TEX_RELATION,
   TEX_ROUND, TEX_ROW_BREAK, TEX_SIGN, TEX_SUBSCRIPT, TEX_SUPERSCRIPT, TEX_UNNUMBERED, TEX_UPRIGHT, commands, escapeTexChars, escapedBraceAt, texCommand,
@@ -31,7 +31,10 @@ export function titleToLatex(text: string): string {
   return titleSegments(text).map((s) => {
     const piece = s.kind === TITLE_SEGMENT.math
       ? `$${s.bold ? `\\boldsymbol{${s.value}}` : s.value}$`
-      : s.kind === TITLE_SEGMENT.sub ? `\\textsubscript{${escapeTex(s.value)}}` : escapeTex(s.value)
+      : s.kind === TITLE_SEGMENT.sub ? `\\textsubscript{${escapeTex(s.value)}}`
+        // (A link's text that's an address, as a reference's is, set as one, so it can break across lines: see ADDRESS_COMMAND.)
+        : s.href !== undefined && IS_ADDRESS.test(s.value) ? `\\${ADDRESS_COMMAND}{${s.value.replace(HREF_SPECIAL, `${TEX_ESCAPE}$&`)}}`
+          : escapeTex(s.value)
     // (Maths is bold by \boldsymbol, and italic already.)
     const italic = s.italic && s.kind !== TITLE_SEGMENT.math ? `\\textit{${piece}}` : piece
     const bold = s.bold && s.kind !== TITLE_SEGMENT.math ? `\\textbf{${italic}}` : italic
@@ -41,6 +44,12 @@ export function titleToLatex(text: string): string {
 
 /** hyperref's command for a link, `\href{url}{text}` (the preamble loads hyperref when the document has one). */
 export const LINK_COMMAND = 'href'
+
+/**
+ * hyperref's command for an address set as text inside a link, `\href{url}{\nolinkurl{url}}`:
+ * set as an address is, so it can break across lines (anywhere, with xurl, which the preamble loads with hyperref).
+ */
+export const ADDRESS_COMMAND = 'nolinkurl'
 
 /** Title and note of a block, as one heading. */
 export const heading = (title: string, note?: string) =>

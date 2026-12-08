@@ -593,6 +593,17 @@ export abstract class EngineModule {
   endLine(): void {}
 
   /**
+   * Its notation in a sheet's text (prose, a heading, a table's cell) filled in
+   * as this sheet has it, outside `$…$` maths, before the text's values are
+   * (a citation, `@cite[1]`, as `(Smith, 2020)`, from the sheet's references
+   * wherever they're written); and what's wrong with the first it can't fill,
+   * which is left as typed.
+   */
+  fillText(text: string): { text: string; error?: string } {
+    return { text }
+  }
+
+  /**
    * A name in text, `{{r}}`, as this module shows it: a name its line form made
    * that has members but no value of its own (a reaction, shown as its
    * equation). Undefined leaves it to be worked out as any value.

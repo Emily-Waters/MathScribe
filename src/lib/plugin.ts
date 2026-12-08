@@ -84,7 +84,8 @@ export { argumentsOf, lineShape, soleCall } from './tree/shapes.ts'
 // Reading a sheet into blocks.
 export { NodeReader, SheetWideReader, bodyLines, type ReadsLines, type TreeItem } from './reading/reader.ts'
 export type { SheetReader } from './reading/sheetReader.ts'
-export { BLOCK_KIND, SYMBOL_KIND, type CaptionKind, type CardBlock, type CardEntry, type CustomBlock, type DefinedName } from './sheet/blocks.ts'
+// (HEADING_LEVEL: a section's, a subsection's, or a bold line's, for a block's own heading in the exports, docxKit.headingParagraph.)
+export { BLOCK_KIND, HEADING_LEVEL, SYMBOL_KIND, type CaptionKind, type CardBlock, type CardEntry, type CustomBlock, type DefinedName } from './sheet/blocks.ts'
 export type { Contributions } from './sheet/values.ts'
 
 // Working lines out: the maths library (its interface, MathScribe's own names: never the library itself), values,

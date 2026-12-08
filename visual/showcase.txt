@@ -38,6 +38,15 @@ E = 1/2 * m * v_f^2 + m * g * d * sin(theta) - 1/2 * m * (0.50 m/s)^2 + m * g * 
     H = m * g * cos(theta)
 }
 > In text, a value stays right: the speed was {{v_f}}, and $\alpha = \frac{a}{g}$ is maths.
+> Friction on a ramp is well studied @cite[1], measured often @cite[2, 3], and tabulated @cite[4].
+
+// Written here, listed at the end on a page of its own.
+@references {
+    author "Halliday, David", author "Resnick, Robert", author "Walker, Jearl", year 2018, title "Fundamentals of Physics", publisher "Wiley", place "Hoboken", edition 11
+    type article, author "Lee, Ann", year 2019, title "On sliding friction", publication "American Journal of Physics", volume 87, issue 3, pages 201-209, doi 10.1119/1.5088870
+    type article, author "Okafor, Chidi", author "Brandt, Lena", author "Sato, Ken", author "Ruiz, Ana", year 2021, title "Ramps, revisited: why?", publication "Physics Education", volume 56, pages 045012
+    type website, author "NIST", year 2018, title "Fundamental physical constants", publication "NIST", url "https://physics.nist.gov/cuu/Constants/index.html", accessed "4 March 2026"
+}
 
 ## Functions, constants and solving
 KE(mass, speed) = 1/2 * mass * speed^2

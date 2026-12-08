@@ -111,6 +111,13 @@ export abstract class NodeReader {
    * where it's written too (`@constants { }`, species' names).
    */
   prepare(_sheet: SheetReader): void {}
+
+  /**
+   * After every line is read (and every block closed): anything that goes after
+   * the rest of the sheet, wherever it's written (a list of references, at the
+   * end of the document).
+   */
+  finish(_sheet: SheetReader): void {}
 }
 
 /**

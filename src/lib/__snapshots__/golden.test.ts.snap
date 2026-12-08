@@ -1728,6 +1728,10 @@ exports[`the Reference tab’s examples > Plot settings: ylabel "Force" 1`] = `
 3: \\begingatheredx = [(0.50 ± 0.01) m/s] t + (0.000 ± 0.004) m R^2 = 0.9997,\\quad \\chi^2_\\nu = 0.23\\quad \\text(weighted by \\delta x\\text)\\endgathered"
 `;
 
+exports[`the Reference tab’s examples > References: > Hooke's law holds for small extensions @cite[1], as later measured @cite[2]. 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > References: @references(style mla) { 1`] = `"2: "`;
+
 exports[`the Reference tab’s examples > Repeated measurements: @import("ramp.csv") 1`] = `
 "6: \\bart = \\frac13\\sum_i=1^3 t_i = \\fract_1 + t_2 + t_33 = \\frac1.21 s + 1.17 s + 1.24 s3 = (1.21 ± 0.02) s
 7: v = \\fracd_2t_2 = \\frac3.48 m1.17 s = 2.97 m/s"
@@ -2045,3 +2049,31 @@ exports[`the Reference tab’s examples > Vectors: v:ijk = <2.0, -1.5, 4.0> m/s 
 "1: v⃗ = (2.0 î - 1.5 ĵ + 4.0 k̂) m/s
 2: w⃗ = 2 v⃗ = 2 (2.0 î - 1.5 ĵ + 4.0 k̂) m/s = (4.0 î - 3.0 ĵ + 8.0 k̂) m/s"
 `;
+
+exports[`the Reference tab’s examples > What a reference says: accessed "4 March 2026" 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: author "Smith, John" 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: doi 10.1000/xyz123 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: edition 2 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: issue 3 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: pages 45-67 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: place "London" 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: publication "Journal of Physics" 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: publisher "Wiley" 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: title "Fundamentals of Physics" 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: type article 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: url "https://example.com/page" 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: volume 12 1`] = `"2: "`;
+
+exports[`the Reference tab’s examples > What a reference says: year 2020 1`] = `"2: "`;

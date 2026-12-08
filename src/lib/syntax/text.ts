@@ -100,6 +100,9 @@ const LINK_SCHEMES = src`(?:https?:\/\/|mailto:)`
  */
 export const TEXT_ADDRESS = regex(src`${LINK_SCHEMES}\S+`, 'g')
 
+/** Whether some text is an address and nothing else: a link's text that's its address, `[https://…](https://…)`. */
+export const IS_ADDRESS = regex(src`^${LINK_SCHEMES}\S+$`)
+
 /**
  * A link in text, as Markdown writes it: `[the data](https://example.com/run1)`.
  * Only a web or mail address makes one; anything else is left as typed. (Its

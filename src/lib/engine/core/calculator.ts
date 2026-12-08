@@ -29,7 +29,7 @@ import type { CsvColumn } from '../../data/csv.ts'
 
 import { isTuple } from './math.ts'
 import {
-  EngineModule, LINE_STAGE, LINE_STAGES, LineStep, inDependencyOrder, installModule, moduleExplainedMessage, moduleReadableMessage,
+  EngineModule, LINE_STAGE, LINE_STAGES, LineStep, firstAnswer, inDependencyOrder, installModule, moduleExplainedMessage, moduleReadableMessage,
   type DerivedVariable, type DisplayName, type LineInProgress, type LineStage, type LookSetting, type ModuleHost, type TupleLook,
 } from './module.ts'
 import { strayLineFormCall } from './builtinCalls.ts'
@@ -118,8 +118,8 @@ export class Calculator {
     parse: (text) => parse(preprocess(text, this.isVariable).text),
     tex: (node, source) => this.working.tex(node, typedNumbers(source)),
     lookSetting: (settings) => this.lookSettingOf(settings)?.look,
-    lookOfWritten: (expression) => this.modules.map((m) => m.lookOfWritten(expression)).find((l) => l !== undefined),
-    functionBody: (written, params) => this.modules.map((m) => m.functionBody(written, params, this.host)).find((b) => b !== undefined),
+    lookOfWritten: (expression) => firstAnswer(this.modules, (m) => m.lookOfWritten(expression)),
+    functionBody: (written, params) => firstAnswer(this.modules, (m) => m.functionBody(written, params, this.host)),
     valueOf: (node) => evaluate(node, this.scope),
     uncertaintyOf: (node, value) => this.uncertainty.uncertaintyOf(node, value),
     callQuietly: (name, def, args) => this.callQuietly(name, def, args),
@@ -295,7 +295,7 @@ export class Calculator {
   private lookNameTex(name: string, look: TupleLook | undefined): string {
     const usual = symbolTex(name)
     if (look === undefined) return usual
-    return this.modules.map((m) => m.lookNameTex(usual, look)).find((t) => t !== undefined) ?? usual
+    return firstAnswer(this.modules, (m) => m.lookNameTex(usual, look)) ?? usual
   }
 
   /** Make `vars` the variables in scope (entering or leaving a block or function call). */
@@ -313,11 +313,11 @@ export class Calculator {
     const looks = findAll(node, (n) => isSymbol(n) || isCall(n)).map((n) => {
       if (isSymbol(n)) return this.vars.get(n.name)?.look
       const name = (n as CallExpr).fn.name
-      const own = this.modules.map((m) => m.lookOfFunction(name)).find((l) => l !== undefined)
+      const own = firstAnswer(this.modules, (m) => m.lookOfFunction(name))
       if (own !== undefined) return own
       return this.functions.named(name)?.returnLook
     })
-    return this.modules.map((m) => m.chooseLook(looks)).find((l) => l !== undefined)
+    return firstAnswer(this.modules, (m) => m.chooseLook(looks))
   }
 
 
@@ -329,7 +329,7 @@ export class Calculator {
   /** The look a line's settings (a module's) give a tuple it assigns: `F:ijk`. */
   private lookSettingOf(settings: readonly string[] | undefined): LookSetting | undefined {
     if (!settings?.length) return undefined
-    return this.modules.map((m) => m.lookSetting(settings)).find((l) => l !== undefined)
+    return firstAnswer(this.modules, (m) => m.lookSetting(settings))
   }
 
   /** The variables a line's settings (a module's) make from the value it assigns (`F:xyz`: F_x, F_y). */
@@ -419,7 +419,7 @@ export class Calculator {
     if (inline?.chain) return this.inlineSteps(inline.inner, stepsOf([...steps, inline.chain], this.sheetSteps))
     const text = expandDots(this.rewriteLine(source.trim()))
     // (A name a module shows itself, a reaction's: modules are asked first.)
-    const own = IS_NAME.test(text) ? this.modules.map((m) => m.inlineNameTex(text, this.host)).find((tex) => tex !== undefined) : undefined
+    const own = IS_NAME.test(text) ? firstAnswer(this.modules, (m) => m.inlineNameTex(text, this.host)) : undefined
     if (own !== undefined) return { tex: own }
     const settings = NAME_THEN_SETTINGS.exec(text)
     // A name on its own is read as a line of its own, so it shows as the variable
@@ -1535,10 +1535,8 @@ export class Calculator {
       const worked = this.functions.withArgumentUncertainties(swapped)
       value = normalise(evaluate(worked, this.scope), isConversion(expr) || isLiteral(expr) || declaresUnit || justAName)
       // A value follows the modules' rules (a value with species, theirs), whatever it was worked out from.
-      for (const m of this.modules) {
-        const problem = m.valueProblem(value)
-        if (problem) throw new ExplainedError(problem)
-      }
+      const problem = firstAnswer(this.modules, (m) => m.valueProblem(value))
+      if (problem) throw new ExplainedError(problem)
       // (A sheet's own line: a row of a table's column, worked out inside its line, may be ∞ without spoiling the rest.)
       const unreal = this.evaluating <= 1 && this.linesInLine <= 1 ? notRealProblem(value) : undefined
       if (unreal) throw new ExplainedError(unreal)

@@ -803,6 +803,22 @@ export function installModule(module: EngineModule): void {
 const shared = (): EngineModule[] => [...installed.values()]
 
 /**
+ * The first module's answer to a hook that a module may answer or leave
+ * (returning undefined): undefined if none answers. The modules are asked in
+ * order, each only if those before it left it.
+ */
+export function firstAnswer<T>(modules: readonly EngineModule[], ask: (m: EngineModule) => T | undefined): T | undefined {
+  for (const m of modules) {
+    const answer = ask(m)
+    if (answer !== undefined) return answer
+  }
+  return undefined
+}
+
+/** The first installed module's answer to a shared hook (see firstAnswer). */
+const sharedAnswer = <T>(ask: (m: EngineModule) => T | undefined) => firstAnswer(shared(), ask)
+
+/**
  * A unit a module adds to the maths library: its name; `definition`, what it is
  * in units the library has (`1 mol/L`), or none for a unit of its own, a new
  * kind of quantity (a species: a mass of H2O is a different thing from a mass
@@ -832,7 +848,7 @@ export function declareUnit(unit: UnitDeclaration): void {
 export const isLabelUnit = (unitName: string) => shared().some((m) => m.isLabelUnit(unitName))
 
 export const labelUnitTex = (unitName: string, alone: boolean) =>
-  shared().map((m) => m.labelUnitTex(unitName, alone)).find((tex) => tex !== undefined)
+  sharedAnswer((m) => m.labelUnitTex(unitName, alone))
 
 /** The modules' writers, by kind of part (made when first asked for, and again after a module's installed). */
 let writersByKind: Map<string, PartWriter[]> | undefined
@@ -851,10 +867,10 @@ export function moduleWriters(kind: string): readonly PartWriter[] {
 export const isUnwrittenFunction = (name: string) => shared().some((m) => m.unwrittenFunctions.includes(name))
 
 export const moduleSubscriptTex = (subscript: string) =>
-  shared().map((m) => m.subscriptTex(subscript)).find((tex) => tex !== undefined)
+  sharedAnswer((m) => m.subscriptTex(subscript))
 
 export const moduleNameSubscriptTex = (subscript: string, inPath = false) =>
-  shared().map((m) => m.nameSubscriptTex(subscript, inPath)).find((tex) => tex !== undefined)
+  sharedAnswer((m) => m.nameSubscriptTex(subscript, inPath))
 
 export const markupText = (text: string) => shared().reduce((t, m) => m.markupText(t), text)
 
@@ -863,11 +879,11 @@ export const modulePreamble = (tex: string) => shared().flatMap((m) => m.latexPr
 
 /** A module's own kind of block, by its type: its construct and view (undefined if no module installed has it). */
 export const moduleBlockKind = (type: string): ModuleBlockKind | undefined =>
-  shared().map((m) => m.blockKinds()[type]).find((kind) => kind !== undefined)
+  sharedAnswer((m) => m.blockKinds()[type])
 
 /** A module's own kind of figure, by its type: how it's drawn (undefined if no module installed has it). */
 export const moduleFigureKind = (type: string): ModuleFigureKind | undefined =>
-  shared().map((m) => m.figureKinds()[type]).find((kind) => kind !== undefined)
+  sharedAnswer((m) => m.figureKinds()[type])
 
 /** What the modules add to the editor. */
 export const moduleEditorExtensions = (): Extension[] => shared().flatMap((m) => [...m.editorExtensions()])
@@ -880,11 +896,11 @@ export const moduleReadableMessage = (message: string) => shared().reduce((s, m)
 
 /** A message as the first module with something to say explains it (EngineModule.explainMessage), or as it is. */
 export const moduleExplainedMessage = (message: string) =>
-  shared().map((m) => m.explainMessage(message)).find((s) => s !== undefined) ?? message
+  sharedAnswer((m) => m.explainMessage(message)) ?? message
 
 /** A namespace's member as a module typesets it (EngineModule.memberTex), if one does. */
 export const moduleMemberTex = (member: string, ns: string) =>
-  shared().map((m) => m.memberTex(member, ns)).find((tex) => tex !== undefined)
+  sharedAnswer((m) => m.memberTex(member, ns))
 
 export const unitMismatchNotes = () => shared().map((m) => m.unitMismatchNote).filter((n) => n !== undefined)
 
@@ -897,4 +913,4 @@ export const moduleSettingWords = (): { name: string; description: string }[] =>
 export const bareTupleHints = (bare: string) => shared().map((m) => m.bareTupleHint(bare)).filter((h) => h !== undefined)
 
 export const moduleSettingProblem = (name: string, setting: string, place: SettingPlace) =>
-  shared().map((m) => m.settingProblem(name, setting, place)).find((p) => p !== undefined)
+  sharedAnswer((m) => m.settingProblem(name, setting, place))

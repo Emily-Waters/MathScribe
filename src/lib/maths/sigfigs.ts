@@ -32,6 +32,13 @@ const MAX_PLAIN_EXPONENT = 20
  */
 const SHARED_EXPONENT_FROM = { above: 5, below: -4 }
 
+/**
+ * A whole number whose trailing zeros don't count is written plainly below this
+ * (30 to 1 sig fig is "30", as typed), and in scientific notation from here up,
+ * as other values are (FIXED_FORMAT's 10⁶ in engine/core/numbers.ts).
+ */
+const PLAIN_WHOLE_BELOW = 1e6
+
 /** Count the significant figures in a number as typed, e.g. "0.0250" → 3. */
 export function countSigFigs(literal: string): number {
   const mantissa = literal.trim().replace(LEADING_SIGN, '').split(EXPONENT_AT)[0]
@@ -90,7 +97,8 @@ export function roundSig(x: number, digits: number): number {
  * Format to exactly `sf` significant figures, keeping trailing zeros ("2.0").
  * When plain digits would misstate the precision, a trailing decimal point marks
  * zeros that count (19.62 at 2 s.f. → "20.", 90 → "90."), and where that can't
- * (19620 at 3 s.f.), scientific notation does: "1.96e+4".
+ * (1496 at 3 s.f.), scientific notation does: "1.50e+3". Zeros that don't count
+ * stay plain, as typed (30 at 1 s.f. → "30", 19620 at 3 → "19600"), below PLAIN_WHOLE_BELOW.
  */
 export function formatSigFigs(value: number, sf: number, notation?: Notation): string {
   const digits = Math.min(Math.max(Math.round(sf), 1), MAX_DIGITS)
@@ -102,6 +110,12 @@ export function formatSigFigs(value: number, sf: number, notation?: Notation): s
   if (notation === NOTATION.sci) return x.toExponential(digits - 1).replace(ZERO_POWER, '')
   if (notation === NOTATION.dec) return decimal(x, digits)
   const plain = x.toPrecision(digits)
+  // (toPrecision writes a whole number in scientific notation when it has more digits than sig figs, 30 to 1 → "3e+1".
+  // Where none of its trailing zeros count, plain digits say the same, as a sheet reads them: 30 is 1 sig fig.)
+  if (EXPONENT_AT.test(plain) && Math.abs(x) >= 1 && Math.abs(x) < PLAIN_WHOLE_BELOW) {
+    const whole = x.toFixed(0)
+    if (countSigFigs(whole) === digits) return whole
+  }
   if (!EXPONENT_AT.test(plain) && x !== 0 && countSigFigs(plain) !== digits) {
     // Trailing zeros that count, as typed: 90 to 2 sig figs is "90.", the same
     // notation as input (`300.` is 3 sig figs). Where a decimal point can't say it

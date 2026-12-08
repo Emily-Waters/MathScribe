@@ -423,7 +423,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           'Values are kept at full precision and rounded only to be shown, so rounding doesn\'t build up; a '
             + 'substitution step shows each variable to its own sig figs.',
           'Trailing zeros that count show with a decimal point (20., 90.°); where one can\'t show the '
-            + 'precision, scientific notation does: 1.50 × 10³.',
+            + 'precision, scientific notation does: 1.50 × 10³. Zeros that don\'t count show as typed: 30° stays 30°.',
           'Sig figs in the Output options can be a number instead of Auto, to show every result to that many.',
         ],
         examples: [{ source: 'd = 2 * 1.50 m' }],

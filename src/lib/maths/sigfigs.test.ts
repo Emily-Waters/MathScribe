@@ -43,8 +43,15 @@ describe('formatSigFigs', () => {
   })
 
   it('uses scientific notation where a decimal point can’t show the precision', () => {
-    expect(formatSigFigs(19620, 3)).toBe('1.96e+4')
     expect(formatSigFigs(1500, 3)).toBe('1.50e+3')
+    expect(formatSigFigs(1496, 3)).toBe('1.50e+3')
+  })
+
+  it('writes a whole number plainly where none of its trailing zeros count, as typed; very large, scientifically', () => {
+    expect(formatSigFigs(30, 1)).toBe('30')
+    expect(formatSigFigs(19620, 3)).toBe('19600')
+    expect(formatSigFigs(-300, 1)).toBe('-300')
+    expect(formatSigFigs(2.998e8, 4)).toBe('2.998e+8')
   })
 
   it('always uses scientific notation with :sci', () => {

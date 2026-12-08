@@ -13,7 +13,7 @@ describe('basic calculation', () => {
   })
 
   it('brackets a negative value it substitutes, so its sign doesn’t read as an operator', () => {
-    expect(shown('a = 3.5e3 J\nb = -1.9e3 J\nW = a + b')).toBe('W = a+ b = 3.5e3 J+ (-1.9e3 J) = 1.6 kJ')
+    expect(shown('a = 3.5e3 J\nb = -1.9e3 J\nW = a + b')).toBe('W = a+ b = 3500 J+ (-1900 J) = 1.6 kJ')
     expect(shown('g = -9.81 m/s^2\nF = g * 2.0 kg')).toBe('F = g\\times 2.0 kg = (-9.81 m/s^2)\\times 2.0 kg = -20. N')
     expect(shown('k = -2.0\nz = k * 3')).toBe('z = k\\times 3 = (-2.0)\\times 3 = -6.0')
   })

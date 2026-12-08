@@ -130,7 +130,7 @@ exports[`golden sheets > behaviours 1`] = `
 198: m = 2.0 kg
 199: \\tau = 5.0 N\\times 0.20 m = 1.0 N· m
 200: c_w = 4.18 J/(g· °C)
-201: c_w = 4.18e3 J/(kg· K)
+201: c_w = 4180 J/(kg· K)
 205: a = 0.00450 m
 206: c = 1200. m
 207: d = 1.20e3 m
@@ -623,7 +623,7 @@ The mean time was $\\left(1.21 \\pm 0.02\\right)\\,\\mathrm{s}$, and $g_{\\mathr
   m = 2.0\\,\\mathrm{kg} \\\\
   \\msnoted{\\tau = 5.0\\,\\mathrm{N}\\times 0.20\\,\\mathrm{m} = 1.0\\,\\mathrm{N}\\cdot \\mathrm{m}}{\\small\\itshape after to, the unit runs on: newton metres, though m is a variable here: 1.0 N m} \\msnotesep
   \\msnoted{c_{w} = 4.18\\,\\mathrm{J}/(\\mathrm{g}\\cdot {}^{\\circ}\\mathrm{C})}{\\small\\itshape a group of units in brackets is part of the unit: J/(g·°C)} \\msnotesep
-  \\msnoted{c_{w} = 4.18 \\times 10^{3}\\,\\mathrm{J}/(\\mathrm{kg}\\cdot \\mathrm{K})}{\\small\\itshape 4180 J/(kg·K)}
+  \\msnoted{c_{w} = 4180\\,\\mathrm{J}/(\\mathrm{kg}\\cdot \\mathrm{K})}{\\small\\itshape 4180 J/(kg·K)}
 \\end{gather*}
 
 \\subsection{Sig figs in arithmetic}

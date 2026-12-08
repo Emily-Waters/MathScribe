@@ -95,7 +95,7 @@ describe('exports', () => {
   })
 
   it('fit their equations to a column: one that fits the page might not fit there', () => {
-    const line = 'F = 2.00 kg * 9.81 m/s^2 * sin(30 deg)'
+    const line = 'F = 2.00 kg * 9.81 m/s^2 * sin(30.0 deg) * cos(15.0 deg)'
     const page = toLatexDocument(sheet(line).blocks, DEFAULT_LATEX_OPTIONS)
     const column = toLatexDocument(sheet(`@layout.column {\n  ${line}\n\n  x = 1\n}`).blocks, DEFAULT_LATEX_OPTIONS)
     expect(page.slice(page.indexOf('\\begin{document}'))).not.toContain('\\msfit{')

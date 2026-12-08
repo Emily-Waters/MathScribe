@@ -1552,7 +1552,7 @@ export class Calculator {
       contributions = this.uncertainty.propagate(worked)
       if (uncNode) contributions.set(this.nextSource++, this.declaredUncertainty(uncNode, value, percent))
     } catch (e) {
-      const message = e instanceof RangeError
+      const message = mathsError(e).kind === MATHS_ERROR.tooDeep
         ? 'A function here calls itself without end, so it never finishes.'
         : readableUnitError(e)
       return { tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), error: message, warning, trace, info: ctx.info }

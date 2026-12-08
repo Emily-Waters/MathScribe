@@ -42,6 +42,12 @@ export const MATHJS_SAYS = {
   cannotConvert: regex(src`^Units do not match \('(.+)' != '[-+\d.e]+\s*(.*)'\)$`),
   /** Text it couldn't read as an expression: each such message ends with where, in the text it was given. */
   syntax: regex(src`\(char \d+\)$`),
+  /**
+   * Calls gone too deep, as the browser says it (and the library passes it on):
+   * Chrome's and Safari's words, then Firefox's. (Not any RangeError: the library
+   * throws those for values of the wrong size too, `cross` of vectors of four.)
+   */
+  tooDeep: regex(src`^(?:Maximum call stack size exceeded|too much recursion)`),
 } as const
 
 /** What starts an escape in the library's text in quotes: `\"`. */

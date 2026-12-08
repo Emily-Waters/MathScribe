@@ -1124,6 +1124,7 @@ f = @inv(T)
 - A name holding a vector is shown with an arrow over it, F⃗, wherever it's used: over the letter, not its subscript (F⃗\_net). Its components and its norm are numbers, so they have none.
 - @vector(3.0, 4.0) is the same vector as \<3.0, 4.0\>, written as a call.
 - A vector is a tuple, so everything that works on tuples works on it: scaling, adding, to, norm, dot, cross and unpacking.
+- cross takes a vector of two components as one in the plane, its z 0: the cross of two is ⟨0, 0, z⟩.
 - What's worked out from a vector is a vector, and so is a function's result when its body writes one (f(x) = \<x, 2\*x\>); a plain tuple stays a tuple.
 - Each typed component keeps its own sig figs; what's worked out has the fewest of its components'.
 - \< starts a vector only where a value can start, and with a comma inside, so a \< b is still a comparison.
@@ -1137,6 +1138,12 @@ mag = norm(F)
 ```
 v = @vector(3.0 m/s, 4.0 m/s)
 speed = norm(v)
+```
+
+```
+r = <0.40 m, 0 m>
+F = <0 N, 30. N>
+tau = cross(r, F)
 ```
 
 name:ijk shows a vector with unit vectors, î ĵ k̂. Vectors worked out from it are shown that way too.

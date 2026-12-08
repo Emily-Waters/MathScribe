@@ -2030,6 +2030,12 @@ exports[`the Reference tab’s examples > Vectors: a:xyz = <0.50, -9.81> m/s^2 1
 3: d_y = \\frac12 a_y t^2 = \\frac12\\times (-9.81 m/s^2)\\times (2.0 s)^2 = -20. m"
 `;
 
+exports[`the Reference tab’s examples > Vectors: r = <0.40 m, 0 m> 1`] = `
+"1: r⃗ = ⟨0.40 m, 0 m⟩ = ⟨0.40, 0⟩ m
+2: F⃗ = ⟨0 N, 30. N⟩ = ⟨0, 30.⟩ N
+3: \\tau⃗ = r⃗ \\times F⃗ = ⟨0.40, 0⟩ m \\times ⟨0, 30.⟩ N = ⟨0.00, 0.00, 12⟩ J"
+`;
+
 exports[`the Reference tab’s examples > Vectors: v = @vector(3.0 m/s, 4.0 m/s) 1`] = `
 "1: v⃗ = ⟨3.0 m/s, 4.0 m/s⟩ = ⟨3.0, 4.0⟩ m/s
 2: speed = \\left\\| v⃗\\right\\| = \\left\\| ⟨3.0, 4.0⟩ m/s\\right\\| = 5.0 m/s"

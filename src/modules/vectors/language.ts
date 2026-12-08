@@ -21,6 +21,7 @@ export const VECTOR_TOPICS: readonly PlacedTopic[] = [
           '@vector(3.0, 4.0) is the same vector as <3.0, 4.0>, written as a call.',
           'A vector is a tuple, so everything that works on tuples works on it: scaling, adding, to, norm, '
             + 'dot, cross and unpacking.',
+          'cross takes a vector of two components as one in the plane, its z 0: the cross of two is ⟨0, 0, z⟩.',
           'What\'s worked out from a vector is a vector, and so is a function\'s result when its body writes one '
             + '(f(x) = <x, 2*x>); a plain tuple stays a tuple.',
           'Each typed component keeps its own sig figs; what\'s worked out has the fewest of its components\'.',
@@ -37,6 +38,12 @@ export const VECTOR_TOPICS: readonly PlacedTopic[] = [
           source: [
             'v = @vector(3.0 m/s, 4.0 m/s)',
             'speed = norm(v)',
+          ].join('\n'),
+        }, {
+          source: [
+            'r = <0.40 m, 0 m>',
+            'F = <0 N, 30. N>',
+            'tau = cross(r, F)',
           ].join('\n'),
         }],
       },

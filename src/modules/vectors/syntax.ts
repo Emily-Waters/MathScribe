@@ -43,6 +43,13 @@ export const UNIT_VECTOR_TEX = ['\\hat{\\imath}', '\\hat{\\jmath}', '\\hat{k}'] 
 /** The vector products, written as operators: dot(a, b) → a · b, cross(a, b) → a × b. */
 export const VECTOR_PRODUCTS = { dot: '\\cdot', cross: '\\times' } as const
 
+/** The cross product's function, the library's name for it: cross(a, b). */
+export const CROSS = 'cross' satisfies keyof typeof VECTOR_PRODUCTS
+
+/** How many components a vector in a plane has (x, y), and one in space (x, y, z). */
+export const PLANE_AXES = 2
+export const SPACE_AXES = 3
+
 /**
  * The arrow over a vector's name, F⃗: one over a letter (F, θ), and one that
  * stretches over a wider name (vel).

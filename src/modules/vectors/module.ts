@@ -9,12 +9,13 @@
 import {
   ARGUMENT_JOIN, attachUnit, type DerivedVariable, EngineModule, type Expansion, FunctionMember, type LookSetting, type Member, tupleOf, type Value, type CallExpr, type Expr,
   type ModuleGrammar, type ModuleHost, needsBrackets, type PartWriter, SETTING_PLACE, type SettingPlace, SIDE, TEX_SIGN,
-  type TupleLook,
+  type TupleLook, libraryFunction,
 } from '../../lib/plugin.ts'
 import { componentsOf } from './components.ts'
+import { crossProduct } from './products.ts'
 import { VECTOR_GRAMMAR, VECTOR_WRITERS, hasVector } from './grammar.ts'
 import {
-  COMPONENTS_SETTING, LETTER_TEX, NAME_TEX, UNIT_VECTOR_SETTING, UNIT_VECTOR_TEX, VECTOR_ARROW, VECTOR_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION,
+  COMPONENTS_SETTING, CROSS, LETTER_TEX, NAME_TEX, UNIT_VECTOR_SETTING, UNIT_VECTOR_TEX, VECTOR_ARROW, VECTOR_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION,
   VECTOR_LOOK, VECTOR_LOOKS, VECTOR_PRODUCTS, VECTOR_SETTINGS, type VectorLook,
 } from './syntax.ts'
 import { VECTOR_TOPICS } from './language.ts'
@@ -49,9 +50,17 @@ export class VectorModule extends EngineModule {
   // Shared
   // -------------------------------------------------------------------------
 
-  /** VECTOR_FUNCTION(3.0, 4.0): a tuple like any other (so everything that works on tuples works on it). */
+  /**
+   * VECTOR_FUNCTION(3.0, 4.0): a tuple like any other (so everything that works
+   * on tuples works on it); and cross(a, b) taking a vector in a plane as one in
+   * space, its z 0 (products.ts), in place of the library's, which it hands
+   * anything else to (taken now, before it's replaced).
+   */
   override functions() {
-    return { adding: { [VECTOR_FUNCTION]: (...values: Value[]) => tupleOf(values) } }
+    return {
+      adding: { [VECTOR_FUNCTION]: (...values: Value[]) => tupleOf(values) },
+      replacing: { [CROSS]: crossProduct(libraryFunction(CROSS)) },
+    }
   }
 
   /** `@vector(3.0, 4.0)`, the same as `<3.0, 4.0>`. */

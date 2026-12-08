@@ -463,6 +463,8 @@ export const MATHS_ERROR = words({
   cannotConvert: 'cannotConvert',
   /** Text it couldn't read as an expression: `y = x +`. (Where, it says in the text written for it, not the sheet's: the tree says where in the sheet's.) */
   syntax: 'syntax',
+  /** Calls gone too deep to work out: a function that calls itself without end, `f(x) = f(x)`. */
+  tooDeep: 'tooDeep',
   /** Anything else: its message, as the library says it. */
   other: 'other',
 })
@@ -474,6 +476,7 @@ export type MathsError =
   | { readonly kind: typeof MATHS_ERROR.unitsDiffer }
   | { readonly kind: typeof MATHS_ERROR.cannotConvert; readonly to: string; readonly from: string }
   | { readonly kind: typeof MATHS_ERROR.syntax; readonly message: string }
+  | { readonly kind: typeof MATHS_ERROR.tooDeep }
   | { readonly kind: typeof MATHS_ERROR.other; readonly message: string }
 
 
@@ -492,6 +495,7 @@ export function mathsError(problem: unknown): MathsError {
   const conversion = MATHJS_SAYS.cannotConvert.exec(message)
   if (conversion) return { kind: MATHS_ERROR.cannotConvert, to: conversion[1], from: conversion[2] }
   if (MATHJS_SAYS.syntax.test(message)) return { kind: MATHS_ERROR.syntax, message }
+  if (MATHJS_SAYS.tooDeep.test(message)) return { kind: MATHS_ERROR.tooDeep }
   return { kind: MATHS_ERROR.other, message }
 }
 

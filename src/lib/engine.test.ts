@@ -665,6 +665,18 @@ describe('vectors', () => {
     expect(value('p = 2 * @tuple(1.0, 2.0)')).toBe('(2.0, 4.0)')
   })
 
+  it('cross a vector in the plane as one in space, its z 0; one of another size is the library’s to explain', () => {
+    const torque = 'r = <0.40 m, 0 m>\nF = <0 N, 30. N>\ntau = cross(r, F)'
+    expect(lineAt(torque, 3).error).toBeUndefined()
+    expect(resultOfLine(torque, 3)).toBe(resultOfLine('r = <0.40 m, 0 m, 0 m>\nF = <0 N, 30. N, 0 N>\ntau = cross(r, F)', 3))
+    expect(value('w = cross(<1, 2>, <3, 4, 5>)')).toBe('⟨10, -5, -2⟩')
+    // (Not "calls itself without end": that's for calls gone too deep, not any error of a value's size.)
+    const four = lineAt('w = cross(<1, 2, 3, 4>, <1, 2, 3, 4>)', 1).error
+    expect(four).toBeDefined()
+    expect(four).not.toContain('calls itself')
+    expect(lineAt('f(x) = f(x) + 1\ny = f(2)', 2).error).toContain('calls itself without end')
+  })
+
   it('come back from a function as vectors', () => {
     expect(value('f(x) = <x, 2 * x>\ng = f(3.0)')).toBe('⟨3.0, 6.0⟩')
     expect(value('push(m, a) = m * a\nk = push(2.0 kg, <1.0, 2.0> m/s^2)')).toBe('⟨2.0, 4.0⟩ N')

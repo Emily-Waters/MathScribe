@@ -7,7 +7,7 @@
  * written and shown.
  */
 import {
-  attachUnit, type DerivedVariable, EngineModule, type Expansion, FunctionMember, type LookSetting, type Member, tupleOf, type Value, type CallExpr, type Expr,
+  ARGUMENT_JOIN, attachUnit, type DerivedVariable, EngineModule, type Expansion, FunctionMember, type LookSetting, type Member, tupleOf, type Value, type CallExpr, type Expr,
   type ModuleGrammar, type ModuleHost, needsBrackets, type PartWriter, SETTING_PLACE, type SettingPlace, SIDE, TEX_SIGN,
   type TupleLook,
 } from '../../lib/plugin.ts'
@@ -34,8 +34,8 @@ class VectorFunction extends FunctionMember {
     super(VECTOR_CALL, 'A vector, the same as <x, y, …>')
   }
 
-  expand(args: string): Expansion {
-    return { text: `${VECTOR_FUNCTION}(${args})` }
+  expand(args: readonly string[]): Expansion {
+    return { text: `${VECTOR_FUNCTION}(${args.join(ARGUMENT_JOIN)})` }
   }
 }
 

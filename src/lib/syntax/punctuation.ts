@@ -44,6 +44,9 @@ export const SETTING_MARK = ':'
 /** Between a call's parameters or arguments, a list's values, a call's settings. */
 export const SEPARATOR = ','
 
+/** Between arguments written out again, one after another: `tuple(1.0, 2.0)`. */
+export const ARGUMENT_JOIN = `${SEPARATOR} `
+
 /** mathjs's `;`: between a matrix's rows (and, in a module's call, between its arguments and its settings: `@table(t, x; rows 2-3)`). */
 export const ROW_SEPARATOR = ';'
 

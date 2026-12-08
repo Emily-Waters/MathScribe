@@ -75,8 +75,8 @@ describe('built-in functions', () => {
 
   it('write their call out as what it stands for', () => {
     const total = builtinFunction(['chem', 'total']) as FunctionMember
-    expect(total.expand('n_Na, n_Cl')).toEqual({ text: '(chem__anySpecies(n_Na) + chem__anySpecies(n_Cl))' })
-    expect(total.expand('')).toEqual({ error: '@chem.total needs the amounts to add: @chem.total(n_Na, n_Cl).' })
+    expect(total.expand(['n_Na', 'n_Cl'])).toEqual({ text: '(chem__anySpecies(n_Na) + chem__anySpecies(n_Cl))' })
+    expect(total.expand([''])).toEqual({ error: '@chem.total needs the amounts to add: @chem.total(n_Na, n_Cl).' })
   })
 
   it('keep a module’s own members out of what a sheet is offered, and say what to write instead', () => {

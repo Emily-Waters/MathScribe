@@ -21,7 +21,7 @@
 import { BUILTIN_CONSTANTS, type BuiltinConstant, type NamespaceConstant } from './constants.ts'
 import { INV_FUNCTION, JOIN, TUPLE_FUNCTION } from './sheet/names.ts'
 import {
-  CALL, CONSTANTS_BLOCK, LATEX_BLOCK, LAYOUT_ARRANGEMENT, LAYOUT_MODIFIER, LAYOUT_STYLE, MEMBER_DOT, NAMESPACE, SIGIL, TITLED_BLOCK,
+  ARGUMENT_JOIN, CALL, CONSTANTS_BLOCK, LATEX_BLOCK, LAYOUT_ARRANGEMENT, LAYOUT_MODIFIER, LAYOUT_STYLE, MEMBER_DOT, NAMESPACE, SIGIL, TITLED_BLOCK,
   type LayoutArrangement, type LayoutModifier, type LayoutStyle, type StepsStart, type StepWord, type STEPS_NOT,
 } from './syntax.ts'
 
@@ -120,8 +120,12 @@ export abstract class FunctionMember extends Member {
     return this.callOf ? this.callOf.path : super.path
   }
 
-  /** The call, as text, written out as what it stands for (its arguments already written out). */
-  abstract expand(args: string): Expansion
+  /**
+   * The call, as text, written out as what it stands for, from its arguments:
+   * each as typed (split at the call's own commas, as the tree reads it), any
+   * built-in call in it written out already. `@f()` has one, empty.
+   */
+  abstract expand(args: readonly string[]): Expansion
 
   /** How it's called, for its description: @chem.mm({formula}). */
   get signature(): string {
@@ -295,8 +299,8 @@ class TupleFunction extends FunctionMember {
     super(CALL.tuple, 'A tuple of values, such as coordinates; @tuple(a, b) = … unpacks one')
   }
 
-  expand(args: string): Expansion {
-    return { text: `${TUPLE_FUNCTION}(${args})` }
+  expand(args: readonly string[]): Expansion {
+    return { text: `${TUPLE_FUNCTION}(${args.join(ARGUMENT_JOIN)})` }
   }
 }
 
@@ -308,9 +312,9 @@ class InvFunction extends FunctionMember {
     super(CALL.inv, 'One over a value, written as its fraction flipped: @inv(m/V) is V/m, @inv(r) is 1/r')
   }
 
-  expand(args: string): Expansion {
-    if (!args.trim()) return { error: `${this.typed} needs the value to flip: ${this.typed}(m/V).` }
-    return { text: `${INV_FUNCTION}(${args})` }
+  expand(args: readonly string[]): Expansion {
+    if (!args.join('').trim()) return { error: `${this.typed} needs the value to flip: ${this.typed}(m/V).` }
+    return { text: `${INV_FUNCTION}(${args.join(ARGUMENT_JOIN)})` }
   }
 }
 

@@ -10,7 +10,7 @@
  *   └─ species     the block naming species, @chem.species { … }
  */
 import {
-  BlockMember, ConstantMember, type Expansion, FunctionMember, LineFormMember, Namespace, SIGIL, splitArgs,
+  BlockMember, ConstantMember, type Expansion, FunctionMember, LineFormMember, Namespace, SIGIL,
 } from '../../lib/plugin.ts'
 import { ANY_SPECIES_FUNCTION, CHEM_FUNCTION, CHEM_NAMESPACE, SPECIES_BLOCK } from './syntax.ts'
 import { ELEMENTS, MOLAR_MASS_UNIT, elementDescription, type ElementSymbol } from './elements.ts'
@@ -24,8 +24,8 @@ class TotalFunction extends FunctionMember {
     super(CHEM_FUNCTION.total, 'Amounts of different species added, as plain amounts')
   }
 
-  expand(args: string): Expansion {
-    const amounts = splitArgs(args).filter(Boolean)
+  expand(args: readonly string[]): Expansion {
+    const amounts = args.filter(Boolean)
     if (!amounts.length) return { error: `${this.typed} needs the amounts to add: ${this.typed}(n_Na, n_Cl).` }
     return { text: `(${amounts.map((a) => `${ANY_SPECIES_FUNCTION}(${a})`).join(' + ')})` }
   }

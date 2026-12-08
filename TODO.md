@@ -394,8 +394,12 @@ tests, or the Create prompt:
       done 2026-12-07: `@table` and `@plot` read their call from the line's
       parts (series `readCall`: name, columns, settings), not `TABLE_CALL` and
       `PLOT_CALL` on its text, both gone (side by side first: 370 calls, none
-      different). Next: a `FunctionMember`'s `expand` given the call's argument
-      parts, not their text (`@chem.total`, the plugin API); a plot's dataset,
+      different). Step 3 done 2026-12-07: built-in calls (`@tuple(…)`,
+      `@chem.total(…)`) are found as the tree's call nodes, not by
+      `BUILTIN_CALL` and `closingBracketAt` on the text (builtinCalls.ts), and
+      a `FunctionMember`'s `expand` gets its arguments split,
+      `expand(args: readonly string[])` (side by side first: 1,123 lines and 15
+      stray calls, none different). Next: a plot's dataset,
       `(t, x)`, split from its parts (plot.ts `bracketedDataset`'s `splitArgs`);
       `@solve` once the constants it expands are expanded on nodes; the
       editor's grid (`tableText.ts`, `tableMenu.ts`) from the tree; then the

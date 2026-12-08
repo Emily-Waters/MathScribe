@@ -42,6 +42,8 @@ export const REFERENCES_TOPICS: readonly PlacedTopic[] = [
             + 'author); @cite[1, 3] cites two at once.',
           'A page or pages cited go after p: @cite[1 p 23], @cite[1 p 23-25], @cite[1 p 23, 2]. Harvard writes (Smith, 2020, p. 23), '
             + 'MLA (Smith 23).',
+          'Two works whose citations would read alike are told apart: Harvard puts a letter after the year, '
+            + '(Smith, 2020a) and (Smith, 2020b), in title order, in the list too; MLA adds the title, (Smith, *Physics*).',
           'Each reference says what\'s known of it, separated by commas: an author "Family, Given" for each, in order, '
             + 'year, title, and what its type needs. The same line suits either style.',
           'Its ⚙ in the editor opens a panel to choose the style and fill in each reference.',

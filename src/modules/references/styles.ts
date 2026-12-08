@@ -15,14 +15,37 @@
 import { REFERENCE_TYPE, CITATION_STYLE, DOI_ADDRESS, MARK, NAME_SEPARATOR, SENTENCE_END, asTyped, italic, link, type CitationStyleName } from './syntax.ts'
 import type { Reference } from './entries.ts'
 
+/**
+ * A reference as a style has it among the others: its year with a letter
+ * (Harvard's 2020a, 2020b, when the same authors have two that year), or cited
+ * with its title (MLA's (Smith, *Physics*), when the same authors have two works).
+ */
+export type Listed = Reference & { readonly citedWithTitle?: boolean }
+
 /** How a style cites and lists references. */
 export interface CitationStyle {
   /** The list's heading: `References`. */
   readonly heading: string
+  /** The references as this style has them among each other, in the same order: what would cite two alike told apart. */
+  distinguish(references: readonly Reference[]): Listed[]
   /** What a citation says of one reference, inside its brackets, and of the page or pages cited in it, if any (`23-25`, as typed): `Smith, 2020, p. 23`. */
-  cite(r: Reference, pages?: string): string
+  cite(r: Listed, pages?: string): string
   /** A reference as listed, as a sheet's text: `Smith, J. (2020) *Physics*. London: Wiley.` */
-  entry(r: Reference): string
+  entry(r: Listed): string
+}
+
+/** The letters that tell apart the same authors' works of one year: 2020a, 2020b. */
+const YEAR_LETTERS = 'abcdefghijklmnopqrstuvwxyz'
+
+/** Each group of references (by `key`, those with one) of more than one, each group in the order they're listed (by title). */
+function alike(references: readonly Reference[], key: (r: Reference) => string | undefined): Reference[][] {
+  const groups = new Map<string, Reference[]>()
+  for (const r of references) {
+    const k = key(r)
+    if (k !== undefined) groups.set(k, [...(groups.get(k) ?? []), r])
+  }
+  const byTitle = (a: Reference, b: Reference) => (a.title ?? '').toLowerCase().localeCompare((b.title ?? '').toLowerCase())
+  return [...groups.values()].filter((g) => g.length > 1).map((g) => [...g].sort(byTitle))
 }
 
 // ---------------------------------------------------------------------------
@@ -112,11 +135,26 @@ function harvardAuthors(authors: readonly string[], name: (author: string) => st
   return listed(authors.map(name), HARVARD.and)
 }
 
+/** Who a Harvard citation names: `Smith and Doe`, `Smith et al.`; a reference without an author, its title. */
+const harvardCited = (r: Reference) => (r.authors.length ? harvardAuthors(r.authors, (a) => nameOf(a).family) : italic(titleOf(r) ?? ''))
+
 const harvard: CitationStyle = {
   heading: HARVARD.heading,
 
+  /** Works whose citations would read alike, the same names and year, with a letter after the year, in title order: 2020a, 2020b (no date a). */
+  distinguish(references) {
+    const letters = new Map<Reference, string>()
+    for (const group of alike(references, (r) => `${harvardCited(r)}${MARK.comma}${r.year ?? HARVARD.noDate}`)) {
+      group.forEach((r, i) => letters.set(r, YEAR_LETTERS[i]))
+    }
+    return references.map((r) => {
+      const letter = letters.get(r)
+      return letter === undefined ? r : { ...r, year: r.year ? `${r.year}${letter}` : `${HARVARD.noDate} ${letter}` }
+    })
+  },
+
   cite(r, pages) {
-    const who = r.authors.length ? harvardAuthors(r.authors, (a) => nameOf(a).family) : italic(titleOf(r) ?? '')
+    const who = harvardCited(r)
     // (The page or pages after the year: (Smith, 2020, p. 23), (Smith, 2020, pp. 23–25).)
     const at = pages ? `${MARK.comma}${isRange(pages) ? HARVARD.pages : HARVARD.page} ${pageRange(pages)}` : ''
     return `${who}${MARK.comma}${r.year ?? HARVARD.noDate}${at}`
@@ -191,19 +229,35 @@ function mlaAuthors(authors: readonly string[]): string {
 /** An article's or page's title as MLA quotes it, its period inside the quotes: “On Springs.” */
 const mlaQuoted = (title: string) => quoted(sentence(title), MARK.double)
 
+/** Who an MLA citation names: `Smith and Doe`, `Smith et al.` (undefined without an author). */
+function mlaCited(r: Reference): string | undefined {
+  if (!r.authors.length) return undefined
+  const families = r.authors.map((a) => nameOf(a).family)
+  return families.length > MLA.most ? `${families[0]}${MLA.etAl}` : families.join(MLA.and)
+}
+
+/** A title as MLA cites it: a book's in italics, an article's or page's in quotes. */
+const mlaCitedTitle = (r: Reference) => {
+  const title = titleOf(r) ?? ''
+  return r.type === REFERENCE_TYPE.book ? italic(title) : quoted(title, MARK.double)
+}
+
 const mla: CitationStyle = {
   heading: MLA.heading,
+
+  /** Works by the same authors, whose citations would read alike, cited with their titles: (Smith, *Physics*). */
+  distinguish(references) {
+    const titled = new Set(alike(references, mlaCited).flat())
+    return references.map((r) => (titled.has(r) ? { ...r, citedWithTitle: true } : r))
+  },
 
   cite(r, pages) {
     // (The page or pages after a space alone, no p.: (Smith 23–25).)
     const at = pages ? `${MARK.space}${pageRange(pages)}` : ''
-    if (r.authors.length) {
-      const families = r.authors.map((a) => nameOf(a).family)
-      return `${families.length > MLA.most ? `${families[0]}${MLA.etAl}` : families.join(MLA.and)}${at}`
-    }
-    // (Without an author, the title: a book's in italics, an article's or page's in quotes.)
-    const title = titleOf(r) ?? ''
-    return `${r.type === REFERENCE_TYPE.book ? italic(title) : quoted(title, MARK.double)}${at}`
+    const who = mlaCited(r)
+    // (Without an author, the title alone; with one whose other works are cited too, after a comma.)
+    if (!who) return `${mlaCitedTitle(r)}${at}`
+    return `${who}${r.citedWithTitle ? `${MARK.comma}${mlaCitedTitle(r)}` : ''}${at}`
   },
 
   entry(r) {
@@ -234,12 +288,13 @@ export const CITATION_STYLES_BY_NAME: Readonly<Record<CitationStyleName, Citatio
 }
 
 /** A citation of some references, in a style: `(Smith, 2020; Lee, 2019)`. */
-export const citation = (style: CitationStyle, cited: readonly { reference: Reference; pages?: string }[]) =>
+export const citation = (style: CitationStyle, cited: readonly { reference: Listed; pages?: string }[]) =>
   bracketed(cited.map((c) => style.cite(c.reference, c.pages)).join(MARK.between))
 
-/** What a reference is listed by: its first author's family name, or its title; then its year. */
-const sortKey = (r: Reference) => [r.authors.length ? nameOf(r.authors[0]).family : r.title ?? '', r.year ?? ''].join(MARK.space).toLowerCase()
+/** What a reference is listed by: its first author's family name, or its title; then its year (2020a before 2020b); then its title. */
+const sortKey = (r: Reference) =>
+  [r.authors.length ? nameOf(r.authors[0]).family : r.title ?? '', r.year ?? '', r.title ?? ''].join(MARK.space).toLowerCase()
 
-/** References in the order a style lists them: by their first author's family name (or title), then year. */
-export const listOrder = (references: readonly Reference[]): Reference[] =>
+/** References in the order a style lists them: by their first author's family name (or title), then year, then title. */
+export const listOrder = <R extends Reference>(references: readonly R[]): R[] =>
   [...references].sort((a, b) => sortKey(a).localeCompare(sortKey(b)))

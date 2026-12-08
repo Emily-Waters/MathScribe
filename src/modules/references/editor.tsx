@@ -122,6 +122,8 @@ function ReferencesEditor({ source, setSource, close }: OutputPanelProps) {
 function ListEditor({ text, indent, replace }: { text: string; indent: string; replace: (text: string) => void }) {
   const [model, update] = useModel(text, indent, replace)
   const style = CITATION_STYLES_BY_NAME[model.settings.style]
+  // (Each as listed among the others: 2020a, 2020b.)
+  const listed = style.distinguish(model.lines.map((l) => l.reference))
   const setLines = (lines: readonly ReferenceLine[]) => update({ ...model, lines })
   const setLine = (i: number, line: ReferenceLine) => setLines(model.lines.map((l, j) => (j === i ? line : l)))
   const move = (i: number, by: number) => {
@@ -155,7 +157,7 @@ function ListEditor({ text, indent, replace }: { text: string; indent: string; r
             : <ReferenceBoxes reference={line.reference} set={(reference) => setLine(i, { reference })} />}
           {line.written === undefined && (
             <p className="ms-refs__preview" title={`As ${CITATION_STYLES.find((s) => s.value === model.settings.style)?.label} lists it`}>
-              <Title text={style.entry(line.reference)} />
+              <Title text={style.entry(listed[i])} />
             </p>
           )}
         </section>

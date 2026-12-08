@@ -8,19 +8,19 @@ import {
   BLOCK_CLOSE, BLOCK_KIND, NodeReader, TOKEN_KIND, blockParts, isToken, statementNodeOf, textOf, type CustomBlock, type SheetReader, type TreeItem,
 } from '../../lib/plugin.ts'
 import { REFERENCES_TYPE, type ReferencesData } from './block.ts'
-import { LIST_SETTINGS, REFERENCE_SETTINGS, type Reference } from './entries.ts'
+import { LIST_SETTINGS, REFERENCE_SETTINGS } from './entries.ts'
 import { REFERENCES_NODE } from './grammar.ts'
-import { CITATION_STYLES_BY_NAME, citation, listOrder, type CitationStyle } from './styles.ts'
+import { CITATION_STYLES_BY_NAME, citation, listOrder, type CitationStyle, type Listed } from './styles.ts'
 import { CITE_NAME, REFERENCES_NAME, type Cited } from './syntax.ts'
 import { openerSettingsText } from './text.ts'
 
 /** A sheet's references, as its reader found them: what a citation cites, and how. */
 export class SheetReferences {
   /** The style they're cited in (the list's), and each reference, in the order written (`@cite[1]` the first); none without a list. */
-  private list: { style: CitationStyle; references: readonly Reference[] } | undefined
+  private list: { style: CitationStyle; references: readonly Listed[] } | undefined
 
   /** The sheet's list, as it's read. */
-  set(style: CitationStyle, references: readonly Reference[]): void {
+  set(style: CitationStyle, references: readonly Listed[]): void {
     this.list = { style, references }
   }
 
@@ -74,8 +74,10 @@ export class ReferencesReader extends NodeReader {
       lineError ??= read.error && `Line ${b.line.number}: ${read.error}`
       return read.settings
     })
-    this.references.set(style, references)
-    const data: ReferencesData = { heading: style.heading, entries: listOrder(references).map((r) => style.entry(r)) }
+    // (As the style has them among each other: the same authors' two works of a year told apart, 2020a and 2020b.)
+    const listed = style.distinguish(references)
+    this.references.set(style, listed)
+    const data: ReferencesData = { heading: style.heading, entries: listOrder(listed).map((r) => style.entry(r)) }
     const error = !item.closer ? `The ${REFERENCES_NAME} block on line ${line.number} is missing its closing ${BLOCK_CLOSE}.`
       : settingsError ?? lineError
     this.list = {

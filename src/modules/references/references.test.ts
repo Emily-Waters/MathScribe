@@ -130,6 +130,31 @@ describe('the styles', () => {
   })
 })
 
+describe('the same authors’ works told apart', () => {
+  const springs = 'author "Smith, John", year 2020, title "Springs"'
+  const atoms = 'author "Smith, John", year 2020, title "Atoms"'
+  const later = 'author "Smith, John", year 2021, title "Waves"'
+  const cited = '> @cite[1], @cite[2 p 4] and @cite[3].'
+
+  it('in Harvard, by a letter after the year, in title order, in the citation and the list', () => {
+    const { blocks } = sheet(`${cited}\n${list([springs, atoms, later])}`)
+    expect(firstText(blocks).text).toBe('(Smith, 2020b), (Smith, 2020a, p. 4) and (Smith, 2021).')
+    expect((listsOf(blocks)[0].data as ReferencesData).entries).toEqual([
+      'Smith, J. (2020a) *Atoms*.', 'Smith, J. (2020b) *Springs*.', 'Smith, J. (2021) *Waves*.',
+    ])
+  })
+
+  it('in Harvard, an undated pair as no date a and b; other authors’ works of the year are left alone', () => {
+    const { blocks } = sheet(`> @cite[1] @cite[2] @cite[3]\n${list(['author "Lee, A", title "B"', 'author "Lee, A", title "A"', 'author "Doe, J", year 2020'])}`)
+    expect(firstText(blocks).text).toBe('(Lee, no date b) (Lee, no date a) (Doe, 2020)')
+  })
+
+  it('in MLA, by the title after the author, for every work of the same authors', () => {
+    const { blocks } = sheet(`${cited}\n${list([springs, atoms, ARTICLE], 'mla')}`)
+    expect(firstText(blocks).text).toBe('(Smith, *Springs*), (Smith, *Atoms* 4) and (Lee).')
+  })
+})
+
 describe('the panel’s text', () => {
   const text = list([BOOK, ARTICLE], 'mla')
 

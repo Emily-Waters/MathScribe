@@ -79,6 +79,10 @@ v:"Speed v_x" = [x / t]
 salts = ["{KCl}", "{KBr}", "{KI}", "{NaCl}", "{NaBr}"]
 @table(t, x, v; title "Runs, timed", labels salts)
 @table(x[t > 0.2 s]; lines header) // the later points
+@layout.hidden {
+    salt:"" = salts
+}
+@table(salt, t; numbers off) // a column shown without a name: its header empty
 @table(title "Observations (by eye)", lines header) {  // typed, cell by cell
     Salt     | Mass $m$  | Colour      | Note
     {KCl}    | {{x[2]}}  | white       |

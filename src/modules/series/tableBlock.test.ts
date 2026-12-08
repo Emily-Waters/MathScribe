@@ -198,6 +198,12 @@ describe('a table’s row labels', () => {
     expect(tableOf(`t = [0.10 s, 0.20 s, 0.30 s]\nsalts = ["KCl", "KBr"]\n@table(t; labels salts)`)).toContain('\t\t & $0.30$ \\\\')
   })
 
+  it('may be a column of its own, under an empty header when shown without a name (no `$$`, which LaTeX reads as display maths)', () => {
+    const table = tableOf(`${DATA}salts:"" = ["KCl", "KBr"]\n@table(salts, t; numbers off)`)
+    expect(table).toContain('\t\t & \\textbf{\\boldmath $t\\,\\left[\\mathrm{s}\\right]$} \\\\')
+    expect(table).not.toContain('$$')
+  })
+
   it('must be a series', () => {
     expect(sheet(`${DATA}@table(t; labels nope)`).blocks.at(-1)).toMatchObject({ error: expect.stringMatching(/^nope isn't a series, so it can't label the rows/) })
   })

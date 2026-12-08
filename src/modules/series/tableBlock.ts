@@ -59,8 +59,10 @@ const TABULAR = {
    * bold text so the words in it (a display name's `\text`) are bold too.
    */
   bold: (text: string) => `\\textbf{\\boldmath ${text}}`,
-  boldMaths: (tex: string) => `\\textbf{\\boldmath $${tex}$}`,
-  maths: (tex: string) => `$${tex}$`,
+  // (An empty cell stays empty: `$$`, with nothing between, starts display maths, which can't be in a cell.
+  // A series shown without a name, `names:"" = […]`, has an empty header.)
+  boldMaths: (tex: string) => (tex ? `\\textbf{\\boldmath $${tex}$}` : ''),
+  maths: (tex: string) => (tex ? `$${tex}$` : ''),
   /** A cell over `span` columns, its own column spec (`c`, with any rules), and a rule under columns `from` to `to` (from 1). */
   multicolumn: (span: number, spec: string, cell: string) => `\\multicolumn{${span}}{${spec}}{${cell}}`,
   cline: (from: number, to: number) => `\\cline{${from}-${to}}`,

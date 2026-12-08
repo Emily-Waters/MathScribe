@@ -40,6 +40,8 @@ export const REFERENCES_TOPICS: readonly PlacedTopic[] = [
           'A sheet has one @references block.',
           '@cite[n] cites the nth reference as written in the block (the list itself is in the style\'s order, by '
             + 'author); @cite[1, 3] cites two at once.',
+          'A page or pages cited go after p: @cite[1 p 23], @cite[1 p 23-25], @cite[1 p 23, 2]. Harvard writes (Smith, 2020, p. 23), '
+            + 'MLA (Smith 23).',
           'Each reference says what\'s known of it, separated by commas: an author "Family, Given" for each, in order, '
             + 'year, title, and what its type needs. The same line suits either style.',
           'Its ⚙ in the editor opens a panel to choose the style and fill in each reference.',
@@ -47,7 +49,7 @@ export const REFERENCES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            '> Hooke\'s law holds for small extensions @cite[1], as later measured @cite[2].',
+            '> Hooke\'s law holds for small extensions @cite[1], as later measured @cite[2 p 50-52].',
             '@references {',
             '    author "Smith, John", author "Doe, Jane", year 2020, title "Fundamentals of Physics", publisher "Wiley", place "London", edition 2',
             '    type article, author "Lee, Ann", year 2019, title "On springs", publication "Journal of Physics", volume 12, issue 3, pages 45-67',

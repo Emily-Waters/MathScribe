@@ -11,7 +11,7 @@ import { REFERENCES_TYPE, type ReferencesData } from './block.ts'
 import { LIST_SETTINGS, REFERENCE_SETTINGS, type Reference } from './entries.ts'
 import { REFERENCES_NODE } from './grammar.ts'
 import { CITATION_STYLES_BY_NAME, citation, listOrder, type CitationStyle } from './styles.ts'
-import { CITE_NAME, REFERENCES_NAME } from './syntax.ts'
+import { CITE_NAME, REFERENCES_NAME, type Cited } from './syntax.ts'
 import { openerSettingsText } from './text.ts'
 
 /** A sheet's references, as its reader found them: what a citation cites, and how. */
@@ -29,16 +29,16 @@ export class SheetReferences {
     this.list = undefined
   }
 
-  /** A citation of references by their numbers (from 1), as the style writes it: `(Smith, 2020)`; or why it can't be. */
-  cite(numbers: readonly number[]): { text: string } | { error: string } {
+  /** A citation of references by their numbers (from 1), with any pages, as the style writes it: `(Smith, 2020, p. 23)`; or why it can't be. */
+  cite(cited: readonly Cited[]): { text: string } | { error: string } {
     const list = this.list
     if (!list) return { error: `there's no ${REFERENCES_NAME} block in the sheet to cite from.` }
-    const missing = numbers.find((n) => !list.references[n - 1])
+    const missing = cited.find((c) => !list.references[c.n - 1])
     if (missing !== undefined) {
       const count = list.references.length
-      return { error: `there's no reference ${missing}: the ${REFERENCES_NAME} block lists ${count === 1 ? 'one' : count}.` }
+      return { error: `there's no reference ${missing.n}: the ${REFERENCES_NAME} block lists ${count === 1 ? 'one' : count}.` }
     }
-    return { text: citation(list.style, numbers.map((n) => list.references[n - 1])) }
+    return { text: citation(list.style, cited.map((c) => ({ reference: list.references[c.n - 1], pages: c.pages }))) }
   }
 }
 

@@ -15,7 +15,7 @@ import { REFERENCES_GRAMMAR } from './grammar.ts'
 import { REFERENCES_TOPICS } from './language.ts'
 import { referencesMenu } from './menu.ts'
 import { ReferencesReader, SheetReferences } from './reader.ts'
-import { CITATIONS, CITE_NAME, REFERENCES_BLOCK, citedNumbers } from './syntax.ts'
+import { CITATIONS, CITE_NAME, REFERENCES_BLOCK, citedOf } from './syntax.ts'
 import { ReferencesView } from './view.tsx'
 
 /** The references module's kinds of block (one object, as blockKinds asks). */
@@ -37,7 +37,7 @@ export class ReferencesModule extends EngineModule implements ReadsLines {
     if (!text.includes(CITE_NAME)) return { text }
     let error: string | undefined
     const filled = outsideMaths(text, (part) => part.replace(CITATIONS, (whole, cited: string) => {
-      const cites = this.references.cite(citedNumbers(cited))
+      const cites = this.references.cite(citedOf(cited))
       if ('text' in cites) return cites.text
       error ??= `${whole}: ${cites.error}`
       return whole

@@ -43,7 +43,7 @@ export const REFERENCES_GRAMMAR: ModuleGrammar = {
     [REFERENCES_NODE.block]: 'An @references block: its opener, its references, and its }',
   } satisfies Record<(typeof REFERENCES_NODE)[keyof typeof REFERENCES_NODE], string>,
   tokenKinds: {
-    [REFERENCES_TOKEN.citation]: 'A citation of the sheet’s references in text: @cite[1], @cite[1, 3]',
+    [REFERENCES_TOKEN.citation]: 'A citation of the sheet’s references in text: @cite[1], @cite[1, 3], @cite[1 p 23]',
   } satisfies Record<(typeof REFERENCES_TOKEN)[keyof typeof REFERENCES_TOKEN], string>,
   contexts: [{ name: REFERENCES_CONTEXT, lineKind: REFERENCES_NODE.entry, content: CONTENT.whole }],
   textRules: [CITATION_RULE],

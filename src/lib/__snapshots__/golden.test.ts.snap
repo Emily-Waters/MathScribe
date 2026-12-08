@@ -1728,7 +1728,7 @@ exports[`the Reference tab’s examples > Plot settings: ylabel "Force" 1`] = `
 3: \\begingatheredx = [(0.50 ± 0.01) m/s] t + (0.000 ± 0.004) m R^2 = 0.9997,\\quad \\chi^2_\\nu = 0.23\\quad \\text(weighted by \\delta x\\text)\\endgathered"
 `;
 
-exports[`the Reference tab’s examples > References: > Hooke's law holds for small extensions @cite[1], as later measured @cite[2]. 1`] = `"2: "`;
+exports[`the Reference tab’s examples > References: > Hooke's law holds for small extensions @cite[1], as later measured @cite[2 p 50-52]. 1`] = `"2: "`;
 
 exports[`the Reference tab’s examples > References: @references(style mla) { 1`] = `"2: "`;
 

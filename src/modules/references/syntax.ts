@@ -24,10 +24,22 @@ export const CITE = 'cite'
 /** A citation as typed starts with this: `@cite`. */
 export const CITE_NAME = `${SIGIL}${CITE}`
 
-/** What a citation cites: its references' numbers, between square brackets, `@cite[1]` or `@cite[1, 3]`. */
-const CITED = src`\s*\d+(?:\s*${lit(SEPARATOR)}\s*\d+)*\s*`
+/** Before the page or pages cited in a reference: `@cite[1 p 23]`. */
+export const PAGE_WORD = 'p'
 
-/** A citation in text: `@cite[2]`, `@cite[1, 3]` (its group `cited`: the numbers). */
+/** The page or pages cited: `23`, `23-25`, `xii` (anything up to a space, a comma or the bracket). */
+const PAGES = src`[^\s${inClass(SEPARATOR, SQUARE_BRACKETS.close)}]+`
+
+/** One reference cited: its number, and any page or pages after `p`, `1 p 23-25`. */
+const CITED_ONE = src`\d+(?:\s+${PAGE_WORD}\s+${PAGES})?`
+
+/** What a citation cites: its references, between square brackets, `@cite[1]`, `@cite[1 p 23]`, `@cite[1, 3 p 4-5]`. */
+const CITED = src`\s*${CITED_ONE}(?:\s*${lit(SEPARATOR)}\s*${CITED_ONE})*\s*`
+
+/** One reference cited, read (its groups: `n`, and `pages` if it has them). */
+const CITED_ONE_PATTERN = regex(src`^\s*${named('n', src`\d+`)}(?:\s+${PAGE_WORD}\s+${named('pages', PAGES)})?\s*$`)
+
+/** A citation in text: `@cite[2]`, `@cite[1, 3]`, `@cite[1 p 23]` (its group `cited`: what's between the brackets). */
 const CITATION_SOURCE = src`${lit(CITE_NAME)}${lit(SQUARE_BRACKETS.open)}${named('cited', CITED)}${lit(SQUARE_BRACKETS.close)}`
 
 /** Every citation in some text. */
@@ -36,12 +48,21 @@ export const CITATIONS = regex(CITATION_SOURCE, 'g')
 /** A citation at a position (for the tree: `lastIndex` set first). */
 export const CITATION_AT = regex(CITATION_SOURCE, 'y')
 
-/** A citation's numbers, from its `cited` group: `1, 3` → [1, 3]. */
-export const citedNumbers = (cited: string): number[] => cited.split(SEPARATOR).map((n) => Number(n.trim()))
+/** A reference cited: its number (from 1), and the page or pages cited in it, if any (`23-25`, as typed). */
+export interface Cited {
+  readonly n: number
+  readonly pages?: string
+}
 
-/** A citation as it's written, for its numbers: `@cite[1, 3]`. */
-export const citationText = (numbers: readonly number[]) =>
-  `${CITE_NAME}${SQUARE_BRACKETS.open}${numbers.join(`${SEPARATOR} `)}${SQUARE_BRACKETS.close}`
+/** What a citation cites, from its `cited` group: `1 p 23, 3` → [{ n: 1, pages: '23' }, { n: 3 }]. */
+export const citedOf = (cited: string): Cited[] => cited.split(SEPARATOR).map((one) => {
+  const { n, pages } = CITED_ONE_PATTERN.exec(one)!.groups!
+  return pages ? { n: Number(n), pages } : { n: Number(n) }
+})
+
+/** A citation as it's written: `@cite[1, 3]`, `@cite[1 p 23]`. */
+export const citationText = (cited: readonly Cited[]) =>
+  `${CITE_NAME}${SQUARE_BRACKETS.open}${cited.map((c) => (c.pages ? `${c.n} ${PAGE_WORD} ${c.pages}` : `${c.n}`)).join(`${SEPARATOR} `)}${SQUARE_BRACKETS.close}`
 
 /** The citation styles. */
 export const CITATION_STYLE = words({ harvard: 'harvard', mla: 'mla' })

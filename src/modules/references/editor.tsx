@@ -78,7 +78,7 @@ const fieldValue = (key: Field['key'], typed: string) => {
 
 /** What the panel says, under it. */
 const HELP = `Each reference is a line of the ${REFERENCES_NAME} block. Cite one in text with its number: `
-  + `${citationText([1])}, or several, ${citationText([1, 3])}. The list goes on a page of its own at the end, in the style's order.`
+  + `${citationText([{ n: 1 }])}, a page or pages in it, ${citationText([{ n: 1, pages: '23-25' }])}, or several, ${citationText([{ n: 1 }, { n: 3 }])}. The list goes on a page of its own at the end, in the style's order.`
 
 /**
  * The model, kept as it's typed (a box's spaces as they're typed, and a
@@ -143,7 +143,7 @@ function ListEditor({ text, indent, replace }: { text: string; indent: string; r
         <section key={i} className="ms-refs__entry" aria-label={`Reference ${i + 1}`}>
           <header className="ms-refs__entry-head">
             <span className="ms-refs__number">{`${i + 1}`}</span>
-            <code className="ms-refs__cite" title="Cite it with this, in text">{citationText([i + 1])}</code>
+            <code className="ms-refs__cite" title="Cite it with this, in text">{citationText([{ n: i + 1 }])}</code>
             <span className="ms-refs__spacer" />
             <button className="ms-refs__tool" title="Move it up (its number changes)" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
             <button className="ms-refs__tool" title="Move it down (its number changes)" aria-label="Move down" disabled={i === model.lines.length - 1} onClick={() => move(i, 1)}>↓</button>

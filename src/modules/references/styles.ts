@@ -19,8 +19,8 @@ import type { Reference } from './entries.ts'
 export interface CitationStyle {
   /** The list's heading: `References`. */
   readonly heading: string
-  /** What a citation says of one reference, inside its brackets: `Smith, 2020`. */
-  cite(r: Reference): string
+  /** What a citation says of one reference, inside its brackets, and of the page or pages cited in it, if any (`23-25`, as typed): `Smith, 2020, p. 23`. */
+  cite(r: Reference, pages?: string): string
   /** A reference as listed, as a sheet's text: `Smith, J. (2020) *Physics*. London: Wiley.` */
   entry(r: Reference): string
 }
@@ -115,9 +115,11 @@ function harvardAuthors(authors: readonly string[], name: (author: string) => st
 const harvard: CitationStyle = {
   heading: HARVARD.heading,
 
-  cite(r) {
+  cite(r, pages) {
     const who = r.authors.length ? harvardAuthors(r.authors, (a) => nameOf(a).family) : italic(titleOf(r) ?? '')
-    return `${who}${MARK.comma}${r.year ?? HARVARD.noDate}`
+    // (The page or pages after the year: (Smith, 2020, p. 23), (Smith, 2020, pp. 23–25).)
+    const at = pages ? `${MARK.comma}${isRange(pages) ? HARVARD.pages : HARVARD.page} ${pageRange(pages)}` : ''
+    return `${who}${MARK.comma}${r.year ?? HARVARD.noDate}${at}`
   },
 
   entry(r) {
@@ -192,14 +194,16 @@ const mlaQuoted = (title: string) => quoted(sentence(title), MARK.double)
 const mla: CitationStyle = {
   heading: MLA.heading,
 
-  cite(r) {
+  cite(r, pages) {
+    // (The page or pages after a space alone, no p.: (Smith 23–25).)
+    const at = pages ? `${MARK.space}${pageRange(pages)}` : ''
     if (r.authors.length) {
       const families = r.authors.map((a) => nameOf(a).family)
-      return families.length > MLA.most ? `${families[0]}${MLA.etAl}` : families.join(MLA.and)
+      return `${families.length > MLA.most ? `${families[0]}${MLA.etAl}` : families.join(MLA.and)}${at}`
     }
     // (Without an author, the title: a book's in italics, an article's or page's in quotes.)
     const title = titleOf(r) ?? ''
-    return r.type === REFERENCE_TYPE.book ? italic(title) : quoted(title, MARK.double)
+    return `${r.type === REFERENCE_TYPE.book ? italic(title) : quoted(title, MARK.double)}${at}`
   },
 
   entry(r) {
@@ -230,7 +234,8 @@ export const CITATION_STYLES_BY_NAME: Readonly<Record<CitationStyleName, Citatio
 }
 
 /** A citation of some references, in a style: `(Smith, 2020; Lee, 2019)`. */
-export const citation = (style: CitationStyle, cited: readonly Reference[]) => bracketed(cited.map((r) => style.cite(r)).join(MARK.between))
+export const citation = (style: CitationStyle, cited: readonly { reference: Reference; pages?: string }[]) =>
+  bracketed(cited.map((c) => style.cite(c.reference, c.pages)).join(MARK.between))
 
 /** What a reference is listed by: its first author's family name, or its title; then its year. */
 const sortKey = (r: Reference) => [r.authors.length ? nameOf(r.authors[0]).family : r.title ?? '', r.year ?? ''].join(MARK.space).toLowerCase()

@@ -37,6 +37,14 @@ describe('@cite in text', () => {
     expect(firstText(sheet(`> Both @cite[2, 1].\n${list([BOOK, ARTICLE])}`).blocks).text).toBe('Both (Lee, 2019; Smith and Doe, 2020).')
   })
 
+  it('cites a page or pages, after p, as the style does', () => {
+    const cited = '> See @cite[1 p 23], @cite[2 p 45-47] and @cite[1 p xii, 2].'
+    expect(firstText(sheet(`${cited}\n${list([BOOK, ARTICLE])}`).blocks).text)
+      .toBe('See (Smith and Doe, 2020, p. 23), (Lee, 2019, pp. 45–47) and (Smith and Doe, 2020, p. xii; Lee, 2019).')
+    expect(firstText(sheet(`${cited}\n${list([BOOK, ARTICLE], 'mla')}`).blocks).text)
+      .toBe('See (Smith and Doe 23), (Lee 45–47) and (Smith and Doe xii; Lee).')
+  })
+
   it('says when there is no such reference, or no list, leaving the citation as typed', () => {
     const missing = firstText(sheet(`> See @cite[3].\n${list([BOOK])}`).blocks)
     expect(missing.text).toBe('See @cite[3].')

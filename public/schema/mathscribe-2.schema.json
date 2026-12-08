@@ -2548,7 +2548,7 @@
       }
     },
     "token.citation": {
-      "description": "A citation of the sheet’s references in text: @cite[1], @cite[1, 3] (ReferencesModule)",
+      "description": "A citation of the sheet’s references in text: @cite[1], @cite[1, 3], @cite[1 p 23] (ReferencesModule)",
       "type": "object",
       "required": [
         "t",

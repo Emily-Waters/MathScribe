@@ -50,6 +50,19 @@ describe('the expression lexer', () => {
     expect(lexed('5.0 m v')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:5.0 ${TOKEN_KIND.unit}:m) ${TOKEN_KIND.symbol}:v`)
   })
 
+  it('reads a group of units in brackets after a joiner as part of the unit, after a number or `to`', () => {
+    expect(lexed('4.18 J/(g*celsius)')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:4.18 ${TOKEN_KIND.unit}:J/(g*celsius))`)
+    expect(lexed('8.31 J/(mol K)^2')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:8.31 ${TOKEN_KIND.unit}:J/(mol K)^2)`)
+    expect(lexed('c to J/(mol*(K))')).toBe(`${TOKEN_KIND.symbol}:c ${TOKEN_KIND.keyword}:to ${TOKEN_KIND.unit}:J/(mol*(K))`)
+  })
+
+  it('leaves a group with anything but units in it, or one left open, as maths', () => {
+    for (const line of ['5 m/(2 s)', '5 m/(t_1 - t_0)', '5 m/(s', '5 m/()']) {
+      expect(lexed(line), line).toContain(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:5 ${TOKEN_KIND.unit}:m) `)
+    }
+    expect(lexed('5 m/(s) + (x)')).toContain(`${TOKEN_KIND.unit}:m/(s)) `)
+  })
+
   it('reads a call as a node: its name, its brackets and what is between them', () => {
     expect(lexed('sqrt(x + 1)')).toBe(
       `${NODE_KIND.call}(${TOKEN_KIND.symbol}:sqrt ${TOKEN_KIND.delimiter}:( ${TOKEN_KIND.symbol}:x ${TOKEN_KIND.delimiter}:+ ${TOKEN_KIND.number}:1 ${TOKEN_KIND.delimiter}:))`,

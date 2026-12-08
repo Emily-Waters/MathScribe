@@ -18,7 +18,7 @@ import {
   ASSIGN, CARRIED_JOIN, CONSTANT_PRECISION, DOTTED_NAME, MATHJS_DELIMITERS, MATHJS_NAMED_DELIMITERS, NAME, NAME_CHAR, NAME_CHAR_RE, NUMBER, QUOTE, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR,
   SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, UNCERTAINTY_WORDS, inClass, regex, src,
 } from '../syntax.ts'
-import { FIRST_UNIT, POWER, isUnitName, nextUnit } from '../engine/core/literals.ts'
+import { FIRST_UNIT, POWER, isUnitName, nextUnit, unitGroupAt } from '../engine/core/literals.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 
 // ---------------------------------------------------------------------------
@@ -352,7 +352,9 @@ export function closingBracket(text: string, open: number, end: number): number 
  * more of mathjs's units, joined by `*`, `/` or `·`, each with a power
  * (`m/s^2`, `kg*m^2`); and, after `to` (`spaced`), by spaces too, as mathjs
  * reads a conversion's unit (`to N m`, newton metres; after a number a space
- * ends it: `1/2 m v^2`). Its length, or 0 if there isn't one.
+ * ends it: `1/2 m v^2`). A group in brackets after a joiner is part of it when
+ * all that's inside is a unit, read as after `to` (`J/(g*celsius)`, `J/(mol K)`);
+ * one with anything else in it is maths (`m/(2 s)`). Its length, or 0 if there isn't one.
  */
 export function unitAt(text: string, pos: number, spaced = false): number {
   FIRST_UNIT.lastIndex = pos
@@ -367,6 +369,13 @@ export function unitAt(text: string, pos: number, spaced = false): number {
   }
   power()
   for (;;) {
+    const group = unitGroupAt(text, end)
+    if (group) {
+      if (!isWholeUnit(group.inner)) break
+      end = group.end
+      power()
+      continue
+    }
     const next = nextUnit(text, end, spaced)
     // (After a space, a word of the language's own ends it, though mathjs has a unit by its name: `to m in cm`.)
     if (!next || (next.joiner.trim() === '' && KEYWORDS.has(next.name))) break
@@ -374,6 +383,12 @@ export function unitAt(text: string, pos: number, spaced = false): number {
     power()
   }
   return end - pos
+}
+
+/** Whether all of a bracketed group's text (but spaces at its end) is a unit. */
+function isWholeUnit(inner: string): boolean {
+  const length = unitAt(inner, 0, true)
+  return length > 0 && length === inner.trimEnd().length
 }
 
 /** Spaces and tabs at a position: their length. */

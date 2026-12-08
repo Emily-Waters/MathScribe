@@ -197,6 +197,8 @@
     tau = 5.0 N * 0.20 m
     m = 2.0 kg
     tau to N m   // after to, the unit runs on: newton metres, though m is a variable here: 1.0 N m
+    c_w = 4.18 J/(g*celsius)   // a group of units in brackets is part of the unit: J/(g·°C)
+    c_w to J/(kg K)   // 4180 J/(kg·K)
 }
 
 @scope(## Sig figs in arithmetic) {

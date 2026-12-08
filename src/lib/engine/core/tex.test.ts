@@ -22,4 +22,12 @@ describe('a unit, typeset', () => {
     expect(c.tex).toContain(unit)
     expect(q.tex).toContain(unit)
   })
+
+  it('reads a unit with a group in brackets as one unit, shown and worked out as written', () => {
+    const [, c, q] = lines('m = 2.500 g\nc = 4.180 J/(g*celsius)\nq:J = m * c * 10.00 celsius')
+    expect(c.tex).toContain('\\mathrm{J}/(\\mathrm{g}\\cdot {}^{\\circ}\\mathrm{C})')
+    expect(c.tex).not.toContain('\\mathrm{g}\\cdot \\mathrm{celsius}')
+    expect(q.error).toBeUndefined()
+    expect(q.tex).toContain('104.5')
+  })
 })

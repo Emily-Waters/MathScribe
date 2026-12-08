@@ -1058,6 +1058,24 @@ active task list stays lean while preserving the full paper trail.
       with `m` a variable. A unit in brackets after `to`, `to J/(mol K)`, still
       reads only `J` (mathjs reads it right): left for now.
 
+- [x] `[high]` **A unit in brackets, after a number or `to`** (2026-12-04;
+      after a number too, 2026-12-08): `x to J/(mol K)` and `2.09
+      J/(g*celsius)` read only `J` as the unit, the rest as maths (an error
+      node after `to`; a group of symbols after a number, shown as variables),
+      though mathjs reads both right. Read the brackets into the unit, as `N m`
+      is after `to` ("The tree reads `x to N m` differently from mathjs",
+      CHANGELOG).
+      Resolved (2026-12-08): a group in brackets after a unit's joiner (`/`,
+      `*`, `·`) is part of the unit when all that's inside it is a unit, read
+      as after `to` (spaces join): `J/(g*celsius)`, `J/(mol K)^2`, groups
+      inside groups. `literals.ts`'s `unitGroupAt` finds the group; the lexer
+      (`unitAt`, `isWholeUnit`) and the writer (`readUnit`, `J/(mol*K)` for
+      mathjs) each read what's inside. A group with anything else in it, or
+      left open, is maths as before (`m/(2 s)`, `m/(t_1 - t_0)`). No error or
+      warning (Emily). So `4.18 J/(g*celsius)` is highlighted as a unit and
+      shown J/(g·°C). In the behaviours sheet (Unit conversions); tests in
+      `lexer.test.ts` and `tex.test.ts`.
+
 - [x] `[high]` **`7e1 ms` for 0.07 s** (part of "Units shown as a reader
       expects", 2026-11-30): `2.35 s - 2.28 s` shows `7e1 ms`, not 0.07 s: a
       prefix and scientific notation where plain digits read best.

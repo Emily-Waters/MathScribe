@@ -1,5 +1,5 @@
 /** Unit literals (`9.81 m/s^2` as a number times a unit) and numbers kept as typed. */
-import { KEYWORD, MEMBER_DOT, NAME, NAME_CHAR, ROUND_BRACKETS, SOME_SPACES, SPACES, inClass, lit, regex, src } from '../../syntax.ts'
+import { KEYWORD, MEMBER_DOT, NAME, NAME_CHAR, OPERATOR, ROUND_BRACKETS, SOME_SPACES, SPACES, inClass, lit, regex, src } from '../../syntax.ts'
 import {
   LIBRARY_IN, convert, formatValue, inSI, isValuelessUnit, quantity, sameDimension, unitNames as libraryUnitNames, unitParts, unitText,
 } from '../../maths/library/index.ts'
@@ -86,7 +86,11 @@ const NOT_GOING_ON = src`(?!${NAME_CHAR}|${lit(OPEN)})`
 /** A unit's name, which may start with a typed micro sign (µm). */
 export const UNIT_WORD = src`(?:[µμ](?=[A-Za-z]))?[A-Za-z]+`
 export const FIRST_UNIT = regex(src`${SPACES}(${UNIT_WORD})${NOT_GOING_ON}`, 'y')
-export const NEXT_UNIT = regex(src`([*/·])(${UNIT_WORD})${NOT_GOING_ON}`, 'y')
+/** What joins one unit of a compound one to the next: `*`, `/` or `·`. */
+const UNIT_JOINER = src`[*/·]`
+export const NEXT_UNIT = regex(src`(${UNIT_JOINER})(${UNIT_WORD})${NOT_GOING_ON}`, 'y')
+/** A joiner and an opening bracket: where a group of units may start, `/(`. */
+const GROUP_OPENS = regex(src`(${UNIT_JOINER})${lit(OPEN)}`, 'y')
 /**
  * The next unit of a conversion's, after spaces: a product, as mathjs reads one
  * (`to N m` is newton metres). Only after `to`: after a number, a space ends the
@@ -116,12 +120,41 @@ export function nextUnit(text: string, at: number, spaced: boolean): NextUnit | 
   return { joiner: next[0].slice(0, -next[1].length), name: next[1], end: SPACED_UNIT.lastIndex }
 }
 
+/** A bracketed group after a joiner, `/(g*celsius)`: the joiner, what's inside the brackets, and where the group ends. */
+export interface UnitGroup {
+  readonly joiner: string
+  readonly inner: string
+  readonly end: number
+}
+
+/**
+ * The bracketed group after a joiner at `at` (`/(g*celsius)` in `J/(g*celsius)`),
+ * whatever is inside it; undefined if there's none, or it isn't closed. Whether
+ * what's inside is a unit is for the reader to say (tree/lexer.ts unitAt, readUnit).
+ */
+export function unitGroupAt(text: string, at: number): UnitGroup | undefined {
+  GROUP_OPENS.lastIndex = at
+  const opens = GROUP_OPENS.exec(text)
+  if (!opens) return undefined
+  const start = GROUP_OPENS.lastIndex
+  let depth = 1
+  for (let i = start; i < text.length; i++) {
+    if (text[i] === OPEN) depth++
+    else if (text[i] === CLOSE && --depth === 0) return { joiner: opens[1], inner: text.slice(start, i), end: i + 1 }
+  }
+  return undefined
+}
+
+/** How mathjs joins the next unit or group, for what was typed between: `/` divides, anything else multiplies. */
+const joinedAs = (joiner: string) => (joiner === OPERATOR.divide ? OPERATOR.divide : OPERATOR.multiply)
+
 /** A power's brackets, left out of the unit: `^(-1)` → `^-1`. */
 const POWER_BRACKETS = regex(src`[${inClass(OPEN, CLOSE)}]`, 'g')
 
 /**
  * Read a unit expression like `m/s^2` or `kg*m^2` starting at `pos`, from a unit
- * token's text (a conversion's may be joined by spaces too, `N m`: written `N*m`).
+ * token's text (a conversion's may be joined by spaces too, `N m`: written `N*m`;
+ * a group in brackets is read the same way, `J/(mol K)`: written `J/(mol*K)`).
  */
 export function readUnit(src: string, pos: number): { text: string; end: number } | null {
   FIRST_UNIT.lastIndex = pos
@@ -141,9 +174,18 @@ export function readUnit(src: string, pos: number): { text: string; end: number 
   readPower()
 
   for (;;) {
+    const group = unitGroupAt(src, end)
+    if (group) {
+      const inner = readUnit(group.inner, 0)
+      if (!inner || inner.end !== group.inner.trimEnd().length) break
+      text += `${joinedAs(group.joiner)}${OPEN}${inner.text}${CLOSE}`
+      end = group.end
+      readPower()
+      continue
+    }
     const next = nextUnit(src, end, true)
     if (!next) break
-    text += (next.joiner === '/' ? '/' : '*') + withMicroPrefix(next.name)
+    text += joinedAs(next.joiner) + withMicroPrefix(next.name)
     end = next.end
     readPower()
   }

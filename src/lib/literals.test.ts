@@ -188,7 +188,6 @@ const FINDINGS: ReadonlyMap<string, Finding[]> = new Map(
 
 /** Each file still to move onto named punctuation and built patterns, and how many it has left. */
 const KNOWN: Readonly<Record<string, number>> = {
-  'lib/engine/core/literals.ts': 3,
   'lib/engine/core/normalise.ts': 1,
   'lib/engine/core/tex.ts': 19,
   'modules/chemistry/species.ts': 2,

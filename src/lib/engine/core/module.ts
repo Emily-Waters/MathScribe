@@ -270,6 +270,32 @@ export interface LookSetting {
   notATuple: string
 }
 
+/**
+ * The looks a module gives tuples (EngineModule.tupleLooks): which tuples have
+ * one, and how a tuple and a name holding one are drawn in it. Each answer is
+ * undefined where the look isn't this module's.
+ */
+export interface TupleLooks {
+  /** Functions that make a tuple of what they're given, which typed as numbers keeps each one's sig figs: `@vector(0.50, -9.81)`. */
+  readonly typedFunctions: readonly string[]
+  /** The look a call to one of this module's functions gives the tuple it makes. */
+  ofFunction(name: string): TupleLook | undefined
+  /** The look a function's expression gives what it returns, from how it's written (a vector typed in it). */
+  ofWritten(text: string): TupleLook | undefined
+  /** The look a tuple made from tuples with these looks has, if this module decides it. */
+  choose(looks: readonly (TupleLook | undefined)[]): TupleLook | undefined
+  /** The look a line's settings (this module's) give what it assigns: `F:ijk`. */
+  ofSettings(settings: readonly string[]): LookSetting | undefined
+  /** A tuple as LaTeX in a look of this module's: its values (each as LaTeX), and the unit they share ('' if none). */
+  tex(values: readonly string[], sharedUnit: string, look: TupleLook): string | undefined
+  /**
+   * The name of a variable holding a tuple in a look of this module's, as
+   * LaTeX, given the name as it's usually typeset. A vector's name wears an
+   * arrow, F_net → F⃗_net, wherever it's shown.
+   */
+  nameTex(nameTex: string, look: TupleLook): string | undefined
+}
+
 /** A variable made from the one a line assigns (F_x from F): its name, value, and which of the tuple's values it is, if one. */
 /** A one-line function's body in a module's notation, as the expression it comes to (EngineModule.functionBody). */
 export interface FunctionBodyRewrite {
@@ -673,42 +699,8 @@ export abstract class EngineModule {
   // Tuples: a module can give a tuple a look of its own (a vector, ⟨3.0, 4.0⟩ N)
   // -------------------------------------------------------------------------
 
-  /** Functions that make a tuple of what they're given, which typed as numbers keeps each one's sig figs: `@vector(0.50, -9.81)`. */
-  readonly typedTupleFunctions: readonly string[] = []
-
-  /** The look a call to one of this module's functions gives the tuple it makes. */
-  lookOfFunction(_name: string): TupleLook | undefined {
-    return undefined
-  }
-
-  /** The look a function's expression gives what it returns, from how it's written (a vector typed in it). */
-  lookOfWritten(_text: string): TupleLook | undefined {
-    return undefined
-  }
-
-  /** The look a tuple made from tuples with these looks has, if this module decides it. */
-  chooseLook(_looks: readonly (TupleLook | undefined)[]): TupleLook | undefined {
-    return undefined
-  }
-
-  /** A tuple as LaTeX in a look of this module's: its values (each as LaTeX), and the unit they share ('' if none). */
-  tupleTex(_values: readonly string[], _sharedUnit: string, _look: TupleLook): string | undefined {
-    return undefined
-  }
-
-  /**
-   * The name of a variable holding a tuple in a look of this module's, as
-   * LaTeX, given the name as it's usually typeset (undefined: as usual). A
-   * vector's name wears an arrow, F_net → F⃗_net, wherever it's shown.
-   */
-  lookNameTex(_nameTex: string, _look: TupleLook): string | undefined {
-    return undefined
-  }
-
-  /** The look a line's settings (this module's) give what it assigns: `F:ijk`. */
-  lookSetting(_settings: readonly string[]): LookSetting | undefined {
-    return undefined
-  }
+  /** The looks it gives tuples (a vector, ⟨3.0, 4.0⟩ N, or (3.0 î + 4.0 ĵ) N): see TupleLooks. */
+  readonly tupleLooks: TupleLooks | undefined = undefined
 
   /**
    * Variables a line's settings (this module's) make from the value it assigns:

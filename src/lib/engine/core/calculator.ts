@@ -118,7 +118,7 @@ export class Calculator {
     parse: (text) => parse(preprocess(text, this.isVariable).text),
     tex: (node, source) => this.working.tex(node, typedNumbers(source)),
     lookSetting: (settings) => this.lookSettingOf(settings)?.look,
-    lookOfWritten: (expression) => firstAnswer(this.modules, (m) => m.lookOfWritten(expression)),
+    lookOfWritten: (expression) => firstAnswer(this.modules, (m) => m.tupleLooks?.ofWritten(expression)),
     functionBody: (written, params) => firstAnswer(this.modules, (m) => m.functionBody(written, params, this.host)),
     valueOf: (node) => evaluate(node, this.scope),
     uncertaintyOf: (node, value) => this.uncertainty.uncertaintyOf(node, value),
@@ -295,7 +295,7 @@ export class Calculator {
   private lookNameTex(name: string, look: TupleLook | undefined): string {
     const usual = symbolTex(name)
     if (look === undefined) return usual
-    return firstAnswer(this.modules, (m) => m.lookNameTex(usual, look)) ?? usual
+    return firstAnswer(this.modules, (m) => m.tupleLooks?.nameTex(usual, look)) ?? usual
   }
 
   /** Make `vars` the variables in scope (entering or leaving a block or function call). */
@@ -313,23 +313,23 @@ export class Calculator {
     const looks = findAll(node, (n) => isSymbol(n) || isCall(n)).map((n) => {
       if (isSymbol(n)) return this.vars.get(n.name)?.look
       const name = (n as CallExpr).fn.name
-      const own = firstAnswer(this.modules, (m) => m.lookOfFunction(name))
+      const own = firstAnswer(this.modules, (m) => m.tupleLooks?.ofFunction(name))
       if (own !== undefined) return own
       return this.functions.named(name)?.returnLook
     })
-    return firstAnswer(this.modules, (m) => m.chooseLook(looks))
+    return firstAnswer(this.modules, (m) => m.tupleLooks?.choose(looks))
   }
 
 
   /** Whether an expression is a tuple typed value by value, as a module's function makes one (a vector, `<0.50, -9.81>`). */
   private isTypedTuple(node: Expr): boolean {
-    return isTupleLiteral(node, (name) => this.modules.some((m) => m.typedTupleFunctions.includes(name)))
+    return isTupleLiteral(node, (name) => this.modules.some((m) => m.tupleLooks?.typedFunctions.includes(name)))
   }
 
   /** The look a line's settings (a module's) give a tuple it assigns: `F:ijk`. */
   private lookSettingOf(settings: readonly string[] | undefined): LookSetting | undefined {
     if (!settings?.length) return undefined
-    return firstAnswer(this.modules, (m) => m.lookSetting(settings))
+    return firstAnswer(this.modules, (m) => m.tupleLooks?.ofSettings(settings))
   }
 
   /** The variables a line's settings (a module's) make from the value it assigns (`F:xyz`: F_x, F_y). */

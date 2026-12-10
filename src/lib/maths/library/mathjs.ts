@@ -19,7 +19,7 @@ import {
 } from 'mathjs'
 import { words } from '../../syntax/patterns.ts'
 import { LOGARITHM } from '../../syntax/lexical.ts'
-import { ESCAPE_IN_TEXT, MATHJS_SAYS, OP_SYMBOL, TEXT_ESCAPE, TEXT_LITERAL, UNIT_LOOKS } from './syntax.ts'
+import { ESCAPE_IN_TEXT, MATHJS_SAYS, UNDEFINED_SYMBOL, OP_SYMBOL, TEXT_ESCAPE, TEXT_LITERAL, UNIT_LOOKS } from './syntax.ts'
 
 /** The library's instance: the one every sheet works with, so units and functions added to it work everywhere. */
 export const math = create(all)
@@ -229,11 +229,42 @@ function withTemperaturesInKelvin(node: MathNode): MathNode {
   return new math.OperatorNode(inner.op as never, inner.fn as never, args, inner.implicit)
 }
 
+/**
+ * The names in an expression used as values (not called) that are only the
+ * library's functions: `diff` in `diff * 2`, `sqrt` with no brackets. Unless the
+ * sheet has a value of that name, each is a name with no value: the library
+ * would otherwise work with the function itself, and fail somewhere further on.
+ */
+function functionsAsValues(expr: Expr): string[] {
+  const names = new Set<string>()
+  expr.traverse((node, path, parent) => {
+    if (!isSymbolNode(node) || (parent && isFunctionNode(parent) && path === CALLEE_PATH)) return
+    if (isLibraryFunction(node.name)) names.add(node.name)
+  })
+  return [...names]
+}
+
+/** Where a function node keeps what it calls, as the library's traversal names it. */
+const CALLEE_PATH = 'fn'
+
+/** Whether a scope has a value of a name. */
+const scopeHas = (scope: Scope, name: string) => (isScopeMap(scope) ? scope.has(name) : name in scope)
+const isScopeMap = (scope: Scope): scope is ScopeMap => typeof (scope as ScopeMap).has === 'function'
+
 /** An expression made ready to work out, again and again with different values (evaluateCompiled). */
 export function compile(expr: Expr): CompiledExpr {
   let code = compiled.get(expr)
   if (!code) {
-    code = withTemperaturesInKelvin(expr).compile()
+    const made = withTemperaturesInKelvin(expr).compile()
+    // (A function's name used as a value is a name with no value, unless the sheet has one of that name: functionsAsValues.)
+    const loose = functionsAsValues(expr)
+    code = loose.length ? {
+      evaluate: (scope: Scope = {}) => {
+        const missing = loose.find((name) => !scopeHas(scope, name))
+        if (missing !== undefined) throw new Error(`${UNDEFINED_SYMBOL} ${missing}`)
+        return made.evaluate(scope)
+      },
+    } : made
     compiled.set(expr, code)
   }
   return code
@@ -246,7 +277,7 @@ export const evaluateCompiled = (code: CompiledExpr, scope: Scope = {}): unknown
 export const evaluate = (expr: Expr, scope: Scope = {}): unknown => compile(expr).evaluate(scope)
 
 /** Text read and worked out with these values. */
-export const evaluateText = (text: string, scope: Scope = {}): unknown => withTemperaturesInKelvin(math.parse(text)).compile().evaluate(scope)
+export const evaluateText = (text: string, scope: Scope = {}): unknown => compile(math.parse(text)).evaluate(scope)
 
 /** Where a part of an expression is in the part it's in: `fn` for what a call calls, `args[0]`, `content`, … */
 export type ExprPath = string

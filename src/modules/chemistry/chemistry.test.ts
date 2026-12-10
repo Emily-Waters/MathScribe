@@ -289,6 +289,11 @@ describe('@chem.reaction: a balanced reaction', () => {
     expect(lines('r = @chem.reaction({2 H2 + O2 -> 2 H2O})')[0].info).toMatch(/^Balanced\. .*r\.H2 = 2 mol H2, r\.O2 = 1 mol O2, r\.H2O = 2 mol H2O/)
   })
 
+  it('draws a coefficient below the reaction’s name, in one subscript with the name’s own', () => {
+    expect(lines('r = @chem.reaction({H2 + Cl2 -> 2 HCl})\nq = r.HCl').at(-1)!.tex).toMatch(/^q = r_\{\\ce\{HCl\}\} = /)
+    expect(lines('r_std = @chem.reaction({H2 + Cl2 -> 2 HCl})\nq = r_std.HCl').at(-1)!.tex).toMatch(/^q = r_\{\\mathrm\{std\},\\ce\{HCl\}\} = /)
+  })
+
   it('says what doesn’t balance: atoms, or charge', () => {
     expect(lines('r = @chem.reaction({H2 + O2 -> H2O})')[0].error)
       .toBe('{H2 + O2 -> H2O}: It isn\'t balanced: O has 2 on the left and 1 on the right.')

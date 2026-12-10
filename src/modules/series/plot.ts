@@ -13,7 +13,7 @@
  */
 import {
   baseMagnitude, type Definition, divide, EXACT, fixPrefix, type FormLine, IS_NAME, isDimensionless, isQuantity, JOIN, LineForm, type LineResult,
-  magnitude, magnitudeOf, memberName, type ModuleHost, normalise, parseMemberName, quantity, type Quantity, sameDimension, unitParts,
+  magnitude, magnitudeOf, memberName, type ModuleHost, parseMemberName, quantity, type Quantity, sameDimension, unitParts,
   parseSliceName, RESERVED_NAMESPACES, ROUND_BRACKETS, whereOf, seriesDefinitions, SIGIL, splitArgs, SUBSCRIPT, symbolTex, closingBracketAt, TEX_ROW_BREAK,
 } from '../../lib/plugin.ts'
 import { linearFit, plotScales, type LinearFit, type PlotData, type PlotName, type PlotPoint, type PlotSeries } from './plotGraph.ts'
@@ -127,7 +127,8 @@ function fitTex(
       return per
     }
     const u = quantity(v, unit)
-    if (isDimensionless(u)) return normalise(u, false)
+    // (Units that cancel, mL against mL or m against mm, leave a plain number: the ratio in SI, ×1000 for m against mm.)
+    if (isDimensionless(u)) return baseMagnitude(u) ?? v
     fixPrefix(u)
     return u
   }

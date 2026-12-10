@@ -147,11 +147,28 @@ export const TEX_ELIDED = texCommand('cdots')
 export const escapedBraceAt = (tex: string, i: number) =>
   tex[i] === TEX_ESCAPE && (tex[i + 1] === TEX_GROUP.open || tex[i + 1] === TEX_GROUP.close)
 
-/** What's in a group with groups inside it, one level deep: `\mathrm{net},x`, `a_{1}`. */
-const GROUP_INSIDE = src`[^${inClass(TEX_GROUP.open, TEX_GROUP.close)}]*(?:${lit(TEX_GROUP.open)}[^${inClass(TEX_GROUP.open, TEX_GROUP.close)}]*${lit(TEX_GROUP.close)}[^${inClass(TEX_GROUP.open, TEX_GROUP.close)}]*)*`
-
-/** A name as LaTeX that ends in its subscript's group: `F_{\mathrm{net}}` (1: F, 2: what's in the subscript). */
-export const ENDS_IN_SUBSCRIPT = regex(src`^(.*?)${lit(TEX_SUBSCRIPT)}${lit(TEX_GROUP.open)}(${GROUP_INSIDE})${lit(TEX_GROUP.close)}$`)
+/**
+ * A name as LaTeX that ends in its subscript's group, split there: `F_{\mathrm{net}}`
+ * is F and `\mathrm{net}`. The group is found by its braces, so what's in it can
+ * have groups of its own at any depth (`{V_{\mathrm{mid}}}_{D=D_{\mathrm{max}}}`,
+ * a series where a condition holds); undefined if the name doesn't end in one.
+ */
+export function endingSubscript(tex: string): { base: string; subscript: string } | undefined {
+  const last = tex.length - 1
+  if (tex[last] !== TEX_GROUP.close || escapedBraceAt(tex, last - 1)) return undefined
+  let depth = 0
+  for (let i = last; i >= 0; i--) {
+    if (escapedBraceAt(tex, i - 1)) {
+      i--
+      continue
+    }
+    if (tex[i] === TEX_GROUP.close) depth++
+    else if (tex[i] === TEX_GROUP.open && --depth === 0) {
+      return tex[i - 1] === TEX_SUBSCRIPT ? { base: tex.slice(0, i - 1), subscript: tex.slice(i + 1, last) } : undefined
+    }
+  }
+  return undefined
+}
 
 /** A name as LaTeX that ends in a one-character subscript, without a group, as a display name may: `T^2_1` (1: T^2, 2: 1). */
 export const ENDS_IN_BARE_SUBSCRIPT = regex(src`^(.*)${lit(TEX_SUBSCRIPT)}([A-Za-z0-9])$`)

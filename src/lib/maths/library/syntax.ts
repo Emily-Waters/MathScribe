@@ -34,9 +34,17 @@ export const UNIT_LOOKS: Readonly<Record<string, { tex: string; text: string }>>
   angstroms: { tex: '\\text{\\AA}', text: 'Å' },
 }
 
+/**
+ * mathjs's words before a name with no value, `Undefined symbol x`. The adapter
+ * says it so too, for a library function's name used as a value (`diff` with no
+ * brackets, where the sheet has no diff of its own), so it's read as any name
+ * with no value is.
+ */
+export const UNDEFINED_SYMBOL = 'Undefined symbol'
+
 /** mathjs's wording of each error MathScribe tells apart (its messages are the only way it says which). */
 export const MATHJS_SAYS = {
-  undefinedName: regex(src`^Undefined symbol (\S+)$`),
+  undefinedName: regex(src`^${UNDEFINED_SYMBOL} (\S+)$`),
   undefinedFunction: regex(src`^Undefined function (\S+)$`),
   unitsDiffer: regex(src`^Units do not match$`),
   cannotConvert: regex(src`^Units do not match \('(.+)' != '[-+\d.e]+\s*(.*)'\)$`),

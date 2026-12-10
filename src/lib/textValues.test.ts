@@ -80,6 +80,15 @@ describe('values in text', () => {
     expect(collectDiagnostics(sheet(source).blocks).get(1)?.message).toBe('{{x}}: Undefined symbol x')
   })
 
+  it('say a name with no value is one, though the maths library has a function of that name', () => {
+    // (`diff` with no brackets isn't mathjs's diff: worked out as one, it threw, and took the whole sheet with it.)
+    expect(blocksOf('> {{diff}}', BLOCK_KIND.text)[0].error).toBe('{{diff}}: Undefined symbol diff')
+    expect(blocksOf('@text {\n    within {{diff to percent}}\n}', BLOCK_KIND.text)[0].error).toBe('{{diff to percent}}: Undefined symbol diff')
+    expect(lines('x = sqrt * 2')[0].error).toBe('Undefined symbol sqrt')
+    // A value of the sheet's own of that name is the one used.
+    expect(blocksOf('diff = 0.25\n> {{diff to percent}}', BLOCK_KIND.text)[0].text).toBe('$25\\,\\%$')
+  })
+
   it('leave $…$ maths alone, and don’t become variables', () => {
     expect(blocksOf(`${data}> $a = {{b}}$ and {{V[1]}}`, BLOCK_KIND.text)[0].text).toBe('$a = {{b}}$ and $27.55\\,\\mathrm{mL}$')
     expect(sheet(`${data}> {{V[1]}}`).variables.map((v) => v.name)).not.toContain('inline__value')

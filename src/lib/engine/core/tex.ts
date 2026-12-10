@@ -5,7 +5,7 @@ import {
   GREEK_BY_CHAR, GREEK_BY_NAME, GREEK_CHARS, IS_DIGITS, OPERATOR, ROUND_BRACKETS, SCIENTIFIC, SERIES_SUFFIXES, inClass, lit, regex, src, type SeriesSuffix,
 } from '../../syntax.ts'
 import {
-  ENDS_IN_BARE_SUBSCRIPT, ENDS_IN_SUBSCRIPT, SUBSCRIPT_TAIL, TEX_GROUP, TEX_LIST, TEX_SUPERSCRIPT, TEX_THIN_SPACE, TEX_TIE,
+  ENDS_IN_BARE_SUBSCRIPT, SUBSCRIPT_TAIL, endingSubscript, TEX_GROUP, TEX_LIST, TEX_SUPERSCRIPT, TEX_THIN_SPACE, TEX_TIE,
 } from '../../latex/syntax.ts'
 import { JOIN, parseConstantRefName, parseMemberName, parseNumberedName, parseSeriesStatName, parseSliceName, typedSlice, describedName, parseHeldName, parseUncertaintyName } from '../../sheet/names.ts'
 import {
@@ -54,8 +54,10 @@ export type ShownName = (name: string) => string | undefined
 /** TeX with a subscript put on it, after any subscript it ends in: (v_{0}, 2) → v_{0,2}. */
 export function withSubscriptTex(tex: string, subscript: string | number): string {
   // (One written without braces, as a display name may be, T^2_1, too: T^2_{1,2}, not a second subscript.)
-  const sub = ENDS_IN_SUBSCRIPT.exec(tex) ?? ENDS_IN_BARE_SUBSCRIPT.exec(tex)
-  return sub ? `${sub[1]}_{${sub[2]}${TEX_LIST}${subscript}}` : `${tex}_{${subscript}}`
+  const ending = endingSubscript(tex)
+  if (ending) return `${ending.base}_{${ending.subscript}${TEX_LIST}${subscript}}`
+  const bare = ENDS_IN_BARE_SUBSCRIPT.exec(tex)
+  return bare ? `${bare[1]}_{${bare[2]}${TEX_LIST}${subscript}}` : `${tex}_{${subscript}}`
 }
 
 /**
@@ -106,8 +108,8 @@ export function symbolTex(name: string, shown?: ShownName): string {
       return `${symbolTex(last)}_{${[...parts, ns].join(TEX_LIST)}}`
     }
     const tex = symbolTex(member.member)
-    const sub = ENDS_IN_SUBSCRIPT.exec(tex)
-    return sub ? `${sub[1]}_{${ns}${TEX_LIST}${sub[2]}}` : `${tex}_{${ns}}`
+    const ending = endingSubscript(tex)
+    return ending ? `${ending.base}_{${ns}${TEX_LIST}${ending.subscript}}` : `${tex}_{${ns}}`
   }
   const trailingDigits = TRAILING_DIGITS.exec(name)
   if (trailingDigits) return `${namePart(trailingDigits[1])}_{${trailingDigits[2]}}`

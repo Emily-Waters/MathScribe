@@ -145,7 +145,53 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       notation, as the LaTeX does (a module's way of writing a formula as text:
       a hook on `EngineModule` if there's none yet), so a formula reads CuSO₄
       there too. In `visual/showcase.txt` already (its log plot), so the visual
-      check shows the fix.
+      check shows the fix. Found again (2026-12-09, `visual/titration.txt`):
+      a display name in `$…$`, `D:"$\Delta\mathrm{pH}/\Delta V$"`, labels the
+      Word picture's axis with the raw LaTeX, `$\Delta\mathrm{pH}/\Delta V$`
+      (the LaTeX export draws it). Worked around there with `ylabel "…"`.
+- [ ] `[medium]` **A statistic in a condition, `x[t > t.avg]`** (2026-12-09):
+      `In x[t > t.avg]: Undefined symbol t.avg`, where `[t - t.avg]` in a rule
+      works (`a = t.avg` first, then `x[t > a]`, does too). A condition is worked
+      out with `evaluateExpression` (where.ts), which skips the line's steps
+      that make a statistic; a rule's rows go through `evaluateLine`.
+- [ ] `[medium]` **An argmax: the x where y is greatest** (2026-12-09). A
+      titration's equivalence point is the midpoint volume where the slope is
+      largest: `V_peak = V_mid[D == max(D)][1]` today, which works but reads
+      as a trick. Something like `@argmax(V_mid, D)`, or `max(D)`'s member
+      naming its row for another series.
+- [ ] `[medium]` **Neighbouring differences and slices to the end**
+      (2026-12-09). A slice's bounds must be typed numbers: `pH[2:N]` with `N =
+      V_b.count` is an error, so a first derivative hard-codes the count,
+      `[pH[2:] - pH[:31]]`. A negative bound from the end (`pH[:-1]`) or a
+      `@diff(pH)` would make it general.
+- [ ] `[medium]` **Interpolation: reading a value off the data** (2026-12-09).
+      The pH at half the equivalence volume (a titration's pKa) needs the
+      curve's value between two readings; today it's typed out by hand with
+      the readings' numbers, `pH[10] + (pH[11] - pH[10]) * (V_half - V_b[10]) /
+      (V_b[11] - V_b[10])`. Something like `@interp(V_b, pH, V_half)`.
+- [ ] `[medium]` **A style for each series of a plot** (2026-12-09). A model
+      worked out as a series is drawn with points like the data (`style` is
+      the plot's): a titration's 99-point model curve is a thick dotted band.
+      `style V_t lines`, as `colour V_t line grey` already works. A function
+      curve is always a line, but a model that's only explicit the other way
+      round (volume from pH) can't be one.
+- [ ] `[medium]` **Marking a value on a plot** (2026-12-09): a vertical line at
+      the equivalence volume, a horizontal one at pKa, or a labelled point.
+      Today a two-point dataset does it (`V_line = [V_peak, V_peak]`, `pH_line =
+      [2.00, 13.00]`), with points at both ends and a row in the legend.
+- [ ] `[medium]` **An axis tick at 0 is printed `-5.55112e-16`** (2026-12-09),
+      in both exports and the Rendered tab: the x axis of a plot from −0.7 to
+      0.7 (a Henderson–Hasselbalch plot). Ticks should snap to the step's
+      multiples. The same axis is labelled `[×10⁻¹]`, its ticks −8 … 8, where
+      −0.8 … 0.8 would read better for a plain number.
+- [ ] `[low]` **A row's subscript on a display name that ends in a power**
+      (2026-12-09): `G:"$V_b \cdot 10^{-\mathrm{pH}}$" = [V_g * 10^(-pH)]` is
+      shown `V_b · 10_i^{−pH}`, the row's i on the 10. A display name that's
+      more than one symbol could take its subscript after brackets,
+      `(V_b · 10^{−pH})_i`, or none.
+- [ ] `[low]` **A series' legend label of its own**: the data's row in a
+      legend is its name (`pH`), where `Measured` reads better beside `Model`;
+      a display name would rename it everywhere.
 
 ## 4. Chemistry
 
@@ -165,7 +211,23 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       plain one is given its species (`0.1000 M {NaOH}`, `38.5 g {CO2}`). The
       message is clear, but it's the step every student will trip on: look at
       a plain quantity taking the species of what it's combined with, or the
-      error offering the quick fix.
+      error offering the quick fix. The other way round is as awkward
+      (2026-12-09): a titration's model needs the concentrations as plain
+      numbers, written `a = c_a / (1 mol {CH3COOH} / 1.000 L)`; and
+      `log(c_b / 1.000 M)` (base 10) on a concentration with a species is mathjs's own
+      `Unexpected type of argument in function log10 (… actual: Unit …)`.
+- [ ] `[medium]` **A common abbreviation can't name a species** (2026-12-09).
+      `@chem.species KHP = {KHC8H4O4}` is refused, as `{KHP}` is a formula
+      already (K, H, P), and `@chem.substance({KHP})` silently has the molar
+      mass of K + H + P. KHP is what every lab manual calls potassium hydrogen
+      phthalate: a way to name one anyway, or a warning when a formula looks
+      like an abbreviation, would help.
+- [ ] `[medium]` **Giving a plain number a unit costs it its sig figs**
+      (2026-12-09). `Ka = 10^(-pKa) * 1 M` is 0.00002 M, one sig fig, as `1 M`
+      is a measurement; `* 1.000 M` keeps them. A unit for a plain result,
+      `10^(-pKa) to M` or a setting `Ka:M`, would say it without a made-up
+      number. With it, `Ka:sci` chose `(1.755 ± 0.017) × 10¹ µM`, a prefix and
+      a power of ten together (`Ka:sci:M` gives `1.755 × 10⁻⁵ M`).
 
 ## 5. Editor and plots
 
@@ -365,6 +427,36 @@ tests, or the Create prompt:
       the sheets in the content library use both) and stop reading the other.
 
 ## 8. Architecture and polish
+
+- [ ] `[medium]` **Rough edges seen in the titration report** (2026-12-09,
+      `visual/titration.txt`, `VISUAL_SHEET=titration npm run visual`):
+      - A uncertainty or species for a whole series is typed on every member
+        (`[2.88 pm 0.02, 3.44 pm 0.02, …]`, `[0.5105 g {KHC8H4O4}, …]`):
+        `[…] pm 0.02` and `[…] {X}` are errors. With 32 pH readings it was
+        left out.
+      - A series' values each choose their own prefix: `ΔpH/ΔV = (0.56 mL⁻¹,
+        0.27 mL⁻¹, …, 40. L⁻¹, 28 L⁻¹)`, and `[10^(-h) * 1 M]` is `(3 mM, 1 mM,
+        0.0003 M, …, 1 pM, 3 × 10⁻¹³ M)`. They should share the first's unit.
+      - A long series line runs past the LaTeX page's right margin (`X = (…,
+        0.668 ± 0.010)  10 values`, its count cut off) rather than breaking.
+      - A table of series with long headers overlaps in LaTeX (`Mass of KHP [g
+        KHC₈H₄O₄]` over `Volume of NaOH [mL]`) and runs off the page in Word
+        (`Concentration of NaOH [M Na…`). Worked around with shorter names.
+      - `{{diff}}` in text, after `diff = … to percent`, shows the fraction,
+        `(1 ± 9) × 10⁻⁴`, where its line shows `(0.01 ± 0.09) %`; `{{diff to
+        percent}}` is needed. A variable made with `to` keeps that unit
+        elsewhere.
+      - A product with a worded display name has no sign between: `M_KHP
+        Volume of NaOH_i` (`KHP.M * V_std`) reads as one phrase.
+      - A condition kept as a series, `keep = [16.00 mL <= V_b <= 24.00 mL]`,
+        is shown `(false, false, false, …, false, false)`: the rows it keeps are
+        in the middle, so its line says nothing. Showing the count kept, or the
+        rows, would.
+      - A numeric `@solve` in a function's block, used as a plot's curve
+        (`pH_model(V) = { p = @solve(V = V_b(p), p, 7) … }`), finds the root
+        only near its guess: the curve is drawn in pieces, silently, the call
+        on a line of its own is an error, and the block's first line (the
+        solve) is drawn as an empty row.
 
 - [ ] `[low]` **Rough edges seen in the behaviours sheet** (2026-11-30):
       `0.0` shows as `0` in a series or vector (`<1.0, 0.0, 0.0> m` shows

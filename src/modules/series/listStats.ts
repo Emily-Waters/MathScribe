@@ -22,13 +22,13 @@
 import {
   LINE_STAGE, type LineInProgress, type LineResult, LineStep, MEMBER_DOT, MEMBER_INDEX, OP, ROUND_BRACKETS, SEPARATOR, SLICE_COLON,
   SERIES_STAT_SUFFIX, TOKEN_KIND, constant, isCall, isConstant, isOp, isOperator, isParen, isToken, lexExpression, readExpression, textOf,
-  NODE_KIND, SETTING_MARK, SUBSCRIPT, TEX_ELIDED, lineShape, operator, paren, parseSliceName, rawNode, symbolsIn, transform, typedName, whereOf,
+  NODE_KIND, SETTING_MARK, TEX_ELIDED, lineShape, operator, paren, rawNode, symbolsIn, transform, typedName,
   type ModuleHost, type Part, type SyntaxNode,
   type CallExpr, type Expr,
 } from '../../lib/plugin.ts'
 import { LIST_STAT_FUNCTION, SPREAD, type ListStat } from './syntax.ts'
 import { seriesUsedIn, sharedRows, withRowValues } from './columns.ts'
-import { ROW_INDEX } from './series.ts'
+import { ROW_INDEX, inRowI } from './series.ts'
 
 /** Which statistic a function stands for, by its name: builtin__listSum → sum. */
 const STAT_OF: ReadonlyMap<string, ListStat> = new Map(
@@ -174,10 +174,6 @@ function definedRulesAsLists(text: string): string {
 /** The rows of a rule in a function's definition: as many as the series its call is given has, not known yet. */
 const SOME_ROWS = 0
 
-/** A rule's series, each as its value in row i: x → x_i (a slice's or condition's as its series': F[2:4] → F_i). */
-const inRowI = (ids: Iterable<string>) =>
-  new Map([...ids].map((id) => [id, new Map([[0, `${parseSliceName(id)?.of ?? whereOf(id) ?? id}${SUBSCRIPT}${ROW_INDEX}`]])]))
-
 /**
  * A list's one value, if it uses series: worked out row by row, as `m = [F / g]`
  * is, over the rows they all have (each row's value, x__1 - x__avg, …), and the
@@ -189,12 +185,12 @@ const inRowI = (ids: Iterable<string>) =>
 function rowsOf(value: string, host: ModuleHost, params: ReadonlySet<string>):
   { values: string[]; rule: string; count: number } | { error: string } | undefined {
   const given = symbolsIn(value).filter((id) => params.has(id))
-  if (given.length) return { values: [value], rule: withRowValues(value, inRowI(given), 0), count: SOME_ROWS }
+  if (given.length) return { values: [value], rule: withRowValues(value, inRowI(host, given), 0), count: SOME_ROWS }
   const used = new Map([...seriesUsedIn(host, value)].filter(([id]) => !params.has(id)))
   if (!used.size) return undefined
   const rows = sharedRows(used)
   if (!rows.length) return { error: `${[...used.keys()].map(typedName).join(' and ')} have no rows in common to add up.` }
-  return { values: rows.map((n) => withRowValues(value, used, n)), rule: withRowValues(value, inRowI(used.keys()), 0), count: rows.length }
+  return { values: rows.map((n) => withRowValues(value, used, n)), rule: withRowValues(value, inRowI(host, used.keys()), 0), count: rows.length }
 }
 
 /**

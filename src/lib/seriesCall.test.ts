@@ -82,6 +82,13 @@ describe('a series in square brackets', () => {
     expect(lines(`${source}w = v[3]`).at(-1)!.error).toBeDefined()
   })
 
+  it('writes a slice in a rule by the series’ member in row i, so two slices read apart', () => {
+    const pH = 'pH = [2.88, 3.44, 3.71, 3.91]\n'
+    expect(shown(`${pH}d = [pH[2:] - pH[:3]]`)).toMatch(/^d_i = pH_i\+1- pH_i = \(0\.56, 0\.27, 0\.20\)/)
+    expect(shown(`${pH}e = [pH[::2]]`)).toMatch(/^e_i = pH_2i-1 = /)
+    expect(shown(`${pH}f = [pH[2::2] * 2]`)).toMatch(/^f_i = pH_2i\\times 2 = /)
+  })
+
   it('slices a series: from, to (both kept) and step, any left out, renumbered from 1, looked up not copied', () => {
     const source = 'm = [1.0 kg, 2.0 kg, 3.0 kg, 4.0 kg, 5.0 kg]\n'
     const listed = (slice: string) => shown(`${source}z = ${slice}`).replace(/^z = .* = \(/, '(')
@@ -231,6 +238,12 @@ describe('a series in square brackets', () => {
     expect(value('t = [1 s, 2 s]\nx = [1.0 m pm 0.1 m, 2.0 m pm 0.1 m]\nw = x[t > 1 s][1] - x[2]')).toBe('0 m')
   })
 
+  it('puts a member’s number in the condition’s subscript, however deep the names in it', () => {
+    // (Not a second subscript after it, which LaTeX won't compile.)
+    const V = 'V_mid = [1.0 mL, 2.0 mL]\nD = [0.56, 13.4]\nD_max = max(D)\n'
+    expect(lines(`${V}w = V_mid[D == D_max][1]`).at(-1)!.tex).toMatch(/^w = \{V_\{\\mathrm\{mid\}\}\}_\{D= D_\{\\mathrm\{max\}\},1\} = 2\.0/)
+  })
+
   it('explains a condition it can’t use', () => {
     const source = 't = [0.10 s, 0.20 s]\nx = [0.05 m, 0.10 m]\n'
     const error = (line: string) => lines(`${source}${line}`).at(-1)!.error
@@ -277,6 +290,13 @@ describe('the largest and smallest of a series, max(t) and min(t)', () => {
   it('names the series’ own member, from a slice or a condition', () => {
     expect(shownLast(`${T}w = max(t[1:2])`)).toMatch(/ = t_1 = 1\.52 s$/)
     expect(shownLast(`${T}w = min(t[t > 1.5 s])`)).toMatch(/ = t_1 = 1\.52 s$/)
+  })
+
+  it('is the whole series’ in a condition or a rule, not each row’s', () => {
+    const V = 'V = [1.0 mL, 2.0 mL, 3.0 mL]\nD = [0.56, 13.4, 5.5]\n'
+    expect(value(`${V}[p] = V[D == max(D)]\nw = p`)).toBe('2.0 mL')
+    expect(value(`${V}w = V[D < max(D)][2]`)).toBe('3.0 mL')
+    expect(value(`${V}r = [D / max(D)]\nw = r[1]`)).toBe('0.042')
   })
 
   it('leaves max and min of values, and the sheet’s own max, as they are', () => {

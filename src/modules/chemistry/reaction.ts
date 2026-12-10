@@ -8,7 +8,7 @@
  * `overall = @chem.reaction(r1 + 2 r2 - r3)`.
  */
 import {
-  EXACT, type FormLine, LINE_STAGE, LineForm, type LineResult, memberName, type ModuleHost, quantity, symbolTex, UNIT,
+  EXACT, type FormLine, LINE_STAGE, LineForm, type LineResult, memberName, type ModuleHost, quantity, symbolTex, UNIT, withSubscriptTex,
   ASSIGN, MEMBER_DOT, NODE_KIND, OPERATOR, ROUND_BRACKETS, SIGIL, TOKEN_KIND, isToken, type Part,
 } from '../../lib/plugin.ts'
 import {
@@ -184,8 +184,8 @@ export class ReactionForm extends LineForm {
       host.store(memberName(name, member), {
         value: quantity(t.coefficient, `${UNIT.mole} ${speciesUnitName(t.formula, SPECIES_KIND.amount)}`),
         sf: EXACT,
-        // r.H2O is written r with H₂O below.
-        symbol: `${symbolTex(name)}_{${formulaTex(t.formula)}}`,
+        // r.H2O is written r with H₂O below (r_1.H2O with 1, H₂O).
+        symbol: withSubscriptTex(symbolTex(name), formulaTex(t.formula)),
       })
     }
     const keys = [...members.keys()]

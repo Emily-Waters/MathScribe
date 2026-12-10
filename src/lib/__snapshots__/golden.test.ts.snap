@@ -233,7 +233,7 @@ exports[`golden sheets > behaviours 1`] = `
 337: CO2:\\quad M_CO2 = M_C+ 2 M_O = 12.011 g/mol+ 2\\times 15.999 g/mol = 44.009 \\fracg CO2mol CO2
      INFO CO2 is 1 mol of CO2 until its amount is set (CO2.n = …, or CO2.m = …). Its members: CO2.M, .n, .m, and each element's, as CO2.C.n, .m, .M and .w (its mass fraction).
 338: m_CH4 = 16.0 g CH4
-339: n_CO2 = \\fracn_CH4· r_2_CO2r_2_CH4 = \\frac0.997 mol CH4\\times 1 mol CO21 mol CH4 = 0.997 mol CO2
+339: n_CO2 = \\fracn_CH4· r_2,CO2r_2,CH4 = \\frac0.997 mol CH4\\times 1 mol CO21 mol CH4 = 0.997 mol CO2
 340: m_CO2 = n_CO2 M_CO2 = 0.997 mol CO2\\times 44.009 \\fracg CO2mol CO2 = 43.9 g CO2
 341: actual = 38.5 g CO2
 342: yield = \\fracactualm_CO2 = \\frac38.5 g CO243.9 g CO2 = 87.7 %
@@ -899,7 +899,7 @@ $\\displaystyle \\mathrm{ln}_{N} = \\left[\\left(-0.502 \\pm 0.003\\right)\\,\\m
   \\ce{CH4}:\\quad M_{\\ce{CH4}} = M_{\\ce{C}}+ 4 M_{\\ce{H}} = 12.011\\,\\mathrm{g}/\\mathrm{mol}+ 4\\times 1.008\\,\\mathrm{g}/\\mathrm{mol} = 16.043\\,\\frac{\\mathrm{g}\\,\\ce{CH4}}{\\mathrm{mol}\\,\\ce{CH4}} \\\\
   \\ce{CO2}:\\quad M_{\\ce{CO2}} = M_{\\ce{C}}+ 2 M_{\\ce{O}} = 12.011\\,\\mathrm{g}/\\mathrm{mol}+ 2\\times 15.999\\,\\mathrm{g}/\\mathrm{mol} = 44.009\\,\\frac{\\mathrm{g}\\,\\ce{CO2}}{\\mathrm{mol}\\,\\ce{CO2}} \\\\
   m_{\\ce{CH4}} = 16.0\\,\\mathrm{g}\\,\\ce{CH4} \\\\
-  n_{\\ce{CO2}} = \\frac{n_{\\ce{CH4}}\\cdot r_{2}_{\\ce{CO2}}}{r_{2}_{\\ce{CH4}}} = \\frac{0.997\\,\\mathrm{mol}\\,\\ce{CH4}\\times 1\\,\\mathrm{mol}\\,\\ce{CO2}}{1\\,\\mathrm{mol}\\,\\ce{CH4}} = 0.997\\,\\mathrm{mol}\\,\\ce{CO2} \\\\
+  \\msfit{n_{\\ce{CO2}} = \\frac{n_{\\ce{CH4}}\\cdot r_{2,\\ce{CO2}}}{r_{2,\\ce{CH4}}} = \\frac{0.997\\,\\mathrm{mol}\\,\\ce{CH4}\\times 1\\,\\mathrm{mol}\\,\\ce{CO2}}{1\\,\\mathrm{mol}\\,\\ce{CH4}} = 0.997\\,\\mathrm{mol}\\,\\ce{CO2}}{\\begin{aligned}n_{\\ce{CO2}} &= \\frac{n_{\\ce{CH4}}\\cdot r_{2,\\ce{CO2}}}{r_{2,\\ce{CH4}}} \\\\ &= \\frac{0.997\\,\\mathrm{mol}\\,\\ce{CH4}\\times 1\\,\\mathrm{mol}\\,\\ce{CO2}}{1\\,\\mathrm{mol}\\,\\ce{CH4}} \\\\ &= 0.997\\,\\mathrm{mol}\\,\\ce{CO2}\\end{aligned}} \\\\
   \\msnoted{m_{\\ce{CO2}} = n_{\\ce{CO2}} M_{\\ce{CO2}} = 0.997\\,\\mathrm{mol}\\,\\ce{CO2}\\times 44.009\\,\\frac{\\mathrm{g}\\,\\ce{CO2}}{\\mathrm{mol}\\,\\ce{CO2}} = 43.9\\,\\mathrm{g}\\,\\ce{CO2}}{\\small\\itshape 43.9 g of CO2} \\msnotesep
   \\mathrm{actual} = 38.5\\,\\mathrm{g}\\,\\ce{CO2} \\\\
   \\mathrm{yield} = \\frac{\\mathrm{actual}}{m_{\\ce{CO2}}} = \\frac{38.5\\,\\mathrm{g}\\,\\ce{CO2}}{43.9\\,\\mathrm{g}\\,\\ce{CO2}} = 87.7\\,\\% \\\\

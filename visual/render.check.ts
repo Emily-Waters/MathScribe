@@ -4,6 +4,8 @@
  * pages to pictures, for looking at. It isn't one of the tests (`npm test`
  * doesn't run it): run it with `npm run visual` when what the exports look like
  * may have changed, then look at visual/out/latex-*.png and word-*.png.
+ * Another sheet beside it, such as titration.txt (a sample lab report), goes
+ * the same way with VISUAL_SHEET=titration, into visual/out/titration/.
  *
  * It uses what's on this computer, and says what it couldn't do without:
  *   pdflatex (TeX Live or MiKTeX)   the LaTeX to a PDF (run twice, for references)
@@ -22,13 +24,17 @@ import { DEFAULT_LATEX_OPTIONS, toLatexDocument } from '../src/lib/output/latex.
 import { toDocx, type FigureImages } from '../src/lib/output/docx.ts'
 import { PICTURE_SCALE, figurePicture, figuresOf } from '../src/lib/output/figures.ts'
 
-/** Where it all is: the sheet beside this file, what's made in out/. */
+/** The sheet exported: showcase.txt, or another beside it named by VISUAL_SHEET (without .txt). */
+const SHOWCASE = 'showcase'
+const STEM = process.env.VISUAL_SHEET || SHOWCASE
+
+/** Where it all is: the sheet beside this file, what's made in out/ (another sheet's in a folder of its own there). */
 const HERE = resolve(import.meta.dirname)
-const OUT = join(HERE, 'out')
-const SHEET = join(HERE, 'showcase.txt')
+const OUT = STEM === SHOWCASE ? join(HERE, 'out') : join(HERE, 'out', STEM)
+const SHEET = join(HERE, `${STEM}.txt`)
 
 /** What the files are called: showcase.tex, showcase.pdf, showcase.docx, word.pdf, and their pages. */
-const NAME = { tex: 'showcase.tex', latexPdf: 'showcase.pdf', docx: 'showcase.docx', wordPdf: 'word.pdf', latexPages: 'latex', wordPages: 'word' } as const
+const NAME = { tex: `${STEM}.tex`, latexPdf: `${STEM}.pdf`, log: `${STEM}.log`, docx: `${STEM}.docx`, wordPdf: 'word.pdf', latexPages: 'latex', wordPages: 'word' } as const
 
 /** How sharp the pages' pictures are (dots per inch): enough to read a subscript. */
 const PAGE_DPI = 80
@@ -56,7 +62,7 @@ function compileLatex(): boolean {
   for (let pass = 1; pass <= 2; pass++) {
     const r = run('pdflatex', ['-interaction=nonstopmode', '-halt-on-error', NAME.tex])
     if (!r.ok) {
-      const log = existsSync(join(OUT, 'showcase.log')) ? readFileSync(join(OUT, 'showcase.log'), 'utf8') : r.output
+      const log = existsSync(join(OUT, NAME.log)) ? readFileSync(join(OUT, NAME.log), 'utf8') : r.output
       const errors = log.split('\n').filter((l) => l.startsWith('!') || /^l\.\d+/.test(l)).slice(0, 10)
       report.push(`LaTeX didn't compile (pass ${pass}):\n  ${errors.join('\n  ') || r.output.slice(-800)}`)
       return false
@@ -130,14 +136,17 @@ function pages(pdf: string, stem: string): string[] {
   return readdirSync(OUT).filter((f) => f.startsWith(`${stem}-`) && f.endsWith('.png')).sort()
 }
 
-it('exports the showcase sheet to LaTeX and Word, compiled, and their pages as pictures', () => {
+it(`exports the ${STEM} sheet to LaTeX and Word, compiled, and their pages as pictures`, () => {
   rmSync(OUT, { recursive: true, force: true })
   mkdirSync(OUT, { recursive: true })
 
   const sheet = evaluateSheetSafely(readFileSync(SHEET, 'utf8'), EXAMPLE_CALC_OPTIONS)
   // (The sheet itself must work out: an error in it would show in both exports.)
   const problems = collectDiagnostics(sheet.blocks)
-  report.push(Object.keys(problems).length ? `The sheet has errors or warnings: ${JSON.stringify(problems)}` : 'The sheet works out without errors.')
+  // (A map, by line: each of its problems listed on a line of its own.)
+  report.push(problems.size
+    ? ['The sheet has errors or warnings:', ...[...problems].map(([line, d]) => `  line ${line}, ${d.kind}: ${d.message}`)].join('\n')
+    : 'The sheet works out without errors.')
 
   writeFileSync(join(OUT, NAME.tex), toLatexDocument(sheet.blocks, DEFAULT_LATEX_OPTIONS))
   const latexPages = compileLatex() ? pages(NAME.latexPdf, NAME.latexPages) : []

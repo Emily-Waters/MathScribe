@@ -20,6 +20,7 @@ import {
   textOf, typedName, whereName, type Part, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { seriesUsedIn, withRowValues } from './columns.ts'
+import { withPicks } from './extremes.ts'
 
 /** Each series and condition's number, so the same `x[t > 0.2 s]` is the same series wherever it's written. */
 const conditions = new Map<string, number>()
@@ -77,17 +78,25 @@ export class WhereStep extends LineStep {
     if (!isToken(base) || base.t !== TOKEN_KIND.symbol || !isBracket(open, MEMBER_INDEX.open) || !isBracket(close, MEMBER_INDEX.close)) return undefined
     const rows = IS_NAME.test(base.text) && !host.has(base.text) ? host.seriesRows(base.text) : new Map<number, string>()
     if (!rows.size) return undefined
-    const condition = index.parts.slice(2, -1).map(textOf).join('').trim()
-    return this.where(base.text, rows, condition, host)
+    const inside = index.parts.slice(2, -1)
+    const condition = inside.map(textOf).join('').trim()
+    // (A series' largest or smallest in it, `max(D)`, is the member it picks, before it goes row by row.)
+    const picked = withPicks(inside, host)
+    if (picked && 'error' in picked) return picked
+    return this.where(base.text, rows, condition, picked ? picked.text.trim() : condition, host)
   }
 
-  /** The series of `base`'s rows where `condition` holds (or one member, for a whole number): its name; or what's wrong. */
-  private where(base: string, rows: Map<number, string>, condition: string, host: ModuleHost): { name: string } | { error: string } {
+  /**
+   * The series of `base`'s rows where `condition` holds (or one member, for a
+   * whole number): its name; or what's wrong. `worked` is the condition as it's
+   * worked out, a series' `max(D)` already its member; `condition` as typed.
+   */
+  private where(base: string, rows: Map<number, string>, condition: string, worked: string, host: ModuleHost): { name: string } | { error: string } {
     const typed = `${typedName(base)}${MEMBER_INDEX.open}${condition}${MEMBER_INDEX.close}`
-    const expanded = host.expandConstants(condition)
+    const expanded = host.expandConstants(worked)
     if (expanded.error) return { error: expanded.error }
     const used = seriesUsedIn(host, expanded.text)
-    const worked = (text: string): unknown => {
+    const evaluate = (text: string): unknown => {
       try {
         return host.evaluateExpression(text)
       } catch (e) {
@@ -97,7 +106,7 @@ export class WhereStep extends LineStep {
     try {
       // No series in it: worked out once, a member's number, or every row or none.
       if (!used.size) {
-        const value = worked(expanded.text)
+        const value = evaluate(expanded.text)
         if (isWhole(value)) return { name: seriesMemberName(base, value) }
         if (typeof value !== 'boolean') {
           return { error: `In ${typed}, what's in the brackets is a member's number (a whole number from 1), a slice (2:4), or a condition (t > 0.2 s).` }
@@ -109,7 +118,7 @@ export class WhereStep extends LineStep {
       const kept: string[] = []
       for (const [n, member] of [...rows].sort((a, b) => a[0] - b[0])) {
         if (![...used.values()].every((r) => r.has(n))) continue
-        const value = worked(withRowValues(expanded.text, used, n))
+        const value = evaluate(withRowValues(expanded.text, used, n))
         if (isTuple(value) || isQuantity(value)) {
           return { error: `In ${typed}, the condition gives ${typeof value === 'object' ? 'a value' : String(value)}, not true or false: compare it, t > 0.2 s.` }
         }

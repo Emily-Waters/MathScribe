@@ -1,0 +1,208 @@
+@layout.titlepage {
+    Determination of a weak-acid titration curve
+    Potentiometric titration of acetic acid with standardised sodium hydroxide
+
+    A. Student
+    CHEM 201 Analytical Chemistry, Experiment 4
+    9 December 2026
+}
+
+# Introduction
+
+@text {
+    When a strong base is added to a weak acid, the pH rises slowly through a buffer region, jumps
+    sharply near the equivalence point, and then levels off as excess hydroxide builds up. Plotting pH
+    against the volume of base added gives the *titration curve*, from which both the concentration
+    of the acid and its acid dissociation constant can be found @cite[1, 2].
+
+    In this experiment a sample of acetic acid, {CH3COOH}, is titrated with sodium hydroxide that was
+    first standardised against potassium hydrogen phthalate (KHP), a primary standard. In the buffer
+    region the pH follows the Henderson–Hasselbalch equation,
+
+    $$\mathrm{pH} = \mathrm{p}K_a + \log_{10}\frac{[\mathrm{A^-}]}{[\mathrm{HA}]}$$
+
+    so that halfway to the equivalence point, where $[\mathrm{A^-}] = [\mathrm{HA}]$, the pH equals
+    $\mathrm{p}K_a$. The equivalence point itself is located from the steepest part of the curve
+    (the maximum of its first derivative) and checked with a Gran plot @cite[3]. Finally, the measured
+    curve is compared with the exact curve worked out from the charge balance @cite[4].
+}
+
+{CH3COOH(aq) + OH^-(aq) -> CH3COO^-(aq) + H2O(l)}
+
+# Procedure and method
+
+@text(## Standardisation of the sodium hydroxide) {
+    1. Dry KHP at 110 °C for one hour and cool it in a desiccator.
+    2. Weigh about 0.5 g of KHP, to 0.1 mg, into each of three 250 mL conical flasks.
+    3. Dissolve each in about 50 mL of deionised water and add two drops of phenolphthalein.
+    4. Titrate with the NaOH solution to the first permanent pale pink colour, and record the volume.
+}
+
+@text(## Potentiometric titration of acetic acid) {
+    1. Calibrate the pH meter with buffers of pH 4.00, 7.00 and 10.00.
+    2. Pipette 25.00 mL of the acetic acid sample into a 150 mL beaker, add a stirrer bar and
+       immerse the electrode.
+    3. Add the standardised NaOH from a 50 mL burette:
+        - in 1–2 mL portions in the buffer region,
+        - in 0.20 mL portions within about 1 mL of the equivalence point,
+        - in 2–5 mL portions afterwards, up to 40 mL.
+    4. After each addition, wait for the reading to settle and record the burette volume and pH.
+}
+
+@text(## Method of analysis) {
+    The equivalence volume $V_\mathrm{eq}$ is taken as the midpoint of the interval in which the
+    slope $\Delta\mathrm{pH}/\Delta V$ is largest. As a check, in the region just before equivalence
+    the Gran function $V_b \cdot 10^{-\mathrm{pH}}$ falls linearly to zero at $V_\mathrm{eq}$, so a
+    straight-line fit gives $V_\mathrm{eq}$ as its intercept on the volume axis @cite[3].
+
+    The $\mathrm{p}K_a$ is found two ways: by reading the pH at half the equivalence volume, and from
+    the intercept of a plot of pH against $\log_{10}\bigl(V_b / (V_\mathrm{eq} - V_b)\bigr)$ across the
+    buffer region, whose slope should be close to 1.
+}
+
+# Data
+
+## Standardisation of the sodium hydroxide
+
+@layout.hidden {
+    trial:"Trial" = ["1", "2", "3"]
+}
+m_KHP = [0.5105 g {KHC8H4O4}, 0.5231 g {KHC8H4O4}, 0.4987 g {KHC8H4O4}]
+V_std = [24.70 mL pm 0.02 mL, 25.31 mL pm 0.02 mL, 24.15 mL pm 0.02 mL]
+@table(m_KHP, V_std; labels trial, numbers off, lines header, title "Standardisation of NaOH against KHP")
+
+## Titration of acetic acid
+
+V_a = 25.00 mL pm 0.03 mL       // pipetted acetic acid sample
+V_b:"Volume of NaOH" = [
+    0.00 mL, 1.00 mL, 2.00 mL, 3.00 mL, 4.00 mL, 5.00 mL, 6.00 mL, 8.00 mL,
+    10.00 mL, 12.00 mL, 14.00 mL, 16.00 mL, 18.00 mL, 20.00 mL, 21.00 mL, 22.00 mL,
+    23.00 mL, 23.50 mL, 24.00 mL, 24.20 mL, 24.40 mL, 24.60 mL, 24.80 mL, 25.00 mL,
+    25.50 mL, 26.00 mL, 27.00 mL, 28.00 mL, 30.00 mL, 32.00 mL, 35.00 mL, 40.00 mL
+]
+pH = [
+    2.88, 3.44, 3.71, 3.91, 4.07, 4.18, 4.30, 4.43,
+    4.60, 4.73, 4.88, 5.04, 5.21, 5.42, 5.56, 5.76,
+    5.99, 6.16, 6.56, 6.87, 9.56, 10.67, 10.93, 11.07,
+    11.35, 11.50, 11.69, 11.83, 12.00, 12.13, 12.25, 12.39
+]
+@table(V_b, pH; lines header, title "pH of the acetic acid sample against volume of NaOH added")
+@plot(V_b, pH; style both, legend off, title "Measured titration curve")
+
+# Calculations
+
+## Concentration of the NaOH titrant
+
+KHP = @chem.substance({KHC8H4O4})
+r_std = @chem.reaction({KHC8H4O4 + NaOH -> KNaC8H4O4 + H2O})
+c_NaOH = [m_KHP * r_std.NaOH / (r_std.KHC8H4O4 * KHP.M * V_std)]
+@table(m_KHP, V_std, c_NaOH; labels trial, numbers off, lines header, title "Concentration of NaOH from each trial")
+c_b = c_NaOH.avg               // mean, ± its standard error
+
+## Equivalence point from the first derivative
+
+> Each slope is taken between neighbouring readings and placed at the midpoint of its interval.
+
+dV = [V_b[2:] - V_b[:31]]
+dpH = [pH[2:] - pH[:31]]
+V_mid:"Midpoint volume" = [(V_b[2:] + V_b[:31]) / 2]
+D:"$\Delta\mathrm{pH}/\Delta V$" = [dpH / dV]
+@plot(V_mid, D; style both, legend off, ylabel "Slope of pH", title "First derivative of the titration curve")
+D_max = max(D)
+V_peak = V_mid[D == max(D)][1]
+V_eq = V_peak pm 0.10 mL       // half the 0.20 mL step either side
+
+## Equivalence point from a Gran plot
+
+@layout.hidden {
+    in_gran = [16.00 mL <= V_b <= 24.00 mL]    // the points just before equivalence
+}
+V_g = V_b[in_gran]
+G:"$V_b \cdot 10^{-\mathrm{pH}}$" = [V_g * 10^(-pH[in_gran])]
+gran = @plot(V_g, G; fit linear, legend off, xlabel "Volume of NaOH", ylabel "Gran function", title "Gran plot before the equivalence point")
+V_eq_G = -gran.intercept / gran.slope
+
+## Concentration of the acetic acid
+
+r_t = @chem.reaction({CH3COOH + NaOH -> CH3COONa + H2O})
+n_b = c_b * V_eq
+n_a = n_b * r_t.CH3COOH / r_t.NaOH
+c_a = n_a / V_a
+HOAc = @chem.substance({CH3COOH})
+HOAc.n = n_a
+rho_a = HOAc.m / V_a to g/L
+
+## $\mathrm{p}K_a$ from the half-equivalence point
+
+> The pH halfway to equivalence is interpolated between the readings at 12.00 mL and 14.00 mL.
+
+V_half = V_eq / 2
+pKa_half = pH[10] + (pH[11] - pH[10]) * (V_half - V_b[10]) / (V_b[11] - V_b[10])
+
+## $\mathrm{p}K_a$ from a Henderson–Hasselbalch plot
+
+@layout.hidden {
+    in_buffer = [4.00 mL <= V_b <= 20.00 mL]
+}
+V_h = V_b[in_buffer]
+X:"$\log_{10}\frac{V_b}{V_\mathrm{eq} - V_b}$" = [log(V_h / (V_eq - V_h))]
+pH_h:"pH" = pH[in_buffer]
+hh = @plot(X, pH_h; fit linear, legend off, xlabel "Log of the volume ratio", title "Henderson–Hasselbalch plot of the buffer region")
+pKa = hh.intercept
+Ka:sci:M = 10^(-pKa) * 1.000 M
+
+## The theoretical titration curve
+
+> The charge balance $[\mathrm{Na^+}] + [\mathrm{H^+}] = [\mathrm{A^-}] + [\mathrm{OH^-}]$ gives the volume of base needed to reach each pH exactly, so the model is worked out as volume against pH, from the measured $c_a$, $c_b$ and $K_a$.
+
+a = c_a / (1 mol {CH3COOH} / 1.000 L)    // the concentrations as plain numbers, in mol/L
+b = c_b / (1 mol {NaOH} / 1.000 L)
+K = 10^(-pKa)
+K_w = 1.00e-14
+pH_m = [2.70:12.50:0.10]
+V_m = [V_a * (a * K / (K + 10^(-pH_m)) - 10^(-pH_m) + K_w / 10^(-pH_m)) / (b + 10^(-pH_m) - K_w / 10^(-pH_m))]
+@layout.hidden {
+    in_plot = [0 mL <= V_m <= 40 mL]
+}
+V_t = V_m[in_plot]
+pH_t:"Model" = pH_m[in_plot]
+V_line = [V_peak, V_peak]
+pH_line:"Equivalence point" = [2.00, 13.00]
+@plot((V_t, pH_t), (V_line, pH_line), (V_b, pH); style both, uncertainty off, legend bottom right, xlabel "Volume of NaOH", ylabel "pH", colour pH_t points grey, colour pH_t line grey, colour pH_line line red, colour pH_line points red, colour pH points blue, colour pH line blue, title "Titration curve of acetic acid with NaOH")
+
+## Comparison with the literature
+
+pKa_lit = 4.756                // at 25 °C
+diff = abs(pKa - pKa_lit) / pKa_lit to percent
+
+# Conclusions
+
+@text {
+    The sodium hydroxide was standardised against KHP as {{c_b}}. Titrating {{V_a}} of the acetic
+    acid sample with it gave a titration curve with a buffer region centred near pH 4.7 and a sharp
+    rise of more than 2.5 pH units between 24.20 mL and 24.40 mL.
+
+    The first derivative placed the equivalence point at {{V_eq}}, and the Gran plot, which uses
+    only the points before it, agreed at {{V_eq_G}}. The acetic acid concentration is therefore
+    {{c_a}}, or {{rho_a}}.
+
+    The pH at half the equivalence volume gave $\mathrm{p}K_a$ = {{pKa_half}}, and the
+    Henderson–Hasselbalch plot gave {{pKa}}, with a slope of {{hh.slope}}, close to the ideal 1.
+    That corresponds to $K_a$ = {{Ka}}, within {{diff to percent}} of the literature value of 4.756 @cite[5].
+    The model curve worked out from these values follows the measurements closely across the
+    whole range, including the jump at equivalence.
+
+    The main sources of error are the calibration of the pH electrode (about ±0.02 pH), the 0.20 mL
+    spacing of the additions near equivalence, which limits $V_\mathrm{eq}$ to about ±0.1 mL, and
+    the straight-line interpolation at the half-equivalence point, which reads slightly low on the
+    curved buffer region: the Henderson–Hasselbalch plot uses ten points and is the better estimate.
+    Activity coefficients were neglected throughout.
+}
+
+@references {
+    author "Harris, Daniel C.", year 2015, title "Quantitative Chemical Analysis", publisher "W. H. Freeman", place "New York", edition 9
+    author "Skoog, Douglas A.", author "West, Donald M.", author "Holler, F. James", author "Crouch, Stanley R.", year 2014, title "Fundamentals of Analytical Chemistry", publisher "Cengage Learning", place "Belmont", edition 9
+    type article, author "Gran, Gunnar", year 1952, title "Determination of the equivalence point in potentiometric titrations. Part II", publication "The Analyst", volume 77, pages 661-671, doi 10.1039/AN9527700661
+    type article, author "de Levie, Robert", year 1993, title "Explicit expressions of the general form of the titration curve in terms of concentration", publication "Journal of Chemical Education", volume 70, issue 3, pages 209-217, doi 10.1021/ed070p209
+    author "Rumble, John R.", year 2019, title "CRC Handbook of Chemistry and Physics", publisher "CRC Press", place "Boca Raton", edition 100
+}

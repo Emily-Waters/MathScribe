@@ -26,11 +26,12 @@ import {
   ASSIGN, type Definition, layoutEquation, SHOWN_STEPS, type ShownSteps, STEP_KIND, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
   SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, lexExpression, lineShape, lineTokens, magnitude,
   quantity, parseSliceName, regex, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
-  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, closingIndex, heldName, soleCall, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
+  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, JOIN, OPERATOR, describeName, closingIndex, heldName, soleCall, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
 } from '../../lib/plugin.ts'
 import { rowErrors, seriesUsedIn, sharedRows, withRowValues } from './columns.ts'
 import { cellParts } from './table.ts'
 import { SPREAD } from './syntax.ts'
+import { withPicks } from './extremes.ts'
 
 /** How many of its values a series' line shows: all of them up to `max`; past that, the `first` and the `last`, with … between. */
 export const SERIES_SHOWN = { max: 6, first: 3, last: 2 } as const
@@ -137,6 +138,29 @@ export const seriesNameTex = (host: ModuleHost, name: string) => {
   const shown = (n: string) => host.seriesName(n)?.tex
   // (One made from a series, a slice t[2:4], by the series' display name.)
   return shown(name) ?? symbolTex(name, shown)
+}
+
+/**
+ * A rule's series, each as its value in row i: x → x_i, a condition's as its
+ * series', F[t > 1 s] → F_i. A slice's is its series' member in that row, so
+ * two slices of one series read apart: pH[2:] is pH_{i+1} (its row i is pH's
+ * row i + 1) and t[::2] is t_{2i−1}, in `[pH[2:] - pH[:31]]` written
+ * pH_{i+1} − pH_i. (Each such name is described with how it's typeset.)
+ */
+export function inRowI(host: ModuleHost, ids: Iterable<string>): Map<string, Map<number, string>> {
+  const row = (id: string) => {
+    const slice = parseSliceName(id)
+    const from = slice?.spec.from ?? 1
+    const step = slice?.spec.step ?? 1
+    if (!slice || (from === 1 && step === 1)) return `${slice?.of ?? whereOf(id) ?? id}${SUBSCRIPT}${ROW_INDEX}`
+    // Its member in row i is the series' (from − step) + step·i.
+    const offset = from - step
+    const index = `${step === 1 ? '' : step}${ROW_INDEX}${offset > 0 ? `${OPERATOR.add}${offset}` : offset < 0 ? `${OPERATOR.subtract}${-offset}` : ''}`
+    const name = `${id}${JOIN}${ROW_INDEX}`
+    describeName(name, `${typedName(slice.of)}${MEMBER_INDEX.open}${index}${MEMBER_INDEX.close}`, withSubscriptTex(seriesNameTex(host, slice.of), index))
+    return name
+  }
+  return new Map([...ids].map((id) => [id, new Map([[0, row(id)]])]))
 }
 
 /** A series' values and how many there are: `(1.52, 1.48) s   2 values`, its result. */
@@ -288,7 +312,11 @@ export class SeriesForm extends LineForm {
     // `G(L, T) = [4 * pi^2 * L / T^2]`: a function that works row by row, defined as any function is (rowFunctionBody).
     if (target?.kind === NODE_KIND.functionHead) return undefined
     // `g = G(L, T)`, a call to one given series: its rule, with what it's given in place of its parameters.
-    const inner = bracketed(shape.value) ?? (target?.kind === NODE_KIND.assigned ? rowCall(host, shape.valueParts) : undefined)
+    // (A series' largest or smallest in a rule, `[D / max(D)]`, is the member it picks, before it goes row by row.)
+    const picks = bracketed(shape.value) === undefined ? undefined : withPicks(shape.valueParts, host)
+    if (picks && 'error' in picks) return { tex: '', error: picks.error }
+    const inner = bracketed(picks ? picks.text.trim() : shape.value)
+      ?? (target?.kind === NODE_KIND.assigned ? rowCall(host, shape.valueParts) : undefined)
     // Another series, or a slice of one: `z = m[2:4]` (read already as the series it is).
     const other = inner === undefined && target?.kind === NODE_KIND.assigned && IS_NAME.test(shape.value) && !host.has(shape.value)
       ? host.seriesRows(shape.value) : undefined
@@ -410,7 +438,7 @@ export class SeriesForm extends LineForm {
       }
       for (const n of rows) work(n, withRowValues(expr, used, n), `Row ${n}`)
       // The rule, with each series as its member in row i: m_i = F_i / g. (A slice or condition's rows, F[2:4], as its series: F_i.)
-      const symbolic = new Map([...used.keys()].map((id) => [id, new Map([[0, `${parseSliceName(id)?.of ?? whereOf(id) ?? id}${SUBSCRIPT}${ROW_INDEX}`]])]))
+      const symbolic = inRowI(host, used.keys())
       // (Its constants as their values' names, @g as g, as a line shows them.)
       const ruleText = withRowValues(expr, symbolic, 0)
       rule = host.expressionTex(host.expandConstants(ruleText).text)

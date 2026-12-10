@@ -5,6 +5,78 @@ active task list stays lean while preserving the full paper trail.
 
 ## Plots and data
 
+- [x] **A fit whose slope has no unit fails** (2026-12-09, found
+      writing `visual/titration.txt`). `G = [V * 10^(-pH)]` against `V`, both
+      in mL, then `gran = @plot(V, G; fit linear)`: `gran.slope` (and anything
+      using it) is `Unexpected type of argument in function addScalar`, mathjs's
+      own message, and the equation under the plot shows the slope as text,
+      `\text{-1.7901e-5}`, without its uncertainty. Worked around by making G
+      a plain number (`V / 1.000 mL * 10^(-pH)`).
+  Resolved (2026-12-09): the slope of units that cancel (mL against mL, m
+  against mm) is the plain number, the ratio in SI (×1000 for m against mm),
+  in plot.ts's `fitTex`, where `normalise` had left it a quantity with no
+  unit. `gran.slope` is (−1.79 ± 0.02) × 10⁻⁵, and `-gran.intercept /
+  gran.slope` a volume; fitNames.test.ts. The report's G is in mL again.
+
+- [x] **`max(D)` in a condition is taken row by row** (2026-12-09).
+      `V_mid[D == max(D)][1]` is the first row, silently (every row's `D_i`
+      equals `max(D_i)`), where `D_max = max(D)` then `V_mid[D == D_max]` is
+      right. A statistic of a whole series inside a condition (`max`, `min`,
+      `.avg`) should be the series', worked out once. Related: an **argmax**,
+      the x where y is greatest (`[V_peak] = V_mid[D == D_max]` today).
+  Resolved (2026-12-09): a series' `max(t)` and `min(t)` in a condition, or
+  in a rule (`[D / max(D)]`, which divided each row by itself), is the member
+  it picks before the rows are worked out: extremes.ts's rewrite is
+  `withPicks`, used by `ExtremeStep`, by where.ts on the condition's parts
+  (the condition as typed still names and shows it) and by `SeriesForm` on a
+  rule. seriesCall.test.ts. `.avg` in a condition is a separate failure (an
+  error, not a wrong answer), and the argmax a separate item, both in TODO.md.
+
+- [x] **Two slices of one series read the same in the working**
+      (2026-12-09). `dpH = [pH[2:] - pH[:31]]`, the difference between
+      neighbouring readings, is shown `dpH_i = pH_i − pH_i`, and `[(V[2:] +
+      V[:31]) / 2]` as `(V_i + V_i)/2`: the offsets are lost, so the working
+      looks wrong. It should read `pH_{i+1} − pH_i`.
+  Resolved (2026-12-09): series.ts's `inRowI` writes a slice in a rule by
+  its series' member in row i, (from − step) + step·i: `pH[2:]` is
+  `pH_{i+1}`, `t[::2]` is `t_{2i−1}`, each a described name. The rule and the
+  list sum's rule (listStats.ts, which had its own copy) both use it.
+  seriesCall.test.ts.
+
+- [x] **LaTeX "Double subscript" stops the export** (2026-12-09). A
+      member of a series picked by a condition, `V_mid[D == D_max][1]`, is
+      written `{V_{mid}}_{D=D_{max}}_{1}`, and a reaction named with a
+      subscript, `r_std = @chem.reaction(…)`, gives `r_std.NaOH` as
+      `r_{std}_{\ce{NaOH}}`: either one, and pdflatex stops. Word is fine.
+      Worked around with `[V_peak] = …` and reactions named `rs`, `rt`.
+  Resolved (2026-12-09): a name's subscript is found by its braces, at any
+  depth (latex/syntax.ts's `endingSubscript`, in place of the
+  `ENDS_IN_SUBSCRIPT` pattern, which saw one level), so the member's number
+  joins the condition's subscript, `{V_mid}_{D=D_max,1}`; and a reaction's
+  coefficient is `withSubscriptTex` of its name, `r_{std,\ce{NaOH}}`. The
+  behaviours sheet had it too (`r_2.CO2`), its golden snapshot recording the
+  LaTeX that wouldn't compile. The report's reactions are `r_std` and `r_t`
+  again.
+
+- [x] **A function's name with no brackets, `{{diff to percent}}`, threw and
+  emptied the sheet** (2026-12-09, found re-running the titration report after
+  `log10` stopped being read: `diff` was undefined, and mathjs's own `diff`
+  was used as its value). In text with `to percent` it threw out of the
+  sheet; on a line it was mathjs's message (`Unexpected type of argument in
+  function multiplyScalar`); `{{diff}}` showed no error at all.
+  Resolved (2026-12-09): the maths adapter (mathjs.ts's `compile`) notes the
+  names used as values that are only the library's functions, and working
+  one out without a value of that name in the sheet's scope is the library's
+  own "Undefined symbol" (`UNDEFINED_SYMBOL`, maths/library/syntax.ts), read
+  as any name with no value is. textValues.test.ts.
+
+- [x] **The visual check always said the sheet had no errors** (2026-12-09).
+  `collectDiagnostics` gives a Map, and render.check.ts counted
+  `Object.keys` of it. Resolved (2026-12-09): it lists each error and warning
+  by line; the showcase has one (`30 deg` in `range(v_f, 30 deg)`). It
+  exports another sheet beside showcase.txt with `VISUAL_SHEET=<name>`, into
+  visual/out/<name>/ (visual/titration.txt, a sample lab report).
+
 - [x] **Lab and data tables**: quantities as rows and trials as columns,
   row labels, a spanning header with the unit, shaded empty cells, and
   numbered captions ("Table 1: …").

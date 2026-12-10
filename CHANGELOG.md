@@ -5,6 +5,22 @@ active task list stays lean while preserving the full paper trail.
 
 ## Plots and data
 
+- [x] **A series' shared uncertainty or species was typed on every member** (2026-12-09, from "Rough edges seen in the titration report"):
+      A uncertainty or species for a whole series is typed on every member
+      (`[2.88 pm 0.02, 3.44 pm 0.02, …]`, `[0.5105 g {KHC8H4O4}, …]`):
+      `[…] pm 0.02` and `[…] {X}` are errors. With 32 pH readings it was
+      left out.
+  Resolved (2026-12-10): what a series' values share follows its brackets,
+  once: a unit, labels (a species) and an uncertainty, `t:3:ms = [1, 2, 3] s
+  pm 0.1 s`, `[…] pm 2%`, `[0.5105, 0.5231] g {KHC8H4O4}`, a range's
+  `[0:300:30] s`. A value's own unit, species or uncertainty comes first, and
+  only a number alone takes the shared unit; a value spread from another series
+  keeps its own; a rule (`[2 * x] s`) is an error. series.ts's `withShared`
+  reads it from the tree's tokens (a label is any module's token after a unit,
+  so the series module names no species) and `sharing` writes it onto each
+  value, worked out as typed. visual/titration.txt uses it, the pH readings now
+  `pm 0.02`. sharedSuffix.test.ts.
+
 - [x] **A product with a worded display name has no sign** (2026-12-09, from "Rough edges seen in the titration report"):
       A product with a worded display name has no sign between: `M_KHP
       Volume of NaOH_i` (`KHP.M * V_std`) reads as one phrase.

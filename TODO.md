@@ -375,10 +375,6 @@ tests, or the Create prompt:
 
 - [ ] `[medium]` **Rough edges seen in the titration report** (2026-12-09,
       `visual/titration.txt`, `VISUAL_SHEET=titration npm run visual`):
-      - A uncertainty or species for a whole series is typed on every member
-        (`[2.88 pm 0.02, 3.44 pm 0.02, …]`, `[0.5105 g {KHC8H4O4}, …]`):
-        `[…] pm 0.02` and `[…] {X}` are errors. With 32 pH readings it was
-        left out.
       - A long series line runs past the LaTeX page's right margin (`X = (…,
         0.668 ± 0.010)  10 values`, its count cut off) rather than breaking.
       - A table of series with long headers overlaps in LaTeX (`Mass of KHP [g

@@ -316,6 +316,27 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         }],
       },
       {
+        explain: 'What a series\' values share can follow its brackets, once for all of them: a unit, '
+          + 't = [1.52, 1.48, 1.55] s, an uncertainty, [1.52, 1.48] s pm 0.01 s or pm 2%, and a species, '
+          + 'm = [0.5105, 0.5112] g {NaCl}.',
+        rules: [
+          'A value that has its own keeps it: in [1.52, 1.48 pm 0.02, 950 ms] s pm 0.01 s, the second\'s '
+            + 'uncertainty is 0.02 s and the third is in ms. Only a number written alone takes the shared unit.',
+          'A range\'s start, end and step take the shared unit too: [0:300:30] s.',
+          'Settings on the name go on every value as usual: t:3:ms = [1, 2, 3] s pm 0.1 s is each value in s, '
+            + 'with its uncertainty, shown in ms.',
+          'A rule\'s values are worked out, so nothing follows its brackets: [F / g], not [F / g] N.',
+        ],
+        examples: [{
+          source: [
+            't = [1.52, 1.48, 1.55] s pm 0.01 s',
+            'L = [0:300:100] mm pm 2%',
+            'm = [0.5105, 0.5112 pm 0.0003] g {NaCl} pm 0.0001 g',
+            't.avg',
+          ].join('\n'),
+        }],
+      },
+      {
         explain: 'A slice takes some of a series\' values, by their numbers: m[2:4] is m[2], m[3] and m[4]. Its parts '
           + 'are from, to (both kept) and step, and any can be left out: m[3:] to the end, m[:2] from the start, '
           + 'm[::2] every other one.',

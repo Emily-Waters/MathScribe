@@ -107,6 +107,8 @@ export {
   isConversionUnit, isTokenOf, partBefore, preprocess, quantitySource, typedNumbers, unitCallSource, unitSource, type PartWriter,
 } from './engine/core/writer.ts'
 export { parseTupleName, type TupleName } from './engine/core/declarations.ts'
+// (splitPm: a value and its uncertainty, split at a pm the tree reads at its top level.)
+export { splitPm } from './engine/core/uncertainty.ts'
 export { expandDots, lineTokens, symbolsIn } from './engine/core/memberAccess.ts'
 export { unwrap } from './engine/core/nodes.ts'
 export { SIDE, needsBrackets } from './engine/core/products.ts'

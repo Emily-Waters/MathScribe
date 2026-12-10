@@ -6,6 +6,7 @@
  *   m = [F / g]                      worked out row by row from other series:
  *                                    m[n] = F[n] / g (g, not a series, is used as it is)
  *   t = [0 s:2.0 s:0.1 s]            a range: from, to (kept) and step (1 if it's left out)
+ *   t = [1.52, 1.48] s pm 0.01 s     what its values share, after the brackets (each value's own first)
  *   z = m[2:4]                       another series, or a slice of one (renumbered from 1)
  *   y = [...x, 11 s]                 another's values spread in place, among values of its own
  *   [a, b, ...rest] = x              its values taken apart: a = x[1], b = x[2], rest = x[3:]
@@ -27,6 +28,7 @@ import {
   SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, lexExpression, lineShape, lineTokens, magnitude,
   quantity, parseSliceName, regex, sliceBounds, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
   ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, JOIN, OPERATOR, describeName, closingIndex, heldName, soleCall, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
+  KEYWORD, splitPm,
 } from '../../lib/plugin.ts'
 import { rowErrors, seriesUsedIn, sharedRows, withRowValues } from './columns.ts'
 import { sharedUnitCells } from './table.ts'
@@ -75,6 +77,7 @@ const WRITTEN = {
   listed: 't = [1.52 s, 1.48 s]',
   rule: 'm = [F / g]',
   range: 't = [0 s:2.0 s:0.1 s]',
+  shared: 't = [1.52, 1.48] s pm 0.01 s',
   spread: 'y = [...x, 11 s]',
   unpacked: '[a, ...rest] = x',
   /** A function that works row by row. */
@@ -206,6 +209,68 @@ function bracketed(value: string): string | undefined {
   return close === tokens.length - 1 && tokens[close].text === MEMBER_INDEX.close ? value.trim().slice(1, -1) : undefined
 }
 
+/** The core's kinds of token: any other is a module's, read after a unit as part of it (chemistry's species, `g {KHP}`), a label. */
+const CORE_TOKENS: ReadonlySet<string> = new Set(Object.values(TOKEN_KIND))
+
+/** The kinds of token what a series' values share can start with: its unit (read after a bracket as a name), or a label. */
+const SHARED_STARTS: ReadonlySet<string> = new Set([TOKEN_KIND.symbol, TOKEN_KIND.unit])
+
+/** What a series' values share, written after its brackets: a unit, labels (`{KHP}`), an uncertainty (`pm 0.1 s`, or `pm 2%`). */
+interface Shared {
+  readonly unit: string
+  readonly labels: string
+  readonly uncertainty?: string
+}
+
+/** Whether text has a label in it (a module's token: a species, `{KHP}`). */
+const hasLabel = (text: string) => lineTokens(lexExpression(text)).some((l) => !CORE_TOKENS.has(l.token.t))
+
+/**
+ * A series' value with what its values share after its brackets, `[1, 2] s pm 0.1 s`:
+ * the list, `[1, 2]`, and what's shared; undefined if nothing follows the
+ * brackets (or what follows isn't that: `[a, b] * 2`), or what's wrong. Read
+ * from the tree's tokens.
+ */
+function withShared(value: string): { list: string; shared: Shared } | { error: string } | undefined {
+  const tokens = lineTokens(lexExpression(value)).map((l) => l.token)
+  if (tokens[0]?.t !== TOKEN_KIND.delimiter || tokens[0].text !== MEMBER_INDEX.open) return undefined
+  const close = closingIndex(tokens, 0)
+  if (close < 0 || tokens[close].text !== MEMBER_INDEX.close) return undefined
+  const first = tokens.slice(close + 1).find((t) => t.t !== TOKEN_KIND.space)
+  const startsShared = first && (SHARED_STARTS.has(first.t) || !CORE_TOKENS.has(first.t) || (first.t === TOKEN_KIND.keyword && first.text === KEYWORD.pm))
+  if (!startsShared) return undefined
+  const textOf = (from: number, to?: number) => tokens.slice(from, to).map((t) => t.text).join('')
+  const after = textOf(close + 1)
+  const [said, uncertainty] = splitPm(after) ?? [after.trim(), undefined]
+  if (uncertainty === '') return { error: `An uncertainty follows ${KEYWORD.pm}: ${WRITTEN.shared}.` }
+  // Its unit and labels, as they'd be read after a number.
+  const read = lineTokens(lexExpression(`1 ${said}`)).map((l) => l.token).slice(1).filter((t) => t.t !== TOKEN_KIND.space)
+  if (read.some((t) => t.t !== TOKEN_KIND.unit && CORE_TOKENS.has(t.t))) {
+    return { error: `What a series' values share follows its brackets, a unit and an uncertainty: ${WRITTEN.shared}. "${said}" isn't a unit.` }
+  }
+  const unit = read.filter((t) => t.t === TOKEN_KIND.unit).map((t) => t.text).join(' ')
+  const labels = read.filter((t) => !CORE_TOKENS.has(t.t)).map((t) => t.text).join(' ')
+  return { list: textOf(0, close + 1), shared: { unit, labels, uncertainty } }
+}
+
+/**
+ * A series' value with what its values share: a number alone takes the shared
+ * unit, one without a label the shared labels, one without an uncertainty the
+ * shared one (`2` → `2 s pm 0.1 s`); what it has of its own it keeps
+ * (`2 ms pm 0.2 ms` as it is).
+ */
+function sharing(value: string, shared: Shared): string {
+  const [own, ownUncertainty] = splitPm(value) ?? [value.trim(), undefined]
+  const unit = shared.unit && NUMBER_ONLY.test(own) ? ` ${shared.unit}` : ''
+  const labels = shared.labels && !hasLabel(own) ? ` ${shared.labels}` : ''
+  let uncertainty = ownUncertainty ?? shared.uncertainty
+  // (A shared uncertainty with a unit is of the shared labels too: 0.5 g {KHP} pm 0.1 g {KHP}.)
+  if (labels && ownUncertainty === undefined && uncertainty && lineTokens(lexExpression(uncertainty)).some((l) => l.token.t === TOKEN_KIND.unit)) {
+    uncertainty = `${uncertainty}${labels}`
+  }
+  return `${own}${unit}${labels}${uncertainty === undefined ? '' : ` ${KEYWORD.pm} ${uncertainty}`}`
+}
+
 /** A formula with each name in `names` replaced by its text (each whole, in brackets unless it's a name or a number). */
 function withNamesAs(formula: string, names: readonly string[], texts: readonly string[]): string {
   const whole = (text: string) => (IS_NAME.test(text) || NUMBER_ONLY.test(text) ? text : `${ROUND_BRACKETS.open}${text}${ROUND_BRACKETS.close}`)
@@ -322,11 +387,15 @@ export class SeriesForm extends LineForm {
     const target = shape.target
     // `G(L, T) = [4 * pi^2 * L / T^2]`: a function that works row by row, defined as any function is (rowFunctionBody).
     if (target?.kind === NODE_KIND.functionHead) return undefined
+    // What its values share, after its brackets: `[1, 2] s pm 0.1 s`.
+    const withSharing = withShared(shape.value)
+    if (withSharing && 'error' in withSharing) return { tex: '', error: withSharing.error }
+    const shared = withSharing?.shared
     // `g = G(L, T)`, a call to one given series: its rule, with what it's given in place of its parameters.
     // (A series' largest or smallest in a rule, `[D / max(D)]`, is the member it picks, before it goes row by row.)
-    const picks = bracketed(shape.value) === undefined ? undefined : withPicks(shape.valueParts, host)
+    const picks = shared || bracketed(shape.value) === undefined ? undefined : withPicks(shape.valueParts, host)
     if (picks && 'error' in picks) return { tex: '', error: picks.error }
-    const inner = bracketed(picks ? picks.text.trim() : shape.value)
+    const inner = bracketed(withSharing?.list ?? (picks ? picks.text.trim() : shape.value))
       ?? (target?.kind === NODE_KIND.assigned ? rowCall(host, shape.valueParts) : undefined)
     // Another series, or a slice of one: `z = m[2:4]` (read already as the series it is).
     const other = inner === undefined && target?.kind === NODE_KIND.assigned && IS_NAME.test(shape.value) && !host.has(shape.value)
@@ -404,7 +473,8 @@ export class SeriesForm extends LineForm {
     const range = args.length === 1 && !args[0].includes(CONDITION) ? piecesAt(args[0], SLICE_COLON) : []
     if (range.length > 1) {
       if (range.length > 3) return { tex: '', error: `A range is from, to and step: ${WRITTEN.range}.` }
-      const made = rangeValues(range)
+      // (Its from, to and step in the shared unit, each that's a number alone: `[0:300:30] s`.)
+      const made = rangeValues(shared?.unit ? range.map((p) => (NUMBER_ONLY.test(p) ? `${p} ${shared.unit}` : p)) : range)
       if ('error' in made) return { tex: '', error: made.error }
       args = made.values
       figures = made.figures
@@ -421,6 +491,11 @@ export class SeriesForm extends LineForm {
     if (fromSeries && args.length > 1) {
       return { tex: '', error: `A series is its values listed, ${WRITTEN.listed}, or one rule that uses other series, ${WRITTEN.rule}: not both.` }
     }
+    if (fromSeries && shared) {
+      return { tex: '', error: `A rule's values are worked out, with the units and uncertainties that gives them: ${WRITTEN.rule}, with nothing after its brackets.` }
+    }
+    // Each listed value with what they share (a spread one is another's value, as it is).
+    if (shared) args = args.map((a, i) => (spread.has(i) ? a : sharing(a, shared)))
 
     const made: number[] = []
     const errors: string[] = []

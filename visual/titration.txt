@@ -67,25 +67,25 @@
 @layout.hidden {
     trial:"Trial" = ["1", "2", "3"]
 }
-m_KHP = [0.5105 g {KHC8H4O4}, 0.5231 g {KHC8H4O4}, 0.4987 g {KHC8H4O4}]
-V_std = [24.70 mL pm 0.02 mL, 25.31 mL pm 0.02 mL, 24.15 mL pm 0.02 mL]
+m_KHP = [0.5105, 0.5231, 0.4987] g {KHC8H4O4}
+V_std = [24.70, 25.31, 24.15] mL pm 0.02 mL
 @table(m_KHP, V_std; labels trial, numbers off, lines header, title "Standardisation of NaOH against KHP")
 
 ## Titration of acetic acid
 
 V_a = 25.00 mL pm 0.03 mL       // pipetted acetic acid sample
 V_b:"Volume of NaOH" = [
-    0.00 mL, 1.00 mL, 2.00 mL, 3.00 mL, 4.00 mL, 5.00 mL, 6.00 mL, 8.00 mL,
-    10.00 mL, 12.00 mL, 14.00 mL, 16.00 mL, 18.00 mL, 20.00 mL, 21.00 mL, 22.00 mL,
-    23.00 mL, 23.50 mL, 24.00 mL, 24.20 mL, 24.40 mL, 24.60 mL, 24.80 mL, 25.00 mL,
-    25.50 mL, 26.00 mL, 27.00 mL, 28.00 mL, 30.00 mL, 32.00 mL, 35.00 mL, 40.00 mL
-]
+    0.00, 1.00, 2.00, 3.00, 4.00, 5.00, 6.00, 8.00,
+    10.00, 12.00, 14.00, 16.00, 18.00, 20.00, 21.00, 22.00,
+    23.00, 23.50, 24.00, 24.20, 24.40, 24.60, 24.80, 25.00,
+    25.50, 26.00, 27.00, 28.00, 30.00, 32.00, 35.00, 40.00
+] mL
 pH = [
     2.88, 3.44, 3.71, 3.91, 4.07, 4.18, 4.30, 4.43,
     4.60, 4.73, 4.88, 5.04, 5.21, 5.42, 5.56, 5.76,
     5.99, 6.16, 6.56, 6.87, 9.56, 10.67, 10.93, 11.07,
     11.35, 11.50, 11.69, 11.83, 12.00, 12.13, 12.25, 12.39
-]
+] pm 0.02
 @table(V_b, pH; lines header, title "pH of the acetic acid sample against volume of NaOH added")
 @plot(V_b, pH; style both, legend off, title "Measured titration curve")
 

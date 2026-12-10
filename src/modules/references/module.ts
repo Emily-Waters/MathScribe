@@ -11,7 +11,7 @@ import {
   type ReadsLines,
 } from '../../lib/plugin.ts'
 import { REFERENCES_TYPE, ReferencesConstruct } from './block.ts'
-import { REFERENCES_GRAMMAR } from './grammar.ts'
+import { REFERENCES_GRAMMAR, REFERENCES_ID } from './grammar.ts'
 import { REFERENCES_TOPICS } from './language.ts'
 import { referencesMenu } from './menu.ts'
 import { ReferencesReader, SheetReferences } from './reader.ts'
@@ -24,6 +24,8 @@ const REFERENCES_BLOCK_KINDS: Readonly<Record<string, ModuleBlockKind>> = {
 }
 
 export class ReferencesModule extends EngineModule implements ReadsLines {
+  readonly id = REFERENCES_ID
+
   /** This sheet's references, as its reader finds them, for its citations. */
   private readonly references = new SheetReferences()
 

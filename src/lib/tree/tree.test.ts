@@ -4,14 +4,14 @@ import { SAMPLE } from '../content/sample.ts'
 import { treeExamples } from '../language/tree.ts'
 import { LIBRARY } from '../content/library.ts'
 import {
-  NODE_KIND, SCHEMA, TOKEN_KIND, declareNodeKinds, isBlockKind, declaredNodeKinds, decode, encode, isCallKind, isSheetTree, isToken, schemaId, splitLines,
+  CORE_OWNER, NODE_KIND, SCHEMA, TOKEN_KIND, declareNodeKinds, ownedKinds, ownerOf, isBlockKind, declaredNodeKinds, decode, encode, isCallKind, isSheetTree, isToken, schemaId, splitLines,
   blockParts, statementNodeOf, statementOf, textOf, treeProblems, type Part, type SheetTree, type SyntaxNode,
 } from './index.ts'
 import { SERIES_TOKEN } from '../../modules/series/grammar.ts'
 import { clearLineCache, notedOf } from './lines.ts'
 import { unreadExpression } from './expressions.ts'
 import { splitNote } from '../syntax.ts'
-import { CHEM_NODE } from '../../modules/chemistry/grammar.ts'
+import { CHEM_ID, CHEM_NODE } from '../../modules/chemistry/grammar.ts'
 // (The engine installs its modules as it loads: chemistry's kinds of line are then the tree's.)
 import { languageTopics } from '../engine/index.ts'
 
@@ -208,11 +208,17 @@ describe('the schema', () => {
     expect(declaredNodeKinds().every((k) => k.description && k.owner)).toBe(true)
   })
 
-  it('lets a module declare kinds of its own, but not one that’s someone else’s', () => {
-    declareNodeKinds('a test module', { testOnlyNode: 'A node only this test declares' })
-    expect(declaredNodeKinds().find((k) => k.kind === 'testOnlyNode')?.owner).toBe('a test module')
-    expect(() => declareNodeKinds('another module', { testOnlyNode: 'Again' })).toThrow(/a test module's already/)
-    expect(() => declareNodeKinds('another module', { [NODE_KIND.calc]: 'Mine' })).toThrow(/core's already/)
+  it('lets a module declare kinds of its own, named with its id, but not one that’s someone else’s', () => {
+    const mine = ownedKinds('testing', { node: 'onlyNode' })
+    expect(mine.node).toBe('testing.onlyNode')
+    declareNodeKinds('testing', { [mine.node]: 'A node only this test declares' })
+    expect(declaredNodeKinds().find((k) => k.kind === mine.node)?.owner).toBe('testing')
+    expect(ownerOf(mine.node)).toBe('testing')
+    expect(ownerOf(NODE_KIND.calc)).toBe(CORE_OWNER)
+    // (Its kinds are named for it: not for another module, nor bare, as the core's are.)
+    expect(() => declareNodeKinds('another', { [mine.node]: 'Again' })).toThrow(/its kinds are named another\.…/)
+    expect(() => declareNodeKinds('another', { [NODE_KIND.calc]: 'Mine' })).toThrow(/its kinds are named another\.…/)
+    expect(() => declareNodeKinds(CORE_OWNER, { [mine.node]: 'Mine' })).toThrow(/its kinds are named bare/)
   })
 
   it('checks a tree from elsewhere: its shape, and that its kinds are declared', () => {
@@ -439,6 +445,6 @@ describe('the kinds of line, and the blocks they open', () => {
       CHEM_NODE.species, `  ${CHEM_NODE.speciesOpener}`, `  ${CHEM_NODE.speciesEntry}`, `  ${NODE_KIND.blockCloser}`,
       CHEM_NODE.speciesLine, CHEM_NODE.reaction,
     ])
-    expect(declaredNodeKinds().find((k) => k.kind === CHEM_NODE.species)?.owner).toBe('ChemistryModule')
+    expect(declaredNodeKinds().find((k) => k.kind === CHEM_NODE.species)?.owner).toBe(CHEM_ID)
   })
 })

@@ -10,7 +10,9 @@
  *     loads them all through src/modules/index.ts, which registers them).
  */
 import { describe, expect, it } from 'vitest'
-import { EngineModule, inDependencyOrder, type ModuleClass } from './core/module.ts'
+import { EngineModule, inDependencyOrder, installModule, type ModuleClass } from './core/module.ts'
+import { CORE_OWNER } from '../tree/registry.ts'
+import { CHEM_ID } from '../../modules/chemistry/grammar.ts'
 import { sheetModules } from './index.ts'
 
 /** Every source file of the app (tests aside), by its path from here. */
@@ -199,8 +201,9 @@ describe('modules', () => {
   })
 
   it('orders modules after those they require', () => {
-    class Base extends EngineModule {}
+    class Base extends EngineModule { readonly id = 'base' }
     class Built extends EngineModule {
+      readonly id = 'built'
       override readonly requires = [Base]
     }
     const base = new Base()
@@ -209,17 +212,27 @@ describe('modules', () => {
   })
 
   it('says when a module is missing one it requires, or modules require each other round in a circle', () => {
-    class Base extends EngineModule {}
+    class Base extends EngineModule { readonly id = 'base' }
     class Built extends EngineModule {
+      readonly id = 'built'
       override readonly requires = [Base]
     }
     expect(() => inDependencyOrder([new Built()])).toThrow('Built requires Base, which isn\'t among the modules given.')
     class A extends EngineModule {
+      readonly id = 'a'
       override readonly requires: readonly ModuleClass[] = [B]
     }
     class B extends EngineModule {
+      readonly id = 'b'
       override readonly requires: readonly ModuleClass[] = [A]
     }
     expect(() => inDependencyOrder([new A(), new B()])).toThrow('requires itself')
+  })
+
+  it('says when a module takes an id that’s another’s, or the core’s: its id owns its kinds', () => {
+    class Chemistry extends EngineModule { readonly id = CHEM_ID }
+    class Core extends EngineModule { readonly id = CORE_OWNER }
+    expect(() => installModule(new Chemistry())).toThrow(`Chemistry's id, "${CHEM_ID}", is ChemistryModule's already.`)
+    expect(() => installModule(new Core())).toThrow(`Core's id, "${CORE_OWNER}", is the core's already.`)
   })
 })

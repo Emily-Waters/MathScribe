@@ -7,29 +7,32 @@
  */
 import {
   BODY_END, CONTENT, LEADING_SPACES, LINE_CONTEXT, type LexRule, MEMBER_INDEX, type ModuleGrammar, NAME_CHAR_RE, QUOTE, SIGIL, closesBracket, token,
-  TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, type TokenKindSpec, unitPartsAt,
+  TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, type TokenKindSpec, ownedKinds, unitPartsAt,
 } from '../../lib/plugin.ts'
 import { SERIES_CALL, SETTINGS_START, SPREAD, TYPED_TABLE_OPENER } from './syntax.ts'
 import { SERIES_FORMAT_RULES } from './tidy.ts'
 
+/** The series module's id (EngineModule.id): its kinds are `series.…`. */
+export const SERIES_ID = 'series'
+
 /** The series module's kinds of node: a typed table's. */
-export const SERIES_NODE = {
+export const SERIES_NODE = ownedKinds(SERIES_ID, {
   /** `@table {`, or `@table(title "Runs") {`. */
-  tableOpener: 'typedTableOpener',
+  tableOpener: 'tableOpener',
   /** A row of a typed table: `1 | 12.3 g | pale blue`. */
-  tableRow: 'typedTableRow',
+  tableRow: 'tableRow',
   /** A typed table: its opener, its rows, and its `}`. */
-  table: 'typedTable',
-} as const
+  table: 'table',
+})
 
 /** The context of a typed table's lines: each a row of cells. */
 const TABLE_CONTEXT = 'typedTable'
 
 /** The series module's kinds of token. */
-export const SERIES_TOKEN = {
+export const SERIES_TOKEN = ownedKinds(SERIES_ID, {
   /** The settings after a `;`: `fit linear, x from 0 to 2`. */
   settings: 'settings',
-} as const
+})
 
 
 /** The calls with settings after a `;`, as typed: `@table`, `@plot`. */

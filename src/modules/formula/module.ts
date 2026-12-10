@@ -5,12 +5,14 @@
  * calculation lines.
  */
 import { BlockMember, EngineModule, type Member, type ModuleGrammar, type NodeReader, type PlacedTopic, type ReadsLines } from '../../lib/plugin.ts'
-import { FORMULA_GRAMMAR } from './grammar.ts'
+import { FORMULA_GRAMMAR, FORMULA_ID } from './grammar.ts'
 import { FORMULA_TOPICS } from './language.ts'
 import { FormulaReader } from './readers.ts'
 import { FORMULA_BLOCK } from './syntax.ts'
 
 export class FormulaModule extends EngineModule implements ReadsLines {
+  readonly id = FORMULA_ID
+
   /** Its topics of the language tree: what's said about its features, with examples the tests check (language.ts). */
   override languageTopics(): readonly PlacedTopic[] {
     return FORMULA_TOPICS

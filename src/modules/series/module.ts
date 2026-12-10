@@ -14,7 +14,7 @@ import { TypedTableReader } from './typedTable.ts'
 import { PLOT_FIGURE } from './plotFigure.ts'
 import { fitMemberTex, fitMessage } from './fitNames.ts'
 import { StrayBracketsStep } from './brackets.ts'
-import { SERIES_GRAMMAR } from './grammar.ts'
+import { SERIES_GRAMMAR, SERIES_ID } from './grammar.ts'
 import { SHADING_PREAMBLE, TABLE_PREAMBLE, TableConstruct, usesShading, usesTables } from './tableBlock.ts'
 import { SERIES_BLOCK, SERIES_FIGURE, TABLE_CAPTION, type TableData } from './tableData.ts'
 import { TableView } from './tableView.tsx'
@@ -45,6 +45,8 @@ const SERIES_BLOCK_KINDS: Readonly<Record<string, ModuleBlockKind>> = {
 const SERIES_FIGURE_KINDS: Readonly<Record<string, ModuleFigureKind>> = { [SERIES_FIGURE.plot]: PLOT_FIGURE }
 
 export class SeriesModule extends EngineModule implements ReadsLines {
+  readonly id = SERIES_ID
+
   /** Its lines of a sheet: a typed table, `@table { … }` (typedTable.ts; see ReadsLines). */
   lineReaders(): NodeReader[] {
     return [new TypedTableReader()]

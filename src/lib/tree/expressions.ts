@@ -27,9 +27,7 @@ import {
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from './nodes.ts'
 import { levelled } from './topLevel.ts'
 import { isLayout } from './tokens.ts'
-
-/** The core's kinds of token: any other is a module's (a species, a call's settings). */
-const CORE_TOKENS: ReadonlySet<string> = new Set(Object.values(TOKEN_KIND))
+import { isCoreKind } from './registry.ts'
 
 /** Calls the lexer has made nodes of, whose arguments are read inside them. */
 const CALLS: ReadonlySet<string> = new Set([NODE_KIND.call, NODE_KIND.openCall])
@@ -243,7 +241,7 @@ class ExpressionReader {
     const from = this.index()!
     this.at++
     let to = from
-    while (this.token()?.t !== undefined && !CORE_TOKENS.has(this.token()!.t)) {
+    while (this.token()?.t !== undefined && !isCoreKind(this.token()!.t)) {
       to = this.index()!
       this.at++
     }
@@ -436,7 +434,7 @@ class ExpressionReader {
   /** Whether the next item is a module's token (a species, a call's settings): not one of the core's kinds. */
   private isModuleToken(): boolean {
     const t = this.token()
-    return !!t && !CORE_TOKENS.has(t.t)
+    return !!t && !isCoreKind(t.t)
   }
 
   /**

@@ -3,24 +3,29 @@
  * its lines each a reference, kept whole (a `//` in an address is the
  * address's, not a note); and a citation in text, `@cite[1]`, as one token.
  */
-import { BODY_END, CONTENT, LINE_CONTEXT, SIGIL, TOKEN_CATEGORY, token, type ModuleGrammar, type TextRule, type TokenKindSpec } from '../../lib/plugin.ts'
+import {
+  BODY_END, CONTENT, LINE_CONTEXT, SIGIL, TOKEN_CATEGORY, ownedKinds, token, type ModuleGrammar, type TextRule, type TokenKindSpec,
+} from '../../lib/plugin.ts'
 import { CITATION_AT, REFERENCES_OPENER } from './syntax.ts'
 
+/** The references module's id (EngineModule.id): its kinds are `references.…`. */
+export const REFERENCES_ID = 'references'
+
 /** The references module's kinds of node. */
-export const REFERENCES_NODE = {
+export const REFERENCES_NODE = ownedKinds(REFERENCES_ID, {
   /** `@references {`, or `@references(style mla) {`. */
-  opener: 'referencesOpener',
+  opener: 'opener',
   /** A reference: `author "Smith, John", year 2020, title "Physics"`. */
   entry: 'reference',
   /** An `@references` block: its opener, its references, and its `}`. */
-  block: 'references',
-} as const
+  block: 'block',
+})
 
 /** The references module's kinds of token. */
-export const REFERENCES_TOKEN = {
+export const REFERENCES_TOKEN = ownedKinds(REFERENCES_ID, {
   /** A citation in text: `@cite[1]`. */
   citation: 'citation',
-} as const
+})
 
 /** The context of an `@references { }` block's lines: each a reference. */
 const REFERENCES_CONTEXT = 'references'

@@ -2,12 +2,18 @@
  * The chemistry module's part of a sheet's tree: its kinds of node, its kinds of
  * line, and the context of an `@chem.species { }` block's lines.
  */
-import { BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type ModuleGrammar, inClass, regex, src, type TextRule, token, TOKEN_CATEGORY, TOKEN_ROLE, type TokenKindSpec } from '../../lib/plugin.ts'
+import {
+  BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type ModuleGrammar, inClass, ownedKinds, regex, src, type TextRule, token, TOKEN_CATEGORY, TOKEN_ROLE,
+  type TokenKindSpec,
+} from '../../lib/plugin.ts'
 import { REACTION_LINE } from './chemistry.ts'
-import { BRACE_CLOSE, BRACE_OPEN, FORMULA_AT, SPECIES_BRACES, SPECIES_INSIDE, SPECIES_LINE, SPECIES_OPENER } from './syntax.ts'
+import { BRACE_CLOSE, BRACE_OPEN, CHEM_NAMESPACE, FORMULA_AT, SPECIES_BRACES, SPECIES_INSIDE, SPECIES_LINE, SPECIES_OPENER } from './syntax.ts'
+
+/** The chemistry module's id (EngineModule.id), its `@` namespace's: its kinds are `chem.…`. */
+export const CHEM_ID = CHEM_NAMESPACE
 
 /** The chemistry module's kinds of node. */
-export const CHEM_NODE = {
+export const CHEM_NODE = ownedKinds(CHEM_ID, {
   /** `@chem.species {`. */
   speciesOpener: 'speciesOpener',
   /** A species' name in one: `dietzeite = {7Ca(IO3)2*8CaCrO4}`. */
@@ -18,15 +24,15 @@ export const CHEM_NODE = {
   speciesLine: 'speciesLine',
   /** A reaction on a line of its own, drawn: `{2 H2 + O2 -> 2 H2O}`. */
   reaction: 'reaction',
-} as const
+})
 
 /** The chemistry module's kinds of token. */
-export const CHEM_TOKEN = {
+export const CHEM_TOKEN = ownedKinds(CHEM_ID, {
   /** A formula in braces in an expression: the species a value is of (`5.00 g {H2O}`), or a compound (`@chem.substance({H2O})`). */
   species: 'species',
   /** A formula in braces in text: `{Na^+}` in prose, a heading or a title. */
   formula: 'formula',
-} as const
+})
 
 /** A formula in single braces at a position (not a value's `{{`): `{Na^+}`. */
 const SPECIES_AT = regex(src`${BRACE_OPEN}${SPECIES_INSIDE}${BRACE_CLOSE}`, 'y')

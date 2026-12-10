@@ -16,17 +16,14 @@
  */
 import {
   ASSIGN, KEYWORD, MEMBER_INDEX, OPERATOR, SEPARATOR, SLICE_COLON, TOKEN_KIND, closesBracket, closingIndex, opensBracket, splitWithin,
-  type FormatRule, type SheetStatement, type SheetToken, type TextChange, isLayout, sheetTokens,
+  type FormatRule, type SheetStatement, type SheetToken, type TextChange, isCoreKind, isLayout, sheetTokens,
 } from '../../lib/plugin.ts'
 
 /** A statement's token, where it is in the sheet's text, and which of its lines it's on. */
 type Placed = SheetToken
 
-/** The core's kinds of token: any other is a module's, read after a unit as part of it (a species, `{KHP}`), a label. */
-const CORE_TOKENS: ReadonlySet<string> = new Set(Object.values(TOKEN_KIND))
-
 const isSaid = (p: Placed) => !isLayout(p)
-const isLabel = (p: Placed | undefined) => p !== undefined && !CORE_TOKENS.has(p.t)
+const isLabel = (p: Placed | undefined) => p !== undefined && !isCoreKind(p.t)
 const isDelimiter = (p: Placed | undefined, text: string) => p?.t === TOKEN_KIND.delimiter && p.text === text
 const endOf = (p: Placed) => p.at + p.text.length
 const textsOf = (ps: readonly Placed[]) => ps.map((p) => p.text).join(' ')

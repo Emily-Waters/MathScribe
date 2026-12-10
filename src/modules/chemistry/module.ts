@@ -15,7 +15,7 @@ import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, isSpeciesU
 import { SPECIES_RATIO_UNIT, isOneMole, isSpeciesCount, speciesOfConstant, speciesProblem, withSpecies, withoutSpecies, withoutSpeciesUnits } from './species.ts'
 import { chemNamespace } from './namespace.ts'
 import { isElement } from './elements.ts'
-import { CHEM_GRAMMAR } from './grammar.ts'
+import { CHEM_GRAMMAR, CHEM_ID } from './grammar.ts'
 import { ReactionForm } from './reaction.ts'
 import { SpeciesAdoption } from './adopt.ts'
 import { SubstanceForm, Substances } from './substance.ts'
@@ -31,6 +31,8 @@ const isNumberWithUnit = (n: Expr) => isOp(n, OP.multiply) && isUnitCall(n.args[
 const isSpeciesDisplay = (setting: string): setting is SpeciesDisplay => (SPECIES_DISPLAYS as readonly string[]).includes(setting)
 
 export class ChemistryModule extends EngineModule implements ReadsLines {
+  readonly id = CHEM_ID
+
   /** Its topics of the language tree: what's said about its features, with examples the tests check (language.ts). */
   override languageTopics(): readonly PlacedTopic[] {
     return CHEMISTRY_TOPICS

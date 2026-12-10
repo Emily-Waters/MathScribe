@@ -4,11 +4,11 @@ import { SAMPLE } from '../content/sample.ts'
 import { treeExamples } from '../language/tree.ts'
 // (The engine installs its modules as it loads: their kinds are then the schema's.)
 import { languageTopics } from '../engine/index.ts'
-import { CHEM_NODE } from '../../modules/chemistry/grammar.ts'
+import { CHEM_ID, CHEM_NODE } from '../../modules/chemistry/grammar.ts'
 import { GRAMMAR_CORE } from './grammar.ts'
 import { NODE_KIND, SCHEMA, TOKEN_KIND, encode, introspect, jsonSchema, schemaId, treeProblems } from './index.ts'
 
-/** Where the JSON Schema is published (served with the app: `/schema/mathscribe-2.schema.json`). */
+/** Where the JSON Schema is published (served with the app: `/schema/mathscribe-3.schema.json`). */
 const PUBLISHED = `../../../public/schema/${schemaId(SCHEMA.version).replace('/', '-')}.schema.json`
 
 type Schema = Record<string, unknown>
@@ -75,7 +75,7 @@ describe('the JSON Schema', () => {
   it('describes each kind, a module’s too, with whose it is', () => {
     const defs = schema.$defs as Record<string, Schema>
     expect(defs[`node.${NODE_KIND.calc}`].description).toMatch(/calculation/)
-    expect(defs[`node.${CHEM_NODE.species}`].description).toMatch(/ChemistryModule/)
+    expect(defs[`node.${CHEM_NODE.species}`].description).toContain(`(${CHEM_ID})`)
   })
 })
 
@@ -88,7 +88,7 @@ describe('the listing', () => {
     expect(listing.contexts.map((c) => c.name)).toContain('prose')
     // A module's kinds of line are offered a line first, then the core's.
     const owners = listing.lineSyntaxes.map((s) => s.owner)
-    expect(owners.indexOf(GRAMMAR_CORE)).toBeGreaterThan(owners.lastIndexOf('ChemistryModule'))
+    expect(owners.indexOf(GRAMMAR_CORE)).toBeGreaterThan(owners.lastIndexOf(CHEM_ID))
     expect(listing.lineSyntaxes.find((s) => s.kind === NODE_KIND.importLine)?.opens).toMatchObject({ node: NODE_KIND.import })
   })
 

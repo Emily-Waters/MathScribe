@@ -3,6 +3,44 @@
 Archived completed items and their resolution notes from `TODO.md` so the
 active task list stays lean while preserving the full paper trail.
 
+## Tokens and the tree
+
+Finished steps from `TOKENS.md`.
+
+- [x] **1. Token properties and one traversal** (2026-12-10, from `TOKENS.md`):
+      Declare each kind's category and brackets in the registry; `isLayout`,
+      `bracketOf`, `ownerOf` and one `placedTokens` view. Replace the 13 layout
+      sets, the 6 flatteners (`placedTokens` ×3, `placed`, `lineTokens`,
+      `tokensIn`) and the bracket tests on tokens. Modules' kinds renamed with
+      their prefix (`chem.species`), which the registry then requires (the
+      schema's version goes up). Refactor only: outputs unchanged.
+  Resolved (2026-12-10), in two parts. 1a: each kind of token is declared with
+  its category (`TOKEN_CATEGORY`, `TokenKindSpec`; modules' too), and
+  `tree/tokens.ts` reads tokens by it: `isLayout`, `isLayoutKind`,
+  `saidParts`, `tokensOf` (each token with where it is, its parent node and
+  its index there) and `tokensIn`, through `plugin.ts` for modules. Gone: 14
+  layout sets (one more in chemistry's `adopt.ts`, and the expression tests'),
+  the walkers in `topLevel.ts`, `statements.ts`, `calculator.ts` and
+  chemistry's `reaction.ts`, and four copies of a statement's tokens placed in
+  the sheet (`sheetTokens`, for the series' `memberLabels.ts`, `tableText.ts`
+  and `tidy.ts`); `lineTokens` is built on `tokensOf`. 1b: each module has an
+  id (`EngineModule.id`: `chem`, `formula`, `references`, `series`, `solve`,
+  `vectors`), which owns what it declares; its kinds are named with it through
+  `ownedKinds` (`chem.species`, `series.table`, `formula.block`), and the
+  registry refuses a kind named for another owner, as installing refuses a
+  module whose id is taken. `ownerOf` and `isCoreKind` read a kind's owner from
+  its name, replacing four `CORE_TOKENS` sets (expressions.ts, series.ts,
+  tidy.ts, the expression tests). `bracketOf` (with `opensBracketPart`,
+  `closesBracketPart`) answers whether a token is a bracket, by its text among
+  the delimiters until step 3: `topLevel.ts`, `tuples.ts`, `format.ts`'s
+  matching of a bracket's kind and the editor's colouring use it. The schema is
+  `mathscribe/3` (`public/schema/mathscribe-3.schema.json`), with no migration.
+  Kept, on purpose: `lines.ts`'s `AFTER_SAID` (what follows a statement on its
+  line: structure, not layout), `format.ts`'s spacing walker (it needs an
+  ancestor, not just the parent: see "one walker" in `TOKENS.md`), and the
+  lexer's `opensBracket`/`closesBracket` (only the brackets that carry a line
+  on). The whole suite and the golden tests pass unchanged.
+
 ## Plots and data
 
 - [x] **A series' shared uncertainty or species was typed on every member** (2026-12-09, from "Rough edges seen in the titration report"):

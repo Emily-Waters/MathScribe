@@ -18,7 +18,8 @@ import {
   VALUE_BRACES, NOTED_PIECE, closesBlock, inClass, indentOf, isComment, lit, readNoted, regex, src,
 } from '../lib/syntax.ts'
 import {
-  LINE_ROLE, NODE_KIND, TOKEN_KIND, TOKEN_ROLE, TOP, isCallKind, isToken, stepLine, tokenRoleOf, type LineState, type Part, type SyntaxNode, type TokenRole,
+  LINE_ROLE, NODE_KIND, TOKEN_KIND, TOKEN_ROLE, TOP, bracketOf, isCallKind, isToken, stepLine, tokenRoleOf, type LineState, type Part, type SyntaxNode,
+  type TokenRole,
 } from '../lib/tree/index.ts'
 import { dataBlocks, foldRange, opensBody, readAs, sheetLine } from './sheetLines.ts'
 import { ROW_PIECE, rowPieces, type RowPiece, type RowPieceKind } from '../lib/data/csv.ts'
@@ -145,9 +146,6 @@ const expressionStyleOf = (kind: string): Token | null | undefined => {
   return role === undefined ? undefined : ROLE_STYLE[role]
 }
 
-/** Brackets, among the delimiters (the rest are operators). */
-const BRACKETS = regex(src`^[${inClass(...OPENING_BRACKETS, ...CLOSING_BRACKETS)}]$`)
-
 /** A bracket at the start of what's left of a line. */
 const BRACKET_AT = regex(src`^[${inClass(...OPENING_BRACKETS, ...CLOSING_BRACKETS)}]`)
 
@@ -155,7 +153,8 @@ const BRACKET_AT = regex(src`^[${inClass(...OPENING_BRACKETS, ...CLOSING_BRACKET
 function expressionStyle(piece: Piece, text: string): Token | null {
   if (piece.t === TOKEN_KIND.delimiter) {
     if (text === VALUE_BRACES.open || text === VALUE_BRACES.close) return TOKEN.value
-    return BRACKETS.test(text) ? TOKEN.bracket : TOKEN.operator
+    // (Brackets, among the delimiters: the rest are operators.)
+    return bracketOf({ t: piece.t, text }) ? TOKEN.bracket : TOKEN.operator
   }
   if (piece.callee) return piece.t === TOKEN_KIND.symbol && piece.defines ? TOKEN.definition : TOKEN.function
   return expressionStyleOf(piece.t) ?? null

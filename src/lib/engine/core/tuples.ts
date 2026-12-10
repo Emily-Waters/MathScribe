@@ -1,9 +1,10 @@
 /** Tuples: what isn't one (a bare bracketed list), and how one is bracketed in a substitution. */
-import { CLOSING_BRACKETS, NAME_CHAR, ROUND_BRACKETS, SEPARATOR, SQUARE_BRACKETS, inClass, regex, src } from '../../syntax.ts'
+import { NAME_CHAR, ROUND_BRACKETS, SEPARATOR, SQUARE_BRACKETS, inClass, regex, src } from '../../syntax.ts'
 import { TEX_ROUND, TEX_SIZED } from '../../latex/syntax.ts'
 import { isTokenOf, lexExpression } from '../../tree/lexer.ts'
 import { levelled, matchesDelimiter, splitParts } from '../../tree/topLevel.ts'
 import { TOKEN_KIND, isToken, type Part } from '../../tree/nodes.ts'
+import { closesBracketPart } from '../../tree/tokens.ts'
 
 /** Text ending where a bracket would start a call's arguments: after a name (`f`, `λ`) or a closing bracket. */
 export const CALL_BEFORE = regex(src`(?:${NAME_CHAR}|[${inClass(ROUND_BRACKETS.close, SQUARE_BRACKETS.close)}])$`)
@@ -27,7 +28,7 @@ export function bareTuple(text: string): string | null {
       }
       // (A call's own brackets, f(a, b), λ(a, b), @solve(…), or (x)(y), aren't a list's.)
       if (!isTokenOf(part, TOKEN_KIND.delimiter, ROUND_BRACKETS.open) || CALL_BEFORE.test(text.slice(0, at).trimEnd())) continue
-      const close = placed.findIndex((q, j) => j > i && q.depth === depth && isToken(q.part) && CLOSING_BRACKETS.has(q.part.text))
+      const close = placed.findIndex((q, j) => j > i && q.depth === depth && closesBracketPart(q.part))
       if (close < 0) continue
       if (splitParts(parts.slice(i + 1, close), matchesDelimiter(SEPARATOR)).length > 1) return text.slice(at, placed[close].at + 1)
     }

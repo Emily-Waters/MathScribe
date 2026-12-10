@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "mathscribe/2",
+  "$id": "mathscribe/3",
   "title": "A MathScribe sheet",
   "description": "A sheet as a tree of nodes: every character of its text is in one token, so joining the tokens in order gives the text exactly.",
   "type": "object",
@@ -11,7 +11,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "mathscribe/2",
+      "const": "mathscribe/3",
       "description": "The schema the tree is written in, by version"
     },
     "body": {
@@ -182,49 +182,49 @@
           "$ref": "#/$defs/node.unpack"
         },
         {
-          "$ref": "#/$defs/node.speciesOpener"
+          "$ref": "#/$defs/node.chem.speciesOpener"
         },
         {
-          "$ref": "#/$defs/node.speciesEntry"
+          "$ref": "#/$defs/node.chem.speciesEntry"
         },
         {
-          "$ref": "#/$defs/node.species"
+          "$ref": "#/$defs/node.chem.species"
         },
         {
-          "$ref": "#/$defs/node.speciesLine"
+          "$ref": "#/$defs/node.chem.speciesLine"
         },
         {
-          "$ref": "#/$defs/node.reaction"
+          "$ref": "#/$defs/node.chem.reaction"
         },
         {
-          "$ref": "#/$defs/node.formulaOpener"
+          "$ref": "#/$defs/node.formula.opener"
         },
         {
-          "$ref": "#/$defs/node.formulaLine"
+          "$ref": "#/$defs/node.formula.line"
         },
         {
-          "$ref": "#/$defs/node.formula"
+          "$ref": "#/$defs/node.formula.block"
         },
         {
-          "$ref": "#/$defs/node.referencesOpener"
+          "$ref": "#/$defs/node.references.opener"
         },
         {
-          "$ref": "#/$defs/node.reference"
+          "$ref": "#/$defs/node.references.reference"
         },
         {
-          "$ref": "#/$defs/node.references"
+          "$ref": "#/$defs/node.references.block"
         },
         {
-          "$ref": "#/$defs/node.typedTableOpener"
+          "$ref": "#/$defs/node.series.tableOpener"
         },
         {
-          "$ref": "#/$defs/node.typedTableRow"
+          "$ref": "#/$defs/node.series.tableRow"
         },
         {
-          "$ref": "#/$defs/node.typedTable"
+          "$ref": "#/$defs/node.series.table"
         },
         {
-          "$ref": "#/$defs/node.vector"
+          "$ref": "#/$defs/node.vectors.vector"
         }
       ]
     },
@@ -300,16 +300,16 @@
           "$ref": "#/$defs/token.unknown"
         },
         {
-          "$ref": "#/$defs/token.species"
+          "$ref": "#/$defs/token.chem.species"
         },
         {
-          "$ref": "#/$defs/token.formula"
+          "$ref": "#/$defs/token.chem.formula"
         },
         {
-          "$ref": "#/$defs/token.citation"
+          "$ref": "#/$defs/token.references.citation"
         },
         {
-          "$ref": "#/$defs/token.settings"
+          "$ref": "#/$defs/token.series.settings"
         }
       ]
     },
@@ -1717,8 +1717,8 @@
         }
       }
     },
-    "node.speciesOpener": {
-      "description": "An @chem.species block’s opener: @chem.species { (ChemistryModule)",
+    "node.chem.speciesOpener": {
+      "description": "An @chem.species block’s opener: @chem.species { (chem)",
       "type": "object",
       "required": [
         "kind",
@@ -1727,7 +1727,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "speciesOpener"
+          "const": "chem.speciesOpener"
         },
         "parts": {
           "type": "array",
@@ -1744,8 +1744,8 @@
         }
       }
     },
-    "node.speciesEntry": {
-      "description": "A species’ name in an @chem.species block: dietzeite = {7Ca(IO3)2*8CaCrO4} (ChemistryModule)",
+    "node.chem.speciesEntry": {
+      "description": "A species’ name in an @chem.species block: dietzeite = {7Ca(IO3)2*8CaCrO4} (chem)",
       "type": "object",
       "required": [
         "kind",
@@ -1754,7 +1754,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "speciesEntry"
+          "const": "chem.speciesEntry"
         },
         "parts": {
           "type": "array",
@@ -1771,8 +1771,8 @@
         }
       }
     },
-    "node.species": {
-      "description": "An @chem.species block: its opener, its names, and its } (ChemistryModule)",
+    "node.chem.species": {
+      "description": "An @chem.species block: its opener, its names, and its } (chem)",
       "type": "object",
       "required": [
         "kind",
@@ -1781,7 +1781,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "species"
+          "const": "chem.species"
         },
         "parts": {
           "type": "array",
@@ -1798,8 +1798,8 @@
         }
       }
     },
-    "node.speciesLine": {
-      "description": "One species named on a line of its own: @chem.species dietzeite = {…} (ChemistryModule)",
+    "node.chem.speciesLine": {
+      "description": "One species named on a line of its own: @chem.species dietzeite = {…} (chem)",
       "type": "object",
       "required": [
         "kind",
@@ -1808,7 +1808,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "speciesLine"
+          "const": "chem.speciesLine"
         },
         "parts": {
           "type": "array",
@@ -1825,8 +1825,8 @@
         }
       }
     },
-    "node.reaction": {
-      "description": "A reaction on a line of its own, drawn: {2 H2 + O2 -> 2 H2O} (ChemistryModule)",
+    "node.chem.reaction": {
+      "description": "A reaction on a line of its own, drawn: {2 H2 + O2 -> 2 H2O} (chem)",
       "type": "object",
       "required": [
         "kind",
@@ -1835,7 +1835,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "reaction"
+          "const": "chem.reaction"
         },
         "parts": {
           "type": "array",
@@ -1852,8 +1852,8 @@
         }
       }
     },
-    "node.formulaOpener": {
-      "description": "An @formula block’s opener: @formula { (FormulaModule)",
+    "node.formula.opener": {
+      "description": "An @formula block’s opener: @formula { (formula)",
       "type": "object",
       "required": [
         "kind",
@@ -1862,7 +1862,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "formulaOpener"
+          "const": "formula.opener"
         },
         "parts": {
           "type": "array",
@@ -1879,8 +1879,8 @@
         }
       }
     },
-    "node.formulaLine": {
-      "description": "A formula in an @formula block: F = m * a (FormulaModule)",
+    "node.formula.line": {
+      "description": "A formula in an @formula block: F = m * a (formula)",
       "type": "object",
       "required": [
         "kind",
@@ -1889,7 +1889,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "formulaLine"
+          "const": "formula.line"
         },
         "parts": {
           "type": "array",
@@ -1906,8 +1906,8 @@
         }
       }
     },
-    "node.formula": {
-      "description": "An @formula block: its opener, its formulas, and its } (FormulaModule)",
+    "node.formula.block": {
+      "description": "An @formula block: its opener, its formulas, and its } (formula)",
       "type": "object",
       "required": [
         "kind",
@@ -1916,7 +1916,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "formula"
+          "const": "formula.block"
         },
         "parts": {
           "type": "array",
@@ -1933,8 +1933,8 @@
         }
       }
     },
-    "node.referencesOpener": {
-      "description": "An @references block’s opener, with its style in its brackets: @references(style mla) { (ReferencesModule)",
+    "node.references.opener": {
+      "description": "An @references block’s opener, with its style in its brackets: @references(style mla) { (references)",
       "type": "object",
       "required": [
         "kind",
@@ -1943,7 +1943,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "referencesOpener"
+          "const": "references.opener"
         },
         "parts": {
           "type": "array",
@@ -1960,8 +1960,8 @@
         }
       }
     },
-    "node.reference": {
-      "description": "A reference in an @references block: author \"Smith, John\", year 2020, title \"Physics\" (ReferencesModule)",
+    "node.references.reference": {
+      "description": "A reference in an @references block: author \"Smith, John\", year 2020, title \"Physics\" (references)",
       "type": "object",
       "required": [
         "kind",
@@ -1970,7 +1970,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "reference"
+          "const": "references.reference"
         },
         "parts": {
           "type": "array",
@@ -1987,8 +1987,8 @@
         }
       }
     },
-    "node.references": {
-      "description": "An @references block: its opener, its references, and its } (ReferencesModule)",
+    "node.references.block": {
+      "description": "An @references block: its opener, its references, and its } (references)",
       "type": "object",
       "required": [
         "kind",
@@ -1997,7 +1997,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "references"
+          "const": "references.block"
         },
         "parts": {
           "type": "array",
@@ -2014,8 +2014,8 @@
         }
       }
     },
-    "node.typedTableOpener": {
-      "description": "A typed table’s opener, with any settings in its brackets: @table(title \"Runs\") { (SeriesModule)",
+    "node.series.tableOpener": {
+      "description": "A typed table’s opener, with any settings in its brackets: @table(title \"Runs\") { (series)",
       "type": "object",
       "required": [
         "kind",
@@ -2024,7 +2024,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "typedTableOpener"
+          "const": "series.tableOpener"
         },
         "parts": {
           "type": "array",
@@ -2041,8 +2041,8 @@
         }
       }
     },
-    "node.typedTableRow": {
-      "description": "A row of a typed table, its cells between |s: 1 | 12.3 g | pale blue (SeriesModule)",
+    "node.series.tableRow": {
+      "description": "A row of a typed table, its cells between |s: 1 | 12.3 g | pale blue (series)",
       "type": "object",
       "required": [
         "kind",
@@ -2051,7 +2051,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "typedTableRow"
+          "const": "series.tableRow"
         },
         "parts": {
           "type": "array",
@@ -2068,8 +2068,8 @@
         }
       }
     },
-    "node.typedTable": {
-      "description": "A typed table: its opener, its rows, and its } (SeriesModule)",
+    "node.series.table": {
+      "description": "A typed table: its opener, its rows, and its } (series)",
       "type": "object",
       "required": [
         "kind",
@@ -2078,7 +2078,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "typedTable"
+          "const": "series.table"
         },
         "parts": {
           "type": "array",
@@ -2095,8 +2095,8 @@
         }
       }
     },
-    "node.vector": {
-      "description": "A vector’s values in angle brackets: <3.0, 4.0> (VectorModule)",
+    "node.vectors.vector": {
+      "description": "A vector’s values in angle brackets: <3.0, 4.0> (vectors)",
       "type": "object",
       "required": [
         "kind",
@@ -2105,7 +2105,7 @@
       "additionalProperties": false,
       "properties": {
         "kind": {
-          "const": "vector"
+          "const": "vectors.vector"
         },
         "parts": {
           "type": "array",
@@ -2513,8 +2513,8 @@
         }
       }
     },
-    "token.species": {
-      "description": "A formula in braces in an expression: the species a value is of (5.00 g {H2O}), or a compound (@chem.substance({H2O})) (ChemistryModule)",
+    "token.chem.species": {
+      "description": "A formula in braces in an expression: the species a value is of (5.00 g {H2O}), or a compound (@chem.substance({H2O})) (chem)",
       "type": "object",
       "required": [
         "t",
@@ -2523,15 +2523,15 @@
       "additionalProperties": false,
       "properties": {
         "t": {
-          "const": "species"
+          "const": "chem.species"
         },
         "text": {
           "type": "string"
         }
       }
     },
-    "token.formula": {
-      "description": "A formula in braces in text, {Na^+} in prose or a heading; or a reaction on a line of its own (ChemistryModule)",
+    "token.chem.formula": {
+      "description": "A formula in braces in text, {Na^+} in prose or a heading; or a reaction on a line of its own (chem)",
       "type": "object",
       "required": [
         "t",
@@ -2540,15 +2540,15 @@
       "additionalProperties": false,
       "properties": {
         "t": {
-          "const": "formula"
+          "const": "chem.formula"
         },
         "text": {
           "type": "string"
         }
       }
     },
-    "token.citation": {
-      "description": "A citation of the sheet’s references in text: @cite[1], @cite[1, 3], @cite[1 p 23] (ReferencesModule)",
+    "token.references.citation": {
+      "description": "A citation of the sheet’s references in text: @cite[1], @cite[1, 3], @cite[1 p 23] (references)",
       "type": "object",
       "required": [
         "t",
@@ -2557,15 +2557,15 @@
       "additionalProperties": false,
       "properties": {
         "t": {
-          "const": "citation"
+          "const": "references.citation"
         },
         "text": {
           "type": "string"
         }
       }
     },
-    "token.settings": {
-      "description": "The settings after a ; in @table(…) or @plot(…): fit linear, x from 0 to 2 (SeriesModule)",
+    "token.series.settings": {
+      "description": "The settings after a ; in @table(…) or @plot(…): fit linear, x from 0 to 2 (series)",
       "type": "object",
       "required": [
         "t",
@@ -2574,7 +2574,7 @@
       "additionalProperties": false,
       "properties": {
         "t": {
-          "const": "settings"
+          "const": "series.settings"
         },
         "text": {
           "type": "string"

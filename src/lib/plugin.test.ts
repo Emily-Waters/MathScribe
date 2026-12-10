@@ -8,7 +8,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import {
   BLOCK_KIND, CONTENT, ConstantMember, Construct, EngineModule, LINE_CONTEXT, LINE_STAGE, LineStep, NodeReader, SIGIL, latexKit,
-  TOKEN_KIND, isToken, declareUnit, multiply, quantity, type Part, type Value,
+  TOKEN_KIND, isToken, declareUnit, multiply, ownedKinds, quantity, type Part, type Value,
   type CustomBlock, type LineInProgress, type LineResult, type Member, type ModuleBlockKind, type ModuleGrammar,
   type NodeReader as Reader, type ReadsLines, type SheetReader, type TreeItem,
 } from './plugin.ts'
@@ -18,8 +18,11 @@ import { toLatexDocument } from './output/latex.ts'
 import { RenderedBlock } from '../components/blocks/index.tsx'
 import { OPTIONS } from '../test/helpers.ts'
 
+/** The module's id: its kinds are `mars.…`. */
+const MARS = 'mars'
+
 /** Its kind of line, `@mars.orbit Phobos`, and its kind of block. */
-const ORBIT = { node: 'marsOrbit', block: 'mars.orbit', opener: `${SIGIL}mars.orbit ` } as const
+const ORBIT = { node: ownedKinds(MARS, { orbit: 'orbit' }).orbit, block: 'mars.orbit', opener: `${SIGIL}mars.orbit ` } as const
 
 /** What an orbit block holds: the moon it's of. */
 interface Orbit {
@@ -80,6 +83,8 @@ class SolStep extends LineStep {
 
 /** A module of one's own: Mars's surface gravity as `@g_mars`, a setting, and an orbit line with a block of its own. */
 class MarsModule extends EngineModule implements ReadsLines {
+  readonly id = MARS
+
   override builtinMembers(): Member[] {
     return [new ConstantMember('g_mars', { value: 3.72076, unit: 'm/s^2', tex: 'g_{\\mathrm{Mars}}', description: 'surface gravity on Mars' })]
   }

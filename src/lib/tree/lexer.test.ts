@@ -4,7 +4,7 @@ import { isToken, NODE_KIND, TOKEN_KIND, type Part } from './nodes.ts'
 import { encode, statementNodeOf, textOf } from './codec.ts'
 import { declaredLexRules, lexExpression, LEXER_CORE } from './lexer.ts'
 import { VECTOR_NODE } from '../../modules/vectors/grammar.ts'
-import { VectorModule } from '../../modules/vectors/module.ts'
+import { VECTORS_ID } from '../../modules/vectors/grammar.ts'
 import { SERIES_TOKEN } from '../../modules/series/grammar.ts'
 import { CHEM_TOKEN } from '../../modules/chemistry/grammar.ts'
 // (Installs the modules, whose rules the lexer reads by.)
@@ -111,8 +111,8 @@ describe('the expression lexer', () => {
     it('lists each rule with its owner, the modules’ before the core’s', () => {
       const owners = declaredLexRules().map((r) => r.owner)
       expect(owners).toContain(LEXER_CORE)
-      expect(owners).toContain(VectorModule.name)
-      expect(owners.indexOf(LEXER_CORE)).toBeGreaterThan(owners.lastIndexOf(VectorModule.name))
+      expect(owners).toContain(VECTORS_ID)
+      expect(owners.indexOf(LEXER_CORE)).toBeGreaterThan(owners.lastIndexOf(VECTORS_ID))
     })
   })
 

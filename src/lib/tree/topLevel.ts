@@ -11,16 +11,10 @@
  * a call's settings. What's in brackets that aren't a node's (a group,
  * `(a + b)`, a list, `[1, 2]`) is a level deeper than what's around them.
  */
-import { ASSIGN, CLOSING_BRACKETS, OPENING_BRACKETS, SEPARATOR } from '../syntax.ts'
+import { ASSIGN, SEPARATOR } from '../syntax.ts'
 import { isTokenOf, lexExpression, partText } from './lexer.ts'
-import { TOKEN_KIND, isToken, type Part, type Token } from './nodes.ts'
-import { tokensOf } from './tokens.ts'
-
-/** Whether a part opens a bracket at its level: `(`, `[`, `{` as a delimiter. */
-const opensAt = (p: Part) => isToken(p) && p.t === TOKEN_KIND.delimiter && OPENING_BRACKETS.has(p.text)
-
-/** Whether a part closes one. */
-const closesAt = (p: Part) => isToken(p) && p.t === TOKEN_KIND.delimiter && CLOSING_BRACKETS.has(p.text)
+import { TOKEN_KIND, type Part, type Token } from './nodes.ts'
+import { closesBracketPart, opensBracketPart, tokensOf } from './tokens.ts'
 
 /** A part at its level: where it starts in the text, and how deep in brackets it is (a bracket itself at the depth outside it). */
 export interface LevelledPart {
@@ -34,9 +28,9 @@ export function levelled(parts: readonly Part[], start = 0): LevelledPart[] {
   let at = start
   let depth = 0
   return parts.map((part) => {
-    if (closesAt(part)) depth--
+    if (closesBracketPart(part)) depth--
     const placed = { part, at, depth }
-    if (opensAt(part)) depth++
+    if (opensBracketPart(part)) depth++
     at += partText(part).length
     return placed
   })
@@ -92,30 +86,26 @@ export type TokenOf<T> = (item: T) => Token | undefined
 /** An item that is a token, as itself. */
 const itself = <T>(item: T) => item as unknown as Token
 
-/** Whether a token opens or closes a bracket: `(`, `[`, `{` as a delimiter. */
-const opens = (t: Token | undefined) => !!t && opensAt(t)
-const closes = (t: Token | undefined) => !!t && closesAt(t)
-
 /** Where the bracket at index `open` of a flat list closes: its index, or -1 (if it doesn't, or there's no bracket at `open`). */
 export function closingIndex<T>(items: readonly T[], open: number, tokenOf: TokenOf<T> = itself): number {
-  if (!opens(tokenOf(items[open]))) return -1
+  if (!opensBracketPart(tokenOf(items[open]))) return -1
   let depth = 0
   for (let i = open; i < items.length; i++) {
     const t = tokenOf(items[i])
-    if (opens(t)) depth++
-    else if (closes(t) && --depth === 0) return i
+    if (opensBracketPart(t)) depth++
+    else if (closesBracketPart(t) && --depth === 0) return i
   }
   return -1
 }
 
 /** Where the bracket at index `close` of a flat list opens, back from it: its index, or -1. */
 export function openingIndex<T>(items: readonly T[], close: number, tokenOf: TokenOf<T> = itself): number {
-  if (!closes(tokenOf(items[close]))) return -1
+  if (!closesBracketPart(tokenOf(items[close]))) return -1
   let depth = 0
   for (let i = close; i >= 0; i--) {
     const t = tokenOf(items[i])
-    if (closes(t)) depth++
-    else if (opens(t) && --depth === 0) return i
+    if (closesBracketPart(t)) depth++
+    else if (opensBracketPart(t) && --depth === 0) return i
   }
   return -1
 }
@@ -130,8 +120,8 @@ export function splitWithin<T>(items: readonly T[], open: number, end: number, i
   let depth = 0
   for (let i = open + 1; i < end; i++) {
     const t = tokenOf(items[i])
-    if (opens(t)) depth++
-    else if (closes(t)) depth--
+    if (opensBracketPart(t)) depth++
+    else if (closesBracketPart(t)) depth--
     else if (depth === 0 && t && isSplit(t)) {
       pieces.push([])
       continue
@@ -149,11 +139,11 @@ export function splitWithin<T>(items: readonly T[], open: number, end: number, i
 export function closingBracketAt(text: string, open: number): number {
   const tokens = tokensOf(lexExpression(text))
   const first = tokens.findIndex(({ at }) => at >= open)
-  if (first < 0 || tokens[first].at !== open || !opensAt(tokens[first].token)) return -1
+  if (first < 0 || tokens[first].at !== open || !opensBracketPart(tokens[first].token)) return -1
   let depth = 0
   for (const { token, at } of tokens.slice(first)) {
-    if (opensAt(token)) depth++
-    else if (closesAt(token) && --depth === 0) return at
+    if (opensBracketPart(token)) depth++
+    else if (closesBracketPart(token) && --depth === 0) return at
   }
   return -1
 }

@@ -329,42 +329,9 @@ Each step is behaviour-neutral unless it says otherwise: the golden tests prove
 outputs unchanged, a step that swaps one way of reading for another runs both
 side by side over the whole suite first, and we check in between steps.
 
-- [ ] `[high]` **1. Token properties and one traversal.** Declare each kind's
-      category and brackets in the registry; `isLayout`, `bracketOf`, `ownerOf`
-      and one `placedTokens` view. Replace the 13 layout sets, the 6 flatteners
-      (`placedTokens` ×3, `placed`, `lineTokens`, `tokensIn`) and the bracket
-      tests on tokens. Modules' kinds renamed with their prefix
-      (`chem.species`), which the registry then requires (the schema's version
-      goes up). Refactor only: outputs unchanged.
-      Progress (2026-12-10): 1a done. Each kind of token is declared with its
-      category (`TOKEN_CATEGORY`, `TokenKindSpec`; modules' too), and
-      `tree/tokens.ts` has `isLayout`, `isLayoutKind`, `saidParts`, `tokensOf`
-      (each token with where it is, its parent node and its index there) and
-      `tokensIn`, through `plugin.ts` for modules. Gone: 14 layout sets
-      (another was found in chemistry's `adopt.ts`), the flatteners in
-      `topLevel.ts`, `statements.ts`, `calculator.ts` and chemistry's
-      `reaction.ts`, and the four copies of a statement's tokens placed in the
-      sheet (`sheetTokens`: series' `memberLabels.ts`, `tableText.ts`,
-      `tidy.ts`). `memberAccess.ts`'s `lineTokens` is built on `tokensOf`.
-      Kept, on purpose: `lines.ts`'s `AFTER_SAID` (what follows a statement on
-      its line, which leaves out a comment line's comment and the entry's
-      indentation: structure, not layout), and `format.ts`'s spacing walker
-      (it needs to know whether a token is inside a value, an ancestor, not
-      just its parent). The whole suite and the golden tests pass unchanged.
-      Left for 1b: the prefixes (with `ownerOf`, which replaces series
-      `tidy.ts`'s and `series.ts`'s `CORE_TOKENS` test for a module's token),
-      and `bracketOf` for the bracket tests on delimiter tokens (by text until
-      step 3 makes brackets kinds of their own).
-- [ ] `[low]` **Decide after step 3: one walker over nodes and tokens.** Seven
-      walkers over the tree carry something down or count positions their own
-      way: `format.ts`'s spacing (`inValue`), the editor's `piecesOf` (`call`,
-      `head`), `problems.ts` (stops at the first problem), `uncertainty.ts` and
-      series' `tableText.ts` (find nodes, don't look inside), `references/text.ts`
-      and `gotoDefinition.ts` (offsets). One `walk(parts, { enter(node, at,
-      context) → skip | context, token(token, at, context) })` could serve them
-      all, with one way of counting positions; a short recursion is often
-      clearer, though, and step 3 changes the nodes they walk. A context on
-      `tokensOf` alone would serve two, too few to earn it.
+Step 1 (token properties, one traversal, owners' prefixes) is done: see
+`CHANGELOG.md`, "Tokens and the tree".
+
 - [ ] `[high]` **2. One scanner for quotes, comments and brackets.** Replace
       `noteStart`, the lexer's `closingBracket`, `settingParts`, `listOpening`
       and `vectorEnd` with reading of tokens. Behaviour changes only for an
@@ -378,6 +345,16 @@ side by side over the whole suite first, and we check in between steps.
       - 3c. `@` names as nodes, with their path and precision.
       - 3d. Modules' rules (species, vectors' `<…>`, series settings) as
         scanner atoms and parser rules, owned by their modules.
+- [ ] `[low]` **Decide after step 3: one walker over nodes and tokens.** Seven
+      walkers over the tree carry something down or count positions their own
+      way: `format.ts`'s spacing (`inValue`), the editor's `piecesOf` (`call`,
+      `head`), `problems.ts` (stops at the first problem), `uncertainty.ts` and
+      series' `tableText.ts` (find nodes, don't look inside), `references/text.ts`
+      and `gotoDefinition.ts` (offsets). One `walk(parts, { enter(node, at,
+      context) → skip | context, token(token, at, context) })` could serve them
+      all, with one way of counting positions; a short recursion is often
+      clearer, though, and step 3 changes the nodes they walk. A context on
+      `tokensOf` alone would serve two, too few to earn it.
 - [ ] `[high]` **4. Line kinds, prose markup and values from tokens.**
       - 4a. The core's and modules' `LineSyntax.matches` read the scanned
         line; the readers read the node's tokens (`marks`, `title`,

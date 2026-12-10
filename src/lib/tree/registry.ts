@@ -4,14 +4,33 @@
  * `extend type` adds to one schema). A kind is declared once: two owners
  * declaring the same kind is an error, so modules can't clash.
  *
+ * A kind's name says who owns it (TOKENS.md, "Ownership"): the core's are bare
+ * (`call`, `number`), and a module's start with the module's id and a dot
+ * (`chem.species`), so a saved tree shows each part's owner without the registry.
+ *
  * What's declared can be listed (introspection): the editor, the docs and a
  * JSON Schema for checking trees from elsewhere are all made from it.
  */
 import { NODE_KIND, TOKEN_KIND } from './nodes.ts'
+import { KIND_OWNER_MARK } from './syntax.ts'
 import { words, type WordOf } from '../syntax/patterns.ts'
 
-/** Who declared a kind: the core, or a module by name. */
+/** Who declared a kind: the core, or a module by its id (EngineModule.id). */
 export const CORE_OWNER = 'core'
+
+/** Who owns a kind, by its name: the module whose id it starts with (`chem.species`: chem), or the core for a bare one. */
+export function ownerOf(kind: string): string {
+  const mark = kind.indexOf(KIND_OWNER_MARK)
+  return mark < 0 ? CORE_OWNER : kind.slice(0, mark)
+}
+
+/** Whether a kind is the core's: bare, not a module's (`call`, not `chem.species`). */
+export const isCoreKind = (kind: string): boolean => ownerOf(kind) === CORE_OWNER
+
+/** A module's kinds, each named with the module's id before it: `ownedKinds('chem', { species: 'species' })` → `{ species: 'chem.species' }`. */
+export function ownedKinds<O extends string, const K extends Record<string, string>>(owner: O, kinds: K): { readonly [P in keyof K]: `${O}${typeof KIND_OWNER_MARK}${K[P]}` } {
+  return Object.freeze(Object.fromEntries(Object.entries(kinds).map(([key, name]) => [key, `${owner}${KIND_OWNER_MARK}${name}`]))) as never
+}
 
 /** A declared kind: its name, what it is, and who declared it. */
 export interface KindInfo {
@@ -48,9 +67,17 @@ export interface TokenKindInfo extends KindInfo {
 const nodeKinds = new Map<string, KindInfo>()
 const tokenKinds = new Map<string, TokenKindInfo>()
 
-/** Declare kinds into a table, each as `info` makes it from what's declared; a kind another owner declared already is an error. */
+/**
+ * Declare kinds into a table, each as `info` makes it from what's declared. A
+ * kind named for another owner than the one declaring it (a module's without
+ * its id, the core's with one), or declared by another owner already, is an error.
+ */
 function declare<S, I extends KindInfo>(into: Map<string, I>, what: string, owner: string, kinds: Record<string, S>, info: (kind: string, spec: S) => I): void {
   for (const [kind, spec] of Object.entries(kinds)) {
+    if (ownerOf(kind) !== owner) {
+      const named = owner === CORE_OWNER ? 'bare' : `${owner}${KIND_OWNER_MARK}…`
+      throw new Error(`${owner} can't declare the ${what} kind "${kind}": its kinds are named ${named}.`)
+    }
     const other = into.get(kind)
     if (other && other.owner !== owner) throw new Error(`The ${what} kind "${kind}" is ${other.owner}'s already, so ${owner} can't declare it too.`)
     into.set(kind, info(kind, spec))

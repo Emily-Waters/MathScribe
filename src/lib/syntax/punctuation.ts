@@ -23,7 +23,10 @@ export const SQUARE_BRACKETS = { open: '[', close: ']' } as const
 export const CURLY_BRACKETS = { open: '{', close: '}' } as const
 
 /** Every kind of bracket: what's inside any of them is a level deeper. */
-const BRACKET_PAIRS = [ROUND_BRACKETS, SQUARE_BRACKETS, CURLY_BRACKETS] as const
+export const BRACKET_PAIRS = [ROUND_BRACKETS, SQUARE_BRACKETS, CURLY_BRACKETS] as const
+
+/** A kind of bracket: what opens it and what closes it. */
+export type BracketPair = (typeof BRACKET_PAIRS)[number]
 
 /** Whatever opens a bracket of any kind: `(`, `[`, `{`. */
 export const OPENING_BRACKETS: ReadonlySet<string> = new Set(BRACKET_PAIRS.map((b) => b.open))

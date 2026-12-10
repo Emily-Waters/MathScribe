@@ -4,16 +4,19 @@
  */
 import {
   builtinOpening, isToken, lexExpression, type LexRule, type ModuleGrammar, node, type Part, type PartWriter, regex, token,
-  TOKEN_KIND, withUnit,
+  TOKEN_KIND, ownedKinds, withUnit,
 } from '../../lib/plugin.ts'
 import { ANGLE_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION } from './syntax.ts'
 import { vectorEnd, vectorPending } from './literals.ts'
 
+/** The vectors module's id (EngineModule.id): its kinds are `vectors.…`. */
+export const VECTORS_ID = 'vectors'
+
 /** The vectors module's kinds of node. */
-export const VECTOR_NODE = {
+export const VECTOR_NODE = ownedKinds(VECTORS_ID, {
   /** `<3.0, 4.0>`: a vector's values in angle brackets (with a unit after it, it's in a quantity). */
   vector: 'vector',
-} as const
+})
 
 const ANGLE = ANGLE_BRACKETS
 

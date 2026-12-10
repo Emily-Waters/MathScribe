@@ -7,6 +7,8 @@ import { readExpression } from './expressions.ts'
 import { lexExpression } from './lexer.ts'
 import { encode, statementNodeOf, textOf } from './codec.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part } from './nodes.ts'
+import { isCoreKind } from './registry.ts'
+import { isLayout, isLayoutKind } from './tokens.ts'
 import { ASSIGN, KEYWORD, ROW_SEPARATOR, SEPARATOR, UNCERTAINTY_WORDS } from '../syntax.ts'
 import { isParen, parse, transform, exprText, type Expr } from '../maths/library/index.ts'
 import { corpus } from '../../test/sheets.ts'
@@ -14,12 +16,9 @@ import { report, sideBySide, statementUnits } from '../../test/sideBySide.ts'
 // (The engine installs its modules as it loads: their lex rules are then the lexer's.)
 import '../engine/index.ts'
 
-/** Tokens that only lay an expression out. */
-const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
-
 /** Parts as a short shape: each node as kind(…), each token its text, layout left out. */
 const shape = (parts: readonly Part[]): string => parts.flatMap((p) => {
-  if (isToken(p)) return LAYOUT.has(p.t) ? [] : [p.text]
+  if (isToken(p)) return isLayoutKind(p.t) ? [] : [p.text]
   return [`${p.kind}(${shape(p.parts)})`]
 }).join(' ')
 
@@ -109,10 +108,6 @@ describe('an expression read into nodes', () => {
 /** Kinds of node that are one operator applied: bracketed, to check where they start and end. */
 const BRACKETED: ReadonlySet<string> = new Set([NODE_KIND.binary, NODE_KIND.prefix, NODE_KIND.postfix, NODE_KIND.conditional, NODE_KIND.range, NODE_KIND.uncertainty])
 
-/** The core's kinds of token and node: anything else is a module's, a term of its own (a vector, a formula, a call's settings). */
-const CORE_TOKENS: ReadonlySet<string> = new Set(Object.values(TOKEN_KIND))
-const CORE_NODES: ReadonlySet<string> = new Set(Object.values(NODE_KIND))
-
 /** A module's term, written as a name for mathjs: the grammar reads it as one term, and mathjs has no reading of its notation. */
 const MODULE_TERM = 'module__term'
 
@@ -129,8 +124,8 @@ function written(parts: readonly Part[], bracketed: boolean, inCall = false): st
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i]
     if (isToken(p)) {
-      if (LAYOUT.has(p.t)) out += p.t === TOKEN_KIND.space || p.t === TOKEN_KIND.eol || p.t === TOKEN_KIND.indent ? ' ' : ''
-      else if (!CORE_TOKENS.has(p.t)) out += MODULE_TERM
+      if (isLayoutKind(p.t)) out += p.t === TOKEN_KIND.space || p.t === TOKEN_KIND.eol || p.t === TOKEN_KIND.indent ? ' ' : ''
+      else if (!isCoreKind(p.t)) out += MODULE_TERM
       else if (p.t === TOKEN_KIND.number) out += String(Number(p.text)) === p.text ? p.text : `lit("${p.text}")`
       // (An `@` name, a constant's precision too, `@G:5`, as one name.)
       else if (p.t === TOKEN_KIND.builtin) out += `builtin__${p.text.slice(1).split('.').join('__').split(':').join('__')}`
@@ -141,16 +136,16 @@ function written(parts: readonly Part[], bracketed: boolean, inCall = false): st
       // (`delta x`, flat: one name, the layout after `delta` left out.)
       else if (p.t === TOKEN_KIND.keyword && (UNCERTAINTY_WORDS as readonly string[]).includes(p.text)) {
         out += 'delta__'
-        while (i + 1 < parts.length && isToken(parts[i + 1]) && LAYOUT.has((parts[i + 1] as { t: string }).t)) i++
+        while (i + 1 < parts.length && isLayout(parts[i + 1])) i++
       } else out += p.text
       continue
     }
-    if (!CORE_NODES.has(p.kind)) out += MODULE_TERM
+    if (!isCoreKind(p.kind)) out += MODULE_TERM
     else if (p.kind === NODE_KIND.quantity) {
       const [number] = p.parts
       out += `(${written([number], bracketed)} * unit("u"))`
     } else if (p.kind === NODE_KIND.delta) {
-      out += `delta__${written(p.parts.slice(1).filter((q) => !(isToken(q) && LAYOUT.has(q.t))), bracketed)}`
+      out += `delta__${written(p.parts.slice(1).filter((q) => !(isToken(q) && isLayoutKind(q.t))), bracketed)}`
     } else {
       const call = p.kind === NODE_KIND.call || p.kind === NODE_KIND.openCall
       const inside = written(p.parts, bracketed, call || (inCall && p.kind !== NODE_KIND.list))

@@ -26,7 +26,7 @@
  * data's rows move with their import; raw LaTeX and prose are kept as written.
  * Formatting a formatted sheet changes nothing.
  */
-import { ASSIGN, INDENT_WIDTH, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR, SQUARE_BRACKETS, TERNARY, indentOf, isComment } from '../syntax.ts'
+import { ASSIGN, INDENT_WIDTH, ROW_SEPARATOR, SEPARATOR, SQUARE_BRACKETS, TERNARY, indentOf, isComment } from '../syntax.ts'
 import { CONTENT, STATEMENT_BODY, contextInfo, type Content } from './grammar.ts'
 import { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { splitLines, startsClosing, type SourceLine } from './lines.ts'
@@ -36,7 +36,7 @@ import { STRAY_QUOTES } from './shapes.ts'
 import { LINE_ROLE, TOP, stepLine, type Step } from './stream.ts'
 import { sheetStatements, statementOfLines, type PlacedToken, type SheetStatement } from './statements.ts'
 import { encode } from './codec.ts'
-import { isLayout } from './tokens.ts'
+import { bracketOf, isLayout } from './tokens.ts'
 
 /** A change to a text: what's from `from` up to `to` replaced with `insert`. */
 export interface TextChange {
@@ -297,9 +297,6 @@ function continuedIndent(opener: number, open: number, startsClosing: boolean): 
 /** A token of a continued line (its statement's, statements.ts): which line of the sheet it's on, and where it starts in the sheet's text. */
 type Placed = PlacedToken
 
-/** The bracket closing one that opens: `)` for `(`, `]` for `[`. */
-const pairOf = (open: string) => (open === SQUARE_BRACKETS.open ? SQUARE_BRACKETS.close : ROUND_BRACKETS.close)
-
 const isDelimiter = (p: Placed | undefined, text?: string) => p?.token.t === TOKEN_KIND.delimiter && (text === undefined || p.token.text === text)
 const isSaid = (p: Placed | undefined) => p !== undefined && !isLayout(p.token)
 const endOf = (p: Placed) => p.at + p.token.text.length
@@ -332,7 +329,7 @@ function continuedChanges(
     } else if (isDelimiter(p) && closesBracket(p.token.text)) {
       // (A bracket closes only its own kind: `[` with `]`.)
       const opened = stack.pop()
-      if (opened !== undefined && pairOf(tokens[opened].token.text) === p.token.text) closing.set(opened, i)
+      if (opened !== undefined && bracketOf(tokens[opened].token)?.pair === bracketOf(p.token)?.pair) closing.set(opened, i)
       else unmatched = true
       open--
     }

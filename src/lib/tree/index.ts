@@ -23,8 +23,10 @@ export {
   BODY_END, CONTENT, isBlockKind, declareContexts, declareLineSyntaxes, declaredContexts, declaredLineSyntaxes, type Body, type ContextInfo, type LineSyntax,
 } from './grammar.ts'
 export {
-  CORE_OWNER, TOKEN_ROLE, declareNodeKinds, declareTokenKinds, declaredNodeKinds, declaredTokenKinds, tokenRoleOf, type KindInfo, type TokenRole,
+  CORE_OWNER, TOKEN_ROLE, declareNodeKinds, declareTokenKinds, declaredNodeKinds, declaredTokenKinds, isCoreKind, ownedKinds, ownerOf, tokenRoleOf,
+  type KindInfo, type TokenRole,
 } from './registry.ts'
 export { isSheetTree, treeProblems } from './check.ts'
+export { bracketOf, isLayout, isLayoutKind, saidParts, tokensIn, tokensOf, type Bracket, type TokenAt } from './tokens.ts'
 export { SYNTAX_PROBLEM, firstSyntaxProblem, type SyntaxProblem, type SyntaxProblemKind } from './problems.ts'
 export { JSON_SCHEMA_DRAFT, introspect, jsonSchema, type SchemaListing, type SyntaxInfo } from './schema.ts'

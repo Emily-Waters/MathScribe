@@ -12,7 +12,7 @@ import {
 } from '../../lib/plugin.ts'
 import { componentsOf } from './components.ts'
 import { crossProduct } from './products.ts'
-import { VECTOR_GRAMMAR, VECTOR_WRITERS } from './grammar.ts'
+import { VECTOR_GRAMMAR, VECTOR_WRITERS, VECTORS_ID } from './grammar.ts'
 import { VECTOR_TUPLE_LOOKS } from './looks.ts'
 import {
   COMPONENTS_SETTING, CROSS, UNIT_VECTOR_SETTING, VECTOR_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION, VECTOR_PRODUCTS, VECTOR_SETTINGS,
@@ -37,6 +37,8 @@ class VectorFunction extends FunctionMember {
 }
 
 export class VectorModule extends EngineModule {
+  readonly id = VECTORS_ID
+
   /** Its topics of the language tree: what's said about its features, with examples the tests check (language.ts). */
   override languageTopics(): readonly PlacedTopic[] {
     return VECTOR_TOPICS

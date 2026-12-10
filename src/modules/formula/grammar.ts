@@ -2,18 +2,21 @@
  * The formula module's part of a sheet's tree: an `@formula { }` block, and
  * the context of its lines.
  */
-import { BODY_END, CONTENT, LINE_CONTEXT, type ModuleGrammar } from '../../lib/plugin.ts'
+import { BODY_END, CONTENT, LINE_CONTEXT, type ModuleGrammar, ownedKinds } from '../../lib/plugin.ts'
 import { FORMULA_OPENER } from './syntax.ts'
 
+/** The formula module's id (EngineModule.id): its kinds are `formula.…`. */
+export const FORMULA_ID = 'formula'
+
 /** The formula module's kinds of node. */
-export const FORMULA_NODE = {
+export const FORMULA_NODE = ownedKinds(FORMULA_ID, {
   /** `@formula {`. */
-  opener: 'formulaOpener',
+  opener: 'opener',
   /** A formula in one: `F = m * a`. */
-  line: 'formulaLine',
+  line: 'line',
   /** An `@formula` block: its opener, its formulas, and its `}`. */
-  block: 'formula',
-} as const
+  block: 'block',
+})
 
 /** The context of an `@formula { }` block's lines: each a formula, its names symbols. */
 const FORMULA_CONTEXT = 'formula'

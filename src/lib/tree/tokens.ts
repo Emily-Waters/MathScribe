@@ -5,7 +5,8 @@
  * rather than keeping its own list of kinds, and walks a tree's tokens one way
  * (TOKENS.md, step 1).
  */
-import { isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
+import { BRACKET_PAIRS, type BracketPair } from '../syntax.ts'
+import { TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { TOKEN_CATEGORY, tokenCategoryOf } from './registry.ts'
 
 /** Whether a kind of token is layout: spaces, indentation, line endings, notes, comments (any kind declared so). */
@@ -16,6 +17,28 @@ export const isLayout = (part: Part | undefined): boolean => !!part && isToken(p
 
 /** Parts without their layout tokens: what's said, each part at its own level (a node kept whole). */
 export const saidParts = (parts: readonly Part[]): Part[] => parts.filter((p) => !isLayout(p))
+
+/** A bracket, as a token is one: its kind (what opens and closes it), and whether this one opens it. */
+export interface Bracket {
+  readonly pair: BracketPair
+  readonly opens: boolean
+}
+
+/** Each bracket by its character: `(` opens round brackets, `)` closes them. */
+const BRACKETS: ReadonlyMap<string, Bracket> = new Map(BRACKET_PAIRS.flatMap((pair): [string, Bracket][] => [
+  [pair.open, { pair, opens: true }], [pair.close, { pair, opens: false }],
+]))
+
+/**
+ * The bracket a part is, if it's one: a delimiter token that's `(`, `[`, `{` or
+ * their closers. (By its text, until brackets are kinds of their own: TOKENS.md, step 3.)
+ */
+export const bracketOf = (part: Part | undefined): Bracket | undefined =>
+  part && isToken(part) && part.t === TOKEN_KIND.delimiter ? BRACKETS.get(part.text) : undefined
+
+/** Whether a part opens a bracket, or closes one. */
+export const opensBracketPart = (part: Part | undefined): boolean => bracketOf(part)?.opens === true
+export const closesBracketPart = (part: Part | undefined): boolean => bracketOf(part)?.opens === false
 
 /** A token in some parts, and where it is: where it starts in their text, and the node it's directly in (none at the top) and its index there. */
 export interface TokenAt {

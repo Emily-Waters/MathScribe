@@ -16,7 +16,7 @@
 import { defineFunctions, defineUnit, type CallExpr, type Expr } from '../../maths/library/index.ts'
 import type { InScope, Values } from './scope.ts'
 import { BUILTINS, type Member } from '../../builtins.ts'
-import { declareNodeKinds, declareTokenKinds, declareTokenRoles, type TokenKindSpec, type TokenRole } from '../../tree/registry.ts'
+import { CORE_OWNER, declareNodeKinds, declareTokenKinds, declareTokenRoles, type TokenKindSpec, type TokenRole } from '../../tree/registry.ts'
 import { declareContexts, declareLineSyntaxes, type ContextInfo, type LineSyntax } from '../../tree/grammar.ts'
 import { declareLexRules, declareUnitRules, type LexRule } from '../../tree/lexer.ts'
 import { declareTextRules, type TextRule } from '../../tree/lines.ts'
@@ -396,6 +396,13 @@ export type InstallableModule = new () => EngineModule
  */
 export abstract class EngineModule {
   /**
+   * Its id, short and lowercase (`chem`, `series`): who owns what it declares.
+   * Its kinds of node and token are named with it (`chem.species`: ownedKinds),
+   * and its rules are listed under it.
+   */
+  abstract readonly id: string
+
+  /**
    * The modules it builds on (a module that adds to vectors needs VectorModule):
    * they're installed before it, and a sheet given it without them is an error.
    * It may import from those modules, and only those (boundaries.test.ts checks).
@@ -767,6 +774,9 @@ export function installModule(module: EngineModule): void {
   if (installed.has(kind)) return
   const missing = module.requires.find((needed) => !installed.has(needed))
   if (missing) throw new Error(`${kind.name} requires ${missing.name}: install it first.`)
+  // (An id owns its kinds, so two modules can't share one, nor take the core's.)
+  const same = [...installed.values()].find((m) => m.id === module.id)
+  if (same || module.id === CORE_OWNER) throw new Error(`${kind.name}'s id, "${module.id}", is ${same ? `${classOf(same).name}'s` : 'the core\'s'} already.`)
   installed.set(kind, module)
   for (const unit of module.units()) declareUnit(unit)
   const { adding, replacing } = module.functions()
@@ -776,15 +786,16 @@ export function installModule(module: EngineModule): void {
   for (const member of module.builtinMembers()) BUILTINS.add(member)
   const grammar = module.grammar()
   if (grammar) {
-    declareNodeKinds(kind.name, grammar.nodeKinds ?? {})
-    declareTokenKinds(kind.name, grammar.tokenKinds ?? {})
+    const owner = module.id
+    declareNodeKinds(owner, grammar.nodeKinds ?? {})
+    declareTokenKinds(owner, grammar.tokenKinds ?? {})
     declareContexts(grammar.contexts ?? [])
-    declareLineSyntaxes(kind.name, grammar.syntaxes ?? [])
-    declareLexRules(kind.name, grammar.lexRules ?? [])
-    declareUnitRules(kind.name, grammar.unitRules ?? [])
-    declareTextRules(kind.name, grammar.textRules ?? [])
+    declareLineSyntaxes(owner, grammar.syntaxes ?? [])
+    declareLexRules(owner, grammar.lexRules ?? [])
+    declareUnitRules(owner, grammar.unitRules ?? [])
+    declareTextRules(owner, grammar.textRules ?? [])
     declareTokenRoles(grammar.tokenRoles ?? {})
-    declareFormatRules(kind.name, grammar.formatRules ?? [])
+    declareFormatRules(owner, grammar.formatRules ?? [])
   }
   writersByKind = undefined
 }

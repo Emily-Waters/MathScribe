@@ -1337,10 +1337,12 @@ CuSO4.n
 CuSO4.O.m
 ```
 
-\{formula\} after a value is its species: on g a mass of it, on mol an amount, on g/mol a molar mass. Once there are species, every mass, amount and molar mass needs one.
+\{formula\} after a value is its species: on g a mass of it, on mol an amount, on g/mol a molar mass. Once there are species, every mass, amount and molar mass has one: a value left plain takes the one its line needs, shown in the working.
 
 - A formula goes in single braces: \{Na^+\}, \{Ca^2+\}, \{H3O^+(aq)\}, \{2 H2O(l)\} (counts as digits, a charge after ^, a state in brackets).
-- Species are strict: once a calculation has species, give every mass, amount and molar mass in it its species. Go from one species to another only with a mole ratio, (1 mol \{X\}) / (1 mol \{EDTA\}).
+- Species are strict: once a calculation has species, every mass, amount and molar mass in it has its species. Go from one species to another only with a mole ratio, (1 mol \{X\}) / (1 mol \{EDTA\}).
+- A value left plain takes its species from the line: added to, or over, a value of one species, of the same kind, it’s of that one (c + 0.050 M; c / 1.000 M is a plain number, so -log(c / 1.000 M) is a pH); otherwise, the species that makes the line work out (n\_b \* rx.HCl / rx.NaOH: n\_b is NaOH). The working shows the species it took. If two would do, say which: n\_b \{NaOH\}.
+- A value given its species keeps it: two that don’t match are an error, whatever else is plain.
 - M is molarity (mol/L). A whole number of a species (1 mol \{X\}) is exact.
 - What \{H2O\} makes a value follows from its unit: a mass, an amount (mol, M), a mass concentration (g/L), a molar mass (g/mol); with no mass or amount, it's an error.
 - It can follow a unit, a bracket or a name (n\_1 \{H2O\}). A value of one species can't be given another.
@@ -1350,6 +1352,9 @@ CuSO4.O.m
 NaOH = @chem.substance({NaOH})
 m = 5.00 g {NaOH}
 n = m / NaOH.M
+n_2 = 2.50 g / NaOH.M
+c = 0.100 M {HCl}
+pH = -log(c / 1.000 M)
 ```
 
 @chem.species names a species: \{dietzeite\} is its formula wherever braces take one, shown by its name (declare it :formula, or put :formula on a line, to show the formula).

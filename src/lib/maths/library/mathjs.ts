@@ -562,6 +562,8 @@ export const MATHS_ERROR = words({
   undefinedFunction: 'undefinedFunction',
   /** Values in different units added, subtracted or compared (or one with a unit and one without). */
   unitsDiffer: 'unitsDiffer',
+  /** A value with a unit given to a function of a plain number: `log(5.0 m)`. */
+  needsNumber: 'needsNumber',
   /** A value converted to a unit of another kind: `2 m to s` (`to`: the unit asked for; `from`: the value's, '' for none). */
   cannotConvert: 'cannotConvert',
   /** Text it couldn't read as an expression: `y = x +`. (Where, it says in the text written for it, not the sheet's: the tree says where in the sheet's.) */
@@ -577,6 +579,7 @@ export type MathsError =
   | { readonly kind: typeof MATHS_ERROR.undefinedName; readonly name: string }
   | { readonly kind: typeof MATHS_ERROR.undefinedFunction; readonly name: string }
   | { readonly kind: typeof MATHS_ERROR.unitsDiffer }
+  | { readonly kind: typeof MATHS_ERROR.needsNumber }
   | { readonly kind: typeof MATHS_ERROR.cannotConvert; readonly to: string; readonly from: string }
   | { readonly kind: typeof MATHS_ERROR.syntax; readonly message: string }
   | { readonly kind: typeof MATHS_ERROR.tooDeep }
@@ -595,6 +598,8 @@ export function mathsError(problem: unknown): MathsError {
   const fn = MATHJS_SAYS.undefinedFunction.exec(message)?.[1]
   if (fn !== undefined) return { kind: MATHS_ERROR.undefinedFunction, name: fn }
   if (MATHJS_SAYS.unitsDiffer.test(message) || MATHJS_SAYS.numberAndUnit.test(message)) return { kind: MATHS_ERROR.unitsDiffer }
+  if (MATHJS_SAYS.needsNumber.test(message)) return { kind: MATHS_ERROR.needsNumber }
+  if (MATHJS_SAYS.needsNumber.test(message)) return { kind: MATHS_ERROR.needsNumber }
   const conversion = MATHJS_SAYS.cannotConvert.exec(message)
   if (conversion) return { kind: MATHS_ERROR.cannotConvert, to: conversion[1], from: conversion[2] }
   if (MATHJS_SAYS.syntax.test(message)) return { kind: MATHS_ERROR.syntax, message }

@@ -325,7 +325,8 @@ export const STEP = 1e-4
 /**
  * The library's unit errors, said plainly: a value converted with `to` to a
  * unit of another kind ("This is in (kg m^2) / (s^4 A), which can't be
- * converted to J."), or values in different units added or compared.
+ * converted to J."), values in different units added or compared, or a value
+ * with a unit given to a function of a plain number (`log(5.0 m)`).
  */
 export function readableUnitError(problem: unknown): string {
   const error = mathsError(problem)
@@ -334,6 +335,9 @@ export function readableUnitError(problem: unknown): string {
   }
   if (error.kind === MATHS_ERROR.unitsDiffer) {
     return ['The units don\'t match: values in different units (or one with a unit and one without) can\'t be added, subtracted or compared.', ...unitMismatchNotes()].join(' ')
+  }
+  if (error.kind === MATHS_ERROR.needsNumber) {
+    return 'This function takes a plain number, and it’s given a value with a unit: divide the value by its unit first, as in log(c / 1.000 M) or exp(t / 1 s).'
   }
   return moduleReadableMessage(problem instanceof Error ? problem.message : String(problem))
 }

@@ -5,7 +5,7 @@
  * meets it, through EngineModule's hooks.
  */
 import {
-  type BuiltinConstant, type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isSymbol, type LineForm, type Member, type ModuleGrammar,
+  type BuiltinConstant, type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isOp, isSymbol, isUnitCall, OP, type LineForm, type LineStep, type Member, type ModuleGrammar,
   type ModuleHost, type NamespaceConstant, type NodeReader, type PartWriter, type ReadsLines, unwrap,
 } from '../../lib/plugin.ts'
 
@@ -17,11 +17,15 @@ import { chemNamespace } from './namespace.ts'
 import { isElement } from './elements.ts'
 import { CHEM_GRAMMAR } from './grammar.ts'
 import { ReactionForm } from './reaction.ts'
+import { SpeciesAdoption } from './adopt.ts'
 import { SubstanceForm, Substances } from './substance.ts'
 import { ReactionLineReader, SpeciesReader } from './readers.ts'
 import { ANY_SPECIES_FUNCTION, SPECIES_DISPLAY, SPECIES_DISPLAYS, SPECIES_FUNCTION, type SpeciesDisplay } from './syntax.ts'
 import { CHEMISTRY_TOPICS } from './language.ts'
 import type { PlacedTopic } from '../../lib/plugin.ts'
+
+/** A number and its unit, as a value is shown in the working: `0.002500 mol`. */
+const isNumberWithUnit = (n: Expr) => isOp(n, OP.multiply) && isUnitCall(n.args[1]) && (isConstant(n.args[0]) || isSymbol(n.args[0]))
 
 /** Whether a setting on an assigned name says how its line's named species are shown (`m:formula`). */
 const isSpeciesDisplay = (setting: string): setting is SpeciesDisplay => (SPECIES_DISPLAYS as readonly string[]).includes(setting)
@@ -41,6 +45,8 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   /** The sheet's reactions, `r = @chem.reaction({2 H2 + O2 -> 2 H2O})`. */
   private readonly reactions = new ReactionForm(this.names)
   override readonly lineForms: readonly LineForm[] = [this.reactions, new SubstanceForm(this.substances)]
+  /** A plain value given the species its line needs it to have (adopt.ts). */
+  override readonly lineSteps: readonly LineStep[] = [new SpeciesAdoption()]
 
   /** Its lines of a sheet: species' names, and a reaction on a line of its own (see ReadsLines). */
   lineReaders(): NodeReader[] {
@@ -174,7 +180,8 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
         if (!isConstant(n.args[1])) return undefined
         const of = unwrap(n.args[0])
         const value = tex(of)
-        const bracketed = isSymbol(of) || isConstant(of) || isLitCall(of) ? value : `\\left(${value}\\right)`
+        // (A name, or a value as typed, needs no brackets: `n_b NaOH`, `0.002500 mol NaOH`, the species after its unit.)
+        const bracketed = isSymbol(of) || isConstant(of) || isLitCall(of) || isNumberWithUnit(of) ? value : `\\left(${value}\\right)`
         return ` ${bracketed}\\,${formulaTex(String(n.args[1].value))}`
       }
       default:

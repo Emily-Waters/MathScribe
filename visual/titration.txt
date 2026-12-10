@@ -155,8 +155,8 @@ Ka:sci:M = 10^(-pKa) * 1.000 M
 
 > The charge balance $[\mathrm{Na^+}] + [\mathrm{H^+}] = [\mathrm{A^-}] + [\mathrm{OH^-}]$ gives the volume of base needed to reach each pH exactly, so the model is worked out as volume against pH, from the measured $c_a$, $c_b$ and $K_a$.
 
-a = c_a / (1 mol {CH3COOH} / 1.000 L)    // the concentrations as plain numbers, in mol/L
-b = c_b / (1 mol {NaOH} / 1.000 L)
+a = c_a / 1.000 M    // the concentrations as plain numbers, in mol/L
+b = c_b / 1.000 M
 K = 10^(-pKa)
 K_w = 1.00e-14
 pH_m = [2.70:12.50:0.10]

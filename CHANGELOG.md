@@ -605,6 +605,32 @@ active task list stays lean while preserving the full paper trail.
 
 ## Chemistry
 
+- [x] `[medium]` **A plain quantity beside one with a species** (2026-11-30).
+      A titration's `c_b = 0.1000 M` times a volume, put into `HCl.n = n_b *
+      rx.HCl / rx.NaOH`, or a yield's `38.5 g / CO2.m`, is an error until the
+      plain one is given its species (`0.1000 M {NaOH}`, `38.5 g {CO2}`). The
+      message is clear, but it's the step every student will trip on: look at
+      a plain quantity taking the species of what it's combined with, or the
+      error offering the quick fix. The other way round is as awkward
+      (2026-12-09): a titration's model needs the concentrations as plain
+      numbers, written `a = c_a / (1 mol {CH3COOH} / 1.000 L)`; and
+      `log(c_b / 1.000 M)` (base 10) on a concentration with a species is mathjs's own
+      `Unexpected type of argument in function log10 (… actual: Unit …)`.
+  Resolved (2026-12-10, options A and C as chosen with Emily): a plain mass,
+  amount or molar mass takes the species its line needs (chemistry's
+  adopt.ts, a step at the `check` stage), written into the line as if
+  `{X}` had been typed after it, so the working shows it (`0.002500 mol NaOH
+  × 1 mol HCl / 1 mol NaOH`). In a sum, a difference or a ratio with a value
+  of one species of the same kind, it's of that one, so `c / 1.000 M` is a
+  plain number and `-log(c / 1.000 M)` a pH; otherwise, of the line's
+  species, the choice whose result has the fewest; two as good are an error
+  naming them (`m has no species, and it could be of HCl or NaOH here`). A
+  value with a species is never changed, and a line that works out as it is
+  stays as it is. A value with a unit given to log or exp says to divide it
+  by its unit (the library's type error read as `needsNumber`). A species
+  given to a number with its unit is shown without brackets.
+  chemistry.test.ts, engine.test.ts; the language tree's species rules.
+
 - [x] **A species as a value with members**: define one, `H2SO4 = @chem.substance({H2SO4})`
   (the name decided: `@chem.substance`), then read data about it, `H2SO4.M`
   (molar mass), and chain into its elements, `H2SO4.H.n` (mol of H per mol

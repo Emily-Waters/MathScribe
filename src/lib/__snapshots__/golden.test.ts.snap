@@ -1412,7 +1412,10 @@ exports[`the Reference tab’s examples > Chemistry: NaOH = @chem.substance({NaO
 "1: NaOH:\\quad M_NaOH = M_Na+ M_O+ M_H = 22.990 g/mol+ 15.999 g/mol+ 1.008 g/mol = 39.997 \\fracg NaOHmol NaOH
      INFO NaOH is 1 mol of NaOH until its amount is set (NaOH.n = …, or NaOH.m = …). Its members: NaOH.M, .n, .m, and each element's, as NaOH.Na.n, .m, .M and .w (its mass fraction).
 2: m = 5.00 g NaOH
-3: n = \\fracmM_NaOH = \\frac5.00 g NaOH39.997 \\fracg NaOHmol NaOH = 0.125 mol NaOH"
+3: n = \\fracmM_NaOH = \\frac5.00 g NaOH39.997 \\fracg NaOHmol NaOH = 0.125 mol NaOH
+4: n_2 = \\frac2.50 g NaOHM_NaOH = \\frac2.50 g NaOH39.997 \\fracg NaOHmol NaOH = 0.0625 mol NaOH
+5: c = 0.100 M HCl
+6: pH = -\\log_10(\\fracc1.000 M HCl) = -\\log_10(\\frac0.100 M HCl1.000 M HCl) = 1.000"
 `;
 
 exports[`the Reference tab’s examples > Chemistry: c = 0.100 M 1`] = `

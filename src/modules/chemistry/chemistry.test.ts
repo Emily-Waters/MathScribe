@@ -46,13 +46,34 @@ describe('species', () => {
     expect(last('n = 2.0 mol {H2O}\nm = n {NaCl}').error).toMatch(/already of a species/)
   })
 
-  it('are strict: a mass, amount or molar mass without one doesn’t mix with one with one', () => {
-    const strict = /something here has none/
-    expect(last('m = 5.00 g {NaOH}\nn = m / (40.00 g/mol)').error).toMatch(strict)
-    expect(last('NaOH = @chem.substance({NaOH})\nn = 5.00 g / NaOH.M').error).toMatch(strict)
-    expect(last('n = 0.125 mol {NaOH}\nm = n * (40.00 g/mol)').error).toMatch(strict)
+  it('give a plain mass, amount or molar mass the species its line needs, shown in the working', () => {
+    expect(value('m = 5.00 g {NaOH}\nn = m / (40.00 g/mol)')).toBe('0.125 mol NaOH')
+    expect(value('NaOH = @chem.substance({NaOH})\nn = 5.00 g / NaOH.M')).toBe('0.125 mol NaOH')
+    expect(value('n = 0.125 mol {NaOH}\nm = n * (40.00 g/mol)')).toBe('5.00 g NaOH')
+    // A mole ratio: n_b is the NaOH that cancels, its value shown with its species.
+    const titration = 'rx = @chem.reaction({HCl + NaOH -> NaCl + H2O})\nc_b = 0.1000 M\nV_b = 25.00 mL\nn_b = c_b * V_b\n'
+    const n = last(`${titration}n_a = n_b * rx.HCl / rx.NaOH`)
+    expect(n.error).toBeUndefined()
+    expect(n.tex).toContain('= \\frac{0.002500\\,\\mathrm{mol}\\,\\ce{NaOH}\\times 1\\,\\mathrm{mol}\\,\\ce{HCl}}{1\\,\\mathrm{mol}\\,\\ce{NaOH}}')
+    expect(value(`${titration}n_a = n_b * rx.HCl / rx.NaOH`)).toBe('0.002500 mol HCl')
+    // A yield: the plain mass is of what it's over.
+    expect(value('CO2 = @chem.substance({CO2})\nCO2.m = 44.0 g\ny = 38.5 g / CO2.m')).toBe('0.875')
     // (Without species anywhere, nothing changes.)
     expect(value('n = 5.00 g / (40.00 g/mol)')).toBe('0.125 mol')
+  })
+
+  it('give a plain value in a sum or a ratio the species of the other side, so a ratio to a reference is a number', () => {
+    expect(value('c = 0.100 M {HCl}\nx = c + 0.050 M')).toBe('0.150 M HCl')
+    expect(value('c = 0.100 M {HCl}\npH = -log(c / 1.000 M)')).toBe('1.000')
+    expect(last('c = 0.100 M {HCl}\npH = -log(c / 1.000 M)').tex).toContain('\\frac{c}{1.000\\,\\mathrm{M}\\,\\ce{HCl}}')
+    // Each ratio its own: an activity of each.
+    expect(value('c_a = 0.100 M {HCl}\nc_b = 0.200 M {NaOH}\ny = (c_a / 1 M) * (c_b / 1 M)')).toBe('0.0200')
+  })
+
+  it('say which species a plain value could be of, when more than one would do, and never change one given', () => {
+    expect(last('c_a = 0.100 M {HCl}\nc_b = 0.200 M {NaOH}\nm = 1.00 g\ny = m * c_a * c_b').error)
+      .toBe('m has no species, and it could be of HCl or NaOH here: say which, as in m {HCl}.')
+    expect(last('m_a = 5.00 g {NaOH}\nm_b = 3.00 g {HCl}\nz = m_a + m_b').error).toMatch(/The units don't match/)
   })
 
   it('don’t mix: a mass of one species over the molar mass of another is an error', () => {

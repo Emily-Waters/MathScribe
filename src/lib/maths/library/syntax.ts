@@ -49,6 +49,8 @@ export const MATHJS_SAYS = {
   unitsDiffer: regex(src`^Units do not match$`),
   /** A number and a quantity added, subtracted or compared (1 + 2 m): the library's type error, naming its function. */
   numberAndUnit: regex(src`^Unexpected type of argument in function (?:add|subtract|compare|equal|unequal|smaller|larger)\w* .*\bUnit\b`),
+  /** A value with a unit given to a function of a plain number (log, exp): the library's type error, its expected types a number's. */
+  needsNumber: regex(src`^Unexpected type of argument in function \w+ \(expected: number\b.*actual: Unit\b`),
   cannotConvert: regex(src`^Units do not match \('(.+)' != '[-+\d.e]+\s*(.*)'\)$`),
   /** Text it couldn't read as an expression: each such message ends with where, in the text it was given. */
   syntax: regex(src`\(char \d+\)$`),

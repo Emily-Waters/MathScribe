@@ -169,7 +169,7 @@ describe('uncertainty', () => {
     expect(last(`${src}\nE = 4.0 J\nw = E * 2`).error).toBeUndefined()
     // A namespace's member that fails marks the whole namespace (a substance's other members follow from it).
     const titration = 'HCl = @chem.substance({HCl})\nrx = @chem.reaction({NaOH + HCl -> NaCl + H2O})\n'
-      + 'n_b = 0.002410 mol\nHCl.n = n_b * rx.HCl / rx.NaOH\nc_a = HCl.n / 25.00 mL\nm = HCl.m\nc_2 = c_a * 2'
+      + 'n_b = 0.002410 mol {NaOH}\nHCl.n = n_b * rx.HCl / rx.KOH\nc_a = HCl.n / 25.00 mL\nm = HCl.m\nc_2 = c_a * 2'
     expect(lineAt(titration, 5).error).toMatch(/HCl.n wasn't worked out/)
     expect(lineAt(titration, 6).error).toMatch(/HCl.n wasn't worked out/)
     expect(lineAt(titration, 7).error).toMatch(/c_a wasn't worked out/)
@@ -296,6 +296,9 @@ describe('unit display', () => {
     // (A number and a quantity too, not the library's type error: an angle in rad is still a quantity.)
     expect(last('x = 1 + 2.0 m').error).toMatch(/^The units don't match/)
     expect(last('a = 0.50 rad\nx = 1 + a^2').error).toMatch(/^The units don't match/)
+    // A value with a unit given to a function of a plain number: how to make it one.
+    expect(last('y = log(5.0 m)').error).toBe('This function takes a plain number, and it’s given a value with a unit: divide the value by its unit first, as in log(c / 1.000 M) or exp(t / 1 s).')
+    expect(last('y = exp(2 s)').error).toMatch(/^This function takes a plain number/)
   })
 
   it('writes the micro prefix as µ, typed as u, µ or μ', () => {

@@ -166,17 +166,6 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
 - [ ] `[medium]` **Equilibrium and pH helpers**: ICE tables, pH/pOH, K from
       concentrations. (A log's sig figs: `-log10(1.0e-3)` shows 3.0, where
       the rule for logs, as many decimals as the value's sig figs, gives 3.00.)
-- [ ] `[medium]` **A plain quantity beside one with a species** (2026-11-30).
-      A titration's `c_b = 0.1000 M` times a volume, put into `HCl.n = n_b *
-      rx.HCl / rx.NaOH`, or a yield's `38.5 g / CO2.m`, is an error until the
-      plain one is given its species (`0.1000 M {NaOH}`, `38.5 g {CO2}`). The
-      message is clear, but it's the step every student will trip on: look at
-      a plain quantity taking the species of what it's combined with, or the
-      error offering the quick fix. The other way round is as awkward
-      (2026-12-09): a titration's model needs the concentrations as plain
-      numbers, written `a = c_a / (1 mol {CH3COOH} / 1.000 L)`; and
-      `log(c_b / 1.000 M)` (base 10) on a concentration with a species is mathjs's own
-      `Unexpected type of argument in function log10 (… actual: Unit …)`.
 - [ ] `[medium]` **A common abbreviation can't name a species** (2026-12-09).
       `@chem.species KHP = {KHC8H4O4}` is refused, as `{KHP}` is a formula
       already (K, H, P), and `@chem.substance({KHP})` silently has the molar

@@ -1014,6 +1014,16 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheets and output
 
+- [x] **A heading of maths alone runs into the next line in Word** (2026-12-10, seen in the showcase):
+      A function call's title, `range(v_f, 30°)`, sits on the line below it
+      in Word.
+  Resolved (2026-12-10): maths alone in a paragraph is an equation of its own
+  to Word, set apart as displayed maths, taller than the heading's line.
+  docxKit.ts's `titleRuns` puts a space of no width beside maths that's
+  alone (output syntax.ts's `ZERO_WIDTH_SPACE`), so it stays inline, as
+  `$…$` is in LaTeX; a table's cell, where maths alone is wanted, is
+  alignedTitle's, unchanged. docx.test.ts.
+
 - [x] **Headings in Word need more room** (2026-12-10, from Emily):
       Headers might need a little more space above and below them by
       default, at least in the Word document.

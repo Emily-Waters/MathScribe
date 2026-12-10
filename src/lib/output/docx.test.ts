@@ -172,6 +172,13 @@ describe('the Word export', () => {
     expect(doc).toMatch(/<w:pStyle w:val="Heading2"\/><\/w:pPr><w:r><w:t xml:space="preserve">0\.1 <\/w:t><\/w:r>.*Energy/)
   })
 
+  it('keeps maths alone in a heading or a paragraph inline, with a space of no width beside it', () => {
+    // (Alone, Word would set it apart as displayed maths, taller than its line, running into the next.)
+    const doc = exportOf('### $E_n$\n> $x^2$\n> Energy $E_n$')['word/document.xml']
+    expect(doc).not.toContain('<m:oMathPara>')
+    expect(doc.match(/​/g)).toHaveLength(2)
+  })
+
   it('makes lists Word lists, each numbered list starting at 1', () => {
     const parts = exportOf('@layout.list(1) {\n    > one\n    > two\n}\n@layout.list {\n    > three\n        > four\n}')
     expect(parts['word/document.xml'].match(/<w:numId w:val="1"\/>/g)).toHaveLength(2)

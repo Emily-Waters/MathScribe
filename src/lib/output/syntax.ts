@@ -80,6 +80,8 @@ const char = String.fromCodePoint
 export const FUNCTION_APPLICATION = char(0x2061)
 export const THIN_SPACE = char(0x2009)
 export const EM_SPACE = char(0x2003)
+/** A space with no width: text beside maths alone in a paragraph, so Word keeps the maths inline (docxKit's titleRuns). */
+export const ZERO_WIDTH_SPACE = char(0x200b)
 /** The space KaTeX's MathML writes in words, `	ext{Time taken}`. */
 export const NO_BREAK_SPACE = char(0xa0)
 

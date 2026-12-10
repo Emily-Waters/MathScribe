@@ -13,7 +13,7 @@ import { HEADING_LEVEL, type CaptionKind, type HeadingLevel } from '../sheet/blo
 export { ALIGN, type Align }
 import type { LatexOptions } from './latex.ts'
 import { texToMath, texToOmml } from './omml.ts'
-import { EM_SPACE, xmlEscape } from './syntax.ts'
+import { EM_SPACE, ZERO_WIDTH_SPACE, xmlEscape } from './syntax.ts'
 import { words, type ListMarker, type WordOf } from '../syntax.ts'
 
 // ---------------------------------------------------------------------------
@@ -191,8 +191,9 @@ export const tab = '<w:r><w:tab/></w:r>'
  * `$…$` as maths (bold, in bold text or bold emphasis), `**…**` and `*…*` bold
  * and italic, and a link blue and underlined, as Word's own are.
  */
-export const titleRuns = (text: string, f: RunFormat = {}) =>
-  titleSegments(text).map((s) => {
+export function titleRuns(text: string, f: RunFormat = {}): string {
+  const segments = titleSegments(text)
+  const runs = segments.map((s) => {
     const bold = f.bold || s.bold
     const link = s.href !== undefined
     const runs = s.kind === TITLE_SEGMENT.math
@@ -203,6 +204,12 @@ export const titleRuns = (text: string, f: RunFormat = {}) =>
       })
     return link ? hyperlink(s.href!, runs) : runs
   }).join('')
+  // Maths alone in a paragraph is an equation of its own to Word, set apart as displayed maths
+  // (taller than the line, so a heading of it runs into the next); text beside it, if only a space
+  // with no width, keeps it inline, as `$…$` is. (A table's cell, where it's wanted, is alignedTitle's.)
+  const mathAlone = segments.length > 0 && segments.every((s) => s.kind === TITLE_SEGMENT.math)
+  return mathAlone ? `${runs}${run(ZERO_WIDTH_SPACE, f)}` : runs
+}
 
 /** Runs that link to an address, as a HYPERLINK field (which needs nothing in the document's relationships). */
 const hyperlink = (href: string, runs: string) =>

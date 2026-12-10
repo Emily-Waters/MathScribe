@@ -195,11 +195,44 @@ export function parse(text: string): Expr {
   return expr
 }
 
+/** Arithmetic's operators (+ − × ÷ ^): those that work a temperature on a scale with a zero of its own out in kelvin. */
+export const ARITHMETIC: ReadonlySet<string> = new Set([OP.add, OP.subtract, OP.multiply, OP.divide, OP.pow])
+
+/** The unit a temperature on a scale with a zero of its own (°C, °F) is worked out in. */
+const KELVIN = 'K'
+
+/** Whether a part is a unit alone, `unit("m/s^2")`: a unit, not a value. */
+const isUnitAlone = (node: MathNode) => isFunctionNode(node) && node.fn.name === FN.unit
+
+/** Whether a part is a number with its unit, `20.0 * unit("celsius")`: one value, as typed. */
+const isNumberWithUnit = (node: MathNode) => isOperatorNode(node) && node.fn === OP.multiply && node.args.length === 2 && isUnitAlone(node.args[1])
+
+/**
+ * A temperature on a scale with a zero of its own (20 °C, 68 °F) in kelvin, as
+ * arithmetic needs it (anything else as it is). The library would otherwise
+ * drop the zero in a product, working 2 × 20 °C out as 40 °C.
+ */
+const inKelvin = (value: unknown): unknown => (onOffsetScale(value) ? value.to(KELVIN) : value)
+
+/**
+ * An expression as it's worked out: each value of arithmetic's (+ − × ÷ ^)
+ * taken in kelvin if it's a temperature on a scale with a zero of its own, so
+ * 75 °C − 0 °C is 75 K, and (m₁ × 0 °C + m₂ × 75 °C) / (m₁ + m₂) is a
+ * temperature in K; a number with its unit, 20.0 °C, stays one value as typed.
+ * (inKelvin is called as the value of its own node: it has no name to clash with a sheet's.)
+ */
+function withTemperaturesInKelvin(node: MathNode): MathNode {
+  const inner = node.map((child) => withTemperaturesInKelvin(child))
+  if (!isOperatorNode(inner) || !ARITHMETIC.has(inner.fn) || isNumberWithUnit(inner)) return inner
+  const args = inner.args.map((arg) => (isUnitAlone(arg) ? arg : new math.FunctionNode(new math.ConstantNode(inKelvin as never) as never, [arg])))
+  return new math.OperatorNode(inner.op as never, inner.fn as never, args, inner.implicit)
+}
+
 /** An expression made ready to work out, again and again with different values (evaluateCompiled). */
 export function compile(expr: Expr): CompiledExpr {
   let code = compiled.get(expr)
   if (!code) {
-    code = expr.compile()
+    code = withTemperaturesInKelvin(expr).compile()
     compiled.set(expr, code)
   }
   return code
@@ -212,7 +245,7 @@ export const evaluateCompiled = (code: CompiledExpr, scope: Scope = {}): unknown
 export const evaluate = (expr: Expr, scope: Scope = {}): unknown => compile(expr).evaluate(scope)
 
 /** Text read and worked out with these values. */
-export const evaluateText = (text: string, scope: Scope = {}): unknown => math.evaluate(text, scope as never)
+export const evaluateText = (text: string, scope: Scope = {}): unknown => withTemperaturesInKelvin(math.parse(text)).compile().evaluate(scope)
 
 /** Where a part of an expression is in the part it's in: `fn` for what a call calls, `args[0]`, `content`, … */
 export type ExprPath = string
@@ -306,6 +339,20 @@ export function quantity(value: number | string, unit?: string): Quantity {
 
 /** A quantity's number in a unit (`magnitude(q, 'cm')`), or in its own (no unit given; '' for a unitless one). */
 export const magnitude = (q: Quantity, unit?: string): number => q.toNumber(unit)
+
+/**
+ * Whether a value is a temperature on a scale with a zero of its own, 20 °C or
+ * 68 °F (a reading, which arithmetic works out in kelvin), rather than a
+ * quantity with such a unit among others (J/(g·°C), where a degree is a size).
+ */
+export function onOffsetScale(value: unknown): value is Quantity {
+  if (!isUnit(value) || value.units.length !== 1) return false
+  const [part] = value.units
+  return !!part.unit.offset && part.power === 1
+}
+
+/** A temperature's number in kelvin (onOffsetScale's: 20 °C is 293.15; its baseMagnitude, as the library keeps it, is 20). */
+export const kelvinOf = (q: Quantity): number => q.toNumber(KELVIN)
 
 /** A quantity's number in its unit's base, the SI units its dimension is made of (null if it has none). */
 export const baseMagnitude = (q: Quantity): number | null => q.value

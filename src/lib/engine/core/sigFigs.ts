@@ -4,9 +4,9 @@
  * by the rules for × ÷, + − and powers. (Counting and formatting a single
  * number's sig figs is maths/sigfigs.ts.)
  */
-import { EXACT, countSigFigs, hasAmbiguousZeros, isMeasuredLiteral, lastPlace, sigFigsFromPlace } from '../../maths/sigfigs.ts'
+import { EXACT, countSigFigs, decimalPlaceOf, hasAmbiguousZeros, isMeasuredLiteral, lastPlace, sigFigsFromPlace } from '../../maths/sigfigs.ts'
 import {
-  COMPARISONS, FN, OP, baseMagnitude, isCall, isComparisonChain, isConditional, isConstant, isOp, isOperator, isParen, isQuantity, isSymbol,
+  ARITHMETIC, COMPARISONS, FN, OP, baseMagnitude, kelvinOf, magnitude, onOffsetScale, isCall, isComparisonChain, isConditional, isConstant, isOp, isOperator, isParen, isQuantity, isSymbol,
   type Expr,
 } from '../../maths/library/index.ts'
 import { isLitCall, isUnitCall, unitCallText } from './tex.ts'
@@ -40,11 +40,12 @@ export class SigFigs {
     this.host = host
   }
 
-  /** Numeric size of a subexpression in SI base units, for the addition rule. */
+  /** Numeric size of a subexpression in SI base units, for the addition rule (a temperature in kelvin: see operand). */
   private magnitude(node: Expr): number {
     try {
       const v = this.host.valueOf(node)
       if (typeof v === 'number') return v
+      if (onOffsetScale(v)) return kelvinOf(v)
       if (isQuantity(v)) return baseMagnitude(v) ?? NaN
     } catch {
       /* not evaluable on its own */
@@ -102,14 +103,14 @@ export class SigFigs {
       }
       if (node.fn === OP.unaryMinus || node.fn === OP.unaryPlus) return this.of(node.args[0], literals, measured)
       if (node.fn === OP.add || node.fn === OP.subtract) {
-        const terms = node.args.map((a) => ({ sf: this.of(a, literals, false), x: this.magnitude(a) }))
+        const terms = node.args.map((a) => ({ sf: this.operand(a, literals), x: this.magnitude(a) }))
         const total = this.magnitude(node)
         if (Number.isNaN(total) || terms.some((t) => Number.isNaN(t.x))) return Math.min(...terms.map((t) => t.sf))
         return this.atLeastOne(sigFigsFromPlace(total, Math.max(...terms.map((t) => lastPlace(t.x, t.sf)))))
       }
       // An exponent written as plain numbers (^0.5, ^(3/2), ^(-0.5)) is part of the
       // formula, not a measurement, so only the base limits the sig figs.
-      if (node.fn === OP.pow && isPureNumber(node.args[1])) return this.of(node.args[0], literals, false)
+      if (node.fn === OP.pow && isPureNumber(node.args[1])) return this.operand(node.args[0], literals)
       // An exact base to a measured power (10^x, e^x) is an exponential.
       if (node.fn === OP.pow && this.of(node.args[0], literals, false) === EXACT) return this.ofExponential(node.args[1], literals)
     }
@@ -120,9 +121,45 @@ export class SigFigs {
       // not relative precision, and the result (1) is known far better than that
       // count suggests, so it doesn't limit the sig figs.
       if (isCall(node) && this.magnitude(child) === 0) return
-      sf = Math.min(sf, this.of(child, literals, false))
+      sf = Math.min(sf, isOperator(node) && ARITHMETIC.has(node.fn) ? this.operand(child, literals) : this.of(child, literals, false))
     })
     return sf
+  }
+
+  /**
+   * The sig figs of a value arithmetic works with. A temperature on a scale
+   * with a zero of its own (75.0 °C) is worked out in kelvin (the maths
+   * library's onOffsetScale), keeping its decimal place: 348.2 K, 4 sig figs,
+   * and 0 °C is 273 K, 3.
+   */
+  private operand(node: Expr, literals: Map<number, string>): number {
+    const sf = this.of(node, literals, false)
+    if (sf === EXACT) return sf
+    let value: unknown
+    try {
+      value = this.host.valueOf(node)
+    } catch {
+      return sf
+    }
+    if (!onOffsetScale(value)) return sf
+    const own = magnitude(value)
+    const place = own !== 0 ? lastPlace(own, sf) : this.zeroPlace(node, literals, sf)
+    return this.atLeastOne(sigFigsFromPlace(kelvinOf(value), place))
+  }
+
+  /**
+   * A zero's decimal place: from its text where it's typed (0 °C, 0.0 °C);
+   * else as its sig figs count a zero's ("0.00" has 2), though a variable's
+   * 0.0, like 0, has 1, so is taken to the units place.
+   */
+  private zeroPlace(node: Expr, literals: Map<number, string>, sf: number): number {
+    const bare = unwrap(node)
+    if (isOperator(bare) && bare.fn === OP.multiply && isUnitCall(bare.args[1])) {
+      const number = bare.args[0]
+      if (isLitCall(number)) return decimalPlaceOf(unitCallText(number))
+      if (isConstant(number) && typeof number.value === 'number') return decimalPlaceOf(literals.get(number.value) ?? String(number.value))
+    }
+    return sf === 1 ? 0 : -sf
   }
 
   /**

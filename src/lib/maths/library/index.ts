@@ -10,7 +10,7 @@ export {
   type OperatorExpr, type ParenExpr, type Quantity, type SymbolExpr, type Value, type ValueMatrix,
   isAssign, isCall, isComparisonChain, isConditional, isConstant, isFunctionAssign, isOp, isOperator, isParen, isQuantity,
   isSymbol, isValueMatrix, isComplexValue,
-  BASE_DIMENSION, COMPARISONS, FN, LIBRARY_IN, MATH_CONSTANT, OP, OP_SYMBOL, UNIT, UNIT_LOOKS, type Op,
+  ARITHMETIC, BASE_DIMENSION, COMPARISONS, FN, LIBRARY_IN, MATH_CONSTANT, OP, OP_SYMBOL, UNIT, UNIT_LOOKS, type Op,
   MATHS_ERROR, mathsError, type MathsError,
   // Expressions
   parse, compile, evaluateCompiled, evaluate, evaluateText, findAll, transform, mapParts, copyExpr, exprText, exprTex, symbol, call, operator,
@@ -18,7 +18,7 @@ export {
   // Algebra
   derivative, simplify,
   // Values
-  isTuple, quantity, magnitude, baseMagnitude, withBaseMagnitude, convert, unitText, sameDimension, unitParts, type UnitPart, inSI, copyQuantity,
+  isTuple, quantity, magnitude, baseMagnitude, onOffsetScale, kelvinOf, withBaseMagnitude, convert, unitText, sameDimension, unitParts, type UnitPart, inSI, copyQuantity,
   hasFixedPrefix, fixPrefix, withFixedPrefix, keepUnitsAsGiven, bestPrefix, unitNames, isValuelessUnit, formatValue, type ValueFormat,
   tupleOf, valuesOf, mapValues, add, subtract, multiply, divide, abs, sqrt, isZero, larger, smaller,
   // Adding to it

@@ -345,7 +345,11 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           'A unit goes right after a number: 9.81 m/s^2, 2.00 kg, 5.0 um (micro is u). Never after a name (m '
             + 'kg).',
           'Compound units have no spaces: kg*m^2, J/mol/K.',
-          'Litres are L and mL. Use kelvin for temperature.',
+          'Litres are L and mL.',
+          'A value in celsius or fahrenheit is a temperature: worked out with, it\'s taken in kelvin (2 * 20.0 '
+            + 'celsius is 586.3 K), and one less another is a change in temperature, in K (75.0 celsius - 20.0 '
+            + 'celsius is 55.0 K). Write a change in temperature in K: 10.0 K, not 10.0 celsius; a warning says '
+            + 'when a line looks like that mistake.',
           'A unit right after a number is always a unit, even where a variable has its name: after m = 2.0 kg, '
             + '3.5 m is metres. To multiply by such a variable, write *; a warning says when a line looks like '
             + 'that mistake.',
@@ -354,7 +358,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           'Worked-out results are shown in tidy units (N/kg is m/s², kg m/s² is N) with a sensible prefix, '
             + 'none beyond pico and tera; a single unit with a fractional power (Å^-1.5) is kept as it is.',
         ],
-        examples: [{ source: 'g = 9.81 m/s^2' }],
+        examples: [{ source: 'g = 9.81 m/s^2' }, { source: 'dT = 75.0 celsius - 20.0 celsius' }],
       },
       {
         explain: 'to converts to another unit.',

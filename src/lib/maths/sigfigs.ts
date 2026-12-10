@@ -51,6 +51,20 @@ export function countSigFigs(literal: string): number {
   return hasPoint ? digits.length : digits.replace(TRAILING_ZEROS, '').length
 }
 
+/**
+ * The decimal place of a number's last significant digit, as typed (as
+ * lastPlace counts it: -1 for tenths): "75.0" → -1, "300" → 2, "1.5e2" → 1;
+ * and, unlike lastPlace, a zero's: "0" → 0, "0.00" → -2.
+ */
+export function decimalPlaceOf(literal: string): number {
+  const [mantissa, exponent] = literal.trim().replace(LEADING_SIGN, '').split(EXPONENT_AT)
+  const power = exponent ? Number(exponent) : 0
+  const value = Number(mantissa)
+  if (value !== 0) return lastPlace(value, countSigFigs(mantissa)) + power
+  const decimals = mantissa.includes(DECIMAL_POINT) ? mantissa.split(DECIMAL_POINT)[1].length : 0
+  return power - decimals
+}
+
 /** True for whole numbers like "300" whose trailing zeros are ambiguous. */
 export function hasAmbiguousZeros(literal: string): boolean {
   return AMBIGUOUS_ZEROS.test(literal.trim())

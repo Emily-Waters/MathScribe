@@ -53,6 +53,7 @@ import { isAngleUnit, toDisplayUnit, type Declaration, type TupleName, parseTupl
 import { withRows } from './rows.ts'
 import { PERCENT_SCALE, isValidUnit, castArgument } from './numbers.ts'
 import { isNumberWithUnit } from './products.ts'
+import { readingAsChange } from './temperatures.ts'
 import { uncertaintyUnitError, columnValues } from './data.ts'
 
 /** Evaluates a sheet line by line, keeping its variables, their sig figs and uncertainties, and the functions it defines. */
@@ -1519,6 +1520,8 @@ export class Calculator {
     }
     const radians = this.likelyDegrees(expr)
     if (radians) warnings.push(radians)
+    const change = readingAsChange(expr, (n) => evaluate(n, this.scope))
+    if (change) warnings.push(change)
     let warning = warnings.join(' ') || undefined
 
     let value: unknown

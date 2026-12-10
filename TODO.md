@@ -291,6 +291,21 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       `:` can't go). Flipping a fraction, which changes the value rather than
       how it's shown, became its own function instead: `@inv(x)`.
 
+- [ ] `[medium]` **A long working line runs past the right margin** (2026-12-09,
+      seen in `npm run visual`). The showcase's `v_fit = slope(t, x)` writes
+      its sum out, `(0.10 s − 0.30 s)(0.051 m − 0.15 m) + … + (0.50 s − 0.30 s)(0.248 m − …`,
+      and the step with the values in goes off the page in both LaTeX (page 3)
+      and Word (page 4): it isn't broken across lines as other long steps are.
+- [ ] `[low]` **A plot's axis label in Word shows chemistry's braces** (2026-12-09,
+      seen in `npm run visual`): the showcase's `Count of {CuSO4}` axis is drawn
+      with the braces as typed in Word's picture of the plot (page 7), where
+      LaTeX's shows CuSO₄. The picture's labels need the modules' markup
+      (markupText), as the LaTeX plot's have.
+- [ ] `[low]` **A unit wraps apart in Word** (2026-12-09, seen in `npm run
+      visual`): `Speed v_x,i = x_i / t_i`, a series too long for the line, has
+      its unit split as `m` and `/s` across the break (page 4). A unit should
+      wrap as one, with the values before it.
+
 ## 7. Language ergonomics (for people and AI)
 
 Each item is a design decision to settle before changing syntax, the Reference,
@@ -495,6 +510,17 @@ tests, or the Create prompt:
       Hand the sheet's species names and the line's display setting
       (`m:formula`, `m:name`) to the typesetting where it's asked for, and the
       three hooks and the globals go. Behaviour-neutral, golden tests proving it.
+
+- [ ] `[medium]` **`workParsed` in stages** (2026-12-09, from the codebase
+      review). `Calculator.workParsed` (calculator.ts) is one 330-line method
+      that runs a line's whole pipeline in order: its left-hand side and
+      expression as LaTeX, the working of the sheet's functions it calls, the
+      special steps (`delta F`, a series' statistics, a name's definition),
+      the substitution, sig figs, the value and its unit, its uncertainty and
+      notation, and the equation's parts. Each stage as a method of its own,
+      handed one context for the line, so each can be read and changed alone.
+      Behaviour-neutral, one stage per step, the golden tests proving each.
+      (calculator.ts is now ~102 KB: CLAUDE.md's "~63 KB" wants updating.)
 
 ## 9. Mobile view (Level 2: touch & small screens)
 

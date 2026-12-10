@@ -74,6 +74,18 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
 - [ ] `[low]` **Complex numbers** shown in rectangular and polar form, for AC
       circuits.
 
+- [ ] `[low]` **A result converted to or from °C or °F keeps its decimal
+      place, not its count of sig figs** (2026-12-09). Converting keeps the
+      count: `20.0 celsius + 5.0 K` shown with `:celsius` is 25.00 °C (298.2 K
+      to 4 sig figs), not 25.0 °C; `324.3 K to celsius` is 51.15 °C. A scale
+      with a zero of its own moves the decimal point, so the place should carry
+      over, as sigFigs.ts's `operand` already does for a °C value in arithmetic.
+- [ ] `[low]` **A logarithm that comes to 0 shows its decimal places**
+      (2026-12-09). `log(1.00)` shows 0.000; by the rule for logarithms
+      (decimal places as the argument's sig figs) it's 0.00. sigFigs.ts's
+      `ofLogarithm` leaves a result of 0 to the rule for any function, since a
+      zero has no sig figs to count: it needs a way to say "2 decimal places".
+
 ## 2. Engineering documents (the gap to Mathcad)
 
 - [ ] `[high]` **Units shown as a reader expects** (2026-11-30, found
@@ -332,6 +344,11 @@ tests, or the Create prompt:
       uncertainties. A CSV's headers often come from elsewhere (a logger, a
       spreadsheet), so decide whether to keep one name or treat the headers
       as outside data and read them all.
+- [ ] `[low]` **One spelling for °C and °F** (2026-12-09): `celsius` and
+      `degC` (and `fahrenheit` and `degF`) are both read, mathjs's aliases,
+      against "one way to write each thing". Keep one of each (the Reference and
+      the sheets in the content library use both) and stop reading the other.
+
 ## 8. Architecture and polish
 
 - [ ] `[low]` **Rough edges seen in the behaviours sheet** (2026-11-30):

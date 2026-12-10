@@ -23,6 +23,7 @@ import { readExpression, readStatement } from '../../tree/expressions.ts'
 import { lexExpression } from '../../tree/lexer.ts'
 import { magnitudeOf } from './normalise.ts'
 import { isNumberWithUnit, signBeforeTex } from './products.ts'
+import type { ValuesInWorking } from './workingTex.ts'
 import type { InScope } from './scope.ts'
 
 /** `delta F`, as read (a delta node of the word and one name, tree/expressions.ts): the word, and the name; undefined for anything else (`delta (x)`). */
@@ -86,23 +87,17 @@ function isRounding(up: unknown, down: unknown): boolean {
 type NudgeableValues = ScopeMap
 
 /** What uncertainties need of the Calculator they're worked out in. */
-export interface PropagationHost extends InScope {
+export interface PropagationHost extends InScope, ValuesInWorking {
   /** An expression with its calls to one-line functions written out as their formulas (SheetFunctions.inlined), so it can be differentiated. */
   inlined(node: Expr): Expr
   /** Whether a node is a variable holding a value (not a function's name, nor a function). */
   isValueSymbol(node: Expr, path: string): node is SymbolExpr
   /** A copy of the values in scope, to work an expression out with some of them nudged. */
   scratchValues(): NudgeableValues
-  /** A value's number in its display unit, if it has one. */
-  displayNumber(value: unknown): number | undefined
   /** An expression as LaTeX, its numbers as typed. */
   tex(node: Expr, literals: Map<number, string>): string
   /** A name as the working shows it: its display name, if it has one (WorkingTex.nameTex). */
   nameTex(name: string): string
-  /** A variable's value for the substitution step, at its own sig figs. */
-  variableNode(name: string): Expr
-  /** An uncertainty on its own as LaTeX, in the unit of the value it belongs to. */
-  uncertaintyTex(unc: unknown, like?: unknown, uncSf?: number): string
   /** How `delta F`'s working is written: by partial derivatives, or relatively (CalcOptions.uncertaintyWorking). */
   uncertaintyWorking(): UncertaintyWorking
 }

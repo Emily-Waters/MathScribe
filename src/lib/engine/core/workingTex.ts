@@ -34,6 +34,20 @@ import type { InScope } from './scope.ts'
 const SPACE_AFTER_OPENING = regex(src`([${inClass(TEX_GROUP.open, TEX_ROUND.open)}])\s+`, 'g')
 
 /** What the working's LaTeX needs of the Calculator: its variables and values, options, modules, and how values are shown. */
+/**
+ * How values go into the working that uncertainties and aggregates write
+ * (`delta F`, `t.avg`): each value's number, a variable's substitution, and
+ * an uncertainty on its own.
+ */
+export interface ValuesInWorking {
+  /** A value's number in its display unit, if it has one. */
+  displayNumber(value: unknown): number | undefined
+  /** A variable's value for the substitution step, at its own sig figs. */
+  variableNode(name: string): Expr
+  /** An uncertainty on its own as LaTeX, in the unit of the value it belongs to. */
+  uncertaintyTex(unc: unknown, like?: unknown, uncSf?: number): string
+}
+
 export interface WorkingTexHost extends Pick<InScope, 'variable' | 'value' | 'has'> {
   /** How a name is shown in place of its symbol, if it is: a variable's or a series' display name (see ShownName). */
   shownName(name: string): string | undefined

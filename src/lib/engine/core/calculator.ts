@@ -17,7 +17,7 @@ import { Propagation } from './propagation.ts'
 import { SeriesAggregates, seriesInMaths } from './aggregates.ts'
 import { SheetFunctions } from './sheetFunctions.ts'
 import { ValueTex } from './valueTex.ts'
-import { WorkingTex } from './workingTex.ts'
+import { WorkingTex, type ValuesInWorking } from './workingTex.ts'
 import {
   FN, MATHS_ERROR, OP, UNIT, abs, baseMagnitude, isComplexValue, evaluate, evaluateText, exprText, findAll, fixPrefix, isAssign, isCall, isConstant, isFunctionAssign, isOp, isOperator,
   isQuantity, isSymbol, isValueMatrix, magnitude, mapValues, mathsError, multiply, parse, quantity, sameDimension, symbol, transform,
@@ -160,32 +160,34 @@ export class Calculator {
     markupText: (text) => this.modules.reduce((t, m) => m.markupText(t), text),
   })
   /** Uncertainties: combining, propagating, `delta F`, and its working (propagation.ts). */
+  /** How values go into the working of uncertainties and aggregates, as both need it (before them: each takes these as it's made). */
+  private readonly valuesInWorking: ValuesInWorking = {
+    displayNumber: (value) => this.display.split(value, EXACT)?.x,
+    variableNode: (name) => this.working.variableNode(name),
+    uncertaintyTex: (unc, like, uncSf) => this.display.uncertaintyTex(unc, like, uncSf),
+  }
   private readonly uncertainty = new Propagation({
     ...this.inScope,
+    ...this.valuesInWorking,
     isValueSymbol: (node, path): node is SymbolExpr => this.isValueSymbol(node, path),
     scratchValues: () => innerValues(this.vars),
-    displayNumber: (value) => this.display.split(value, EXACT)?.x,
     tex: (node, literals) => this.working.tex(node, literals),
     inlined: (node) => this.functions.inlined(node),
     nameTex: (name) => this.working.nameTex(name),
-    variableNode: (name) => this.working.variableNode(name),
-    uncertaintyTex: (unc, like, uncSf) => this.display.uncertaintyTex(unc, like, uncSf),
     uncertaintyWorking: () => this.options.uncertaintyWorking ?? UNCERTAINTY_WORKING.derivatives,
   })
   /** Series aggregates: a series' members, and the sum, mean and spread a line names (aggregates.ts). */
   private readonly aggregates: SeriesAggregates = new SeriesAggregates({
     ...this.inScope,
+    ...this.valuesInWorking,
     variables: () => this.vars,
     isSheetFunction: (name) => this.functions.has(name),
     selection: (base) => this.views.get(base),
     newSource: () => this.nextSource++,
     totalUncertainty: (contributions, like) => this.uncertainty.total(contributions, like),
     uncertainSigFigs: (value, unc) => this.display.uncertainParts(value, unc)?.sf,
-    displayNumber: (value) => this.display.split(value, EXACT)?.x,
     tex: (node) => this.working.tex(node, new Map()),
     nameTex: (name) => this.working.seriesNameTex(name),
-    variableNode: (name) => this.working.variableNode(name),
-    uncertaintyTex: (unc, like, uncSf) => this.display.uncertaintyTex(unc, like, uncSf),
   })
   /** Set while evaluating a line whose sum/difference has no significant figures. */
   private options: CalcOptions

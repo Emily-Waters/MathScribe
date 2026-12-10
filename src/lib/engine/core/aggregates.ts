@@ -18,6 +18,7 @@ import { calleesIn, namesPassed, symbolsIn } from './memberAccess.ts'
 import { parseAggregateName } from './series.ts'
 
 import { normalise, magnitudeOf } from './normalise.ts'
+import type { ValuesInWorking } from './workingTex.ts'
 import type { InScope, Variables } from './scope.ts'
 
 /** Sig figs σ is shown with in a standard error's working, so the division visibly gives the result. */
@@ -26,7 +27,7 @@ const WORKING_SIGMA_SIG_FIGS = 2
 const LISTED_MEMBERS = 6
 
 /** What aggregates need of the Calculator they're worked out in. */
-export interface AggregatesHost extends InScope {
+export interface AggregatesHost extends InScope, ValuesInWorking {
   /** The variables in scope here (each level's own, then its parent's). */
   variables(): Variables
   /** Whether a name is one of the sheet's own functions. */
@@ -39,16 +40,10 @@ export interface AggregatesHost extends InScope {
   totalUncertainty(contributions: Contributions, like: unknown): unknown
   /** The sig figs a value has when shown with its uncertainty, if it can be. */
   uncertainSigFigs(value: unknown, unc: unknown): number | undefined
-  /** A value's number in its display unit, if it has one. */
-  displayNumber(value: unknown): number | undefined
   /** An expression as LaTeX. */
   tex(node: Expr): string
   /** A name as LaTeX, as the working shows it (in a call given a series, its parameter's as the series': WorkingTex.seriesNameTex). */
   nameTex(name: string): string
-  /** A variable's value for the substitution step, at its own sig figs. */
-  variableNode(name: string): Expr
-  /** An uncertainty on its own as LaTeX, in the unit of the value it belongs to. */
-  uncertaintyTex(unc: unknown, like?: unknown, uncSf?: number): string
 }
 
 export class SeriesAggregates {

@@ -2,7 +2,7 @@
  * The chemistry module's part of a sheet's tree: its kinds of node, its kinds of
  * line, and the context of an `@chem.species { }` block's lines.
  */
-import { BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type ModuleGrammar, inClass, regex, src, type TextRule, token, TOKEN_ROLE } from '../../lib/plugin.ts'
+import { BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type ModuleGrammar, inClass, regex, src, type TextRule, token, TOKEN_CATEGORY, TOKEN_ROLE, type TokenKindSpec } from '../../lib/plugin.ts'
 import { REACTION_LINE } from './chemistry.ts'
 import { BRACE_CLOSE, BRACE_OPEN, FORMULA_AT, SPECIES_BRACES, SPECIES_INSIDE, SPECIES_LINE, SPECIES_OPENER } from './syntax.ts'
 
@@ -70,9 +70,15 @@ export const CHEM_GRAMMAR: ModuleGrammar = {
     [CHEM_NODE.reaction]: 'A reaction on a line of its own, drawn: {2 H2 + O2 -> 2 H2O}',
   } satisfies Record<(typeof CHEM_NODE)[keyof typeof CHEM_NODE], string>,
   tokenKinds: {
-    [CHEM_TOKEN.species]: 'A formula in braces in an expression: the species a value is of (5.00 g {H2O}), or a compound (@chem.substance({H2O}))',
-    [CHEM_TOKEN.formula]: 'A formula in braces in text, {Na^+} in prose or a heading; or a reaction on a line of its own',
-  } satisfies Record<(typeof CHEM_TOKEN)[keyof typeof CHEM_TOKEN], string>,
+    [CHEM_TOKEN.species]: {
+      describes: 'A formula in braces in an expression: the species a value is of (5.00 g {H2O}), or a compound (@chem.substance({H2O}))',
+      category: TOKEN_CATEGORY.opaque,
+    },
+    [CHEM_TOKEN.formula]: {
+      describes: 'A formula in braces in text, {Na^+} in prose or a heading; or a reaction on a line of its own',
+      category: TOKEN_CATEGORY.opaque,
+    },
+  } satisfies Record<(typeof CHEM_TOKEN)[keyof typeof CHEM_TOKEN], TokenKindSpec>,
   contexts: [{ name: SPECIES_CONTEXT, lineKind: CHEM_NODE.speciesEntry, content: CONTENT.noted }],
   lexRules: [SPECIES_RULE],
   // (After a unit, a species is part of it: `2.0 mol {EDTA}`, mol of EDTA.)

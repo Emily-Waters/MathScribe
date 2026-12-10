@@ -9,6 +9,7 @@ import { ROUND_BRACKETS, SQUARE_BRACKETS } from '../syntax.ts'
 import { words, type WordOf } from '../syntax/patterns.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from './nodes.ts'
 import { isTokenOf, partText } from './lexer.ts'
+import { isLayout } from './tokens.ts'
 
 /** The kinds of problem a statement's tree shows. */
 export const SYNTAX_PROBLEM = words({ missing: 'missing', unexpected: 'unexpected', unclosed: 'unclosed' })
@@ -26,9 +27,6 @@ export interface SyntaxProblem {
   /** Where it starts in the statement's text. */
   readonly at: number
 }
-
-/** Tokens that only lay a statement out: never what a problem comes after. */
-const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
 
 /** The brackets that close each kind of node read in them: a group's, a list's, an index's. */
 const BRACKETS_OF: Readonly<Record<string, { readonly open: string; readonly close: string }>> = {
@@ -53,7 +51,7 @@ export function firstSyntaxProblem(parts: readonly Part[]): SyntaxProblem | unde
   const visit = (ps: readonly Part[], within: string | undefined): SyntaxProblem | undefined => {
     for (const p of ps) {
       if (isToken(p)) {
-        if (!LAYOUT.has(p.t)) after = p.text
+        if (!isLayout(p)) after = p.text
         at += p.text.length
         continue
       }
@@ -73,6 +71,6 @@ function unclosed(node: SyntaxNode): string | undefined {
   }
   const brackets = BRACKETS_OF[node.kind]
   if (!brackets) return undefined
-  const last = node.parts.findLast((p) => !isToken(p) || !LAYOUT.has(p.t))
+  const last = node.parts.findLast((p) => !isLayout(p))
   return isTokenOf(last, TOKEN_KIND.delimiter, brackets.close) ? undefined : brackets.open
 }

@@ -19,22 +19,11 @@ import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemir
 import type { EditorState, Extension, Range } from '@codemirror/state'
 import {
   ASSIGN, MEMBER_DOT, MEMBER_INDEX, SEPARATOR, TOKEN_KIND, closingIndex, encode, inlineHintsShown, seriesMemberName,
-  sheetStatements, splitWithin, symbolTex, type SheetStatement,
+  isLayout, sheetStatements, sheetTokens, splitWithin, symbolTex, type SheetToken,
 } from '../../lib/plugin.ts'
 
 /** A token of a statement, and where it starts in the sheet's text. */
-interface Placed {
-  readonly t: string
-  readonly text: string
-  readonly at: number
-}
-
-/** A statement's tokens (the tree's), each where it is in the sheet's text. */
-const placedTokens = ({ statement, starts }: SheetStatement): Placed[] =>
-  statement.tokens.map(({ token, line, at }) => ({ t: token.t, text: token.text, at: starts[line] + at }))
-
-/** Tokens that say nothing: a value starts at the first token after its comma that isn't one. */
-const QUIET: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.indent, TOKEN_KIND.eol, TOKEN_KIND.note, TOKEN_KIND.comment])
+type Placed = SheetToken
 
 const isDelimiter = (p: Placed | undefined, text: string) => p?.t === TOKEN_KIND.delimiter && p.text === text
 
@@ -52,9 +41,9 @@ export interface MemberLabel {
 export function memberLabels(text: string): MemberLabel[] {
   const labels: MemberLabel[] = []
   for (const statement of sheetStatements(encode(text).body)) {
-    const tokens = placedTokens(statement)
+    const tokens = sheetTokens(statement)
     // `name = [`: the name, then `=`, then the bracket (spaces between them).
-    const said = tokens.map((t, i) => ({ t, i })).filter(({ t }) => !QUIET.has(t.t))
+    const said = tokens.map((t, i) => ({ t, i })).filter(({ t }) => !isLayout(t))
     if (said.length < 3 || !isDelimiter(said[1].t, ASSIGN) || said[0].t.t !== TOKEN_KIND.symbol) continue
     if (!isDelimiter(said[2].t, MEMBER_INDEX.open)) continue
     const name = said[0].t.text
@@ -64,10 +53,10 @@ export function memberLabels(text: string): MemberLabel[] {
     const close = closing < 0 ? tokens.length : closing
     const multiline = tokens.slice(open + 1, close).some((t) => t.t === TOKEN_KIND.eol)
     const starts = splitWithin(tokens, open, close, (t) => t.t === TOKEN_KIND.delimiter && t.text === SEPARATOR)
-      .map((value) => value.find((t) => !QUIET.has(t.t))?.at)
+      .map((value) => value.find((t) => !isLayout(t))?.at)
       .filter((at): at is number => at !== undefined)
     // (A list added up or averaged where it is, `x = [ … ].sum`, makes no series.)
-    if (!multiline || isDelimiter(tokens.slice(close + 1).find((t) => !QUIET.has(t.t)), MEMBER_DOT)) continue
+    if (!multiline || isDelimiter(tokens.slice(close + 1).find((t) => !isLayout(t)), MEMBER_DOT)) continue
     starts.forEach((at, k) => labels.push({ at, name: seriesMemberName(name, k + 1) }))
   }
   return labels

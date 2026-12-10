@@ -16,24 +16,16 @@
  */
 import {
   ASSIGN, KEYWORD, MEMBER_INDEX, OPERATOR, SEPARATOR, SLICE_COLON, TOKEN_KIND, closesBracket, closingIndex, opensBracket, splitWithin,
-  type FormatRule, type SheetStatement, type TextChange,
+  type FormatRule, type SheetStatement, type SheetToken, type TextChange, isLayout, sheetTokens,
 } from '../../lib/plugin.ts'
 
 /** A statement's token, where it is in the sheet's text, and which of its lines it's on. */
-interface Placed {
-  readonly t: string
-  readonly text: string
-  readonly at: number
-  readonly line: number
-}
+type Placed = SheetToken
 
 /** The core's kinds of token: any other is a module's, read after a unit as part of it (a species, `{KHP}`), a label. */
 const CORE_TOKENS: ReadonlySet<string> = new Set(Object.values(TOKEN_KIND))
 
-/** Tokens that say nothing. */
-const QUIET: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.indent, TOKEN_KIND.eol, TOKEN_KIND.note, TOKEN_KIND.comment])
-
-const isSaid = (p: Placed) => !QUIET.has(p.t)
+const isSaid = (p: Placed) => !isLayout(p)
 const isLabel = (p: Placed | undefined) => p !== undefined && !CORE_TOKENS.has(p.t)
 const isDelimiter = (p: Placed | undefined, text: string) => p?.t === TOKEN_KIND.delimiter && p.text === text
 const endOf = (p: Placed) => p.at + p.text.length
@@ -114,8 +106,8 @@ function takenOff(v: WrittenValue, unit: string | undefined, labels: string | un
 }
 
 /** The changes tidying a statement that makes a series (see the top of this file). */
-function seriesChanges({ statement, starts }: SheetStatement): TextChange[] {
-  const tokens: Placed[] = statement.tokens.map(({ token, line, at }) => ({ t: token.t, text: token.text, at: starts[line] + at, line }))
+function seriesChanges(statement: SheetStatement): TextChange[] {
+  const tokens = sheetTokens(statement)
   const said = tokens.map((p, i) => ({ p, i })).filter(({ p }) => isSaid(p))
   // `name = [`, the name with any settings (no brackets before the `=`).
   const equals = said.findIndex(({ p }) => isDelimiter(p, ASSIGN))

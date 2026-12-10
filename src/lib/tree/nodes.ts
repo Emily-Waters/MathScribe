@@ -36,13 +36,18 @@ export type Part = Token | SyntaxNode
 export const isToken = (part: Part): part is Token => 't' in part
 
 /**
- * The schema a tree is written in, by version: a tree from an older one is
- * brought up to date (migrations.ts) before it's read.
+ * The schema a tree is written in, by version. When the tree's kinds change,
+ * the version goes up and a tree in any other version simply isn't read: there
+ * are no migrations, while MathScribe is a prototype. (Share links hold a
+ * sheet's text, not its tree, so they don't depend on the version.)
  */
 export const SCHEMA = { name: 'mathscribe', version: 2 } as const
 
 /** The schema's version as a tree carries it: `mathscribe/2`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`
+
+/** The schema this MathScribe reads, the only one: `mathscribe/2`. */
+export const CURRENT_SCHEMA = schemaId(SCHEMA.version)
 
 /** A whole sheet: the schema it's in, and its lines. */
 export interface SheetTree {

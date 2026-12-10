@@ -10,7 +10,7 @@ import {
   type ModuleHost, normalise, OP, type OperatorExpr, operator, paren, parse, POLYNOMIAL_KIND, type PreparedLine, preprocess, quantity,
   sameDimension, sameValue, heldName, Solver, splitEquation, symbol, symbolTex, UNIT, withMagnitude,
   ASSIGN, NODE_KIND, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, isToken, textOf, type Part, type SyntaxNode,
-  exprText, lexExpression, type FunctionBodyRewrite,
+  exprText, lexExpression, type FunctionBodyRewrite, saidParts,
 } from '../../lib/plugin.ts'
 import { SOLVE_FUNCTION } from './syntax.ts'
 
@@ -57,9 +57,6 @@ const NOT_WHOLE = '@solve(…) has to be the whole right-hand side, optionally f
 /** Whether a part is the delimiter `d`. */
 const isDelimiterPart = (p: Part | undefined, d: string) => !!p && isToken(p) && p.t === TOKEN_KIND.delimiter && p.text === d
 
-/** Tokens that only lay a line out. */
-const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
-const said = (parts: readonly Part[]) => parts.filter((p) => !(isToken(p) && LAYOUT.has(p.t)))
 
 /** A call to `@solve`, as the lexer reads one: `@solve` itself, then its bracket. */
 const isSolveCall = (p: Part | undefined): p is SyntaxNode => !!p && !isToken(p) && (p.kind === NODE_KIND.call || p.kind === NODE_KIND.openCall)
@@ -72,7 +69,7 @@ const isSolveCall = (p: Part | undefined): p is SyntaxNode => !!p && !isToken(p)
  * what's wrong, if it starts as one and isn't.
  */
 function readSolve(parts: readonly Part[]): SolveCall | { error: string } | undefined {
-  const top = said(parts)
+  const top = saidParts(parts)
   const named = !isToken(top[0]) && top[0]?.kind === NODE_KIND.assigned && isDelimiterPart(top[1], ASSIGN)
   const value = named ? top.slice(2) : top
   // (What it works out starts with the call: the call itself, or the left of what follows it.)

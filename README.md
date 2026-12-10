@@ -290,8 +290,9 @@ The reference has every part, with the rules for writing it and examples:
 
 ## To do
 
-What's planned is in [TODO.md](TODO.md); what's been done, with how it was
-addressed, is in [CHANGELOG.md](CHANGELOG.md).
+What's planned is in [TODO.md](TODO.md), and the plan for how a sheet is read
+into tokens and a tree in [TOKENS.md](TOKENS.md); what's been done, with how it
+was addressed, is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Development
 
@@ -468,7 +469,9 @@ renamed, change it there too.
   text → tree → text gives back the text exactly (`encode`, `decode`), through
   JSON too. `nodes.ts`: the shapes (`Token`, `SyntaxNode`, `SheetTree`) and the
   core's kinds; `registry.ts`: every kind of node and token, declared once by the
-  core or a module; `grammar.ts`: contexts and kinds of line, declared as data
+  core or a module, a token's kind with its category (layout, word, literal,
+  …); `tokens.ts`: tokens as everything reads them (`isLayout`, `saidParts`,
+  `tokensOf`: every token in some parts, each where it is); `grammar.ts`: contexts and kinds of line, declared as data
   (the core's in `core.ts`, a module's by `EngineModule.grammar()`); `lines.ts`:
   lines read into nodes, cached by text and context; `lexer.ts`: an
   expression read into tokens (numbers, units, names, mathjs's delimiters and
@@ -488,8 +491,8 @@ renamed, change it there too.
   says one (`readStatement`, as the grammar declares: `readsExpression`);
   `check.ts`: checking a tree from elsewhere;
   `schema.ts`: everything declared, listed (`introspect`) and as a JSON Schema
-  (`jsonSchema`), published at `public/schema/mathscribe-2.schema.json`; `migrations.ts`: the
-  schema's version, and bringing an older tree up to date
+  (`jsonSchema`), published at `public/schema/mathscribe-2.schema.json` (a tree
+  is read only in the current schema: no migrations)
 - `src/lib/language/`: MathScribe's language described once, from which what
   reads it and what documents it are made. `tree.ts`: the language tree, its
   topics (Basics, Units, …), each a list of entries (a feature: what's said

@@ -20,23 +20,53 @@ export interface KindInfo {
   readonly owner: string
 }
 
+/**
+ * What sort of thing a kind of token is, whoever declared it, so a rule can
+ * apply to every token of a sort the same way (TOKENS.md, "Tokens"): layout
+ * (spaces, indentation, line endings, notes, comments: between what's said,
+ * never part of it), a word, a literal (a number, a label in quotes),
+ * punctuation (an operator, a bracket, a block's brace), text (prose, raw
+ * LaTeX, a title), or opaque (kept whole, read only by its owner: a formula).
+ */
+export const TOKEN_CATEGORY = words({
+  layout: 'layout', word: 'word', literal: 'literal', punctuation: 'punctuation', text: 'text', opaque: 'opaque',
+})
+export type TokenCategory = WordOf<typeof TOKEN_CATEGORY>
+
+/** A kind of token as it's declared: what it is, and its category. */
+export interface TokenKindSpec {
+  readonly describes: string
+  readonly category: TokenCategory
+}
+
+/** A declared kind of token: as any kind, with its category. */
+export interface TokenKindInfo extends KindInfo {
+  readonly category: TokenCategory
+}
+
 /** The kinds declared so far, by name. */
 const nodeKinds = new Map<string, KindInfo>()
-const tokenKinds = new Map<string, KindInfo>()
+const tokenKinds = new Map<string, TokenKindInfo>()
 
-function declare(into: Map<string, KindInfo>, what: string, owner: string, kinds: Record<string, string>): void {
-  for (const [kind, description] of Object.entries(kinds)) {
+/** Declare kinds into a table, each as `info` makes it from what's declared; a kind another owner declared already is an error. */
+function declare<S, I extends KindInfo>(into: Map<string, I>, what: string, owner: string, kinds: Record<string, S>, info: (kind: string, spec: S) => I): void {
+  for (const [kind, spec] of Object.entries(kinds)) {
     const other = into.get(kind)
     if (other && other.owner !== owner) throw new Error(`The ${what} kind "${kind}" is ${other.owner}'s already, so ${owner} can't declare it too.`)
-    into.set(kind, { kind, description, owner })
+    into.set(kind, info(kind, spec))
   }
 }
 
 /** Declare kinds of node, each with what it is: `{ speciesBlock: 'Names for species, …' }`. */
-export const declareNodeKinds = (owner: string, kinds: Record<string, string>) => declare(nodeKinds, 'node', owner, kinds)
+export const declareNodeKinds = (owner: string, kinds: Record<string, string>) =>
+  declare(nodeKinds, 'node', owner, kinds, (kind, description): KindInfo => ({ kind, description, owner }))
 
-/** Declare kinds of token, each with what it is. */
-export const declareTokenKinds = (owner: string, kinds: Record<string, string>) => declare(tokenKinds, 'token', owner, kinds)
+/** Declare kinds of token, each with what it is and its category. */
+export const declareTokenKinds = (owner: string, kinds: Record<string, TokenKindSpec>) =>
+  declare(tokenKinds, 'token', owner, kinds, (kind, { describes, category }): TokenKindInfo => ({ kind, description: describes, owner, category }))
+
+/** A kind of token's category; undefined for a kind no one has declared (in a tree from elsewhere: check.ts says so). */
+export const tokenCategoryOf = (kind: string): TokenCategory | undefined => tokenKinds.get(kind)?.category
 
 /**
  * What a module's kind of token is, among the sorts of thing a sheet says
@@ -61,7 +91,7 @@ export const tokenRoleOf = (kind: string): TokenRole | undefined => tokenRoles.g
 export const declaredNodeKinds = (): readonly KindInfo[] => [...nodeKinds.values()]
 
 /** Every kind of token declared, in the order they were. */
-export const declaredTokenKinds = (): readonly KindInfo[] => [...tokenKinds.values()]
+export const declaredTokenKinds = (): readonly TokenKindInfo[] => [...tokenKinds.values()]
 
 /** Whether a kind of node, or of token, is declared. */
 export const isNodeKind = (kind: string) => nodeKinds.has(kind)
@@ -123,27 +153,34 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.unpack]: 'The names a tuple is unpacked into, each with its settings, before its =: @tuple(r:3, theta:deg)',
 } satisfies Record<(typeof NODE_KIND)[keyof typeof NODE_KIND], string>)
 declareTokenKinds(CORE_OWNER, {
-  [TOKEN_KIND.indent]: 'The spaces and tabs a line starts with',
-  [TOKEN_KIND.space]: 'Spaces and tabs between parts, or after the last',
-  [TOKEN_KIND.eol]: 'What ends a line: \\n, \\r\\n or \\r',
-  [TOKEN_KIND.text]: 'Text not read into finer parts: prose, raw LaTeX, a heading’s title',
-  [TOKEN_KIND.comment]: 'A comment, // …',
-  [TOKEN_KIND.body]: 'What a line says, before its note',
-  [TOKEN_KIND.note]: 'A note, // … after what a line says, to the end of the line',
-  [TOKEN_KIND.marks]: 'A heading’s #s',
-  [TOKEN_KIND.marker]: 'A paragraph’s >',
-  [TOKEN_KIND.maths]: 'Inline maths in text, $x^2$, dollars and all',
-  [TOKEN_KIND.blockName]: 'A block’s @ name, at the start of its opener: @layout.list.multiline, @constants, @latex',
-  [TOKEN_KIND.title]: 'A block’s title, in its opener: Kinematics in @scope(## Kinematics) {',
-  [TOKEN_KIND.blockOpen]: 'A block’s opening brace, ending its opener',
-  [TOKEN_KIND.blockClose]: 'A block’s closing brace, its closing line’s }',
-  [TOKEN_KIND.rows]: 'Imported data’s rows, as they are',
-  [TOKEN_KIND.number]: 'A number, as mathjs reads one: 2.00, 1.2e-3',
-  [TOKEN_KIND.symbol]: 'A name, as mathjs reads a symbol: m, v_0, θ',
-  [TOKEN_KIND.unit]: 'A unit after a number, to, or a name’s : (m/s^2): mathjs’s units',
-  [TOKEN_KIND.builtin]: 'An @ name: a built-in constant or function, @c, @chem.substance',
-  [TOKEN_KIND.keyword]: 'A word with a meaning of its own: mathjs’s named delimiters (to, mod, …) and MathScribe’s keywords (pm, return, …)',
-  [TOKEN_KIND.delimiter]: 'An operator, a bracket or a separator, as mathjs’s delimiters: +, (, ,, ==',
-  [TOKEN_KIND.string]: 'A label in quotes, as a mathjs string: "Mass of {Na^+}"',
-  [TOKEN_KIND.unknown]: 'A character nothing reads',
-} satisfies Record<(typeof TOKEN_KIND)[keyof typeof TOKEN_KIND], string>)
+  [TOKEN_KIND.indent]: { describes: 'The spaces and tabs a line starts with', category: TOKEN_CATEGORY.layout },
+  [TOKEN_KIND.space]: { describes: 'Spaces and tabs between parts, or after the last', category: TOKEN_CATEGORY.layout },
+  [TOKEN_KIND.eol]: { describes: 'What ends a line: \\n, \\r\\n or \\r', category: TOKEN_CATEGORY.layout },
+  [TOKEN_KIND.text]: { describes: 'Text not read into finer parts: prose, raw LaTeX, a heading’s title', category: TOKEN_CATEGORY.text },
+  [TOKEN_KIND.comment]: { describes: 'A comment, // …', category: TOKEN_CATEGORY.layout },
+  [TOKEN_KIND.body]: { describes: 'What a line says, before its note', category: TOKEN_CATEGORY.text },
+  [TOKEN_KIND.note]: { describes: 'A note, // … after what a line says, to the end of the line', category: TOKEN_CATEGORY.layout },
+  [TOKEN_KIND.marks]: { describes: 'A heading’s #s', category: TOKEN_CATEGORY.punctuation },
+  [TOKEN_KIND.marker]: { describes: 'A paragraph’s >', category: TOKEN_CATEGORY.punctuation },
+  [TOKEN_KIND.maths]: { describes: 'Inline maths in text, $x^2$, dollars and all', category: TOKEN_CATEGORY.text },
+  [TOKEN_KIND.blockName]: {
+    describes: 'A block’s @ name, at the start of its opener: @layout.list.multiline, @constants, @latex', category: TOKEN_CATEGORY.word,
+  },
+  [TOKEN_KIND.title]: { describes: 'A block’s title, in its opener: Kinematics in @scope(## Kinematics) {', category: TOKEN_CATEGORY.text },
+  [TOKEN_KIND.blockOpen]: { describes: 'A block’s opening brace, ending its opener', category: TOKEN_CATEGORY.punctuation },
+  [TOKEN_KIND.blockClose]: { describes: 'A block’s closing brace, its closing line’s }', category: TOKEN_CATEGORY.punctuation },
+  [TOKEN_KIND.rows]: { describes: 'Imported data’s rows, as they are', category: TOKEN_CATEGORY.text },
+  [TOKEN_KIND.number]: { describes: 'A number, as mathjs reads one: 2.00, 1.2e-3', category: TOKEN_CATEGORY.literal },
+  [TOKEN_KIND.symbol]: { describes: 'A name, as mathjs reads a symbol: m, v_0, θ', category: TOKEN_CATEGORY.word },
+  [TOKEN_KIND.unit]: { describes: 'A unit after a number, to, or a name’s : (m/s^2): mathjs’s units', category: TOKEN_CATEGORY.word },
+  [TOKEN_KIND.builtin]: { describes: 'An @ name: a built-in constant or function, @c, @chem.substance', category: TOKEN_CATEGORY.word },
+  [TOKEN_KIND.keyword]: {
+    describes: 'A word with a meaning of its own: mathjs’s named delimiters (to, mod, …) and MathScribe’s keywords (pm, return, …)',
+    category: TOKEN_CATEGORY.word,
+  },
+  [TOKEN_KIND.delimiter]: {
+    describes: 'An operator, a bracket or a separator, as mathjs’s delimiters: +, (, ,, ==', category: TOKEN_CATEGORY.punctuation,
+  },
+  [TOKEN_KIND.string]: { describes: 'A label in quotes, as a mathjs string: "Mass of {Na^+}"', category: TOKEN_CATEGORY.literal },
+  [TOKEN_KIND.unknown]: { describes: 'A character nothing reads', category: TOKEN_CATEGORY.opaque },
+} satisfies Record<(typeof TOKEN_KIND)[keyof typeof TOKEN_KIND], TokenKindSpec>)

@@ -17,15 +17,13 @@
  */
 import { IS_DIGITS, MEMBER_DOT, SERIES_SUFFIXES, SETTING_MARK, SIGIL, type SeriesSuffix, type UncertaintyWord } from '../../syntax.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
+import { saidParts } from '../../tree/tokens.ts'
 import { SLICE_COLON, memberName, seriesMemberName, sliceName, typedSlice, uncertaintyName, type SliceSpec } from '../../sheet/names.ts'
 import { builtinConstant } from '../../builtins.ts'
 import { statisticTex, symbolTex, withSubscriptTex, type ShownName } from './tex.ts'
 
-/** Tokens that only lay an expression out. */
-const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
-
 /** A node's parts that say something: not its layout. */
-const said = (node: SyntaxNode): Part[] => node.parts.filter((p) => !(isToken(p) && LAYOUT.has(p.t)))
+const said = (node: SyntaxNode): Part[] => saidParts(node.parts)
 
 /** A constant written with `@`, if a token is one (`@g`, `@G:5`, a sheet's own `@rho`): its name. Not a namespace's member (`@chem.mm.Na`). */
 function constantOf(part: Part): string | undefined {

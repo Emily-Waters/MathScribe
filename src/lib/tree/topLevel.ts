@@ -14,6 +14,7 @@
 import { ASSIGN, CLOSING_BRACKETS, OPENING_BRACKETS, SEPARATOR } from '../syntax.ts'
 import { isTokenOf, lexExpression, partText } from './lexer.ts'
 import { TOKEN_KIND, isToken, type Part, type Token } from './nodes.ts'
+import { tokensOf } from './tokens.ts'
 
 /** Whether a part opens a bracket at its level: `(`, `[`, `{` as a delimiter. */
 const opensAt = (p: Part) => isToken(p) && p.t === TOKEN_KIND.delimiter && OPENING_BRACKETS.has(p.text)
@@ -140,30 +141,13 @@ export function splitWithin<T>(items: readonly T[], open: number, end: number, i
   return pieces
 }
 
-/** A token, with where it starts in the text. */
-interface PlacedToken {
-  readonly token: Token
-  readonly at: number
-}
-
-/** Every token in some parts, in order (each node's in its place), with where it starts. */
-function placedTokens(parts: readonly Part[], start = 0, out: PlacedToken[] = []): PlacedToken[] {
-  let at = start
-  for (const part of parts) {
-    if (isToken(part)) out.push({ token: part, at })
-    else placedTokens(part.parts, at, out)
-    at += partText(part).length
-  }
-  return out
-}
-
 /**
  * Where the bracket at `open` in some text closes (any kind: `(`, `[`, `{`),
  * as the tree reads it, so a bracket in a label in quotes isn't one; -1 if it
  * doesn't close, or there's no bracket at `open`.
  */
 export function closingBracketAt(text: string, open: number): number {
-  const tokens = placedTokens(lexExpression(text))
+  const tokens = tokensOf(lexExpression(text))
   const first = tokens.findIndex(({ at }) => at >= open)
   if (first < 0 || tokens[first].at !== open || !opensAt(tokens[first].token)) return -1
   let depth = 0

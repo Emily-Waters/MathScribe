@@ -3,7 +3,7 @@
  * its lines each a reference, kept whole (a `//` in an address is the
  * address's, not a note); and a citation in text, `@cite[1]`, as one token.
  */
-import { BODY_END, CONTENT, LINE_CONTEXT, SIGIL, token, type ModuleGrammar, type TextRule } from '../../lib/plugin.ts'
+import { BODY_END, CONTENT, LINE_CONTEXT, SIGIL, TOKEN_CATEGORY, token, type ModuleGrammar, type TextRule, type TokenKindSpec } from '../../lib/plugin.ts'
 import { CITATION_AT, REFERENCES_OPENER } from './syntax.ts'
 
 /** The references module's kinds of node. */
@@ -43,8 +43,10 @@ export const REFERENCES_GRAMMAR: ModuleGrammar = {
     [REFERENCES_NODE.block]: 'An @references block: its opener, its references, and its }',
   } satisfies Record<(typeof REFERENCES_NODE)[keyof typeof REFERENCES_NODE], string>,
   tokenKinds: {
-    [REFERENCES_TOKEN.citation]: 'A citation of the sheet’s references in text: @cite[1], @cite[1, 3], @cite[1 p 23]',
-  } satisfies Record<(typeof REFERENCES_TOKEN)[keyof typeof REFERENCES_TOKEN], string>,
+    [REFERENCES_TOKEN.citation]: {
+      describes: 'A citation of the sheet’s references in text: @cite[1], @cite[1, 3], @cite[1 p 23]', category: TOKEN_CATEGORY.opaque,
+    },
+  } satisfies Record<(typeof REFERENCES_TOKEN)[keyof typeof REFERENCES_TOKEN], TokenKindSpec>,
   contexts: [{ name: REFERENCES_CONTEXT, lineKind: REFERENCES_NODE.entry, content: CONTENT.whole }],
   textRules: [CITATION_RULE],
   syntaxes: [

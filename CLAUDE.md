@@ -29,6 +29,7 @@ Pipeline: sheet text → lossless tree (`src/lib/tree/`) → blocks (`src/lib/re
 - **Refactors are behaviour-neutral,** one step at a time, checked in with Emily between steps: the golden tests (`src/lib/golden.test.ts`) prove outputs unchanged, and a step swapping one way of reading for another runs both side by side over the whole suite first.
 - **Read lean:** Grep, then Read with `offset`/`limit`; never read whole `calculator.ts` (~63 KB), `CHANGELOG.md`, `README.md`, `topics.ts`, `docs/REFERENCE.md` or the golden snapshot (generated: Grep it). Don't re-read a file just edited, and use a subagent only when asked.
 - **`TODO.md` holds open to-dos only,** each tagged `[high]`, `[medium]` or `[low]`. A finished one moves to `CHANGELOG.md` with its original text, ticked, and a "Resolved:" note of how. Read only the part of either you need.
+- **`TOKENS.md` is the living plan for tokens and the tree:** its principles, decisions and open steps, managed as `TODO.md` is (a finished step moves to `CHANGELOG.md`, under "Tokens and the tree"). New syntax follows its principles.
 - **Git and edits:** commit and push only when asked; end commit messages with the co-author line. Edit with the editor tools (shell scripts mangle backslashes and backticks); after a batch of edits, touch the changed files so a running dev server reloads them.
 
 ## Checking work

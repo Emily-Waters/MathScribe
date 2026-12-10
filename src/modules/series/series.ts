@@ -25,7 +25,7 @@
  */
 import {
   ASSIGN, type Definition, layoutEquation, SHOWN_STEPS, type ShownSteps, STEP_KIND, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
-  SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, lexExpression, lineShape, lineTokens, magnitude,
+  SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, lexExpression, lineShape, magnitude, tokensIn,
   quantity, parseSliceName, regex, sliceBounds, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
   ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, JOIN, OPERATOR, describeName, closingIndex, heldName, soleCall, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
   KEYWORD, splitPm,
@@ -202,7 +202,7 @@ const listedTex = (host: ModuleHost, shown: ShownSteps, name: string, members: s
  * tree's tokens, so a bracket in a label in quotes is the label's.
  */
 function bracketed(value: string): string | undefined {
-  const tokens = lineTokens(lexExpression(value)).map((l) => l.token)
+  const tokens = tokensIn(lexExpression(value))
   const first = tokens[0]
   if (first?.t !== TOKEN_KIND.delimiter || first.text !== MEMBER_INDEX.open) return undefined
   const close = closingIndex(tokens, 0)
@@ -223,7 +223,7 @@ interface Shared {
 }
 
 /** Whether text has a label in it (a module's token: a species, `{KHP}`). */
-const hasLabel = (text: string) => lineTokens(lexExpression(text)).some((l) => !CORE_TOKENS.has(l.token.t))
+const hasLabel = (text: string) => tokensIn(lexExpression(text)).some((t) => !CORE_TOKENS.has(t.t))
 
 /**
  * A series' value with what its values share after its brackets, `[1, 2] s pm 0.1 s`:
@@ -232,7 +232,7 @@ const hasLabel = (text: string) => lineTokens(lexExpression(text)).some((l) => !
  * from the tree's tokens.
  */
 function withShared(value: string): { list: string; shared: Shared } | { error: string } | undefined {
-  const tokens = lineTokens(lexExpression(value)).map((l) => l.token)
+  const tokens = tokensIn(lexExpression(value))
   if (tokens[0]?.t !== TOKEN_KIND.delimiter || tokens[0].text !== MEMBER_INDEX.open) return undefined
   const close = closingIndex(tokens, 0)
   if (close < 0 || tokens[close].text !== MEMBER_INDEX.close) return undefined
@@ -244,7 +244,7 @@ function withShared(value: string): { list: string; shared: Shared } | { error: 
   const [said, uncertainty] = splitPm(after) ?? [after.trim(), undefined]
   if (uncertainty === '') return { error: `An uncertainty follows ${KEYWORD.pm}: ${WRITTEN.shared}.` }
   // Its unit and labels, as they'd be read after a number.
-  const read = lineTokens(lexExpression(`1 ${said}`)).map((l) => l.token).slice(1).filter((t) => t.t !== TOKEN_KIND.space)
+  const read = tokensIn(lexExpression(`1 ${said}`)).slice(1).filter((t) => t.t !== TOKEN_KIND.space)
   if (read.some((t) => t.t !== TOKEN_KIND.unit && CORE_TOKENS.has(t.t))) {
     return { error: `What a series' values share follows its brackets, a unit and an uncertainty: ${WRITTEN.shared}. "${said}" isn't a unit.` }
   }
@@ -265,7 +265,7 @@ function sharing(value: string, shared: Shared): string {
   const labels = shared.labels && !hasLabel(own) ? ` ${shared.labels}` : ''
   let uncertainty = ownUncertainty ?? shared.uncertainty
   // (A shared uncertainty with a unit is of the shared labels too: 0.5 g {KHP} pm 0.1 g {KHP}.)
-  if (labels && ownUncertainty === undefined && uncertainty && !hasLabel(uncertainty) && lineTokens(lexExpression(uncertainty)).some((l) => l.token.t === TOKEN_KIND.unit)) {
+  if (labels && ownUncertainty === undefined && uncertainty && !hasLabel(uncertainty) && tokensIn(lexExpression(uncertainty)).some((t) => t.t === TOKEN_KIND.unit)) {
     uncertainty = `${uncertainty}${labels}`
   }
   return `${own}${unit}${labels}${uncertainty === undefined ? '' : ` ${KEYWORD.pm} ${uncertainty}`}`

@@ -7,7 +7,7 @@
  */
 import {
   BODY_END, CONTENT, LEADING_SPACES, LINE_CONTEXT, type LexRule, MEMBER_INDEX, type ModuleGrammar, NAME_CHAR_RE, QUOTE, SIGIL, closesBracket, token,
-  TOKEN_KIND, TOKEN_ROLE, unitPartsAt,
+  TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, type TokenKindSpec, unitPartsAt,
 } from '../../lib/plugin.ts'
 import { SERIES_CALL, SETTINGS_START, SPREAD, TYPED_TABLE_OPENER } from './syntax.ts'
 import { SERIES_FORMAT_RULES } from './tidy.ts'
@@ -107,7 +107,9 @@ export const SERIES_GRAMMAR: ModuleGrammar = {
       opens: { node: SERIES_NODE.table, context: TABLE_CONTEXT, ends: BODY_END.brace },
     },
   ],
-  tokenKinds: { [SERIES_TOKEN.settings]: 'The settings after a ; in @table(…) or @plot(…): fit linear, x from 0 to 2' } satisfies Record<(typeof SERIES_TOKEN)[keyof typeof SERIES_TOKEN], string>,
+  tokenKinds: {
+    [SERIES_TOKEN.settings]: { describes: 'The settings after a ; in @table(…) or @plot(…): fit linear, x from 0 to 2', category: TOKEN_CATEGORY.text },
+  } satisfies Record<(typeof SERIES_TOKEN)[keyof typeof SERIES_TOKEN], TokenKindSpec>,
   lexRules: [SETTINGS_RULE, SPREAD_RULE, SHARED_UNIT_RULE],
   // (A call's settings are words, read by their own language, not maths.)
   tokenRoles: { [SERIES_TOKEN.settings]: TOKEN_ROLE.text },

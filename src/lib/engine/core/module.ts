@@ -16,7 +16,7 @@
 import { defineFunctions, defineUnit, type CallExpr, type Expr } from '../../maths/library/index.ts'
 import type { InScope, Values } from './scope.ts'
 import { BUILTINS, type Member } from '../../builtins.ts'
-import { declareNodeKinds, declareTokenKinds, declareTokenRoles, type TokenRole } from '../../tree/registry.ts'
+import { declareNodeKinds, declareTokenKinds, declareTokenRoles, type TokenKindSpec, type TokenRole } from '../../tree/registry.ts'
 import { declareContexts, declareLineSyntaxes, type ContextInfo, type LineSyntax } from '../../tree/grammar.ts'
 import { declareLexRules, declareUnitRules, type LexRule } from '../../tree/lexer.ts'
 import { declareTextRules, type TextRule } from '../../tree/lines.ts'
@@ -324,7 +324,8 @@ export type SettingPlace = (typeof SETTING_PLACE)[keyof typeof SETTING_PLACE]
 /** A module's part of a sheet's tree (see tree/): kinds it declares (each with what it is), its contexts, and its kinds of line. */
 export interface ModuleGrammar {
   readonly nodeKinds?: Record<string, string>
-  readonly tokenKinds?: Record<string, string>
+  /** Its kinds of token, each with what it is and its category (registry.ts TOKEN_CATEGORY). */
+  readonly tokenKinds?: Record<string, TokenKindSpec>
   readonly contexts?: readonly ContextInfo[]
   readonly syntaxes?: readonly LineSyntax[]
   /** Its rules for reading expressions (lexer.ts): `<3.0, 4.0>` as a vector, `{H2O}` as a species. */

@@ -22,7 +22,7 @@
  */
 import {
   ASSIGN, dimensionPower, isQuantity, isToken, LINE_STAGE, type LineInProgress, type LineResult, LineStep, type ModuleHost, NODE_KIND,
-  OPERATOR, type Part, sameDimension, textOf, TOKEN_KIND, type Value,
+  OPERATOR, type Part, saidParts, sameDimension, textOf, TOKEN_KIND, type Value,
 } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
 import { SPECIES_DIMENSION, hasSpecies, speciesPowersOf, speciesProblem, withoutSpecies } from './species.ts'
@@ -34,10 +34,6 @@ const MOST_CHOICES = 256
 
 /** Operators across which a plain value is of the same species as the other side, if it's of the same kind: a sum, a difference, a ratio. */
 const SAME_SPECIES_ACROSS: ReadonlySet<string> = new Set([OPERATOR.add, OPERATOR.subtract, OPERATOR.divide])
-
-/** Whether a part only lays the line out. */
-const isLayout = (p: Part) => isToken(p) && (p.t === TOKEN_KIND.space || p.t === TOKEN_KIND.eol || p.t === TOKEN_KIND.indent)
-const said = (parts: readonly Part[]) => parts.filter((p) => !isLayout(p))
 
 /** Whether a value has a mass or an amount in it (a species would say what of): g, mol, M, g/mol. */
 const isOfSomething = (v: unknown) =>
@@ -56,11 +52,11 @@ export class SpeciesAdoption extends LineStep {
 
   run(line: LineInProgress, host: ModuleHost): LineResult | undefined {
     const parts = line.parts
-    const top = said(parts)
+    const top = saidParts(parts)
     const assign = top.findIndex((p) => isToken(p) && p.text === ASSIGN)
     // (A function's definition, `f(x) = …`, or an unpacking, isn't worked out here.)
     const target = assign > 0 ? top[0] : undefined
-    if (target && (isToken(target) || said(target.parts).some((p) => !isToken(p) || p.t !== TOKEN_KIND.symbol))) return undefined
+    if (target && (isToken(target) || saidParts(target.parts).some((p) => !isToken(p) || p.t !== TOKEN_KIND.symbol))) return undefined
     const expression = assign >= 0 ? top.slice(assign + 1) : top
     if (!expression.length) return undefined
 
@@ -112,7 +108,7 @@ export class SpeciesAdoption extends LineStep {
       if (isToken(p)) return
       p.parts.forEach(across)
       if (p.kind !== NODE_KIND.binary) return
-      const [left, op, right] = said(p.parts)
+      const [left, op, right] = saidParts(p.parts)
       if (!left || !right || !isToken(op) || !SAME_SPECIES_ACROSS.has(op.text)) return
       for (const [mine, other] of [[left, right], [right, left]] as const) {
         if (!plain.includes(mine) || given.has(mine)) continue

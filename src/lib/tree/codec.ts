@@ -18,10 +18,9 @@
  */
 import { STATEMENT_BODY, contextInfo, readsExpression } from './grammar.ts'
 import { readStatement } from './expressions.ts'
-import { NODE_KIND, SCHEMA, TOKEN_KIND, isToken, schemaId, type Part, type SheetTree, type SyntaxNode } from './nodes.ts'
+import { CURRENT_SCHEMA, NODE_KIND, TOKEN_KIND, isToken, type Part, type SheetTree, type SyntaxNode } from './nodes.ts'
 import { AFTER_SAID, keepStatementLines, splitLines } from './lines.ts'
 import { LINE_ROLE, TOP, stepLine } from './stream.ts'
-import { upgrade } from './migrations.ts'
 import './core.ts'
 
 /**
@@ -73,7 +72,7 @@ export function encode(source: string): SheetTree {
   // Bodies still open at the end (not closed, or running to it).
   while (open.length > 1) finish()
   flushRows(open[0])
-  return { schema: schemaId(SCHEMA.version), body: open[0].parts as SyntaxNode[] }
+  return { schema: CURRENT_SCHEMA, body: open[0].parts as SyntaxNode[] }
 }
 
 /**
@@ -168,7 +167,8 @@ export function textOf(part: Part): string {
   return text
 }
 
-/** A tree's text, exactly as it was encoded from (a tree in an older schema is brought up to date first). */
+/** A tree's text, exactly as it was encoded from. Throws for a tree in any schema but this MathScribe's. */
 export function decode(tree: SheetTree): string {
-  return upgrade(tree).body.map(textOf).join('')
+  if (tree.schema !== CURRENT_SCHEMA) throw new Error(`A tree in schema "${tree.schema}" can't be read: this is ${CURRENT_SCHEMA}.`)
+  return tree.body.map(textOf).join('')
 }

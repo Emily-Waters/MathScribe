@@ -16,7 +16,7 @@
  */
 import {
   ASSIGN, BLOCK_CLOSE, BLOCK_OPEN, CELL_SEPARATOR, INDENT, LEADING_SPACES, MATHS_MARK, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, encode, isToken,
-  NODE_KIND, blockParts, closingIndex, outsideMaths, sheetStatements, splitArgs, statementNodeOf, textOf, type Part, type SheetStatement, type SyntaxNode,
+  NODE_KIND, blockParts, closingIndex, outsideMaths, sheetStatements, sheetTokens, splitArgs, statementNodeOf, textOf, type Part, type SheetToken, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { SERIES_NODE } from './grammar.ts'
 import { CALLS_WITH_SETTINGS, SERIES_CALL, type CallWithSettings as CallKind } from './syntax.ts'
@@ -37,15 +37,7 @@ export interface SettingsCall {
 }
 
 /** A token of a statement, and where it starts in the sheet's text. */
-interface Placed {
-  readonly t: string
-  readonly text: string
-  readonly at: number
-}
-
-/** A statement's tokens (the tree's: sheetStatements), each where it is in the sheet's text. */
-const placedTokens = ({ statement, starts }: SheetStatement): Placed[] =>
-  statement.tokens.map(({ token, line, at }) => ({ t: token.t, text: token.text, at: starts[line] + at }))
+type Placed = SheetToken
 
 /** The calls with a ⚙, as written (`@table`), and which each is. */
 const CALLED: ReadonlyMap<string, CallKind> = new Map(CALLS_WITH_SETTINGS.map((kind) => [`${SIGIL}${kind}`, kind]))
@@ -77,7 +69,7 @@ const closingAt = (tokens: readonly Placed[], open: number): number => closingIn
 export function settingsCalls(text: string): SettingsCall[] {
   const calls: SettingsCall[] = []
   for (const statement of sheetStatements(encode(text).body)) {
-    const tokens = placedTokens(statement)
+    const tokens = sheetTokens(statement)
     tokens.forEach((token, i) => {
       const kind = token.t === TOKEN_KIND.builtin ? CALLED.get(token.text) : undefined
       if (!kind || !startsLine(tokens, i)) return

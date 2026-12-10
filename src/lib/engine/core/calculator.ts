@@ -39,8 +39,9 @@ import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions,
 import { NAME_THEN_SETTINGS, expandParenPm, splitPm } from './uncertainty.ts'
 import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
-import { NODE_KIND, TOKEN_KIND, isToken, type Part, type Token } from '../../tree/nodes.ts'
+import { NODE_KIND, TOKEN_KIND, isToken, type Part } from '../../tree/nodes.ts'
 import { lexExpression } from '../../tree/lexer.ts'
+import { isLayout, tokensIn } from '../../tree/tokens.ts'
 import { assignedOf, lexLine, lineShape, soleCall, type LineShape } from '../../tree/shapes.ts'
 import { readStatement } from '../../tree/expressions.ts'
 import { explainedSyntaxError } from './syntaxErrors.ts'
@@ -1832,9 +1833,6 @@ function notRealProblem(value: unknown): string | undefined {
   return undefined
 }
 
-/** Every token in some parts, in order, those inside nodes included. */
-const tokensIn = (parts: readonly Part[]): Token[] => parts.flatMap((p) => isToken(p) ? [p] : tokensIn(p.parts))
-
 /**
  * Whether a line writes an uncertainty some other way than `pm`: as it's shown,
  * `±`, or as `+-`, which mathjs reads as adding its negative (`2.00 kg +- 0.05 kg`
@@ -1855,14 +1853,14 @@ function misspeltUncertainty(parts: readonly Part[]): boolean {
  * that's an operator of its own.)
  */
 function withoutTrailingAssign(parts: readonly Part[]): string {
-  const at = parts.findLastIndex((p) => !isLayoutPart(p))
+  const at = parts.findLastIndex((p) => !isLayout(p))
   const last = parts[at]
   if (last && isToken(last) && last.t === TOKEN_KIND.delimiter && last.text === ASSIGN) return parts.slice(0, at).map(textOf).join('')
   // (Read as an equation with nothing after its `=`: `delta F =`.)
   if (last && !isToken(last) && last.kind === NODE_KIND.binary) {
-    const inner = last.parts.findLastIndex((p) => !isLayoutPart(p))
+    const inner = last.parts.findLastIndex((p) => !isLayout(p))
     const missing = last.parts[inner]
-    const before = last.parts.slice(0, inner).findLastIndex((p) => !isLayoutPart(p))
+    const before = last.parts.slice(0, inner).findLastIndex((p) => !isLayout(p))
     const sign = last.parts[before]
     if (!isToken(missing) && missing.kind === NODE_KIND.missing && isToken(sign) && sign.text === ASSIGN) {
       return [...parts.slice(0, at), ...last.parts.slice(0, before)].map(textOf).join('')
@@ -1890,9 +1888,6 @@ function lineInProgress(input: string, shown: ShownSteps, explicit: boolean): Co
 /** `@name(…)`, how names are drawn, as it's called (Calculator.namesShown). */
 const NAMES_CALL = `${SIGIL}${CALL.name}`
 
-/** Whether a part only lays a line out: a space, a line break, an indent. */
-const isLayoutPart =(p: Part) => isToken(p) && (p.t === TOKEN_KIND.space || p.t === TOKEN_KIND.eol || p.t === TOKEN_KIND.indent)
-
 /**
  * A line's text without its `… to percent`, if what it works out is a
  * conversion to percent, as the tree reads it: the whole of its expression,
@@ -1900,14 +1895,14 @@ const isLayoutPart =(p: Part) => isToken(p) && (p.t === TOKEN_KIND.space || p.t 
  * `a + b to percent`, the sum's). Undefined if it isn't one.
  */
 function withoutToPercent(parts: readonly Part[]): string | undefined {
-  const at = parts.findLastIndex((p) => !isLayoutPart(p))
+  const at = parts.findLastIndex((p) => !isLayout(p))
   const value = parts[at]
   if (!value || isToken(value) || value.kind !== NODE_KIND.binary) return undefined
   const to = value.parts.findIndex((p) => isToken(p) && p.t === TOKEN_KIND.keyword && p.text === KEYWORD.to)
-  const target = value.parts.slice(to + 1).filter((p) => !isLayoutPart(p))
+  const target = value.parts.slice(to + 1).filter((p) => !isLayout(p))
   if (to < 0 || target.length !== 1 || !isToken(target[0]) || target[0].text !== PERCENT) return undefined
   let end = to
-  while (end > 0 && isLayoutPart(value.parts[end - 1])) end--
+  while (end > 0 && isLayout(value.parts[end - 1])) end--
   if (end === to) return undefined
   return [...parts.slice(0, at), ...value.parts.slice(0, end)].map(textOf).join('')
 }

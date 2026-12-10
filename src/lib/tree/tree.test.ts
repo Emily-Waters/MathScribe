@@ -217,10 +217,14 @@ describe('the schema', () => {
 
   it('checks a tree from elsewhere: its shape, and that its kinds are declared', () => {
     expect(isSheetTree(JSON.parse(JSON.stringify(encode(SAMPLE))))).toBe(true)
-    expect(treeProblems({ schema: 'mathscribe/1', body: [{ kind: 'nope', parts: [{ t: TOKEN_KIND.text }] }] })).toEqual([
+    expect(treeProblems({ schema: schemaId(SCHEMA.version), body: [{ kind: 'nope', parts: [{ t: TOKEN_KIND.text }] }] })).toEqual([
       'body[0]: "nope" isn\'t a declared kind of node',
       'body[0].parts[0]: a token without its text',
     ])
+    // (No migrations: a tree in an older schema isn't read.)
+    const older = schemaId(SCHEMA.version - 1)
+    expect(treeProblems({ schema: older, body: [] })).toEqual([`schema: "${older}" isn't the schema this MathScribe reads (${schemaId(SCHEMA.version)})`])
+    expect(() => decode({ schema: older, body: [] })).toThrow(/can't be read/)
     expect(treeProblems([])).toEqual(['the tree: not an object'])
   })
 })

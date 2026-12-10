@@ -24,6 +24,7 @@ import { startsByClosing } from './lexer.ts'
 import { textOf } from './codec.ts'
 import { isBlockKind } from './grammar.ts'
 import { unreadExpression } from './expressions.ts'
+import { isLayout, tokensOf } from './tokens.ts'
 
 /** A token of a statement, and where it is: which of its lines (from 0), and where in that line's text. */
 export interface PlacedToken {
@@ -96,9 +97,6 @@ function line(node: SyntaxNode): Statement {
   return { kind: node.kind, lines: [node], tokens: placed([node]), text: rawOf(node), noted: notedOf(node) }
 }
 
-/** Tokens that only lay a line out, which a comment line has besides its comment. */
-const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.indent, TOKEN_KIND.space, TOKEN_KIND.eol])
-
 /**
  * A statement's node as its lines, for a node made elsewhere (from JSON), whose
  * lines weren't kept as it was built: its parts split after each line ending,
@@ -113,8 +111,8 @@ function linesOf(node: SyntaxNode): SyntaxNode[] {
   }
   if (!groups.at(-1)!.length) groups.pop()
   if (groups.length <= 1) return [node]
-  const isComment = (parts: Part[]) => parts.some((p) => isToken(p) && p.t === TOKEN_KIND.comment)
-    && parts.every((p) => isToken(p) && (p.t === TOKEN_KIND.comment || LAYOUT.has(p.t)))
+  // (A line that's a comment and layout: its comment, and its indentation, spaces and ending. A note follows something said, so is never on one.)
+  const isComment = (parts: Part[]) => parts.some((p) => isToken(p) && p.t === TOKEN_KIND.comment) && parts.every(isLayout)
   return groups.map((parts, i) => ({ kind: i === 0 ? node.kind : isComment(parts) ? NODE_KIND.comment : NODE_KIND.continuation, parts }))
 }
 
@@ -176,20 +174,15 @@ export function sheetStatements(body: readonly SyntaxNode[]): SheetStatement[] {
 }
 
 /** Lines' tokens, at any depth, in order, each where it is in its line. */
-function placed(lines: readonly SyntaxNode[]): PlacedToken[] {
-  const out: PlacedToken[] = []
-  lines.forEach((node, line) => {
-    let at = 0
-    const visit = (parts: readonly Part[]) => {
-      for (const p of parts) {
-        if (!isToken(p)) visit(p.parts)
-        else {
-          out.push({ token: p, line, at })
-          at += p.text.length
-        }
-      }
-    }
-    visit(node.parts)
-  })
-  return out
+const placed = (lines: readonly SyntaxNode[]): PlacedToken[] =>
+  lines.flatMap((node, line) => tokensOf(node.parts).map(({ token, at }) => ({ token, line, at })))
+
+/** A statement's token, as the token itself, with where it is in the sheet's text and which of the statement's lines it's on. */
+export interface SheetToken extends Token {
+  readonly at: number
+  readonly line: number
 }
+
+/** A statement's tokens (sheetStatements), each where it is in the sheet's text. */
+export const sheetTokens = ({ statement, starts }: SheetStatement): SheetToken[] =>
+  statement.tokens.map(({ token, line, at }) => ({ t: token.t, text: token.text, at: starts[line] + at, line }))

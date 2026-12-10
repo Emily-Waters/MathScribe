@@ -3,8 +3,7 @@
  * before it's read: its shape, and that every kind in it is declared.
  */
 import { isNodeKind, isTokenKind } from './registry.ts'
-import { versionOf } from './migrations.ts'
-import { SCHEMA, schemaId, type SheetTree } from './nodes.ts'
+import { CURRENT_SCHEMA, type SheetTree } from './nodes.ts'
 
 /** The fields of a tree, a node and a token: all there is in each (as the JSON Schema says too: schema.ts). */
 export const TREE_FIELDS = ['schema', 'body'] as const satisfies readonly (keyof SheetTree)[]
@@ -39,9 +38,7 @@ export function treeProblems(value: unknown, limit = 10): string[] {
 
   if (!isRecord(value)) return ['the tree: not an object']
   extra(value, TREE_FIELDS, 'the tree')
-  const version = typeof value.schema === 'string' ? versionOf(value.schema) : undefined
-  if (version === undefined) say('schema', `"${String(value.schema)}" isn't one of MathScribe's`)
-  else if (version > SCHEMA.version) say('schema', `"${String(value.schema)}" is newer than this MathScribe reads (${schemaId(SCHEMA.version)})`)
+  if (value.schema !== CURRENT_SCHEMA) say('schema', `"${String(value.schema)}" isn't the schema this MathScribe reads (${CURRENT_SCHEMA})`)
   if (!Array.isArray(value.body)) say('body', 'not a list of lines')
   else value.body.forEach((line, i) => part(line, `body[${i}]`))
   return problems

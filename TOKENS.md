@@ -1,0 +1,417 @@
+# Tokens and the tree
+
+A living document for how MathScribe reads what's written: the plan, the rules
+it works to, and the steps still open. Managed as `TODO.md` is: each open step
+is tagged `[high]`, `[medium]` or `[low]`; a finished one moves to
+`CHANGELOG.md` (under "Tokens and the tree") with its original text, ticked,
+and a "Resolved:" note of how. The principles and examples here change only
+when we agree they should.
+
+## Goal
+
+Everything a sheet says is read once, into tokens and then a tree, and every
+rule after that (the engine's, a module's, the editor's, the exports') works on
+the tree, never on the text again.
+
+Today the tree is lossless and most of the engine reads it, but not all the way:
+
+- **Some tokens aren't atomic.** A `unit` token holds `J/(mol K)^2`, a `builtin`
+  token holds `@chem.mm.Na:4`, a species token holds a whole formula. What's
+  inside them is read again, by regexes, wherever it's needed.
+- **Tokens have no properties.** A token is `{ t, text }`, so each piece of code
+  works out for itself which kinds are layout, which are brackets, where a
+  token starts. The set of layout kinds is written out 13 times, in 3 versions.
+- **The lexer also parses, and depends on context.** `m` is a `unit` after a
+  number and a `symbol` elsewhere; calls and quantities are made while lexing.
+  So a line can't be lexed alone, which is why `lexTail` and `carriedContext`
+  rebuild text to start reading again from.
+- **Some reading happens before tokens.** A line's kind is matched by regexes
+  on its text, and its note is cut off by a scan of its own, before the lexer
+  sees it. The readers then read the line's text again.
+- **The engine passes text between its steps.** It lexes, finds a token,
+  splices the string, and lexes again.
+
+The purpose is consistency and extensibility: when a token is atomic, declared
+once with its properties and its owner, a rule (spacing, colouring, typesetting,
+sig figs, an error) applies to every token of that kind the same way, and a
+module adds syntax by declaring kinds, not by teaching the core about them.
+
+## Principles
+
+These are what each step works towards, and what new syntax is built to.
+
+1. **One scanner, atoms only.** Text is cut into the smallest pieces that mean
+   something on their own: spaces, a line's end, a word, a number, a string,
+   one piece of punctuation, a comment. The scanner needs to know only the mode it's in (an
+   expression, prose, raw text), never what came before, so any line can be
+   scanned alone and gives the same tokens wherever it is.
+2. **Every kind of token is declared once, with its properties and its owner.**
+   What a kind is (layout, a word, a literal, punctuation, text, opaque), whether
+   it opens or closes a bracket and which, and who declared it. Code asks the
+   kind (`isLayout`, `bracketOf`, `ownerOf`), never keeps a set of its own.
+3. **Meaning comes from the parser, as nodes.** Whether `m` is a unit or a name,
+   what a call's arguments are, which settings a name has: each is a node made
+   from atoms, not a different kind of token. A token's kind says what it
+   looks like; the node around it says what it means.
+4. **The tree goes in and comes out.** A step that changes what a line says
+   replaces nodes and gives back a tree. Text is made at the edges only: the
+   printer for the maths library, the editor, the formatter's changes.
+5. **Each owner reads its own tokens.** The core never opens a token a module
+   owns, or works out what it means: it hands the token to its owner (see
+   Ownership). What's inside an opaque token, a chemical formula, is read once,
+   by its owner, into nodes of the owner's.
+6. **One reader per small language.** A name (`θ_max`: its letters, its
+   subscript), a number (`1.20e3`: its digits, decimals, exponent), a unit
+   (`kg*m/s^2`): each is read by one function or one node, which everything
+   that needs its pieces uses.
+7. **A value is read by its context, wherever it is.** `{{…}}` is not a piece
+   of markdown or prose: it's an expression inside text. Any mode that holds
+   text (prose, a heading, a block's title, a table's cell, a label in quotes,
+   a display name's template, inline maths) switches to the expression mode at
+   `{{` and back at `}}`, so a value is the same `value` node, its expression's
+   tokens inside it, wherever it's written. What holds it becomes a node of its
+   pieces (`$`, LaTeX, a value, LaTeX, `$`; a string's `"`, text, a value,
+   `"`), and filling values in is a walk over value nodes. Today a `{{` in inline
+   maths belongs to the maths token, one in a label belongs to the string, and
+   each is found again by `VALUE_IN_TEXT` on the text and replaced
+   (`sheetReader.ts`, `displayNames.ts`, the editor's own patterns).
+
+## Tokens
+
+A token stays plain data, `{ t, text }`, so the tree still goes through JSON
+and decodes to the text exactly. Everything else about a token comes from its
+kind, declared in the registry (`src/lib/tree/registry.ts`):
+
+```ts
+declareTokenKinds(owner, {
+  [KIND]: {
+    describes: 'A formula in braces: {Na^+}',
+    category: TOKEN_CATEGORY.opaque,   // layout | word | literal | punctuation | text | opaque
+    brackets?: { opens: '(', closes: ')' },  // for a bracket's kind
+    base?: BASE_KIND,                  // the kind it builds on (see Ownership: Asking an owner)
+  },
+})
+```
+
+Where a token is (`at`, `end`) and how deep in brackets is worked out by one
+view of the tree, `placedTokens`, rather than by each piece of code that needs it.
+
+The core's atoms in an expression, as proposed:
+
+| Kind | What it is | Example |
+|---|---|---|
+| `space` | Spaces and tabs between tokens | ` ` |
+| `indent` | The spaces and tabs a line starts with | `    ` |
+| `eol` | What ends a line | `\n` |
+| `comment` | `//` to the end of the line, outside a string | `// mass` |
+| `word` | Letters, digits and `_`, starting with a letter | `v_0`, `kg`, `sin` |
+| `keyword` | A word of the language's own (a fixed set, so the scanner can tell) | `to`, `pm`, `return` |
+| `number` | A number as typed | `2.00`, `1.2e-3` |
+| `string` | A label in quotes, escapes and all | `"Mass of \"A\""` |
+| `punctuation` | One operator, bracket or separator (longest first) | `+`, `==`, `(`, `,` |
+| `sigil` | MathScribe's `@` | `@` |
+| `unknown` | A character nothing reads | `±` |
+
+`unit`, `symbol` and `builtin` stop being kinds of token: they're nodes made
+from these (Example 2).
+
+## Ownership
+
+Every kind of token and node already has an owner in the registry (the core, or
+the module that declared it), and two owners can't declare the same kind.
+Ownership becomes the way a token or node finds the code for it:
+
+- **The kind says who owns it, in its name.** A module's kinds are named with
+  the module's name before a dot: `chem.species`, `chem.formula`,
+  `series.settings`, `references.citation`, `vectors.vector`. The core's kinds
+  are bare (`word`, `number`, `call`). So a saved tree, a test's snapshot or the
+  editor's inspector shows each part's owner without the registry, and two
+  modules can't choose the same name. The registry refuses a module's kind
+  without its own prefix, and `ownerOf(kind)` reads the prefix. Nothing else is
+  added to the token, so the tree stays plain.
+- **The core hands a module's kinds to the module.** Where the core does
+  something to every part (writes it for the maths library, typesets it, counts
+  its sig figs, colours it, formats it), it asks the part's owner, as below. The
+  core never has an `if` for a module's kind.
+- **What's inside an opaque token is its owner's to read.** Chemistry reads
+  `{Na^+}` into its own formula node, once, and its hooks work on that node.
+- **A token whose owner isn't loaded** is kept as written and read as nothing,
+  so a sheet still decodes exactly and shows an error where it's used.
+
+Whether it makes sense for a kind: it does wherever a module gives a token
+meaning (chemistry's species, vectors' `<…>`, the series' settings, references'
+citations). It doesn't for the core's atoms, which belong to the core and mean
+the same in every module.
+
+### Asking an owner
+
+To avoid writing the same thing twice, a kind can build on another, and its
+owner decides, for each thing asked of it, whether to use what it builds on,
+adjust it, or do its own.
+
+- **A kind declares its base:** the kind it's a special case of, the core's or
+  one of a module it requires (as its imports may be: the import boundaries
+  hold). `vectors.vector` builds on the core's `list`; `series.settings` on the
+  core's `text`. A kind without one, `chem.species`, builds on nothing: what
+  its category says (opaque: kept whole, coloured as a literal) is all it gets
+  without answering.
+- **What's asked of a part goes to its owner**, through a hook on its
+  `EngineModule` for that concern (write, typeset, sig figs, colour, format,
+  hover), keyed by kind, as a class per kind does now for constructs and
+  members. Each hook is given `base`: what the kind's base would do.
+- **The owner chooses:** it answers itself (vectors typeset `⟨a, b⟩` their own
+  way); it calls `base` and adjusts what comes back (vectors write a vector for
+  the maths library as a list is written, then mark it); or it doesn't answer,
+  and its base's answer is used (vectors' colouring is a list's). Saying
+  nothing is the default, so a module writes only what differs.
+- **Down the line to the core.** `base` follows the bases in turn, each owner
+  asked in the same way, ending at the core's handler for the first core kind,
+  or nothing.
+- **An exception to a kind a module doesn't own** (a quantity of a species,
+  written differently by chemistry) is declared, not slipped in: the module
+  says it extends that kind for its own case. It's asked before the kind's
+  owner, with the owner's answer as its `base`, and the schema's listing shows
+  it, so no rule changes without the kind saying so.
+
+So a module's kind is like a subclass of the kind it builds on: it overrides
+what's different and inherits the rest. The chain is fixed by what's declared
+(bases and `requires`), never by the order modules load in.
+
+
+## Examples
+
+### 1. A note cut off before the line is read
+
+```
+x = "a\"b // c" + 1  // note
+```
+
+Now: the note is split off by `noteStart` (`src/lib/syntax/notes.ts`), which
+counts quotes but doesn't know `\"`. The body becomes `x = "a\"b`, and the
+note `// c" + 1  // note`. The lexer alone reads the string correctly, but
+it never gets the whole line.
+
+Intended: the scanner reads the string, escapes and all, and then sees one
+`comment` token, the last `//`. The note is that token; nothing scans for it.
+
+Why: there are five places that count quotes or brackets in their own way
+(`noteStart`, the lexer's `closingBracket`, `settingParts`, the series'
+`listOpening`, vectors' `vectorEnd`, which ignores quotes). Each one can
+disagree with the lexer. One scanner means one answer.
+
+### 2. A unit decided by the lexer, from what's before it
+
+```
+F = 2 m * a        // m is metres
+F = m * a          // m is a mass
+F = x to m         // m is metres
+```
+
+Now: the lexer makes `m` a `unit` token in the first and third lines and a
+`symbol` in the second, from what it read just before. A line carrying on
+another can't be lexed alone, so `carriedContext` rebuilds a text prefix to lex
+it after. Inside a `unit` token, `J/(mol K)` is read again by regexes in
+`tex.ts` to typeset it.
+
+Intended: `m` is always a `word` token. The parser makes
+`quantity(number, unit(word))` where a unit follows a number, and
+`unit(word / group(word space word))` for `J/(mol K)`. Typesetting walks the
+unit node.
+
+Why: a token's kind is about how it looks, and the same text then always gives
+the same tokens. Lines can be scanned alone, so `lexTail` and `carriedContext`
+go. A unit's pieces are read once, as nodes.
+
+### 3. Layout kinds written out in each file
+
+```ts
+// expressions.ts, uncertainty.ts, symbols.ts, solve.ts, reaction.ts, … (13 files)
+const LAYOUT = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
+// statements.ts: no comment or note
+const LAYOUT = new Set([TOKEN_KIND.indent, TOKEN_KIND.space, TOKEN_KIND.eol])
+```
+
+Intended: `isLayout(token)`, from the kind's declared category.
+
+Why: a rule about layout (skipping it, keeping it with a node) is then the same
+everywhere, and a module's kind of layout is counted without anyone listing it.
+
+### 4. A built-in name taken apart as a string
+
+```ts
+// calculator.ts
+BUILTINS.resolve(p.text.slice(SIGIL.length).split(SETTING_MARK)[0].split(MEMBER_DOT))
+```
+
+Now: `@chem.mm.Na:4` is one `builtin` token, and code that wants its path or
+its precision cuts the string up.
+
+Intended: `sigil word punctuation(.) word … ` read into a `builtin` node with a
+`path` (its words) and a `precision` node (`:` and a number or word).
+
+Why: the path and the precision are things code asks for; as nodes, they're
+read once and asked for by name.
+
+### 5. The engine splicing text between steps
+
+```ts
+// calculator.ts, work()
+const lhs = lineHead.target?.kind === NODE_KIND.assigned ? lineHead.head : ''
+const pm = splitPm(line.text.slice(lhs.length))   // lexes again, finds `pm`, slices the text
+preprocess(pm ? lhs + pm[0] : line.text, …)       // lexes again
+```
+
+Intended: the expression's `uncertainty` node (already in the tree) gives its
+value and its uncertainty as nodes, and each goes to the printer as it is.
+
+Why: each round of text and lexing again is a chance to read something
+differently from the first time, and costs a lex each time.
+
+### 6. A module's token read by the core (ownership)
+
+```
+n = 5.00 g {Na^+} / M
+```
+
+Now: `{Na^+}` is a `species` token, chemistry's only by the registry. Chemistry reads its formula by
+regex in several places (`chemistry.ts`), and a line that needs a formula's
+parts rebuilds them from the text.
+
+Intended: the scanner, in chemistry's rule, makes one opaque `chem.species`
+token. Chemistry reads what's inside it into its own `chem.formula` node
+(elements, counts, charge, state) once. When the core writes, typesets or
+colours the line, it asks the token's owner, chemistry, through a hook.
+
+Why: the core never needs to know what a species is, and anything chemistry
+does with a formula works from one reading of it.
+
+## Adding syntax, once this is in place
+
+1. If text needs a new atom, declare its kind with its category and owner, and a
+   scanner rule for its mode. Prefer the core's atoms: most syntax is a new
+   arrangement of words, numbers and punctuation, not a new token.
+2. Declare a parser rule that makes a node of the module's kind from atoms.
+3. Give each new kind the base it builds on, if any, and answer only the hooks
+   where it differs from its base (writing, typesetting, colouring,
+   formatting) on its `EngineModule`.
+4. Describe what a user writes in the language tree, with an example, as now.
+
+## Decisions
+
+- **A module's kinds are named with its prefix** (`chem.species`), as in
+  Ownership (2026-12-10).
+- **No migrations.** When the tree's kinds change, the schema's version goes up
+  and the old form simply stops being read: no migration, no reading both
+  (2026-12-10).
+
+- **Migrations removed** (2026-12-10, done): `tree/migrations.ts` is gone; a
+  tree in any schema but the current one is refused (`decode`, `treeProblems`).
+- **Prose markup is tokenized; plain prose stays in runs** (2026-12-10).
+  Emphasis marks (`*`, `**`), links (`[text](url)`), and the bullets and
+  headings inside `@text` become tokens and nodes (step 4), read by the exports,
+  the editor and modules from the tree rather than by `textSegments.ts` and
+  `reading/markdown.ts` on the text. What's left between them stays one `text`
+  token: splitting it into words waits for a rule that needs words (spelling,
+  renaming a name mentioned in prose, typography such as a non-breaking space
+  in `5 kg`), which can split a run then without touching anything else.
+- **Values are read by their context** (2026-12-10): `{{…}}` is an expression
+  inside text wherever text is (principle 7), never a special case of prose.
+- **A module's kind can build on another kind** (2026-12-10): its owner
+  overrides what differs and inherits the rest (Ownership: Asking an owner).
+
+## Open questions
+
+None at the moment.
+
+## Steps
+
+Each step is behaviour-neutral unless it says otherwise: the golden tests prove
+outputs unchanged, a step that swaps one way of reading for another runs both
+side by side over the whole suite first, and we check in between steps.
+
+- [ ] `[high]` **1. Token properties and one traversal.** Declare each kind's
+      category and brackets in the registry; `isLayout`, `bracketOf`, `ownerOf`
+      and one `placedTokens` view. Replace the 13 layout sets, the 6 flatteners
+      (`placedTokens` ×3, `placed`, `lineTokens`, `tokensIn`) and the bracket
+      tests on tokens. Modules' kinds renamed with their prefix
+      (`chem.species`), which the registry then requires (the schema's version
+      goes up). Refactor only: outputs unchanged.
+      Progress (2026-12-10): 1a done. Each kind of token is declared with its
+      category (`TOKEN_CATEGORY`, `TokenKindSpec`; modules' too), and
+      `tree/tokens.ts` has `isLayout`, `isLayoutKind`, `saidParts`, `tokensOf`
+      (each token with where it is, its parent node and its index there) and
+      `tokensIn`, through `plugin.ts` for modules. Gone: 14 layout sets
+      (another was found in chemistry's `adopt.ts`), the flatteners in
+      `topLevel.ts`, `statements.ts`, `calculator.ts` and chemistry's
+      `reaction.ts`, and the four copies of a statement's tokens placed in the
+      sheet (`sheetTokens`: series' `memberLabels.ts`, `tableText.ts`,
+      `tidy.ts`). `memberAccess.ts`'s `lineTokens` is built on `tokensOf`.
+      Kept, on purpose: `lines.ts`'s `AFTER_SAID` (what follows a statement on
+      its line, which leaves out a comment line's comment and the entry's
+      indentation: structure, not layout), and `format.ts`'s spacing walker
+      (it needs to know whether a token is inside a value, an ancestor, not
+      just its parent). The whole suite and the golden tests pass unchanged.
+      Left for 1b: the prefixes (with `ownerOf`, which replaces series
+      `tidy.ts`'s and `series.ts`'s `CORE_TOKENS` test for a module's token),
+      and `bracketOf` for the bracket tests on delimiter tokens (by text until
+      step 3 makes brackets kinds of their own).
+- [ ] `[low]` **Decide after step 3: one walker over nodes and tokens.** Seven
+      walkers over the tree carry something down or count positions their own
+      way: `format.ts`'s spacing (`inValue`), the editor's `piecesOf` (`call`,
+      `head`), `problems.ts` (stops at the first problem), `uncertainty.ts` and
+      series' `tableText.ts` (find nodes, don't look inside), `references/text.ts`
+      and `gotoDefinition.ts` (offsets). One `walk(parts, { enter(node, at,
+      context) → skip | context, token(token, at, context) })` could serve them
+      all, with one way of counting positions; a short recursion is often
+      clearer, though, and step 3 changes the nodes they walk. A context on
+      `tokensOf` alone would serve two, too few to earn it.
+- [ ] `[high]` **2. One scanner for quotes, comments and brackets.** Replace
+      `noteStart`, the lexer's `closingBracket`, `settingParts`, `listOpening`
+      and `vectorEnd` with reading of tokens. Behaviour changes only for an
+      escaped quote: fixes `x = "a\"b // c"  // note` (note cut inside the
+      string) and `f("a\")", 2)` (the call ending at the escaped quote).
+- [ ] `[high]` **3. The lexer split into scanner and parser** (the schema's
+      version goes up, with no migration), in parts:
+      - 3a. Calls and open calls made by the parser.
+      - 3b. Units as nodes; `unit` and `symbol` tokens become `word`;
+        `unitRules`, `lexTail` and `carriedContext` go.
+      - 3c. `@` names as nodes, with their path and precision.
+      - 3d. Modules' rules (species, vectors' `<…>`, series settings) as
+        scanner atoms and parser rules, owned by their modules.
+- [ ] `[high]` **4. Line kinds, prose markup and values from tokens.**
+      - 4a. The core's and modules' `LineSyntax.matches` read the scanned
+        line; the readers read the node's tokens (`marks`, `title`,
+        `blockName`, `comment`) instead of `splitNote`, `HEADING_MARKS`,
+        `LATEX_OPENER`, `IMPORT` and `RETURN_LINE` on its text.
+      - 4b. Prose markup as tokens and nodes: emphasis marks, paired by the
+        parser (the nesting rules `textSegments.ts` has now); links; bullets
+        and headings in `@text`. `textSegments.ts`, `reading/markdown.ts` and
+        chemistry's `withFormulas` read them from the tree.
+      - 4c. Values by context (principle 7): `{{` switches any mode that holds
+        text to the expression mode, inline maths and labels in quotes
+        included; filling values in walks value nodes, and `VALUE_IN_TEXT`'s
+        replacing in `sheetReader.ts` and `displayNames.ts` goes, with the
+        editor's own value patterns.
+- [ ] `[medium]` **5. Settings and targets as nodes.** `Target.settings`
+      becomes setting nodes (sig figs, a unit, notation, a label, a template, a
+      module's); `declarationOf` reads them, not strings by regex.
+- [ ] `[medium]` **6. Owners' hooks by kind.** Writing, typesetting, sig figs,
+      colouring and formatting ask a part's owner (`ownerOf`) through hooks on
+      `EngineModule`, each given `base`; kinds declare their base, and a
+      module's exception to a kind it doesn't own is declared. The core's
+      switches on a module's kind go, and so does what a module repeats of its
+      base's (writers first: `moduleWriters` becomes the owner's hook).
+- [ ] `[medium]` **7. The tree in, the tree out.** A rewrite API (replace a
+      node, with new tokens); the engine's steps pass parts, not `line.text`.
+      Finishes steps 6 and 7 of "The syntax tree and semantic layer" and "The
+      text-splitting helpers on nodes" in `TODO.md`. The workarounds that build
+      text to lex it go (`lexExpression(\`1 ${said}\`)` in series.ts, the
+      plot's call in plot.ts, `1 to ${conversion}` in solve.ts), and so do the
+      text helpers in `topLevel.ts`.
+- [ ] `[low]` **8. One reader per small language.** Names (base, subscript,
+      Greek), numbers (digits, decimals, exponent, for sig figs), units (from
+      their node), and chemistry's formula node. The unit regexes in `tex.ts`
+      and chemistry's formula regexes go.
+- [ ] `[low]` **Later: the exports' LaTeX as a tree.** The exports build LaTeX
+      as strings and inspect it by regex (`products.ts`'s edges, `brackets.ts`);
+      the same principles, applied to output.

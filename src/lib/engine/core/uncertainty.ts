@@ -15,17 +15,13 @@ import {
 import { isTokenOf, unitPartsAt } from '../../tree/lexer.ts'
 import { topLevelAt } from '../../tree/topLevel.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
+import { saidParts } from '../../tree/tokens.ts'
 import { lexLine } from '../../tree/shapes.ts'
 import { readStatement } from '../../tree/expressions.ts'
 import { textOf } from '../../tree/codec.ts'
 
 /** A value in text with settings on its name: `V:4 to mL` (1: the name, 2: the settings, 3: the rest). */
 export const NAME_THEN_SETTINGS = regex(src`^(${NAME})((?:${SETTING_MARK}[^${inClass(SETTING_MARK)}\s]+)+)(.*)$`)
-
-
-/** Tokens that only lay a line out. */
-const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
-const said = (parts: readonly Part[]) => parts.filter((p) => !(isToken(p) && LAYOUT.has(p.t)))
 
 /** The signs a bracketed value can have before its number: `(-2.0 pm 0.1)`. */
 const SIGNS: readonly string[] = [SIGN.minus, SIGN.plus]
@@ -39,18 +35,18 @@ const SIGNS: readonly string[] = [SIGN.minus, SIGN.plus]
 function parenPmOf(group: SyntaxNode): { value: string; uncertainty: string; relative: boolean } | undefined {
   const isText = (p: Part | undefined, text: string) => !!p && isToken(p) && p.text === text
   if (!isText(group.parts.at(-1), ROUND_BRACKETS.close)) return undefined
-  const inside = said(group.parts.slice(1, -1))
+  const inside = saidParts(group.parts.slice(1, -1))
   const [pm] = inside
   if (inside.length !== 1 || isToken(pm) || pm.kind !== NODE_KIND.uncertainty) return undefined
-  const [value, , uncertainty] = said(pm.parts)
+  const [value, , uncertainty] = saidParts(pm.parts)
   const isNumber = (p: Part | undefined) => !!p && isToken(p) && p.t === TOKEN_KIND.number
   const signed = isNumber(value) || (!!value && !isToken(value) && value.kind === NODE_KIND.prefix
-    && said(value.parts).length === 2 && SIGNS.includes((said(value.parts)[0] as { text: string }).text) && isNumber(said(value.parts)[1]))
-  if (!signed || said(pm.parts).length !== 3) return undefined
+    && saidParts(value.parts).length === 2 && SIGNS.includes((saidParts(value.parts)[0] as { text: string }).text) && isNumber(saidParts(value.parts)[1]))
+  if (!signed || saidParts(pm.parts).length !== 3) return undefined
   if (isNumber(uncertainty)) return { value: textOf(value), uncertainty: textOf(uncertainty), relative: false }
   // (A percentage: the number, `%`, and nothing after it.)
   if (!uncertainty || isToken(uncertainty) || uncertainty.kind !== NODE_KIND.binary) return undefined
-  const [number, percent, after] = said(uncertainty.parts)
+  const [number, percent, after] = saidParts(uncertainty.parts)
   const relative = isNumber(number) && isText(percent, RELATIVE_MARK) && !isToken(after) && after?.kind === NODE_KIND.missing
   return relative ? { value: textOf(value), uncertainty: textOf(number), relative } : undefined
 }

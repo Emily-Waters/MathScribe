@@ -5,6 +5,7 @@
  */
 import { lexExpression } from '../../tree/lexer.ts'
 import { TOKEN_KIND, isCallKind, isToken, type Part, type Token } from '../../tree/nodes.ts'
+import { tokensIn, tokensOf } from '../../tree/tokens.ts'
 import { IS_DIGITS, MEMBER_DOT, MEMBER_INDEX, NAMESPACE, OPERATOR, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL, inClass, regex, src } from '../../syntax.ts'
 import { JOIN, RESERVED_NAMESPACES, SLICE_COLON, type SliceSpec, memberName, seriesMemberName, sliceName } from '../../sheet/names.ts'
 
@@ -14,14 +15,9 @@ export interface LineToken {
   callee: boolean
 }
 
-/** A line's tokens in order, each node's in its place. */
-export function lineTokens(parts: readonly Part[], out: LineToken[] = [], calls = false): LineToken[] {
-  parts.forEach((p, i) => {
-    if (isToken(p)) out.push({ token: p, callee: calls && i === 0 })
-    else lineTokens(p.parts, out, isCallKind(p.kind))
-  })
-  return out
-}
+/** A line's tokens in order, each node's in its place, each with whether it's what a call calls (its call's first part). */
+export const lineTokens = (parts: readonly Part[]): LineToken[] =>
+  tokensOf(parts).map(({ token, parent, index }) => ({ token, callee: index === 0 && !!parent && isCallKind(parent.kind) }))
 
 /**
  * The names a line's maths uses, as the tree reads them: its symbols, not a
@@ -124,7 +120,7 @@ const PRECISION_END = regex(src`${SETTING_MARK}[^${inClass(SETTING_MARK)}]*$`)
  */
 export function expandDots(text: string): string {
   if (!text.includes(MEMBER_DOT) && !text.includes(MEMBER_INDEX.open)) return text
-  const tokens = lineTokens(lexExpression(text)).map((l) => l.token)
+  const tokens = tokensIn(lexExpression(text))
   let out = ''
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i]

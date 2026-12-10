@@ -36,6 +36,7 @@ import { STRAY_QUOTES } from './shapes.ts'
 import { LINE_ROLE, TOP, stepLine, type Step } from './stream.ts'
 import { sheetStatements, statementOfLines, type PlacedToken, type SheetStatement } from './statements.ts'
 import { encode } from './codec.ts'
+import { isLayout } from './tokens.ts'
 
 /** A change to a text: what's from `from` up to `to` replaced with `insert`. */
 export interface TextChange {
@@ -98,11 +99,6 @@ const KEPT_CONTENT: ReadonlySet<Content> = new Set([CONTENT.whole, CONTENT.text,
 
 /** The bodies whose lines keep how much further in than the first each is: a list's sub-lists. */
 const RELATIVE_BODIES: ReadonlySet<string> = new Set([NODE_KIND.layout])
-
-/** The kinds of token that aren't something said: spaces, indentation, line endings, notes, comments. */
-const UNSAID: ReadonlySet<string> = new Set([
-  TOKEN_KIND.space, TOKEN_KIND.indent, TOKEN_KIND.eol, TOKEN_KIND.note, TOKEN_KIND.comment,
-])
 
 /** A body being formatted (one for each the tree has open, and the sheet's top). */
 interface Level {
@@ -176,11 +172,6 @@ interface LineToken {
   readonly parent?: SyntaxNode
 }
 
-/** The kinds of token nothing is said in: spaces, indentation, line endings, notes, comments. */
-const QUIET: ReadonlySet<string> = new Set([
-  TOKEN_KIND.space, TOKEN_KIND.indent, TOKEN_KIND.eol, TOKEN_KIND.note, TOKEN_KIND.comment,
-])
-
 /**
  * What spacing changes: the `=` that assigns or compares, the separators
  * between a call's or a list's values, and a condition's `?` and `:`
@@ -217,7 +208,7 @@ function spacingChanges(line: SyntaxNode, start: number): TextChange[] {
   visit(line.parts, undefined, false)
   const changes: TextChange[] = []
   const isSpace = (t: LineToken | undefined) => t?.token.t === TOKEN_KIND.space
-  const isSaid = (t: LineToken | undefined) => t !== undefined && !QUIET.has(t.token.t)
+  const isSaid = (t: LineToken | undefined) => t !== undefined && !isLayout(t.token)
   const isDelimiter = (t: LineToken | undefined, text: string) => t?.token.t === TOKEN_KIND.delimiter && t.token.text === text
   const endOf = (t: LineToken) => t.at + t.token.text.length
   /** Exactly one space between the tokens at `i` and `i + 1` (or the space between them and the token after it), both said. */
@@ -310,7 +301,7 @@ type Placed = PlacedToken
 const pairOf = (open: string) => (open === SQUARE_BRACKETS.open ? SQUARE_BRACKETS.close : ROUND_BRACKETS.close)
 
 const isDelimiter = (p: Placed | undefined, text?: string) => p?.token.t === TOKEN_KIND.delimiter && (text === undefined || p.token.text === text)
-const isSaid = (p: Placed | undefined) => p !== undefined && !UNSAID.has(p.token.t)
+const isSaid = (p: Placed | undefined) => p !== undefined && !isLayout(p.token)
 const endOf = (p: Placed) => p.at + p.token.text.length
 
 /**

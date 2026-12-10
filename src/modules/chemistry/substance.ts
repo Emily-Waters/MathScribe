@@ -23,7 +23,7 @@
 import {
   SHOWN_STEPS, expandDots, type FormLine, isToken, JOIN, lexExpression, LINE_STAGE, LineForm, type LineResult, isQuantity,
   MEMBER_DOT, memberName, type ModuleHost, NODE_KIND, NUMBER, SIGIL, UNIT, unitParts, ASSIGN, ROUND_BRACKETS, regex, src,
-  TOKEN_KIND, textOf, type Part,
+  TOKEN_KIND, textOf, type Part, saidParts,
 } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
 import { formulaTex, isSpeciesUnit, molarMassSum, parseFormula, speciesKey, splitCoefficient, type AtomCounts } from './chemistry.ts'
@@ -42,10 +42,6 @@ const DEFAULT_AMOUNT = '1'
 /** The call that makes a substance, as typed: `@chem.substance`. */
 const SUBSTANCE_CALL = `${SIGIL}${CHEM_NAMESPACE}${MEMBER_DOT}${CHEM_FUNCTION.substance}`
 
-/** Tokens that only lay a line out. */
-const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
-const said = (parts: readonly Part[]) => parts.filter((p) => !(isToken(p) && LAYOUT.has(p.t)))
-
 /** Whether a part is the token `text`. */
 const isText = (p: Part | undefined, text: string) => !!p && isToken(p) && p.text === text
 
@@ -58,14 +54,14 @@ const isText = (p: Part | undefined, text: string) => !!p && isToken(p) && p.tex
  * formula then says what's wrong with it.)
  */
 function substanceDefinitionOf(parts: readonly Part[]): { name: string; written?: string } | undefined {
-  const top = said(parts)
+  const top = saidParts(parts)
   if (top.length !== 3) return undefined
   const [target, assign, call] = top
   if (isToken(target) || target.kind !== NODE_KIND.assigned || target.parts.length !== 1 || !isToken(target.parts[0])) return undefined
   if (!isText(assign, ASSIGN) || isToken(call) || (call.kind !== NODE_KIND.call && call.kind !== NODE_KIND.openCall)) return undefined
   if (!isText(call.parts[0], SUBSTANCE_CALL)) return undefined
   if (!isText(call.parts[1], ROUND_BRACKETS.open) || !isText(call.parts.at(-1), ROUND_BRACKETS.close)) return undefined
-  const inside = said(call.parts.slice(2, -1))
+  const inside = saidParts(call.parts.slice(2, -1))
   const [formula] = inside
   const written = inside.length === 1 && isToken(formula) && formula.t === CHEM_TOKEN.species ? formula.text.slice(1, -1) : undefined
   return { name: target.parts[0].text, written }
@@ -93,14 +89,14 @@ function memberChainOf(part: Part): { name: string; path: string[] } | undefined
  * and what it's set to, as typed.
  */
 function memberLineOf(parts: readonly Part[]): { name: string; path: string[]; value?: string } | undefined {
-  const top = said(parts)
+  const top = saidParts(parts)
   if (top.length !== 1) return undefined
   const [line] = top
   const alone = memberChainOf(line)
   if (alone) return alone
   if (isToken(line) || line.kind !== NODE_KIND.binary) return undefined
   const at = line.parts.findIndex((p) => isText(p, ASSIGN))
-  const chain = at > 0 && said(line.parts.slice(0, at)).length === 1 ? memberChainOf(said(line.parts.slice(0, at))[0]) : undefined
+  const chain = at > 0 && saidParts(line.parts.slice(0, at)).length === 1 ? memberChainOf(saidParts(line.parts.slice(0, at))[0]) : undefined
   if (!chain) return undefined
   const value = line.parts.slice(at + 1).map(textOf).join('').trim()
   return value ? { ...chain, value } : chain

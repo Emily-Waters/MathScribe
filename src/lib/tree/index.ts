@@ -2,13 +2,13 @@
  * A sheet as a tree of nodes, every character of it: text → tree (encode) →
  * text (decode) exactly. Its kinds of node and token are declared once
  * (registry.ts), the core's and each module's; a tree is plain data, ready for
- * JSON, checked (check.ts) when it comes from elsewhere, and brought up to date
- * (migrations.ts) when it's from an older schema.
+ * JSON, and checked (check.ts) when it comes from elsewhere. A tree is read
+ * only in the current schema (nodes.ts SCHEMA): there are no migrations.
  */
 import './registry.ts'
 import './core.ts'
 
-export { LINE_CONTEXT, NODE_KIND, SCHEMA, TOKEN_KIND, isCallKind, isToken, schemaId, type Part, type SheetTree, type SyntaxNode, type Token } from './nodes.ts'
+export { CURRENT_SCHEMA, LINE_CONTEXT, NODE_KIND, SCHEMA, TOKEN_KIND, isCallKind, isToken, schemaId, type Part, type SheetTree, type SyntaxNode, type Token } from './nodes.ts'
 export { blockParts, decode, encode, statementNodeOf, textOf, type BlockParts } from './codec.ts'
 export { notedOf, readLine, splitLines, trailingSeparatorAt, type ReadLine, type SourceLine } from './lines.ts'
 export { startsByClosing } from './lexer.ts'
@@ -28,4 +28,3 @@ export {
 export { isSheetTree, treeProblems } from './check.ts'
 export { SYNTAX_PROBLEM, firstSyntaxProblem, type SyntaxProblem, type SyntaxProblemKind } from './problems.ts'
 export { JSON_SCHEMA_DRAFT, introspect, jsonSchema, type SchemaListing, type SyntaxInfo } from './schema.ts'
-export { MIGRATIONS, upgrade, versionOf, type Migration } from './migrations.ts'

@@ -9,7 +9,7 @@
  */
 import {
   EXACT, type FormLine, LINE_STAGE, LineForm, type LineResult, memberName, type ModuleHost, quantity, symbolTex, UNIT, withSubscriptTex,
-  ASSIGN, MEMBER_DOT, NODE_KIND, OPERATOR, ROUND_BRACKETS, SIGIL, TOKEN_KIND, isToken, type Part,
+  ASSIGN, MEMBER_DOT, NODE_KIND, OPERATOR, ROUND_BRACKETS, SIGIL, TOKEN_KIND, isToken, type Part, saidParts, tokensIn,
 } from '../../lib/plugin.ts'
 import {
   SPECIES_KIND, formulaTex, parseReaction, type Reaction, type ReactionInSum, reactionImbalance, reactionMemberName, reactionText,
@@ -21,13 +21,6 @@ import { CHEM_TOKEN } from './grammar.ts'
 
 /** The call that makes a reaction, as typed: `@chem.reaction`. */
 const REACTION_CALL = `${SIGIL}${CHEM_NAMESPACE}${MEMBER_DOT}${CHEM_FUNCTION.reaction}`
-
-/** Tokens that only lay a line out. */
-const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
-const said = (parts: readonly Part[]) => parts.filter((p) => !(isToken(p) && LAYOUT.has(p.t)))
-
-/** A part's tokens, however deep in it, without the ones that only lay it out. */
-const tokensOf = (parts: readonly Part[]): Part[] => parts.flatMap((p) => (isToken(p) ? said([p]) : tokensOf(p.parts)))
 
 /** A reaction in a sum, as written: its name, and how many times it's taken (−1 reversed). */
 interface Summand {
@@ -41,7 +34,7 @@ interface Summand {
  * a minus if it's taken backwards. Undefined if that isn't what's written.
  */
 function summandsOf(parts: readonly Part[]): Summand[] | undefined {
-  const tokens = tokensOf(parts)
+  const tokens = saidParts(tokensIn(parts))
   const at = (i: number) => {
     const p = tokens[i]
     return p && isToken(p) ? p : undefined
@@ -85,12 +78,12 @@ type ReactionSource = { written: string } | { summands: Summand[] }
  * and nothing else. Undefined if it isn't one.
  */
 function reactionOf(parts: readonly Part[]): { name: string; source: ReactionSource } | undefined {
-  const top = said(parts)
+  const top = saidParts(parts)
   if (top.length !== 3) return undefined
   const [target, assign, call] = top
   if (isToken(target) || target.kind !== NODE_KIND.assigned || target.parts.length !== 1 || !isToken(target.parts[0])) return undefined
   if (!isToken(assign) || assign.text !== ASSIGN || isToken(call) || call.kind !== NODE_KIND.call) return undefined
-  const inCall = said(call.parts)
+  const inCall = saidParts(call.parts)
   const [callee, open] = inCall
   const close = inCall.at(-1)
   if (inCall.length < 4 || !isToken(callee) || callee.text !== REACTION_CALL || !isToken(open) || open.text !== ROUND_BRACKETS.open) return undefined

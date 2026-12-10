@@ -26,12 +26,7 @@ import {
 } from '../syntax.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from './nodes.ts'
 import { levelled } from './topLevel.ts'
-
-/** Tokens that only lay an expression out: between its terms, never one of them. */
-const LAYOUT: ReadonlySet<string> = new Set([TOKEN_KIND.space, TOKEN_KIND.eol, TOKEN_KIND.indent, TOKEN_KIND.comment, TOKEN_KIND.note])
-
-/** Whether a part only lays the expression out. */
-const isLayout = (p: Part) => isToken(p) && LAYOUT.has(p.t)
+import { isLayout } from './tokens.ts'
 
 /** The core's kinds of token: any other is a module's (a species, a call's settings). */
 const CORE_TOKENS: ReadonlySet<string> = new Set(Object.values(TOKEN_KIND))

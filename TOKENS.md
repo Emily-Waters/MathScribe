@@ -80,7 +80,8 @@ These are what each step works towards, and what new syntax is built to.
 
 A token stays plain data, `{ t, text }`, so the tree still goes through JSON
 and decodes to the text exactly. Everything else about a token comes from its
-kind, declared in the registry (`src/lib/tree/registry.ts`):
+kind, declared in the registry (`src/lib/tree/registry.ts`) as below, and from
+step 6 by a `TokenKind` class holding the same (Declaring a module's parts):
 
 ```ts
 declareTokenKinds(owner, {
@@ -155,10 +156,10 @@ adjust it, or do its own.
   core's `text`. A kind without one, `chem.species`, builds on nothing: what
   its category says (opaque: kept whole, coloured as a literal) is all it gets
   without answering.
-- **What's asked of a part goes to its owner**, through a hook on its
-  `EngineModule` for that concern (write, typeset, sig figs, colour, format,
-  hover), keyed by kind, as a class per kind does now for constructs and
-  members. Each hook is given `base`: what the kind's base would do.
+- **What's asked of a part goes to its owner**, as a method on the class its
+  owner declared for the kind (write, typeset, sig figs, colour, format,
+  hover), as constructs and members answer now (Declaring a module's parts).
+  Each method is given `base`: what the kind's base would do.
 - **The owner chooses:** it answers itself (vectors typeset `⟨a, b⟩` their own
   way); it calls `base` and adjusts what comes back (vectors write a vector for
   the maths library as a list is written, then mark it); or it doesn't answer,
@@ -176,6 +177,82 @@ adjust it, or do its own.
 So a module's kind is like a subclass of the kind it builds on: it overrides
 what's different and inherits the rest. The chain is fixed by what's declared
 (bases and `requires`), never by the order modules load in.
+
+## Declaring a module's parts
+
+A module today declares what it adds in several shapes, which don't point to
+each other:
+
+- **Loose data in `grammar()`:** `nodeKinds` (a name and a description),
+  `tokenKinds` (a spec), `tokenRoles` (a second table about the same kinds),
+  and `lexRules`, `unitRules`, `textRules` and `formatRules`, none of which says
+  which kind it makes or tidies.
+- **Tables keyed by kind on other methods:** `writers()` (by kind),
+  `blockKinds()` and `figureKinds()` (objects of functions), `lineSettings`
+  with `settingProblem` beside it.
+- **About forty hooks on `EngineModule`,** many of them answers about one kind
+  of part, asked of every module in turn (`subscriptTex`, `labelUnitTex`,
+  `memberTex`, `functionTex`, `isLabelUnit`, `constantValue`), so what a
+  species or a vector does is spread over the module's class, its grammar and
+  its writers.
+- **Classes for some kinds of part already:** `Construct`s, `Member`s,
+  `LineForm`s and `LineStep`s, each listed in a typed table.
+
+The last is the shape to use for all of them. **Every part a module adds is an
+instance of a class for that kind of part**, which holds everything about it:
+what it is (its kind's name, description, category, base), how it's read, and
+how it answers what's asked of it. A module lists its parts; the core installs
+each table in one place, checking owners and names there.
+
+```ts
+export default class Chemistry extends EngineModule {
+  readonly id = CHEM_ID
+  readonly requires = []
+  parts() {
+    return [
+      new SpeciesToken(),          // TokenKind: 'chem.species', how it's read, how it's typeset
+      new FormulaNode(),           // NodeKind: 'chem.formula', made from a species' text
+      new ReactionLine(),          // LineKind: when a line is a reaction, and its reader
+      new MolarMassMember(),       // Member: @chem.molarMass
+      new SpeciesUnit(),           // Unit: mol {EDTA}
+      new EquilibriumSetting(),    // Setting: on a line, with its problem
+      …
+    ]
+  }
+}
+```
+
+The kinds of part, each an abstract class in `src/lib/plugin.ts` whose methods
+default to saying nothing (so a part writes only what differs):
+
+| Class | What it declares | Replaces |
+|---|---|---|
+| `TokenKind` | A kind of token: name, category, base; how the lexer reads it; how it's written, typeset, coloured, formatted | `tokenKinds`, `tokenRoles`, its `lexRules`/`unitRules`/`textRules`, its `writers()` entry |
+| `NodeKind` | A kind of node: name, base; the parser rule that makes it; the same answers as a token's | `nodeKinds`, its reader, its `formatRules` and writer |
+| `LineKind` | A kind of line: when a line is one, its reader, its context | `syntaxes`, `contexts` |
+| `Member` | An `@` member (as now) | `builtinMembers()` |
+| `LineForm`, `LineStep` | What a line becomes, a step at a stage (as now) | (already classes) |
+| `BlockKind`, `FigureKind` | A block or figure: its construct, view, caption, LaTeX | `blockKinds()`, `figureKinds()` |
+| `Setting` | A setting on a line or name: its name, description, problem | `lineSettings`, `settingProblem` |
+| `Unit`, `MathsFunction` | What a module adds to the maths library | `units()`, `functions()` |
+| `Topic` | What a user writes, in the language tree (as now, placed) | `languageTopics()` |
+
+How it fits together:
+
+- **A part doesn't repeat its owner.** The installer gives each part its
+  module's id; a kind's name is made with `ownedKinds` as now, and refused
+  without its prefix.
+- **A kind's answers take `base`** (Asking an owner): a method on `TokenKind`
+  or `NodeKind` is given what its base kind would answer, so building on the
+  core's `list` or `text` means calling it, not copying it. A module's
+  exception to a kind it doesn't own is a part too, declared as extending that
+  kind.
+- **What's left on `EngineModule`** is what isn't about any one part: its `id`,
+  `requires`, `parts()`, and state kept across a sheet (`beginLine`,
+  `endLine`). A hook that remains there says why it can't belong to a part.
+- **Everything listed comes from the parts:** the schema's listing, the
+  Reference tab and the plugin tests read the installed tables, so a part
+  appears wherever it should by being declared, and nowhere else needs editing.
 
 
 ## Examples
@@ -287,14 +364,15 @@ does with a formula works from one reading of it.
 
 ## Adding syntax, once this is in place
 
-1. If text needs a new atom, declare its kind with its category and owner, and a
-   scanner rule for its mode. Prefer the core's atoms: most syntax is a new
-   arrangement of words, numbers and punctuation, not a new token.
-2. Declare a parser rule that makes a node of the module's kind from atoms.
-3. Give each new kind the base it builds on, if any, and answer only the hooks
-   where it differs from its base (writing, typesetting, colouring,
-   formatting) on its `EngineModule`.
-4. Describe what a user writes in the language tree, with an example, as now.
+1. If text needs a new atom, write a `TokenKind` with its category and how it's
+   read. Prefer the core's atoms: most syntax is a new arrangement of words,
+   numbers and punctuation, not a new token.
+2. Write a `NodeKind` whose parser rule makes it from atoms.
+3. Give each new kind the base it builds on, if any, and answer only where it
+   differs from its base (writing, typesetting, colouring, formatting), as
+   methods on its class.
+4. List the parts in the module's `parts()`.
+5. Describe what a user writes in the language tree, with an example, as now.
 
 ## Decisions
 
@@ -318,6 +396,13 @@ does with a formula works from one reading of it.
   inside text wherever text is (principle 7), never a special case of prose.
 - **A module's kind can build on another kind** (2026-12-10): its owner
   overrides what differs and inherits the rest (Ownership: Asking an owner).
+- **A module declares its parts as classes** (2026-12-10): every kind of part
+  (token, node, line, member, block, setting, unit, …) is a class, and a module
+  lists instances of them in `parts()` (Declaring a module's parts). Tokens
+  themselves stay plain `{ t, text }`: a `TokenKind` describes and answers for
+  its tokens, never builds them. How a line is scanned (quotes, comments,
+  brackets) stays the core's: a kind's `read` runs inside the lexer, on what
+  the scanner gives it.
 
 ## Open questions
 
@@ -372,12 +457,24 @@ Step 1 (token properties, one traversal, owners' prefixes) is done: see
 - [ ] `[medium]` **5. Settings and targets as nodes.** `Target.settings`
       becomes setting nodes (sig figs, a unit, notation, a label, a template, a
       module's); `declarationOf` reads them, not strings by regex.
-- [ ] `[medium]` **6. Owners' hooks by kind.** Writing, typesetting, sig figs,
-      colouring and formatting ask a part's owner (`ownerOf`) through hooks on
-      `EngineModule`, each given `base`; kinds declare their base, and a
-      module's exception to a kind it doesn't own is declared. The core's
-      switches on a module's kind go, and so does what a module repeats of its
-      base's (writers first: `moduleWriters` becomes the owner's hook).
+- [ ] `[medium]` **6. A module's parts as classes, answering by kind**
+      (Declaring a module's parts), in parts:
+      - 6a. `TokenKind` and `NodeKind` classes and `EngineModule.parts()`: a
+        kind's name, description, category and base, with the lexer rule that
+        reads it. `tokenKinds`, `nodeKinds` and `tokenRoles` go, and every
+        `lexRules`/`unitRules`/`textRules` entry belongs to the kind it makes.
+      - 6b. Answers by kind, each given `base`: writing first (`writers()` and
+        `moduleWriters` become a kind's method), then typesetting, sig figs,
+        colouring and formatting (`formatRules`). A module's exception to a
+        kind it doesn't own is declared. The core's switches on a module's
+        kind go, and so does what a module repeats of its base's.
+      - 6c. The other kinds of part as classes: `LineKind` (`syntaxes`,
+        `contexts`), `BlockKind`, `FigureKind`, `Setting`, `Unit`,
+        `MathsFunction`, `Topic`; `Member`s, `LineForm`s and `LineStep`s listed
+        in `parts()` too.
+      - 6d. `EngineModule`'s remaining hooks moved onto the part they're about
+        (`subscriptTex`, `labelUnitTex`, `memberTex`, `functionTex`,
+        `isLabelUnit`, `constantValue`, …); what stays says why.
 - [ ] `[medium]` **7. The tree in, the tree out.** A rewrite API (replace a
       node, with new tokens); the engine's steps pass parts, not `line.text`.
       Finishes steps 6 and 7 of "The syntax tree and semantic layer" and "The

@@ -487,6 +487,15 @@ tests, or the Create prompt:
       or below the line, a label unit). Behaviour-neutral, golden tests and
       the visual check proving it; each file comes off `KNOWN` as it's done.
 
+- [ ] `[medium]` **A line's settings handed to chemistry's typesetting, not
+      set as page-wide state** (2026-12-09, from the codebase review).
+      `EngineModule.beginLine`, `useLineSettings` and `endLine` exist only so
+      chemistry can set and clear globals (`setSpeciesNames`,
+      `showSpeciesOnLine`: chemistry/module.ts) that its species' LaTeX reads.
+      Hand the sheet's species names and the line's display setting
+      (`m:formula`, `m:name`) to the typesetting where it's asked for, and the
+      three hooks and the globals go. Behaviour-neutral, golden tests proving it.
+
 ## 9. Mobile view (Level 2: touch & small screens)
 
 - [ ] `[high]` **A row of symbol keys above the keyboard**: `*`, `^`, `_`, `@`,

@@ -248,8 +248,10 @@ How it fits together:
   exception to a kind it doesn't own is a part too, declared as extending that
   kind.
 - **What's left on `EngineModule`** is what isn't about any one part: its `id`,
-  `requires`, `parts()`, and state kept across a sheet (`beginLine`,
-  `endLine`). A hook that remains there says why it can't belong to a part.
+  `requires` and `parts()`. A hook that remains there says why it can't belong
+  to a part. What a part needs from its line or sheet (a line's settings, the
+  sheet's species) is handed to it where it's asked, never set as page-wide
+  state between `beginLine` and `endLine` (step 6d).
 - **Everything listed comes from the parts:** the schema's listing, the
   Reference tab and the plugin tests read the installed tables, so a part
   appears wherever it should by being declared, and nowhere else needs editing.
@@ -454,6 +456,12 @@ Step 1 (token properties, one traversal, owners' prefixes) is done: see
         included; filling values in walks value nodes, and `VALUE_IN_TEXT`'s
         replacing in `sheetReader.ts` and `displayNames.ts` goes, with the
         editor's own value patterns.
+      - 4d. The editor's hovers and suggestions from the token under the
+        pointer, read from the whole line's tree, not by patterns on the text
+        before it (`BUILTIN_BEFORE`, `UNIT_PLACE`, a namespace before a dot,
+        `IN_BRACES`). A braced name being typed, `{dietz` (`BRACED_SO_FAR`), is
+        chemistry's syntax, in prose too, so its suggestions are its kind's to
+        give (step 6).
 - [ ] `[medium]` **5. Settings and targets as nodes.** `Target.settings`
       becomes setting nodes (sig figs, a unit, notation, a label, a template, a
       module's); `declarationOf` reads them, not strings by regex.
@@ -474,18 +482,49 @@ Step 1 (token properties, one traversal, owners' prefixes) is done: see
         in `parts()` too.
       - 6d. `EngineModule`'s remaining hooks moved onto the part they're about
         (`subscriptTex`, `labelUnitTex`, `memberTex`, `functionTex`,
-        `isLabelUnit`, `constantValue`, …); what stays says why.
-- [ ] `[medium]` **7. The tree in, the tree out.** A rewrite API (replace a
-      node, with new tokens); the engine's steps pass parts, not `line.text`.
-      Finishes steps 6 and 7 of "The syntax tree and semantic layer" and "The
-      text-splitting helpers on nodes" in `TODO.md`. The workarounds that build
-      text to lex it go (`lexExpression(\`1 ${said}\`)` in series.ts, the
-      plot's call in plot.ts, `1 to ${conversion}` in solve.ts), and so do the
-      text helpers in `topLevel.ts`.
+        `isLabelUnit`, `constantValue`, …); what stays says why. The line's
+        settings and the sheet's species names are handed to chemistry's
+        typesetting where it's asked, so `beginLine`, `useLineSettings` and
+        `endLine` go, with the globals they set (`setSpeciesNames`,
+        `showSpeciesOnLine` in chemistry/module.ts).
+- [ ] `[high]` **7. The tree in, the tree out** (taking in what was left of
+      "The syntax tree and semantic layer" and "The text-splitting helpers on
+      nodes", from `TODO.md`), in parts:
+      - 7a. A rewrite API (replace a node, with new tokens); the engine's steps
+        pass parts, not `line.text`. The text rewrites still done on a line go:
+        `expandDots`, constants' expansion, built-in calls written out, a
+        module's `rewriteLine`, `withRowValues`, `returnLine`, a solve system's
+        arguments.
+      - 7b. The text helpers in `topLevel.ts` go (`splitArgs`, `splitEquation`,
+        `topLevelAt`, `closingBracketAt`, `splitTopLevel`), each caller given
+        parts instead: a plot's dataset, `(t, x)` (plot.ts
+        `bracketedDataset`); `@solve`, once the constants it expands are
+        expanded on nodes; the editor's grid (`tableText.ts`, `tableMenu.ts`).
+        So do the workarounds that build text to lex it
+        (`lexExpression(\`1 ${said}\`)` in series.ts, the plot's call in
+        plot.ts, `1 to ${conversion}` in solve.ts).
+      - 7c. The working, sig figs, uncertainty and LaTeX walk our nodes; the
+        maths adapter builds the library's nodes directly, so each traces back
+        to one of ours and hidden names (`t__2`, `delta__x`) stop carrying
+        meaning: the nine `parse…Name` functions go.
 - [ ] `[low]` **8. One reader per small language.** Names (base, subscript,
-      Greek), numbers (digits, decimals, exponent, for sig figs), units (from
-      their node), and chemistry's formula node. The unit regexes in `tex.ts`
-      and chemistry's formula regexes go.
+      Greek), numbers (digits, decimals, exponent, for sig figs), units, and
+      chemistry's formula node. The unit regexes in `tex.ts` and chemistry's
+      formula regexes go. Units are read from parts, never from the maths
+      library's text (`kg*m/s^2`, `(J)/(mol K)`, `mol*molEDTA`), so a change of
+      library touches only the adapter:
+      - where there's a quantity, its `unitParts` (name, prefix, power);
+      - where there's only text (a unit as typed, `to km/h`), its unit node,
+        or the library reading it into parts (an interface function such as
+        `unitPartsOf(text)`), with what's missing added to the interface (a
+        part's place above or below the line, a label unit);
+      - typeset from parts: `unitTex` and `splitUnit` (core/tex.ts), the
+        plot's unit as plain text (series/plotGraph.ts), a unit's names split
+        out for species (chemistry/species.ts), how `readUnit` joins a unit's
+        pieces (core/literals.ts), and counting a unit's names
+        (core/normalise.ts). These are the 39 cases left in
+        `src/lib/literals.test.ts`'s `KNOWN`; each file comes off it as it's
+        done, the golden tests and the visual check proving it.
 - [ ] `[low]` **Later: the exports' LaTeX as a tree.** The exports build LaTeX
       as strings and inspect it by regex (`products.ts`'s edges, `brackets.ts`);
       the same principles, applied to output.

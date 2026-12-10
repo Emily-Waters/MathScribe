@@ -118,7 +118,8 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
 - [ ] `[low]` **Text formatting**: underline in prose (bold, italic and links
       are done: `**…**`, `*…*`, `[text](url)`, and an @layout.text block is
       Markdown, with unnumbered headings of its own); "1)"-style headings;
-      figure and table references.
+      figure and table references. Underline is a markup token once
+      `TOKENS.md`'s step 4b reads prose markup from the tree.
 - [ ] `[low]` **Images**: a picture or diagram in the sheet, with a caption.
 - [ ] `[low]` **PDF**: compile the LaTeX to a PDF in the app (pdfTeX in
       WebAssembly, or an "Open in Overleaf" button), and a print layout for the
@@ -344,7 +345,8 @@ tests, or the Create prompt:
       inside; `{…}` is a block or a chemical formula. Look at an explicit form
       for each kind of value where the brackets alone are ambiguous (e.g.,
       `@vec(3, 4)` beside `<3, 4>`), so nothing turns on spacing or what comes
-      before.
+      before. A language decision, best made before `TOKENS.md`'s step 3d
+      makes vectors' `<…>` a parser rule.
 - [ ] `[high]` **Clear errors for names that are taken.** `e`, `pi`, `tau`
       and `phi` are maths' constants; `A` is amperes (not ångströms); `m` is a
       variable or metres by where it is; `delta E` and `ΔE` aren't the same.
@@ -451,94 +453,17 @@ tests, or the Create prompt:
       - A fit through the origin (the existing `fit proportional` item) is what
         T² against L wants: the intercept is fitted, then checked against 0.
 
-- [ ] `[high]` **The syntax tree and semantic layer** (2026-11-28, Emily;
-      design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).
-      The whole sheet as one lossless tree (text → tree → text exact, half-typed
-      text included), statements as its unit, expressions as nodes read by our
-      own grammar; beside it a semantic layer for scopes, bindings, symbols and
-      contexts, so nothing parses hidden names (`t__2`, `delta__x`) or rewrites
-      text for mathjs. Functions lexical and live, as in JavaScript. mathjs stays
-      the evaluator, fed by a printer in the adapter. No backward compatibility
-      while a prototype. Steps, each behaviour-neutral, checked in with Emily
-      between them (groundwork: a performance baseline before step 1, the
-      editor's tree readers listed for it, a side-by-side harness before step 2):
-      1. ~~Statements own their lines (replacing `continued`); blocks as head,
-         body and closer of entries.~~ Done 2026-11-28 (1a-1c).
-      2. ~~Expressions as nodes; error and missing nodes for half-typed text.~~
-         Done 2026-11-28: `tree/expressions.ts`, each statement's expression
-         read into the tree, checked side by side with mathjs over the corpus.
-      3. ~~The engine evaluates our nodes through the printer.~~ Done
-         2026-11-28, as far as it can go before step 6: `preprocess` writes the
-         expression's nodes (`readExpression`), not the lexer's flat parts. The
-         engine still gets a line's text (its text rewrites come first), so it
-         reads the statement's nodes themselves once step 6 removes those.
-      4. ~~Contexts on the tree, replacing the readers' `inherited…` threading.~~
-         Done 2026-11-29: a `LineContext` handed down as the tree is read
-         (reading/reader.ts), each block's opener adding what it declares; a
-         function's block, read at a call, is drawn in the call's context.
-      5. Scopes, bindings and symbols; function blocks switch to the defining
-         scope (a language change). Done 2026-11-29: function blocks look names
-         up where they're written (lexical and live); `engine/core/symbols.ts`
-         works a name's symbol out from its node (`bindingOf`, `symbolOf`),
-         checked side by side with the engine's for every name in the corpus.
-         The engine still draws names from mathjs's (hidden) names: step 7.
-      6. Text rewrites and hidden-name parsing removed. Done 2026-11-29, as far
-         as it goes before step 7: a line's steps and forms get its nodes
-         (`LineInProgress.parts`, `FormLine.parts`); every module's step reads
-         them (series where, extremes, brackets, list statistics; @solve;
-         chemistry's reaction and substance lines); the expand stage's regexes
-         are gone (`delta F`, `to percent`, `(a pm b)`, a prompt's `=`), each run
-         side by side first. Still text, each read through the lexer's tokens:
-         `expandDots`, constants' expansion, built-in calls written out, a
-         module's `rewriteLine`, `withRowValues`, `returnLine`, a solve
-         system's arguments. The `parse…Name` functions (9 of them, in 1 to 9
-         files each) turn mathjs's hidden names back into what was written: they
-         go once mathjs's nodes trace back to ours, in step 7.
-      7. Later: the working, sig figs, uncertainty and LaTeX walk our nodes;
-         the adapter builds the library's nodes directly (so each traces back to
-         one of ours, and the hidden names stop carrying meaning).
-      Formatting rules on expression nodes can land any time after step 2.
-- [ ] `[medium]` **The text-splitting helpers on nodes** (2026-12-07). Five
-      helpers in `tree/topLevel.ts` take text and lex it again (`splitArgs`,
-      `splitEquation`, `topLevelAt`, `closingBracketAt`, `splitTopLevel`), from
-      16 call sites that mostly have only text. Step 1 done 2026-12-07:
-      `soleCall` gives each argument from the call's node (`argList`,
-      `argumentTexts`), and `@name(…)` and the series' row-by-row calls use it
-      (side by side first: 2,354 calls over the suite, none different). Step 2
-      done 2026-12-07: `@table` and `@plot` read their call from the line's
-      parts (series `readCall`: name, columns, settings), not `TABLE_CALL` and
-      `PLOT_CALL` on its text, both gone (side by side first: 370 calls, none
-      different). Step 3 done 2026-12-07: built-in calls (`@tuple(…)`,
-      `@chem.total(…)`) are found as the tree's call nodes, not by
-      `BUILTIN_CALL` and `closingBracketAt` on the text (builtinCalls.ts), and
-      a `FunctionMember`'s `expand` gets its arguments split,
-      `expand(args: readonly string[])` (side by side first: 1,123 lines and 15
-      stray calls, none different). Next: a plot's dataset,
-      `(t, x)`, split from its parts (plot.ts `bracketedDataset`'s `splitArgs`);
-      `@solve` once the constants it expands are expanded on nodes; the
-      editor's grid (`tableText.ts`, `tableMenu.ts`) from the tree; then the
-      text helpers go.
 - [ ] `[low]` **The maths adapter's loose ends** (left from "Core, modules and
       the maths library", in CHANGELOG.md): the adapter throwing typed errors
       as it evaluates, rather than `mathsError` reading message text; and the
       ~70 comments in the core that name mathjs. (The tree's lexer mirroring
-      mathjs's reading of characters goes with "The syntax tree and semantic
-      layer", whose grammar reads expressions itself.)
-- [ ] `[medium]` **One harmonious structure** (2026-11-17, from the
-      codebase-wide audit). Remaining items:
-      - Step 5 sub-items: hovers (`BUILTIN_BEFORE`, `UNIT_PLACE`, a namespace
-        before a dot, `IN_BRACES`), which could read the token under the pointer
-        from the whole line; and braced names, `{dietz` (`BRACED_SO_FAR`),
-        which are chemistry's syntax, in prose too, so belong to a hook of the
-        module's for its own suggestions.
-      - Step 6: constants as `words()`, patterns with `src`/`named`, file by
-        file as each is touched.
+      mathjs's reading of characters goes with `TOKENS.md`'s step 3, whose
+      parser reads expressions itself.)
 - [ ] `[medium]` **MathScribe as a language** (looked over 2026-11-20):
-      Remaining items: (3) call signatures with one options syntax, from which
-      the ⚙, parameter hints, argument errors and the Reference come; new
-      syntax (literal tables) built as declared syntax from the start. ((4),
-      names and scopes in one pass, with places, is step 5 of "The syntax tree
-      and semantic layer".)
+      Remaining item: (3) call signatures with one options syntax, from which
+      the ⚙, parameter hints, argument errors and the Reference come, each
+      declared on the function's class (`TOKENS.md`, step 6c). New syntax
+      (literal tables) follows `TOKENS.md`'s "Adding syntax".
 - [ ] `[medium]` **Evaluate in a web worker**, if very long sheets still lag once
       typing pauses.
 - [ ] `[low]` **MathScribe in someone else's app** (2026-11-17):
@@ -558,34 +483,6 @@ tests, or the Create prompt:
       Known limit, to document rather than lift: modules install once per page
       (grammar, `@` members, lex rules and the line cache are page-wide), so
       several `<MathScribe />` share them and a module can't be uninstalled.
-- [ ] `[medium]` **Units read from the library's parts, not its text**
-      (2026-11-28, Emily; the guard's group C). Code outside the maths adapter
-      still parses mathjs's unit strings (`kg*m/s^2`, `(J)/(mol K)`, `mol*molEDTA`)
-      with patterns of its own, though the library's interface already gives a
-      quantity's units as parts (`unitParts`: name, prefix, power), so a change
-      of library would break them (CLAUDE.md: one maths adapter). The 39 cases
-      left in `src/lib/literals.test.ts`'s `KNOWN` are all these:
-      `unitTex` and `splitUnit` (core/tex.ts: normalising and typesetting a
-      unit, its numerator and denominator, label units and powers); the plot's
-      unit as plain text (series/plotGraph.ts); a unit's names split out for
-      species (chemistry/species.ts); how `readUnit` joins a unit's pieces
-      (core/literals.ts); and counting a unit's names (core/normalise.ts).
-      Instead: where there's a quantity, read its `unitParts`; where there's
-      only text (a unit as typed, `to km/h`), have the library read it into
-      parts (an interface function, e.g. `unitPartsOf(text)`), and typeset
-      from parts. Add to the interface what's missing (a part's place above
-      or below the line, a label unit). Behaviour-neutral, golden tests and
-      the visual check proving it; each file comes off `KNOWN` as it's done.
-
-- [ ] `[medium]` **A line's settings handed to chemistry's typesetting, not
-      set as page-wide state** (2026-12-09, from the codebase review).
-      `EngineModule.beginLine`, `useLineSettings` and `endLine` exist only so
-      chemistry can set and clear globals (`setSpeciesNames`,
-      `showSpeciesOnLine`: chemistry/module.ts) that its species' LaTeX reads.
-      Hand the sheet's species names and the line's display setting
-      (`m:formula`, `m:name`) to the typesetting where it's asked for, and the
-      three hooks and the globals go. Behaviour-neutral, golden tests proving it.
-
 - [ ] `[medium]` **`workParsed` in stages** (2026-12-09, from the codebase
       review). `Calculator.workParsed` (calculator.ts) is one 330-line method
       that runs a line's whole pipeline in order: its left-hand side and

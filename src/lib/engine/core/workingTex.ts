@@ -230,7 +230,10 @@ export class WorkingTex {
           const e = unwrap(node)
           if (isOp(e, OP.multiply)) return labelled(side === SIDE.right ? e.args[e.args.length - 1] : e.args[0], side)
           const name = isSymbol(e) ? e.name : isCall(e) ? e.fn.name : undefined
-          return name !== undefined && this.host.variable(name)?.label !== undefined
+          if (name === undefined) return false
+          const v = this.host.variable(name)
+          // (A series' row in a rule, Volume of NaOH_i, isn't a variable: it's shown by its series' display name.)
+          return v ? v.label !== undefined : this.host.shownName(this.seriesAliasOf(name)) !== undefined
         }
         const separator = (l: Expr, r: Expr) => (labelled(l, SIDE.right) || labelled(r, SIDE.left)
           ? PRODUCT_SIGN

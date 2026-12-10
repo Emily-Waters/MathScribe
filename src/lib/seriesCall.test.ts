@@ -112,6 +112,20 @@ describe('a series in square brackets', () => {
     expect(shown('x = [1500 m, 2 s]')).toMatch(/^x = \(1500 m, 2 s\)/)
   })
 
+  it('says how many rows of a condition kept as a series hold', () => {
+    expect(readable(lines('V = [1 mL, 2 mL, 3 mL, 4 mL]\nk = [2 mL <= V <= 3 mL]').at(-1)!.tex)).toMatch(/4 values\\text, 2 true$/)
+  })
+
+  it('reads a value off the data between two readings, with @interp', () => {
+    const src = 'V = [10.0 mL, 12.0 mL, 14.0 mL]\npH = [4.60, 4.73, 4.88]\n'
+    expect(readable(lines(`${src}p = @interp(V, pH, 12.15 mL)`).at(-1)!.tex)).toMatch(/^p = pH_2\+\\frac\(pH_3- pH_2\) \(12\.15 mL- V_2\)V_3- V_2 = .* = 4\.74$/)
+    expect(value(`${src}p = 2 * @interp(V, pH, 11 mL)`)).toBe('9.33')
+    // (Counting down too.)
+    expect(value('x = [3.0 m, 2.0 m, 1.0 m]\ny = [30. s, 20. s, 10. s]\np = @interp(x, y, 1.5 m)')).toBe('15 s')
+    expect(lines(`${src}p = @interp(V, pH, 20 mL)`).at(-1)!.error).toBe('20 mL is outside V\'s values: @interp only reads between two of them.')
+    expect(lines(`${src}p = @interp(V, pH)`).at(-1)!.error).toMatch(/^@interp takes/)
+  })
+
   it('counts a slice’s bound below 0 from the end, −1 the last member', () => {
     const source = 'm = [1.0 kg, 2.0 kg, 3.0 kg, 4.0 kg, 5.0 kg]\n'
     const listed = (slice: string) => shown(`${source}z = ${slice}`).replace(/^z = .* = \(/, '(')

@@ -25,6 +25,7 @@ export const VECTOR_TOPICS: readonly PlacedTopic[] = [
           'What\'s worked out from a vector is a vector, and so is a function\'s result when its body writes one '
             + '(f(x) = <x, 2*x>); a plain tuple stays a tuple.',
           'Each typed component keeps its own sig figs; what\'s worked out has the fewest of its components\'.',
+          'A 0 among components with units takes theirs, as 0 is 0 in any unit: <0, -2.0 N> adds to other forces.',
           '< starts a vector only where a value can start, and with a comma inside, so a < b is still a '
             + 'comparison.',
         ],

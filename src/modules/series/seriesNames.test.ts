@@ -39,6 +39,10 @@ describe("a series' display name", () => {
     expect(last(`${source}T = 2.0 s\nL_sec = @solve(T = 2 * pi * sqrt(L_sec / @g), L_sec)`).tex).not.toContain('Length')
   })
 
+  it('is set apart with × in a product, as a variable’s display name is', () => {
+    expect(last('M = 2.0 g/mL\nV:"Volume of NaOH" = [1.0 mL, 2.0 mL]\nm = [M * V]').tex).toMatch(/^m_\{i\} = M\\times \\text\{Volume of NaOH\}_\{i\}/)
+  })
+
   it('names the uncertainty of one of its values', () => {
     expect(last('d:"$x$" = [1.0 m pm 0.1 m, 2.0 m pm 0.1 m]\ndelta d[2]').tex).toMatch(/^\\delta x_\{2\} = /)
   })

@@ -141,11 +141,6 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       largest: `V_peak = V_mid[D == max(D)][1]` today, which works but reads
       as a trick. Something like `@argmax(V_mid, D)`, or `max(D)`'s member
       naming its row for another series.
-- [ ] `[medium]` **Interpolation: reading a value off the data** (2026-12-09).
-      The pH at half the equivalence volume (a titration's pKa) needs the
-      curve's value between two readings; today it's typed out by hand with
-      the readings' numbers, `pH[10] + (pH[11] - pH[10]) * (V_half - V_b[10]) /
-      (V_b[11] - V_b[10])`. Something like `@interp(V_b, pH, V_half)`.
 - [ ] `[medium]` **Marking a value on a plot** (2026-12-09): a vertical line at
       the equivalence volume, a horizontal one at pKa, or a labelled point.
       Today a two-point dataset does it (`V_line = [V_peak, V_peak]`, `pH_line =
@@ -192,8 +187,8 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       (2026-12-09). `Ka = 10^(-pKa) * 1 M` is 0.00002 M, one sig fig, as `1 M`
       is a measurement; `* 1.000 M` keeps them. A unit for a plain result,
       `10^(-pKa) to M` or a setting `Ka:M`, would say it without a made-up
-      number. With it, `Ka:sci` chose `(1.755 ± 0.017) × 10¹ µM`, a prefix and
-      a power of ten together (`Ka:sci:M` gives `1.755 × 10⁻⁵ M`).
+      number. (`Ka:sci` choosing a prefix and a power of ten together, `(1.755
+      ± 0.017) × 10¹ µM`, is fixed: see CHANGELOG.md.)
 
 ## 5. Editor and plots
 
@@ -404,12 +399,6 @@ tests, or the Create prompt:
         `(1 ± 9) × 10⁻⁴`, where its line shows `(0.01 ± 0.09) %`; `{{diff to
         percent}}` is needed. A variable made with `to` keeps that unit
         elsewhere.
-      - A product with a worded display name has no sign between: `M_KHP
-        Volume of NaOH_i` (`KHP.M * V_std`) reads as one phrase.
-      - A condition kept as a series, `keep = [16.00 mL <= V_b <= 24.00 mL]`,
-        is shown `(false, false, false, …, false, false)`: the rows it keeps are
-        in the middle, so its line says nothing. Showing the count kept, or the
-        rows, would.
       - A numeric `@solve` in a function's block, used as a plot's curve
         (`pH_model(V) = { p = @solve(V = V_b(p), p, 7) … }`), finds the root
         only near its guess: the curve is drawn in pieces, silently, the call
@@ -432,12 +421,10 @@ tests, or the Create prompt:
       mathjs's own `Unexpected type of argument in function addScalar …
       actual: Unit`. Worked around with `[theta_0 / 1 rad]`. An angle in rad
       could count as a number where one is added to it, or the error could
-      say to divide by 1 rad.
-- [ ] `[medium]` **A unitless 0 in a vector of quantities** (2026-12-09,
-      pendulum report): `W = <0, -m * @g>` is made, but `W + F_T` fails with
-      mathjs's `addScalar` message and `cross(pos, W)` with "The units don't
-      match". 0 is 0 in any unit, so it could take the others' (`<0 N, -m *
-      @g>` works); at least the error should name the component.
+      say to divide by 1 rad. Since 2026-12-09 the error is MathScribe's, "The
+      units don't match: … (or one with a unit and one without)", for a number
+      and any quantity (the library's `addScalar` type error read as
+      `unitsDiffer`); whether rad should count as a number is still open.
 - [ ] `[medium]` **Reciprocal seconds shown as hertz, newton metres as
       joules** (2026-12-09, pendulum report). A damping constant `gamma =
       -q.slope` (a fit of ln A against s) is `0.002112 Hz`, `omega_0 = 2 * pi
@@ -446,10 +433,6 @@ tests, or the Create prompt:
       library's simplification picks a named unit of the same dimension;
       s⁻¹ and N m should stay as they're made unless the sheet asks for Hz or
       J (a display unit, `gamma:1/s`, is the only way today).
-- [ ] `[medium]` **A vector's components each choose their own prefix**
-      (2026-12-09, pendulum report): `F_net = (−0.269 N, −97.8 mN)`. They
-      should share the first's unit, as a series' values now do
-      (series/table.ts's `sharedUnitCells`); vectors and tuples are the core's.
 - [ ] `[medium]` **A range's values shown with trailing points** (2026-12-09,
       pendulum report): `t_d = [0 s:300 s:30 s]` is shown `(0, 30., 60., …,
       300.) s`, in its table too, and `dt = t_d[2] - t_d[1]` as `30. s − 0 s

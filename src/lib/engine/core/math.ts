@@ -29,7 +29,20 @@ defineFunctions({ [FN.literal]: (text: string) => Number(text) })
  * work, and it's shown as (1.0, 2.0, 3.0) m. `@tuple(a, b, c) = …` unpacks one
  * into separate variables (see evaluateUnpack).
  */
-defineFunctions({ [TUPLE_FUNCTION]: (...values: Value[]) => tupleOf(values) })
+defineFunctions({ [TUPLE_FUNCTION]: (...values: Value[]) => tupleOfValues(values) })
+
+/**
+ * A tuple of values, a 0 among quantities of one kind given their unit (0 is 0
+ * in any): `<0, -m * @g>` is ⟨0 N, …⟩, so it adds to and crosses with other
+ * forces. Quantities of different kinds leave a 0 as it is.
+ */
+export function tupleOfValues(values: Value[]): ValueMatrix {
+  const quantities = values.filter(isQuantity) as Quantity[]
+  const [first] = quantities
+  if (!first || !quantities.every((q) => sameDimension(q, first))) return tupleOf(values)
+  const unit = unitText(first)
+  return tupleOf(values.map((v) => (v === 0 ? quantity(0, unit) : v)))
+}
 
 /**
  * `@inv(x)`: 1/x, units and species flipped with it (g/mol → mol/g). It's

@@ -5,6 +5,62 @@ active task list stays lean while preserving the full paper trail.
 
 ## Plots and data
 
+- [x] **A product with a worded display name has no sign** (2026-12-09, from "Rough edges seen in the titration report"):
+      A product with a worded display name has no sign between: `M_KHP
+      Volume of NaOH_i` (`KHP.M * V_std`) reads as one phrase.
+  Resolved (2026-12-09): a series' row in a rule, which isn't a variable,
+  is set apart with × when its series has a display name, as a variable with
+  one already was (workingTex.ts's product handler): `M × Volume of NaOH_i`.
+  seriesNames.test.ts.
+
+- [x] **A condition kept as a series says nothing** (2026-12-09, from "Rough edges seen in the titration report"):
+      A condition kept as a series, `keep = [16.00 mL <= V_b <= 24.00 mL]`,
+      is shown `(false, false, false, …, false, false)`: the rows it keeps are
+      in the middle, so its line says nothing. Showing the count kept, or the
+      rows, would.
+  Resolved (2026-12-09): a series of true and false says how many hold after
+  its count, `5 values, 3 true` (series.ts's `valuesWithCount`).
+  seriesCall.test.ts.
+
+- [x] **`:sci` chose a prefix and a power of ten together** (2026-12-09,
+      from "Giving a plain number a unit costs it its sig figs"): `Ka:sci`
+      was `(1.755 ± 0.017) × 10¹ µM`.
+  Resolved (2026-12-09): in scientific notation a quantity keeps its unit's
+  own prefix (valueTex.ts's `split`), as the power of ten says its size:
+  `1.754e-5 M`. engine.test.ts.
+
+- [x] **Interpolation: reading a value off the data** (2026-12-09).
+      The pH at half the equivalence volume (a titration's pKa) needs the
+      curve's value between two readings; today it's typed out by hand with
+      the readings' numbers, `pH[10] + (pH[11] - pH[10]) * (V_half - V_b[10]) /
+      (V_b[11] - V_b[10])`. Something like `@interp(V_b, pH, V_half)`.
+  Resolved (2026-12-09): `@interp(x, y, x_0)`, the series module's
+  interp.ts: a step at the settings stage writes each call out as the
+  straight line between the two readings either side of x_0, in their own
+  members, `pH[10] + (pH[11] - pH[10]) (V_half - V_b[10]) / (V_b[11] -
+  V_b[10])`, so the working shows which it used and units, sig figs and
+  uncertainties carry through; x may count up or down, and an x_0 outside
+  its values is an error. In the language tree, with an example;
+  seriesCall.test.ts. The titration report uses it (the same 4.741 ± 0.004).
+
+- [x] **A unitless 0 in a vector of quantities** (2026-12-09,
+      pendulum report): `W = <0, -m * @g>` is made, but `W + F_T` fails with
+      mathjs's `addScalar` message and `cross(pos, W)` with "The units don't
+      match". 0 is 0 in any unit, so it could take the others' (`<0 N, -m *
+      @g>` works); at least the error should name the component.
+  Resolved (2026-12-09): a tuple's or a vector's 0 among quantities of one
+  kind takes their unit (math.ts's `tupleOfValues`, which @tuple and the
+  vectors module both make tuples with), so `<0, -m * @g>` adds and crosses.
+  In the vectors' language tree; engine.test.ts.
+
+- [x] **A vector's components each choose their own prefix**
+      (2026-12-09, pendulum report): `F_net = (−0.269 N, −97.8 mN)`. They
+      should share the first's unit, as a series' values now do
+      (series/table.ts's `sharedUnitCells`); vectors and tuples are the core's.
+  Resolved (2026-12-09): valueTex.ts's `valuesTex` shows a tuple's
+  quantities of one kind in the first's unit as it's shown (`inFirstUnit`):
+  `⟨−0.269, −0.0978⟩ N`. engine.test.ts.
+
 - [x] **A series' display name lent to other names that start with its name**
       (2026-12-09, found writing `visual/pendulum.txt`). After `L:"Length" =
       […]`, the rows of `L_s:"String length"` in a rule were shown

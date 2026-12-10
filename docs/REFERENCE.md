@@ -550,6 +550,18 @@ shortest = min(t)
 spread = max(t) - min(t)
 ```
 
+@interp(x, y, x\_0) reads a value off the data: y where x is x\_0, on the straight line between the two readings either side of it, written out with their members, y\[k\] + (y\[k+1\] - y\[k\]) (x\_0 - x\[k\]) / (x\[k+1\] - x\[k\]).
+
+- x and y are series with the same rows; x may count up or down. x\_0 must be between two of x's values.
+- Units, sig figs and uncertainties carry through as for the formula it is, and the working shows which readings it used.
+- It works in a formula, 2 \* @interp(V, pH, V\_h), with a slice or a condition, but not in a function's body.
+
+```
+V = [10.0 mL, 12.0 mL, 14.0 mL]
+pH = [4.60, 4.73, 4.88]
+pH_half = @interp(V, pH, 12.15 mL)
+```
+
 Values listed in a formula can be added up or averaged where they are, without naming a series: x\_sum = \[1, 2, 3, 4, 5\].sum is written Σ\[1, 2, 3, 4, 5\] = 1 + 2 + 3 + 4 + 5 = 15; .avg is that sum over how many, Σ\[…\] / 5.
 
 - It's the sum written out, so its units, sig figs (the addition rule) and uncertainty are a sum's: a named value's pm carries through, and the mean has no standard error from their spread (name a series for that, t.avg).
@@ -1146,6 +1158,7 @@ f = @inv(T)
 - cross takes a vector of two components as one in the plane, its z 0: the cross of two is ⟨0, 0, z⟩.
 - What's worked out from a vector is a vector, and so is a function's result when its body writes one (f(x) = \<x, 2\*x\>); a plain tuple stays a tuple.
 - Each typed component keeps its own sig figs; what's worked out has the fewest of its components'.
+- A 0 among components with units takes theirs, as 0 is 0 in any unit: \<0, -2.0 N\> adds to other forces.
 - \< starts a vector only where a value can start, and with a comma inside, so a \< b is still a comparison.
 
 ```

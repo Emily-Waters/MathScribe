@@ -12,6 +12,11 @@ export const SERIES_CALL = {
   plot: 'plot',
 } as const
 
+/** The series' functions, written in an expression: `@interp(V_b, pH, V_half)`, the value read off between two readings. */
+export const SERIES_FUNCTION = {
+  interp: 'interp',
+} as const
+
 /**
  * A typed table's opener: `@table {`, or with its settings in brackets,
  * `@table(title "Observations", lines header) {`. Its rows follow, a line each,

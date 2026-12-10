@@ -134,10 +134,10 @@ rho_a = HOAc.m / V_a to g/L
 
 ## $\mathrm{p}K_a$ from the half-equivalence point
 
-> The pH halfway to equivalence is interpolated between the readings at 12.00 mL and 14.00 mL.
+> The pH halfway to equivalence is read off the curve between the two readings either side of it.
 
 V_half = V_eq / 2
-pKa_half = pH[10] + (pH[11] - pH[10]) * (V_half - V_b[10]) / (V_b[11] - V_b[10])
+pKa_half = @interp(V_b, pH, V_half)
 
 ## $\mathrm{p}K_a$ from a Henderson–Hasselbalch plot
 

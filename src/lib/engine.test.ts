@@ -293,6 +293,9 @@ describe('unit display', () => {
     expect(last('m = 40. T\na = 9.81 m/s^2\nE = m * a * 2.0 m to J').error)
       .toMatch(/^This is in .*, which can't be converted to J\. Check the units/)
     expect(last('x = 2.0 m + 3.0 s').error).toMatch(/^The units don't match: values in different units/)
+    // (A number and a quantity too, not the library's type error: an angle in rad is still a quantity.)
+    expect(last('x = 1 + 2.0 m').error).toMatch(/^The units don't match/)
+    expect(last('a = 0.50 rad\nx = 1 + a^2').error).toMatch(/^The units don't match/)
   })
 
   it('writes the micro prefix as µ, typed as u, µ or μ', () => {
@@ -515,6 +518,8 @@ describe('notation on the name', () => {
   it(':sci always shows scientific notation, with sig figs and units', () => {
     expect(value('N:sci = 15.0 * 12.0')).toBe('1.80e2')
     expect(value('E:sci:2:J = 2500. N * 1.00 m')).toBe('2.5e3 J')
+    // (Its power of ten says the size, so no prefix as well: not 1.754e1 µM.)
+    expect(value('Ka:sci = 10^(-4.756) * 1.000 M')).toBe('1.754e-5 M')
   })
 
   it(':dec always shows plain digits', () => {
@@ -627,6 +632,18 @@ describe('vectors', () => {
     expect(shown('r = <1.00 m, 2.00 m>')).toBe('r⃗ = ⟨1.00 m, 2.00 m⟩ = ⟨1.00, 2.00⟩ m')
     // A typed value keeps its unit: N, not kN.
     expect(shown('P = <3000., 4000.> N')).toBe('P⃗ = ⟨3000., 4000.⟩ N')
+  })
+
+  it('show their components in the first’s unit, not each with its own prefix', () => {
+    expect(shown('F = <-0.269 N, -0.0978 N>')).toBe('F⃗ = ⟨-0.269 N, -0.0978 N⟩ = ⟨-0.269, -0.0978⟩ N')
+    expect(shown('q = @tuple(1.0 m, 2.0 s)')).toBe('q = (1.0 m, 2.0 s)')
+  })
+
+  it('give a 0 component the others’ unit, so it adds and crosses with them', () => {
+    expect(shown('W = <0, -2.0 N>\nF = <1.0 N, 1.0 N>\nS = W + F')).toMatch(/= ⟨1\.0, -1\.0⟩ N$/)
+    expect(shown('r = <1.0 m, 0>\nW = <0, -2.0 N>\nt = cross(r, W)')).toMatch(/-2\.0⟩ J$/)
+    // (Shown in the unit of the first that isn't 0: N, not the g m/s² the 0 was given.)
+    expect(shown('m = 85.2 g\nW = <0, -m * @g>')).toMatch(/= ⟨0\.000, -0\.836⟩ N$/)
   })
 
   it('have an arrow over their names, wherever they’re shown', () => {

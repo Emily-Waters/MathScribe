@@ -24,6 +24,7 @@ import { SeriesForm, SeriesShownForm, UnpackedSeriesForm, rowFunctionBody } from
 import { TableForm } from './table.ts'
 import { WhereStep } from './where.ts'
 import { ExtremeStep, PICKED_FUNCTIONS, namedPicks, pickedTex } from './extremes.ts'
+import { InterpFunction, InterpStep } from './interp.ts'
 import { LIST_STAT_FUNCTIONS, ListStatStep, listStatTex, namedListStats } from './listStats.ts'
 import { tableMenu } from './tableMenu.ts'
 import { memberLabelsExtension } from './memberLabels.ts'
@@ -59,7 +60,7 @@ export class SeriesModule extends EngineModule implements ReadsLines {
    * the largest or smallest of a series' values, `max(t)`, as the member it is (extremes.ts); and a list's
    * square brackets in a line's maths, said plainly (brackets.ts).
    */
-  override readonly lineSteps: readonly LineStep[] = [new ListStatStep(LINE_STAGE.members), new ListStatStep(LINE_STAGE.settings), new WhereStep(), new ExtremeStep(), new StrayBracketsStep()]
+  override readonly lineSteps: readonly LineStep[] = [new ListStatStep(LINE_STAGE.members), new ListStatStep(LINE_STAGE.settings), new WhereStep(), new ExtremeStep(), new InterpStep(), new StrayBracketsStep()]
 
   /** The functions `max(t)` and `min(t)` stand for once they've picked their member (extremes.ts), and a list's `.sum` and `.avg` (listStats.ts). */
   override functions() {
@@ -126,6 +127,7 @@ export class SeriesModule extends EngineModule implements ReadsLines {
         'Series side by side, one row per number; name = … works out a column row by row', '@table(t, x, v = x / t)'),
       new LineFormMember(SERIES_CALL.plot, 't, x; fit linear',
         'Graph series against another, with error bars; fit linear adds a best-fit line (p.slope, p.intercept)', 'p = @plot(t, x; fit linear)'),
+      new InterpFunction(),
     ]
   }
 }

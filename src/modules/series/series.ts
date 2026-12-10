@@ -45,6 +45,8 @@ const SERIES_TEX = {
   gap: '\\ldots',
   equals: ' = ',
   count: (n: number) => `\\quad \\text{${n} value${n === 1 ? '' : 's'}}`,
+  /** How many of a condition's values hold: `, 10 true`. */
+  holding: (n: number) => `\\text{, ${n} true}`,
 } as const
 
 /** Most values a range can make (a step too small for its span is more likely a slip than a wish). */
@@ -164,8 +166,16 @@ export function inRowI(host: ModuleHost, ids: Iterable<string>): Map<string, Map
   return new Map([...ids].map((id) => [id, new Map([[0, row(id)]])]))
 }
 
-/** A series' values and how many there are: `(1.52, 1.48) s   2 values`, its result. */
-const valuesWithCount = (host: ModuleHost, members: string[]) => `${valuesTex(host, members)}${SERIES_TEX.count(members.length)}`
+/**
+ * A series' values and how many there are: `(1.52, 1.48) s   2 values`, its
+ * result. A condition's, true or false in each row, says how many hold too, as
+ * its values alone may not show it (the rows kept in the middle of a long one).
+ */
+function valuesWithCount(host: ModuleHost, members: string[]): string {
+  const values = members.map((m) => host.value(m))
+  const holding = values.every((v) => typeof v === 'boolean') ? SERIES_TEX.holding(values.filter(Boolean).length) : ''
+  return `${valuesTex(host, members)}${SERIES_TEX.count(members.length)}${holding}`
+}
 
 /**
  * A series' line, showing what its steps (`@steps`) say, as any line does: its

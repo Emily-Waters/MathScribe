@@ -7,9 +7,9 @@
  * inLook). (Typesetting an expression, the working, is the Calculator's.)
  */
 import { EXACT, MAX_DIGITS, formatExact, formatSigFigs, formatWithUncertainty } from '../../maths/sigfigs.ts'
-import { VALUE_THEN_UNIT, type Notation } from '../../syntax.ts'
+import { NOTATION, VALUE_THEN_UNIT, type Notation } from '../../syntax.ts'
 import {
-  exprTex, formatValue, isQuantity, isValueMatrix, magnitude, parse, valuesOf, withFixedPrefix, type Quantity, type ValueMatrix,
+  convert, exprTex, formatValue, isQuantity, isValueMatrix, magnitude, parse, valuesOf, withFixedPrefix, type Quantity, type ValueMatrix,
 } from '../../maths/library/index.ts'
 import { isTuple } from './math.ts'
 import { firstAnswer, type EngineModule, type TupleLook } from './module.ts'
@@ -119,7 +119,9 @@ export class ValueTex {
         const m = VALUE_THEN_UNIT.exec(formatValue(q, { precision: MAX_DIGITS }))
         return m ? { x: Number(m[1]), unit: m[2] } : null
       }
-      let p = read(displayUnit(value))
+      // In scientific notation the power of ten says the size, so the unit keeps its own prefix: 1.755 × 10⁻⁵ M,
+      // not 1.755 × 10¹ µM, a prefix and a power together.
+      let p = read(this.notation === NOTATION.sci ? withFixedPrefix(value) : displayUnit(value))
       if (!p) return null
       // The library's prefix can leave more digits before the point than the value has sig figs: 0.07 s at
       // one is 70 ms, which only 7e1 ms can write. The unit's own prefix then reads better, 0.07 s, if it
@@ -215,11 +217,31 @@ export class ValueTex {
   }
 
   /**
+   * Quantities of one kind each in the first's unit as it's shown (the first not 0), so they
+   * share it (the library would choose each its own prefix: ⟨−0.269 N, −97.8 mN⟩);
+   * anything else as it is.
+   */
+  private inFirstUnit(values: unknown[], shown: { sf: number; forced: boolean; notation?: Notation }[]): unknown[] {
+    if (values.length < 2 || !values.every(isQuantity)) return values
+    // (The first that isn't 0: a 0's unit is only the others', as written, g m/s² for a weight's N.)
+    const at = Math.max(0, values.findIndex((v) => magnitudeOf(v) !== 0))
+    const unit = this.inNotation(shown[at].notation, () => this.split(values[at], shown[at].sf, shown[at].forced))?.unit
+    if (unit === undefined) return values
+    try {
+      return values.map((v) => convert(v as Quantity, unit))
+    } catch {
+      // (Not all of one kind: each in its own.)
+      return values
+    }
+  }
+
+  /**
    * Values in a tuple's brackets, each at its own sig figs and notation (as
    * unpacked names can declare). In a module's `look`, as it draws it: a vector,
    * ⟨3.0, 4.0⟩ N, or with unit vectors, (3.0 î + 4.0 ĵ) N.
    */
-  valuesTex(values: unknown[], shown: { sf: number; forced: boolean; notation?: Notation }[], look?: TupleLook): string {
+  valuesTex(given: unknown[], shown: { sf: number; forced: boolean; notation?: Notation }[], look?: TupleLook): string {
+    const values = this.inFirstUnit(given, shown)
     const parts = values.map((v, i) => this.inNotation(shown[i].notation, () => this.split(v, shown[i].sf, shown[i].forced)))
     const unit = parts[0]?.unit
     const shared = values.length > 0 && parts.every((p) => p && p.unit === unit)

@@ -95,6 +95,8 @@ export * from './maths/library/index.ts'
 // known from the start are its EngineModule.units.)
 export { declareUnit, type UnitDeclaration } from './engine/core/module.ts'
 export { EXACT } from './maths/sigfigs.ts'
+// (tupleOfValues: a tuple, as @tuple and a vector make one: a 0 among quantities in their unit.)
+export { tupleOfValues } from './engine/core/math.ts'
 export { POLYNOMIAL_KIND, Solver, contains, countOccurrences } from './maths/solve.ts'
 export { isRealValue, magnitudeOf, normalise, sameValue, withMagnitude } from './engine/core/normalise.ts'
 export {

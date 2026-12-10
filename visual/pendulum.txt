@@ -159,7 +159,7 @@ decrement.avg
 m = 85.2 g pm 0.1 g
 theta_r = 20.0 deg
 L_r = L[7]
-W = <0 N, -m * @g>
+W = <0, -m * @g>
 F_T = m * @g * cos(theta_r) * <-sin(theta_r), cos(theta_r)>
 F_net = W + F_T
 F_mag = norm(F_net)

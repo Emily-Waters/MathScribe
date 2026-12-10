@@ -152,6 +152,22 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         }],
       },
       {
+        explain: '@interp(x, y, x_0) reads a value off the data: y where x is x_0, on the straight line between '
+          + 'the two readings either side of it, written out with their members, y[k] + (y[k+1] - y[k]) (x_0 - x[k]) / (x[k+1] - x[k]).',
+        rules: [
+          'x and y are series with the same rows; x may count up or down. x_0 must be between two of x\'s values.',
+          'Units, sig figs and uncertainties carry through as for the formula it is, and the working shows which readings it used.',
+          'It works in a formula, 2 * @interp(V, pH, V_h), with a slice or a condition, but not in a function\'s body.',
+        ],
+        examples: [{
+          source: [
+            'V = [10.0 mL, 12.0 mL, 14.0 mL]',
+            'pH = [4.60, 4.73, 4.88]',
+            'pH_half = @interp(V, pH, 12.15 mL)',
+          ].join('\n'),
+        }],
+      },
+      {
         explain: 'Values listed in a formula can be added up or averaged where they are, without naming a series: '
           + 'x_sum = [1, 2, 3, 4, 5].sum is written Σ[1, 2, 3, 4, 5] = 1 + 2 + 3 + 4 + 5 = 15; .avg is that sum over how many, Σ[…] / 5.',
         rules: [

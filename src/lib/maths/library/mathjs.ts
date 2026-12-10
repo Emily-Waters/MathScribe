@@ -594,7 +594,7 @@ export function mathsError(problem: unknown): MathsError {
   if (name !== undefined) return { kind: MATHS_ERROR.undefinedName, name }
   const fn = MATHJS_SAYS.undefinedFunction.exec(message)?.[1]
   if (fn !== undefined) return { kind: MATHS_ERROR.undefinedFunction, name: fn }
-  if (MATHJS_SAYS.unitsDiffer.test(message)) return { kind: MATHS_ERROR.unitsDiffer }
+  if (MATHJS_SAYS.unitsDiffer.test(message) || MATHJS_SAYS.numberAndUnit.test(message)) return { kind: MATHS_ERROR.unitsDiffer }
   const conversion = MATHJS_SAYS.cannotConvert.exec(message)
   if (conversion) return { kind: MATHS_ERROR.cannotConvert, to: conversion[1], from: conversion[2] }
   if (MATHJS_SAYS.syntax.test(message)) return { kind: MATHS_ERROR.syntax, message }

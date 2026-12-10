@@ -51,7 +51,7 @@ describe('the tree', () => {
   })
 
   it('reserves the names at the top that aren’t constants', () => {
-    expect(BUILTINS.members.map((m) => m.name).filter(isReservedConstantName).sort()).toEqual(['chem', 'constants', 'formula', 'import', 'inv', 'latex', 'layout', 'name', 'plot', 'references', 'scope', 'solve', 'steps', 'table', 'text', 'tuple', 'vector'])
+    expect(BUILTINS.members.map((m) => m.name).filter(isReservedConstantName).sort()).toEqual(['chem', 'constants', 'formula', 'import', 'interp', 'inv', 'latex', 'layout', 'name', 'plot', 'references', 'scope', 'solve', 'steps', 'table', 'text', 'tuple', 'vector'])
     expect(isReservedConstantName('c')).toBe(false)
   })
 

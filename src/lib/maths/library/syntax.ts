@@ -47,6 +47,8 @@ export const MATHJS_SAYS = {
   undefinedName: regex(src`^${UNDEFINED_SYMBOL} (\S+)$`),
   undefinedFunction: regex(src`^Undefined function (\S+)$`),
   unitsDiffer: regex(src`^Units do not match$`),
+  /** A number and a quantity added, subtracted or compared (1 + 2 m): the library's type error, naming its function. */
+  numberAndUnit: regex(src`^Unexpected type of argument in function (?:add|subtract|compare|equal|unequal|smaller|larger)\w* .*\bUnit\b`),
   cannotConvert: regex(src`^Units do not match \('(.+)' != '[-+\d.e]+\s*(.*)'\)$`),
   /** Text it couldn't read as an expression: each such message ends with where, in the text it was given. */
   syntax: regex(src`\(char \d+\)$`),

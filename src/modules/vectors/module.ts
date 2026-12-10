@@ -7,7 +7,7 @@
  * written and shown.
  */
 import {
-  ARGUMENT_JOIN, type DerivedVariable, EngineModule, type Expansion, FunctionMember, type Member, tupleOf, type Value, type CallExpr, type Expr,
+  ARGUMENT_JOIN, type DerivedVariable, EngineModule, type Expansion, FunctionMember, type Member, tupleOfValues, type Value, type CallExpr, type Expr,
   type ModuleGrammar, type ModuleHost, needsBrackets, type PartWriter, SETTING_PLACE, type SettingPlace, SIDE, libraryFunction,
 } from '../../lib/plugin.ts'
 import { componentsOf } from './components.ts'
@@ -54,7 +54,7 @@ export class VectorModule extends EngineModule {
    */
   override functions() {
     return {
-      adding: { [VECTOR_FUNCTION]: (...values: Value[]) => tupleOf(values) },
+      adding: { [VECTOR_FUNCTION]: (...values: Value[]) => tupleOfValues(values) },
       replacing: { [CROSS]: crossProduct(libraryFunction(CROSS)) },
     }
   }

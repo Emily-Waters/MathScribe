@@ -103,11 +103,11 @@ c_b = c_NaOH.avg               // mean, ± its standard error
 
 > Each slope is taken between neighbouring readings and placed at the midpoint of its interval.
 
-dV = [V_b[2:] - V_b[:31]]
-dpH = [pH[2:] - pH[:31]]
-V_mid:"Midpoint volume" = [(V_b[2:] + V_b[:31]) / 2]
+dV = [V_b[2:] - V_b[:-2]]
+dpH = [pH[2:] - pH[:-2]]
+V_mid:"Midpoint volume" = [(V_b[2:] + V_b[:-2]) / 2]
 D:"$\Delta\mathrm{pH}/\Delta V$" = [dpH / dV]
-@plot(V_mid, D; style both, legend off, ylabel "Slope of pH", title "First derivative of the titration curve")
+@plot(V_mid, D; style both, legend off, title "First derivative of the titration curve")
 D_max = max(D)
 V_peak = V_mid[D == max(D)][1]
 V_eq = V_peak pm 0.10 mL       // half the 0.20 mL step either side
@@ -168,7 +168,7 @@ V_t = V_m[in_plot]
 pH_t:"Model" = pH_m[in_plot]
 V_line = [V_peak, V_peak]
 pH_line:"Equivalence point" = [2.00, 13.00]
-@plot((V_t, pH_t), (V_line, pH_line), (V_b, pH); style both, uncertainty off, legend bottom right, xlabel "Volume of NaOH", ylabel "pH", colour pH_t points grey, colour pH_t line grey, colour pH_line line red, colour pH_line points red, colour pH points blue, colour pH line blue, title "Titration curve of acetic acid with NaOH")
+@plot((V_t, pH_t), (V_line, pH_line), (V_b, pH); style both, uncertainty off, legend bottom right, xlabel "Volume of NaOH", ylabel "pH", style pH_t lines, style pH_line lines, colour pH_t line grey, colour pH_line line red, colour pH points blue, colour pH line blue, title "Titration curve of acetic acid with NaOH")
 
 ## Comparison with the literature
 

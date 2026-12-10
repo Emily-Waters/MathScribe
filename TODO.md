@@ -136,54 +136,20 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       import `.xlsx`.
 - [ ] `[medium]` **Text columns** in imported data (labels, categories), to
       group and filter by.
-- [ ] `[medium]` **A formula in a plot's axis label, drawn as one** (2026-11-28,
-      found in the visual check). A display name with a species in it, `n:"Count
-      of {CuSO4}"`, labels its axis `Count of {CuSO4}`, braces and all, in the
-      plot as it's drawn (series/plotGraph.ts's `axisLabel`, the Rendered tab and
-      the Word export's picture); the LaTeX export's pgfplots label shows
-      Count of CuSO₄. The drawing's label text should go through the modules'
-      notation, as the LaTeX does (a module's way of writing a formula as text:
-      a hook on `EngineModule` if there's none yet), so a formula reads CuSO₄
-      there too. In `visual/showcase.txt` already (its log plot), so the visual
-      check shows the fix. Found again (2026-12-09, `visual/titration.txt`):
-      a display name in `$…$`, `D:"$\Delta\mathrm{pH}/\Delta V$"`, labels the
-      Word picture's axis with the raw LaTeX, `$\Delta\mathrm{pH}/\Delta V$`
-      (the LaTeX export draws it). Worked around there with `ylabel "…"`.
-- [ ] `[medium]` **A statistic in a condition, `x[t > t.avg]`** (2026-12-09):
-      `In x[t > t.avg]: Undefined symbol t.avg`, where `[t - t.avg]` in a rule
-      works (`a = t.avg` first, then `x[t > a]`, does too). A condition is worked
-      out with `evaluateExpression` (where.ts), which skips the line's steps
-      that make a statistic; a rule's rows go through `evaluateLine`.
 - [ ] `[medium]` **An argmax: the x where y is greatest** (2026-12-09). A
       titration's equivalence point is the midpoint volume where the slope is
       largest: `V_peak = V_mid[D == max(D)][1]` today, which works but reads
       as a trick. Something like `@argmax(V_mid, D)`, or `max(D)`'s member
       naming its row for another series.
-- [ ] `[medium]` **Neighbouring differences and slices to the end**
-      (2026-12-09). A slice's bounds must be typed numbers: `pH[2:N]` with `N =
-      V_b.count` is an error, so a first derivative hard-codes the count,
-      `[pH[2:] - pH[:31]]`. A negative bound from the end (`pH[:-1]`) or a
-      `@diff(pH)` would make it general.
 - [ ] `[medium]` **Interpolation: reading a value off the data** (2026-12-09).
       The pH at half the equivalence volume (a titration's pKa) needs the
       curve's value between two readings; today it's typed out by hand with
       the readings' numbers, `pH[10] + (pH[11] - pH[10]) * (V_half - V_b[10]) /
       (V_b[11] - V_b[10])`. Something like `@interp(V_b, pH, V_half)`.
-- [ ] `[medium]` **A style for each series of a plot** (2026-12-09). A model
-      worked out as a series is drawn with points like the data (`style` is
-      the plot's): a titration's 99-point model curve is a thick dotted band.
-      `style V_t lines`, as `colour V_t line grey` already works. A function
-      curve is always a line, but a model that's only explicit the other way
-      round (volume from pH) can't be one.
 - [ ] `[medium]` **Marking a value on a plot** (2026-12-09): a vertical line at
       the equivalence volume, a horizontal one at pKa, or a labelled point.
       Today a two-point dataset does it (`V_line = [V_peak, V_peak]`, `pH_line =
       [2.00, 13.00]`), with points at both ends and a row in the legend.
-- [ ] `[medium]` **An axis tick at 0 is printed `-5.55112e-16`** (2026-12-09),
-      in both exports and the Rendered tab: the x axis of a plot from −0.7 to
-      0.7 (a Henderson–Hasselbalch plot). Ticks should snap to the step's
-      multiples. The same axis is labelled `[×10⁻¹]`, its ticks −8 … 8, where
-      −0.8 … 0.8 would read better for a plain number.
 - [ ] `[low]` **A row's subscript on a display name that ends in a power**
       (2026-12-09): `G:"$V_b \cdot 10^{-\mathrm{pH}}$" = [V_g * 10^(-pH)]` is
       shown `V_b · 10_i^{−pH}`, the row's i on the 10. A display name that's
@@ -358,11 +324,6 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       its sum out, `(0.10 s − 0.30 s)(0.051 m − 0.15 m) + … + (0.50 s − 0.30 s)(0.248 m − …`,
       and the step with the values in goes off the page in both LaTeX (page 3)
       and Word (page 4): it isn't broken across lines as other long steps are.
-- [ ] `[low]` **A plot's axis label in Word shows chemistry's braces** (2026-12-09,
-      seen in `npm run visual`): the showcase's `Count of {CuSO4}` axis is drawn
-      with the braces as typed in Word's picture of the plot (page 7), where
-      LaTeX's shows CuSO₄. The picture's labels need the modules' markup
-      (markupText), as the LaTeX plot's have.
 - [ ] `[low]` **A unit wraps apart in Word** (2026-12-09, seen in `npm run
       visual`): `Speed v_x,i = x_i / t_i`, a series too long for the line, has
       its unit split as `m` and `/s` across the break (page 4). A unit should
@@ -434,9 +395,6 @@ tests, or the Create prompt:
         (`[2.88 pm 0.02, 3.44 pm 0.02, …]`, `[0.5105 g {KHC8H4O4}, …]`):
         `[…] pm 0.02` and `[…] {X}` are errors. With 32 pH readings it was
         left out.
-      - A series' values each choose their own prefix: `ΔpH/ΔV = (0.56 mL⁻¹,
-        0.27 mL⁻¹, …, 40. L⁻¹, 28 L⁻¹)`, and `[10^(-h) * 1 M]` is `(3 mM, 1 mM,
-        0.0003 M, …, 1 pM, 3 × 10⁻¹³ M)`. They should share the first's unit.
       - A long series line runs past the LaTeX page's right margin (`X = (…,
         0.668 ± 0.010)  10 values`, its count cut off) rather than breaking.
       - A table of series with long headers overlaps in LaTeX (`Mass of KHP [g
@@ -467,6 +425,63 @@ tests, or the Create prompt:
       its rows `t_{t>2.30 s,1}`; `F = m a` in `@formula`, after `m = 2.0
       kg`, is drawn `m × a` (the product's × chosen by m's value, which a
       formula shouldn't look at).
+- [ ] `[medium]` **An angle in radians isn't a plain number** (2026-12-09,
+      `visual/pendulum.txt`, `VISUAL_SHEET=pendulum npm run visual`). The
+      large-amplitude series `1 + θ²/16 + 11θ⁴/3072` needs θ as a number:
+      `x = [theta_0 to rad]` keeps rad as a unit, so `1 + x^2 / 16` fails with
+      mathjs's own `Unexpected type of argument in function addScalar …
+      actual: Unit`. Worked around with `[theta_0 / 1 rad]`. An angle in rad
+      could count as a number where one is added to it, or the error could
+      say to divide by 1 rad.
+- [ ] `[medium]` **A unitless 0 in a vector of quantities** (2026-12-09,
+      pendulum report): `W = <0, -m * @g>` is made, but `W + F_T` fails with
+      mathjs's `addScalar` message and `cross(pos, W)` with "The units don't
+      match". 0 is 0 in any unit, so it could take the others' (`<0 N, -m *
+      @g>` works); at least the error should name the component.
+- [ ] `[medium]` **Reciprocal seconds shown as hertz, newton metres as
+      joules** (2026-12-09, pendulum report). A damping constant `gamma =
+      -q.slope` (a fit of ln A against s) is `0.002112 Hz`, `omega_0 = 2 * pi
+      / T` is `3.473 Hz`, and a series of decrements is in mHz while its mean
+      is in s⁻¹; a torque, `cross(pos, W)`, is `(0, 0, −0.232) J`. The
+      library's simplification picks a named unit of the same dimension;
+      s⁻¹ and N m should stay as they're made unless the sheet asks for Hz or
+      J (a display unit, `gamma:1/s`, is the only way today).
+- [ ] `[medium]` **A vector's components each choose their own prefix**
+      (2026-12-09, pendulum report): `F_net = (−0.269 N, −97.8 mN)`. They
+      should share the first's unit, as a series' values now do
+      (series/table.ts's `sharedUnitCells`); vectors and tuples are the core's.
+- [ ] `[medium]` **A range's values shown with trailing points** (2026-12-09,
+      pendulum report): `t_d = [0 s:300 s:30 s]` is shown `(0, 30., 60., …,
+      300.) s`, in its table too, and `dt = t_d[2] - t_d[1]` as `30. s − 0 s
+      = 30. s`. Each value takes 300's sig figs, so 30 gets a point to say its
+      zero counts. A range's steps are exact: its values could be shown
+      plainly, or to the from's and step's decimal places.
+- [ ] `[low]` **Rough edges seen in the pendulum report** (2026-12-09,
+      `visual/pendulum.txt`):
+      - A mean of a name of several letters, `small.avg`, has its bar over the
+        first letter in LaTeX (`\bar{small}`); Word draws it over all of it.
+      - A condition on a series with a subscript and a display name,
+        `small = T_a[theta_0 <= 15 deg]`, is shown `T_{a_{Release angle ≤
+        15°}}`: a subscript inside a subscript, and not by T_a's display name,
+        Period.
+      - A function's parameter named like a series takes the series' display
+        name: `T_model(L) = 2 * pi * sqrt(L / g)`, after `L:"Length" = […]`, is
+        shown `T_0 = 2π √(Length/g)`. And a function's curve on a plot is in the
+        legend by its name, `T_model`, not its display name, T₀.
+      - A number before a function is typeset without a space: `0.0053024 *
+        sin(phi)^2` is `0.0053024sin(φ)²`.
+      - A unit of degrees in a Word table header has a wide gap: `Release
+        angle [  °]`.
+      - A plain sentence without `>` is read as maths, and the error doesn't
+        say so: `The intercept should be zero: it is {{p.intercept}}, …` gives
+        "… can't come straight after is". It could suggest `>` or `@text`.
+      - `{{diff}}` after `diff = … to percent` shows the fraction again (seen
+        in the titration report): `{{diff to percent}}` was needed twice.
+      - The exact large-amplitude period needs the complete elliptic integral
+        K(k) (or an iteration such as the arithmetic–geometric mean, which a
+        function can't loop for); only the series can be written.
+      - A fit through the origin (the existing `fit proportional` item) is what
+        T² against L wants: the intercept is fitted, then checked against 0.
 
 - [ ] `[high]` **The syntax tree and semantic layer** (2026-11-28, Emily;
       design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).

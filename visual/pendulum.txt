@@ -1,0 +1,204 @@
+@layout.titlepage {
+    The simple pendulum
+    Measuring g, the large-amplitude correction and the damping of a pendulum
+
+    A. Student
+    PHYS 102 Mechanics Laboratory, Experiment 3
+    9 December 2026
+}
+
+# Introduction
+
+@text {
+    A mass on a light string, swinging through small angles, is close to a simple harmonic
+    oscillator. Its period depends only on its length and the local acceleration due to gravity
+    @cite[1]:
+
+    $$T_0 = 2\pi\sqrt{\frac{L}{g}}$$
+
+    so timing the pendulum at several lengths and plotting $T^2$ against $L$ gives a straight line
+    through the origin whose slope is $4\pi^2/g$. The small-angle formula is only an approximation:
+    at a larger amplitude $\theta_0$ the period grows, and to fourth order @cite[2]
+
+    $$\frac{T}{T_0} \approx 1 + \frac{\theta_0^2}{16} + \frac{11\,\theta_0^4}{3072}$$
+
+    A real pendulum also loses energy to air resistance and to the support, so its amplitude decays.
+    For light damping the decay is exponential, $\theta(t) = \theta_0 e^{-\gamma t}$, and the quality
+    factor of the oscillator is $Q = \omega_0 / (2\gamma)$ @cite[3].
+
+    This report measures $g$, compares it with the value predicted for the laboratory's latitude
+    by the international gravity formula @cite[4], tests the large-amplitude correction, and finds the
+    damping constant and quality factor of the pendulum.
+}
+
+@formula {
+    T_0 = 2 pi sqrt(L / g)
+    T^2 = (4 pi^2 / g) L
+    theta(t) = theta_0 e^(-gamma t)
+}
+
+# Procedure and method
+
+@text(## Apparatus) {
+    - A steel bob on a light inextensible string, clamped between two plates at the top.
+    - A metre rule (±1 mm), a vernier caliper (±0.02 mm) and a protractor (±1°).
+    - A hand-held stopwatch; the reaction time of starting and stopping it is taken as ±0.2 s.
+}
+
+@text(## Method) {
+    1. Measure the bob's diameter five times with the caliper, turning it between readings.
+    2. Set the string length, from the clamp to the top of the bob, to 20.0 cm.
+    3. Pull the bob aside by 5° and release it. After a few swings, time 20 complete oscillations.
+    4. Repeat for string lengths up to 90.0 cm, in steps of 10.0 cm.
+    5. At a string length of 80.0 cm, time 10 oscillations at release angles from 5° to 60°.
+    6. Release the bob from 20° and read its amplitude against the protractor every 30 s for 5 min.
+}
+
+@text(## Method of analysis) {
+    The length of the pendulum is measured to the centre of the bob, so the bob's radius is added to
+    each string length. A weighted straight-line fit of $T^2$ against $L$ gives the slope
+    $k = 4\pi^2/g$, and so $g = 4\pi^2/k$; the intercept should be zero within its uncertainty.
+
+    The damping constant is the negative slope of $\ln\theta$ against time. As a check, the
+    logarithmic decrement between neighbouring readings, $\ln(\theta_n / \theta_{n+1})$, divided by the
+    30 s between them, gives the same constant without a fit.
+}
+
+# Data
+
+## The bob
+
+d:"Diameter" = [25.42 mm, 25.38 mm, 25.40 mm, 25.44 mm, 25.36 mm]
+r = d.avg / 2
+
+## Period against length
+
+@layout.hidden {
+    n_osc = 20
+}
+L_s:"String length" = [20.0 cm pm 0.1 cm, 30.0 cm pm 0.1 cm, 40.0 cm pm 0.1 cm, 50.0 cm pm 0.1 cm, 60.0 cm pm 0.1 cm, 70.0 cm pm 0.1 cm, 80.0 cm pm 0.1 cm, 90.0 cm pm 0.1 cm]
+t_20:"Time for 20 swings" = [18.51 s pm 0.2 s, 22.46 s pm 0.2 s, 25.77 s pm 0.2 s, 28.75 s pm 0.2 s, 31.45 s pm 0.2 s, 33.90 s pm 0.2 s, 36.25 s pm 0.2 s, 38.31 s pm 0.2 s]
+@table(L_s, t_20; lines header, title "Time for 20 oscillations at each string length")
+
+## Period against amplitude
+
+theta_0:"Release angle" = [5 deg, 10 deg, 15 deg, 20 deg, 30 deg, 40 deg, 50 deg, 60 deg]
+t_10:"Time for 10 swings" = [18.09 s, 18.10 s, 18.14 s, 18.22 s, 18.40 s, 18.66 s, 19.00 s, 19.47 s]
+
+## Amplitude against time
+
+t_d:"Time" = [0 s:300 s:30 s]
+A:"Amplitude" = [20.1 deg, 18.7 deg, 17.6 deg, 16.5 deg, 15.5 deg, 14.7 deg, 13.7 deg, 12.8 deg, 12.1 deg, 11.3 deg, 10.6 deg]
+@table(t_d, A; lines header, title "Amplitude of the free oscillation")
+
+# Calculations
+
+## The acceleration due to gravity
+
+L:"Length" = [L_s + r]
+T:"Period" = [t_20 / n_osc]
+T2:"$T^2$" = [T^2]
+@table(L, T, T2; lines header, title "Length and period of the pendulum")
+
+p = @plot(L, T2; fit linear, x from 0, y from 0, legend off, title "Square of the period against length")
+
+k = p.slope
+g = 4 * pi^2 / k
+delta g =
+
+> The intercept should be zero: it is {{p.intercept}}, so any offset in the measured lengths is small.
+
+@scope(## The model against the data) {
+    T_model(L):"$T_0$" = 2 * pi * sqrt(L / g)
+    @plot(L, T, T_model; legend top left, title "Period against length, with the model")
+}
+
+## Comparison with the gravity formula
+
+phi = 51.5 deg                 // latitude of the laboratory
+h = 45 m                       // height above sea level
+@constants {
+    g_e = 9.780327 m/s^2        // gravity at the equator
+}
+g_0 = @g_e * (1 + 0.0053024 * sin(phi)^2 - 0.0000058 * sin(2 * phi)^2)
+g_lit = g_0 - 3.086e-6 s^-2 * h
+diff = (g - g_lit) / g_lit to percent
+z = abs(g - g_lit) / delta g
+
+## The large-amplitude correction
+
+T_a:"Period" = [t_10 / 10]
+T_ref = T_a[1]
+ratio:"$T/T_0$" = [T_a / T_ref]
+x = [theta_0 / 1 rad]
+theory:"Fourth order" = [1 + x^2 / 16 + 11 * x^4 / 3072]
+@table(theta_0, T_a, ratio, theory; lines header, title "Period against release angle")
+@plot(theta_0, ratio, theory; style both, style theory lines, legend top left, title "Growth of the period with amplitude")
+
+small = T_a[theta_0 <= 15 deg]
+small.avg
+excess = (T_a[8] - small.avg) / small.avg to percent
+
+## Damping
+
+lnA:"$\ln(A/1^\circ)$" = [ln(A / 1 deg)]
+q = @plot(t_d, lnA; fit linear, legend off, title "Logarithm of the amplitude against time")
+gamma = -q.slope
+tau = 1 / gamma
+omega_0 = 2 * pi / T_ref
+Q = omega_0 / (2 * gamma)
+
+> The amplitude halves in {{ln(2) * tau}}.
+
+dt = t_d[2] - t_d[1]
+decrement = [ln(A[:-2] / A[2:]) / dt]
+decrement.avg
+
+## The forces at the release point
+
+m = 85.2 g pm 0.1 g
+theta_r = 20.0 deg
+L_r = L[7]
+W = <0 N, -m * @g>
+F_T = m * @g * cos(theta_r) * <-sin(theta_r), cos(theta_r)>
+F_net = W + F_T
+F_mag = norm(F_net)
+a_t = F_mag / m
+pos = L_r * <sin(theta_r), -cos(theta_r)>
+tau_W = cross(pos, W)
+v_max = sqrt(2 * g * L_r * (1 - cos(theta_r)))
+
+## A seconds pendulum
+
+T_s = 2.000 s
+L_sec = @solve(T_s = 2 * pi * sqrt(L_sec / g), L_sec)
+
+# Conclusions
+
+@text {
+    Timing the pendulum at eight lengths gave $g$ = {{g}}, from the slope of the plot of $T^2$
+    against $L$, whose intercept of {{p.intercept}} is consistent with zero. The international
+    gravity formula predicts {{g_lit}} at the laboratory, so the measurement differs from it by
+    {{diff to percent}}, or {{z}} standard uncertainties: the two agree.
+
+    The period grew with amplitude as the fourth-order formula predicts: at 60° it was {{excess to percent}}
+    longer than the mean of the small-angle periods, against 7.3 % from the theory. Above about
+    15° the small-angle formula should not be used for an accurate value of $g$; all of the
+    length measurements were made at 5°, where the correction is 0.05 %.
+
+    The amplitude decayed exponentially with a damping constant of {{gamma}}, a time constant
+    of {{tau}}, and a quality factor of {{Q}}. The logarithmic decrement between neighbouring readings
+    gave {{decrement.avg}}, in agreement. The damping changes the period by less than one part in
+    $10^7$, so it does not affect the measurement of $g$.
+
+    The largest source of uncertainty is the reaction time in timing the swings. Timing more
+    oscillations, or using a light gate, would reduce it; the length is known far better.
+}
+
+@references {
+    author "Young, Hugh D.", author "Freedman, Roger A.", year 2019, title "University Physics with Modern Physics", publisher "Pearson", place "Harlow", edition 15
+    type article, author "Nelson, Robert A.", author "Olsson, M. G.", year 1986, title "The pendulum: rich physics from a simple system", publication "American Journal of Physics", volume 54, issue 2, pages 112-121, doi 10.1119/1.14703
+    author "Taylor, John R.", year 2005, title "Classical Mechanics", publisher "University Science Books", place "Sausalito"
+    type article, author "Moritz, Helmut", year 2000, title "Geodetic Reference System 1980", publication "Journal of Geodesy", volume 74, issue 1, pages 128-133, doi 10.1007/s001900050278
+    author "Taylor, John R.", year 1997, title "An Introduction to Error Analysis", publisher "University Science Books", place "Sausalito", edition 2
+}

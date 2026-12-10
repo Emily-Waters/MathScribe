@@ -9,7 +9,7 @@
  * worked out here is its cells, and the block writes them to each export.
  */
 import {
-  attachUnit, EXACT, type FormLine, LineForm, type LineResult, markupText, type ModuleHost, nestBrackets, numberTex, SIGIL, unitTex,
+  attachUnit, convert, EXACT, type FormLine, isQuantity, LineForm, type LineResult, markupText, type ModuleHost, nestBrackets, numberTex, SIGIL, unitTex,
 } from '../../lib/plugin.ts'
 import { parseTableSettings, readCall } from './tableSettings.ts'
 import { rowErrors, seriesColumns } from './columns.ts'
@@ -24,8 +24,7 @@ export const TABLE_ROWS = { max: 60, first: 50, last: 5 } as const
  * (± its uncertainty, unless `uncertainty` is false: then the number alone, to
  * the digits its uncertainty gives it), and its unit, in its own notation.
  */
-export function cellParts(host: ModuleHost, name: string, uncertainty = true): { num: string; unit?: string } {
-  const value = host.value(name)
+export function cellParts(host: ModuleHost, name: string, uncertainty = true, value: unknown = host.value(name)): { num: string; unit?: string } {
   const v = host.variable(name)
   const sf = v?.sf ?? EXACT
   const unc = host.total(v?.contributions, value)
@@ -39,6 +38,26 @@ export function cellParts(host: ModuleHost, name: string, uncertainty = true): {
     const p = host.split(value, sf, v?.declared === true)
     return p ? { num: numberTex(p.num), unit: p.unit } : { num: host.valueTex(value, sf) }
   })
+}
+
+/**
+ * Cells of a column, or the values in a series' line, as cellParts, each in the
+ * first one's unit when they're all quantities of one kind (the library would
+ * choose each its own prefix): `(0.56, 0.27, …, 0.040) mL⁻¹`, not `…, 40. L⁻¹`.
+ */
+export function sharedUnitCells(host: ModuleHost, names: readonly string[], uncertainty = true): { num: string; unit?: string }[] {
+  const cells = names.map((n) => cellParts(host, n, uncertainty))
+  const units = new Set(cells.map((c) => c.unit))
+  const first = cells[0]?.unit
+  const values = names.map((n) => host.value(n))
+  if (units.size <= 1 || first === undefined || !values.every(isQuantity)) return cells
+  try {
+    const inFirst = values.map((v) => convert(v, first))
+    return names.map((n, i) => cellParts(host, n, uncertainty, inFirst[i]))
+  } catch {
+    // (Not all of one kind after all: each in its own.)
+    return cells
+  }
 }
 
 /**
@@ -82,7 +101,9 @@ export class TableForm extends LineForm {
 
     // Each cell, with the column's unit taken out to its header when every value shares it.
     const body = columns.map((c) => {
-      const cells = shown.map((n) => (c.rows.has(n) ? cellParts(host, c.rows.get(n)!, settings.uncertainty) : undefined))
+      const present = shown.filter((n) => c.rows.has(n))
+      const parts = new Map(sharedUnitCells(host, present.map((n) => c.rows.get(n)!), settings.uncertainty).map((p, i) => [present[i], p]))
+      const cells = shown.map((n) => parts.get(n))
       const units = new Set(cells.filter((p) => p).map((p) => p!.unit))
       const shared = units.size === 1 ? [...units][0] : undefined
       return {

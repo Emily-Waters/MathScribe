@@ -104,6 +104,27 @@ describe('a series in square brackets', () => {
     expect(value('m = [1.0 kg pm 0.1 kg, 2.0 kg pm 0.1 kg]\nz = m[2:]\nw = z[1] - m[2]')).toBe('0 kg')
   })
 
+  it('shows a series’ values in one unit, the first’s, not each with its own prefix', () => {
+    expect(shown('x = [1500 m, 20 m, 0.5 m]')).toMatch(/^x = \(1500, 20, 0\.5\) m/)
+    expect(shown('h = [2.5, 3.0, 12.5]\nc = [10^(-h) * 1.000 M]')).toMatch(/= \(3, 1, 3e-10\) mM/)
+    expect(shown('x = [1.0 m pm 0.1 m, 2000 m pm 100 m]')).toMatch(/^x = \(1\.0 ± 0\.1, 2000 ± 100\) m/)
+    // (Of different kinds, each its own.)
+    expect(shown('x = [1500 m, 2 s]')).toMatch(/^x = \(1500 m, 2 s\)/)
+  })
+
+  it('counts a slice’s bound below 0 from the end, −1 the last member', () => {
+    const source = 'm = [1.0 kg, 2.0 kg, 3.0 kg, 4.0 kg, 5.0 kg]\n'
+    const listed = (slice: string) => shown(`${source}z = ${slice}`).replace(/^z = .* = \(/, '(')
+    expect(listed('m[:-2]')).toMatch(/^\(1\.0, 2\.0, 3\.0, 4\.0\) kg\s+4 values$/)
+    expect(listed('m[-2:]')).toMatch(/^\(4\.0, 5\.0\) kg\s+2 values$/)
+    expect(listed('m[-4:-2:2]')).toMatch(/^\(2\.0, 4\.0\) kg/)
+    expect(shown(`${source}z = m[:-2]`)).toMatch(/^z = m_\{:-2\}|^z = m_:-2/)
+    // Neighbouring differences, whatever the count.
+    const pH = 'pH = [2.88, 3.44, 3.71, 3.91]\n'
+    expect(shown(`${pH}d = [pH[2:] - pH[:-2]]`)).toMatch(/^d_i = pH_i\+1- pH_i = \(0\.56, 0\.27, 0\.20\)/)
+    expect(shown(`${pH}e = [pH[-2:] * 2]`)).toMatch(/^e_i = pH_i\+2\\times 2 = \(7\.42, 7\.82\)/)
+  })
+
   it('makes a range: from and to (both kept), and step (1 if it\'s left out), in the from\'s unit, to its decimal places', () => {
     expect(shown('t = [0 s:2.0 s:0.5 s]')).toMatch(/^t = \(0, 0\.5, 1\.0, 1\.5, 2\.0\) s\s+5 values$/)
     expect(shown('n = [1:5]')).toMatch(/^n = \(1, 2, 3, 4, 5\)\s+5 values$/)
@@ -242,6 +263,12 @@ describe('a series in square brackets', () => {
     // (Not a second subscript after it, which LaTeX won't compile.)
     const V = 'V_mid = [1.0 mL, 2.0 mL]\nD = [0.56, 13.4]\nD_max = max(D)\n'
     expect(lines(`${V}w = V_mid[D == D_max][1]`).at(-1)!.tex).toMatch(/^w = \{V_\{\\mathrm\{mid\}\}\}_\{D= D_\{\\mathrm\{max\}\},1\} = 2\.0/)
+  })
+
+  it('takes a series’ statistic in a condition, as in a rule', () => {
+    const source = 't = [1.0 s, 2.0 s, 3.0 s, 4.0 s]\nx = [5 m, 6 m, 7 m, 8 m]\n'
+    expect(value(`${source}q = x[t > t.avg]\nw = q.count`)).toBe('2')
+    expect(value(`${source}w = x[t > t.avg][1]`)).toBe('7 m')
   })
 
   it('explains a condition it can’t use', () => {

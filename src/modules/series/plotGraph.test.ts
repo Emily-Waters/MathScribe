@@ -235,6 +235,27 @@ describe('@plot()', () => {
     expect(formatPlotSettings(plot.settings)).toBe('xlabel "Time taken", ylabel "Distance, along the ramp"')
   })
 
+  it('draws one series in a style of its own, the rest in the plot’s', () => {
+    const src = 't = [1 s, 2 s, 3 s]\nx = [1 m, 2 m, 4 m]\ny = [1 m, 3 m, 5 m]\n@plot((t, x), (t, y); style both, style x lines)'
+    const plot = last(src).plot!
+    expect(formatPlotSettings(plot.settings)).toBe('style both, style x lines')
+    const svg = plotSvg(plot, PRINT_PALETTE)
+    // (x's line, no points; y's line and its three points.)
+    expect(svg.match(/<polyline/g)).toHaveLength(2)
+    expect(svg.match(/<circle cx="\d/g)!.length).toBe(3 + 1)
+    const tex = plotToLatex(plot)
+    expect(tex).toMatch(/\\addplot\[color=[^\]]*no markers[^\]]*\] coordinates \{\(1, 1\)/)
+    expect(tex).toMatch(/\\addplot\[color=[^\]]*mark=\*[^\]]*\] coordinates \{\(1, 1\) \(2, 3\)/)
+  })
+
+  it('draws a display name’s maths and formulas on the picture, not their LaTeX', () => {
+    const src = 'V:"Volume of {NaOH}" = [1 mL, 2 mL, 3 mL]\nd:"Change $\\Delta p_x$" = [1, 2, 4]\n@plot(V, d)'
+    const svg = plotSvg(last(src).plot!, PRINT_PALETTE)
+    expect(svg).not.toMatch(/[{}$\\]/)
+    expect(svg).toContain('Volume of NaOH [mL]')
+    expect(svg).toContain('Change Δ<tspan font-style="italic">p</tspan><tspan baseline-shift="sub" font-size="75%"><tspan font-style="italic">x</tspan></tspan>')
+  })
+
   it('has the same axes in LaTeX as drawn, and a fit across the whole of x’s', () => {
     const plot = last(`${data}@plot(t, x; fit linear)`).plot!
     const { x } = plotScales(plot)
@@ -255,5 +276,14 @@ describe('@plot()', () => {
     // (A log axis keeps a power under each tick that needs one.)
     expect(axisTicks({ from: 1e-3, to: 1, ticks: [1e-3, 1e-2, 0.1, 1], place: () => 0 }, true).labels.map(tickLabelText))
       .toEqual(['0.001', '0.01', '0.1', '1'])
+  })
+
+  it('has a tick of exactly 0 on an axis across it, its others plain', () => {
+    // (Adding the step again and again left −5.55e−17 for 0, written so, and it put the axis in tenths.)
+    const plot = last('X = [-0.705, -0.484, -0.2, 0.1, 0.456, 0.668]\npH = [4.07, 4.30, 4.6, 4.8, 5.21, 5.42]\n@plot(X, pH)').plot!
+    const ticks = axisTicks(plotScales(plot).x, false)
+    expect(plotScales(plot).x.ticks).toContain(0)
+    expect(ticks.power).toBeUndefined()
+    expect(ticks.labels.map(tickLabelText)).toContain('0')
   })
 })

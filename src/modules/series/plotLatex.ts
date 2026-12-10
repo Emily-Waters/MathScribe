@@ -4,7 +4,7 @@
  */
 import { TEX_LIST, TEX_THIN_SPACE, latexKit, symbolTex, unitTex } from '../../lib/plugin.ts'
 import {
-  FIT_LEGEND, NAMED_COLOURS, axisTicks, chosenColours, labelledAxes, plotScales, tickLabelTex, type PlotData, type PlotName, type Scale,
+  FIT_LEGEND, NAMED_COLOURS, axisTicks, chosenColours, styleOf, labelledAxes, plotScales, tickLabelTex, type PlotData, type PlotName, type Scale,
 } from './plotGraph.ts'
 import { LEGEND_POSITION, PLOT_STYLE, showsLegend, type LegendPosition, type PlotColour } from './plotSettings.ts'
 
@@ -90,9 +90,10 @@ export function plotToLatex(plot: PlotData): string {
     }
     // (Error bars only if the plot's settings show uncertainties.)
     const errors = settings.uncertainty !== false && s.points.some((p) => p.dx || p.dy)
-    const marks = settings.style !== PLOT_STYLE.lines
-    const joined = settings.style !== PLOT_STYLE.points
-    const style = [
+    const style = styleOf(plot, s)
+    const marks = style !== PLOT_STYLE.lines
+    const joined = style !== PLOT_STYLE.points
+    const options = [
       // (The line's colour, with the points and their error bars in theirs, if they differ.)
       `color=${joined ? line : point}`,
       marks ? 'mark=*' : 'no markers',
@@ -102,7 +103,7 @@ export function plotToLatex(plot: PlotData): string {
     ]
     const coordinates = [...s.points].sort((a, b) => a.x - b.x).map((p) => `(${plotNumber(p.x)}, ${plotNumber(p.y)})`
       + (errors ? ` +- (${plotNumber(p.dx ?? 0)}, ${plotNumber(p.dy ?? 0)})` : ''))
-    lines.push(`\\addplot[${style.join(', ')}] coordinates {${coordinates.join(' ')}};`)
+    lines.push(`\\addplot[${options.join(', ')}] coordinates {${coordinates.join(' ')}};`)
     if (legend) lines.push(`\\addlegendentry{${plotLabel(s)}}`)
     if (s.fit && s.points.length) {
       const domain = `${plotNumber(scales.x.from)}:${plotNumber(scales.x.to)}`

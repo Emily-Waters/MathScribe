@@ -52,6 +52,13 @@ export interface PartColour {
   colour: PlotColour
 }
 
+/** A style for one of a plot's series: `style V_t lines`. */
+export interface SeriesStyle {
+  /** The series it's for, by name as typed. */
+  series: string
+  style: PlotStyle
+}
+
 /** One axis's settings: its range (either end may be open), and a log scale. */
 export interface AxisSettings {
   from?: number
@@ -76,6 +83,8 @@ export interface PlotSettings {
   legend?: LegendPosition
   /** Colours chosen for parts of its series, in the order written (a later one for the same part wins). */
   colours: PartColour[]
+  /** Styles chosen for one series, `style V_t lines`, in the order written (a later one for the same series wins); the rest are drawn in `style`. */
+  styles: SeriesStyle[]
   /** The x axis's name of one's own, in place of its series' (`xlabel "Extension"`); its unit is still added. */
   xLabel?: string
   /** The y axis's, as xLabel. */
@@ -83,7 +92,7 @@ export interface PlotSettings {
 }
 
 export const defaultPlotSettings = (): PlotSettings => ({
-  style: PLOT_STYLE.points, fit: PLOT_FIT.none, x: { log: false }, y: { log: false }, uncertainty: true, equation: true, colours: [],
+  style: PLOT_STYLE.points, fit: PLOT_FIT.none, x: { log: false }, y: { log: false }, uncertainty: true, equation: true, colours: [], styles: [],
 })
 
 /** The colour chosen for a part of a series (by its name), if one is: its own, else every series'. */
@@ -91,6 +100,10 @@ export function partColour(s: PlotSettings, series: string | undefined, part: Pl
   const chosen = s.colours.filter((c) => c.part === part)
   return (chosen.findLast((c) => series !== undefined && c.series === series) ?? chosen.findLast((c) => c.series === undefined))?.colour
 }
+
+/** How a series (by its name as typed) is drawn: its own style if one is chosen, else the plot's. */
+export const seriesStyle = (s: PlotSettings, series: string | undefined): PlotStyle =>
+  (series === undefined ? undefined : s.styles.findLast((c) => c.series === series)?.style) ?? s.style
 
 /** Whether a plot has a legend: as its setting says, or, without one, if it has several series. */
 export const showsLegend = (s: PlotSettings, seriesCount: number) => (s.legend === undefined ? seriesCount > 1 : s.legend !== LEGEND_POSITION.off)
@@ -106,6 +119,9 @@ const RANGE = regex(src`^(${oneOf(PLOT_AXES)})(?:\s+${SETTING.from}\s+(${NUM}))?
 const LOG = regex(src`^${SETTING.log} (${oneOf(PLOT_AXES)})$`)
 /** `colour fit red`, `colour F_2 points green`, `color line black` (1: the series, if one; 2: the part; 3: the colour). */
 const COLOUR = regex(src`^(?:${SETTING.colour}|${SETTING.color})\s+(?:(\S+)\s+)?(${oneOf(PLOT_PARTS)})\s+(${oneOf(PLOT_COLOURS)})$`)
+
+/** `style V_t lines`: one series' style (1: the series; 2: the style). */
+const SERIES_STYLE = regex(src`^${SETTING.style}\s+(\S+)\s+(${oneOf(PLOT_STYLES)})$`)
 
 /** An axis range as a setting: `x from 0 to 2` ('' if it's open at both ends). */
 const rangeText = (axis: PlotAxisName, a: AxisSettings) => (a.from === undefined && a.to === undefined ? ''
@@ -187,6 +203,27 @@ class ColourSetting extends Setting<PlotSettings> {
   }
 }
 
+/**
+ * One series' style, `style V_t lines` (a model curve worked out as a series,
+ * beside the data's points): the list `styles`. Typed, not in the menu, as
+ * one series' colour is.
+ */
+class SeriesStyleSetting extends Setting<PlotSettings> {
+  readonly examples = [`${SETTING.style} x ${PLOT_STYLE.lines}`]
+  read(part: string, into: PlotSettings): boolean {
+    const style = SERIES_STYLE.exec(part)
+    if (!style) return false
+    into.styles.push({ series: style[1], style: style[2] as PlotStyle })
+    return true
+  }
+  write(s: PlotSettings): string[] {
+    return s.styles.map((c) => [SETTING.style, c.series, c.style].join(' '))
+  }
+  protected rows<C>(): C[] {
+    return []
+  }
+}
+
 /** A plot's settings, each declared once: how it's written, what it does and its ⚙ control, in the order they're written back. */
 export const PLOT_SETTINGS = new SettingsSpec<PlotSettings>('plot', defaultPlotSettings, [
   new RowsSetting({ label: 'Rows', summary: 'Only these rows: rows 5-20, rows 5- (from 5 on), rows -20 (up to 20), rows 7.' }),
@@ -195,6 +232,7 @@ export const PLOT_SETTINGS = new SettingsSpec<PlotSettings>('plot', defaultPlotS
     { value: PLOT_STYLE.lines, label: 'Lines', means: 'a line joining the rows, without their points' },
     { value: PLOT_STYLE.both, label: 'Points and lines', means: 'the points, joined by a line' },
   ], PLOT_STYLE.both, { label: 'Style', summary: 'How its rows are drawn.' }),
+  new SeriesStyleSetting({ label: 'Style of one series', summary: 'How one series\' rows are drawn, the rest as the plot\'s style says: style V_t lines.' }),
   new ChoiceSetting(SETTING.fit, 'fit', [
     { value: PLOT_FIT.none, label: 'None', means: 'no fit (as it is by itself)' },
     { value: PLOT_FIT.linear, label: 'Linear (best-fit line)', means: 'a best-fit line, its equation under the plot, its slope and intercept variables' },
@@ -246,7 +284,7 @@ export const PLOT_SETTINGS = new SettingsSpec<PlotSettings>('plot', defaultPlotS
   new TitleSetting({ label: 'Title', summary: 'A title over the plot, quoted so it can hold commas: title "Run 1".' }),
 ], [
   // (The ⚙ menu's order: what's plotted, its axes, what's written on it, its colours; in each, boxes and menus, then checkboxes.)
-  { title: 'Data', labels: ['Rows', 'Style', 'Fit', 'Show uncertainty'] },
+  { title: 'Data', labels: ['Rows', 'Style', 'Style of one series', 'Fit', 'Show uncertainty'] },
   { title: 'Axes', labels: ['X label', 'Y label', 'X axis', 'Y axis'] },
   { title: 'Labels', labels: ['Title', 'Legend', 'Show fit equation'] },
   { title: 'Colours', labels: ['Colours'] },

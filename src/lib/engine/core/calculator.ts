@@ -231,7 +231,13 @@ export class Calculator {
     },
     scratchValues: () => innerValues(this.vars),
     tex: (node, literals) => this.working.tex(node, literals),
-    evaluateExpression: (text) => evaluateText(preprocess(text, this.isVariable).text, this.scope) as unknown,
+    evaluateExpression: (text) => {
+      // (A series' statistics in it, `t.avg`, are made as a line's are.)
+      const named = expandDots(text)
+      const error = this.aggregates.defineNamedIn(named)
+      if (error) throw new Error(error)
+      return evaluateText(preprocess(named, this.isVariable).text, this.scope) as unknown
+    },
     total: (contributions, like) => this.uncertainty.total(contributions, like),
     valueTex: (value, sf, unc, uncSf, forced) => this.display.valueTex(value, sf, unc, uncSf, forced),
     split: (value, sf, forced) => this.display.split(value, sf, forced),
@@ -277,13 +283,14 @@ export class Calculator {
     const v = this.vars.get(name)
     const own = v?.label ?? v?.symbol ?? this.seriesNames.get(name)?.tex
     if (own !== undefined || v) return own
-    // (At any `_` that isn't a dot's join, so a namespaced series' row is its too: squared.T_i, squared__T_i.)
-    for (let at = name.indexOf(SUBSCRIPT); at > 0; at = name.indexOf(SUBSCRIPT, at + SUBSCRIPT.length)) {
-      if (name.startsWith(JOIN, at) || name.startsWith(JOIN, at - SUBSCRIPT.length)) continue
-      const series = this.seriesNames.get(name.slice(0, at))
-      if (series) return withSubscriptTex(series.tex, subscriptPart(name.slice(at + SUBSCRIPT.length)))
-    }
-    return undefined
+    // A row is one letter after the series' name, at its last `_` (that isn't a dot's join, so a namespaced
+    // series' row is its too: squared.T_i, squared__T_i). Not at an earlier one: L_s_i is L_s's row, and
+    // L_sec a name of its own, neither L's.
+    const at = name.lastIndexOf(SUBSCRIPT)
+    const row = name.slice(at + SUBSCRIPT.length)
+    if (at <= 0 || [...row].length !== 1 || name.startsWith(JOIN, at - SUBSCRIPT.length)) return undefined
+    const series = this.seriesNames.get(name.slice(0, at))
+    return series ? withSubscriptTex(series.tex, subscriptPart(row)) : undefined
   }
 
   /** A name (the engine's, a hidden one too: t__2, delta__x) as the working draws it: by its display name, or one made from another's (see WorkingTex.nameTex). */

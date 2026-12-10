@@ -52,7 +52,7 @@ export { BlockMember, ConstantMember, FunctionMember, LineFormMember, Namespace,
 export { isNamespaceConstant, type BuiltinConstant, type NamespaceConstant } from './constants.ts'
 export {
   JOIN, RESERVED_NAMESPACES, builtinFunctionName, memberName, parseMemberName, parseNumberedName, readableMembers,
-  SLICE_COLON, describeName, parseSliceName, seriesMemberName, seriesStatName, heldName, typedName, whereName, whereOf,
+  SLICE_COLON, describeName, parseSliceName, sliceBounds, seriesMemberName, seriesStatName, heldName, typedName, whereName, whereOf,
   unpackedColumnName,
 } from './sheet/names.ts'
 
@@ -117,6 +117,8 @@ export { outsideMaths } from './engine/core/text.ts'
 export { Construct, type DocxOut, type LatexOut } from './output/constructs/construct.ts'
 export * as latexKit from './output/latexKit.ts'
 export * as docxKit from './output/docxKit.ts'
+// (texSvg: LaTeX as SVG text, for a picture's labels: a plot's display names, their maths and a module's notation.)
+export { texSvg } from './output/svgText.ts'
 export { BlockMessages, Tex, Title } from '../components/blocks/shared.tsx'
 export { useCaptionNumber, useLineLink } from '../components/blocks/context.ts'
 // (A panel of a module's own in the Output pane's place, to edit what the sheet says another way: series' grid for a table.)

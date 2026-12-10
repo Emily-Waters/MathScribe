@@ -7,10 +7,10 @@
  */
 import {
   type DisplayName, GREEK_BY_NAME, GREEK_CHARS, SUBSCRIPT, TEXT_SUBSCRIPT, UNIT_LOOKS, parseMemberName, regex, src, subscriptOf, typedName,
-  unescapeUnderscores,
+  texSvg, unescapeUnderscores,
 } from '../../lib/plugin.ts'
 import {
-  LEGEND_POSITION, PLOT_PART, PLOT_STYLE, partColour, showsLegend, type PlotColour, type PlotPart, type PlotSettings,
+  LEGEND_POSITION, PLOT_PART, PLOT_STYLE, partColour, seriesStyle, showsLegend, type PlotColour, type PlotPart, type PlotSettings,
 } from './plotSettings.ts'
 
 /** One point: its row number, and its x and y (in the axes' units), with any uncertainties. */
@@ -213,7 +213,8 @@ function scaleFor(values: number[], set: { from?: number; to?: number }, log: bo
   const from = range.from ?? Math.floor(lo / step + 1e-9) * step
   const to = range.to ?? Math.ceil(hi / step - 1e-9) * step
   const ticks: number[] = []
-  for (let t = Math.ceil(from / step - 1e-9) * step; t <= to + step * 1e-9; t += step) ticks.push(Number(t.toPrecision(12)))
+  // (Each a whole number of steps, not the step added again and again, whose float error left −5.55e−17 for 0.)
+  for (let k = Math.ceil(from / step - 1e-9); k * step <= to + step * 1e-9; k++) ticks.push(Number((k * step).toPrecision(12)))
   return { from, to, ticks, place: (v) => (v - from) / (to - from) }
 }
 
@@ -331,7 +332,8 @@ function wordsSvg(words: string): string {
 const plainName = (p: PlotName) => p.label?.words ?? (p.name ? typedName(p.name) : p.expr ?? '')
 
 export function nameSvg(p: PlotName): string {
-  if (p.label) return wordsSvg(p.label.words)
+  // A display name as it's typeset (its maths, `$\Delta V$`, and a module's notation, `{NaOH}`, as well as its words).
+  if (p.label) return texSvg(p.label.tex) ?? wordsSvg(p.label.words)
   if (!p.name) return escapeXml(p.expr ?? '')
   // A namespace's series, a.x, reads x with a lowered, as in the equations.
   const member = parseMemberName(p.name)
@@ -432,6 +434,9 @@ export function chosenColours(plot: PlotData, s: PlotSeries): Record<PlotPart, P
   }
 }
 
+/** How a series is drawn (its points, a line, or both), by its plot's settings: its own style, or the plot's. */
+export const styleOf = (plot: PlotData, s: PlotSeries) => seriesStyle(plot.settings, s.name === undefined ? undefined : typedName(s.name))
+
 /** What a legend says for each series' fit: `Best fit`, or with several series, `Best fit, x`. */
 export const FIT_LEGEND = 'Best fit'
 
@@ -462,10 +467,10 @@ interface LegendEntry {
  * them) and each fit (`Best fit`, or `Best fit, x` with several series).
  */
 function legendEntries(plot: PlotData, colours: { point: string; line: string; fit: string }[]): LegendEntry[] {
-  const { style } = plot.settings
   const several = plot.series.length > 1
   return plot.series.flatMap((s, i) => {
     const c = colours[i]
+    const style = styleOf(plot, s)
     // (A curve is a line, whatever the plot's style.)
     const series: LegendEntry = {
       label: nameSvg(s), length: plainName(s).length,
@@ -581,10 +586,11 @@ export function plotSvg(plot: PlotData, palette: PlotPalette): string {
         out.push(`<path d="M${left},${f(y)}H${right}M${left},${f(y - MARK.cap)}V${f(y + MARK.cap)}M${right},${f(y - MARK.cap)}V${f(y + MARK.cap)}" stroke="${colour.point}" stroke-width="1" fill="none"/>`)
       }
     }
-    if (settings.style !== PLOT_STYLE.points && points.length > 1) {
+    const style = styleOf(plot, s)
+    if (style !== PLOT_STYLE.points && points.length > 1) {
       out.push(`<polyline points="${points.map((p) => `${f(X(p.x))},${f(Y(p.y))}`).join(' ')}" fill="none" stroke="${colour.line}" stroke-width="${MARK.line}"/>`)
     }
-    if (settings.style !== PLOT_STYLE.lines) {
+    if (style !== PLOT_STYLE.lines) {
       for (const p of points) out.push(`<circle cx="${f(X(p.x))}" cy="${f(Y(p.y))}" r="${MARK.point}" fill="${colour.point}"/>`)
     }
   })

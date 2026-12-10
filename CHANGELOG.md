@@ -5,6 +5,108 @@ active task list stays lean while preserving the full paper trail.
 
 ## Plots and data
 
+- [x] **A series' display name lent to other names that start with its name**
+      (2026-12-09, found writing `visual/pendulum.txt`). After `L:"Length" =
+      […]`, the rows of `L_s:"String length"` in a rule were shown
+      `Length_{s,i}`, `L[7]` was right, but `L_sec` in a `@solve` was shown
+      `Length_sec`.
+  Resolved (2026-12-09): the Calculator's `shownName` reads a name as a
+  series' row only at its last `_`, and only if what follows is one letter
+  (a row's index): L_s_i is L_s's row, and L_sec a name of its own.
+  seriesNames.test.ts.
+
+- [x] **A formula in a plot's axis label, drawn as one** (2026-11-28,
+      found in the visual check). A display name with a species in it, `n:"Count
+      of {CuSO4}"`, labels its axis `Count of {CuSO4}`, braces and all, in the
+      plot as it's drawn (series/plotGraph.ts's `axisLabel`, the Rendered tab and
+      the Word export's picture); the LaTeX export's pgfplots label shows
+      Count of CuSO₄. The drawing's label text should go through the modules'
+      notation, as the LaTeX does (a module's way of writing a formula as text:
+      a hook on `EngineModule` if there's none yet), so a formula reads CuSO₄
+      there too. In `visual/showcase.txt` already (its log plot), so the visual
+      check shows the fix. Found again (2026-12-09, `visual/titration.txt`):
+      a display name in `$…$`, `D:"$\Delta\mathrm{pH}/\Delta V$"`, labels the
+      Word picture's axis with the raw LaTeX, `$\Delta\mathrm{pH}/\Delta V$`
+      (the LaTeX export draws it). Worked around there with `ylabel "…"`.
+  Resolved (2026-12-09): a display name on the plot's picture (its axis
+  labels and legend, in the Rendered tab and Word's picture) is drawn from
+  its LaTeX, the same as the LaTeX export's: the new output/svgText.ts's
+  `texSvg` reads it with KaTeX into MathML (as Word's equations are, omml.ts's
+  `mathOf`) and writes SVG text, with scripts as lowered or raised `<tspan>`s,
+  a variable's letter in italics, and a fraction a/b. Offered to modules in
+  plugin.ts, and used by plotGraph.ts's `nameSvg`, falling back to the words
+  if KaTeX can't read it. So `{CuSO4}` reads CuSO₄ and `$\Delta\mathrm{pH}/\Delta V$`
+  reads ΔpH/ΔV; plotGraph.test.ts. The titration report's `ylabel` workaround
+  is gone.
+
+- [x] **A plot's axis label in Word shows chemistry's braces** (2026-12-09,
+      seen in `npm run visual`): the showcase's `Count of {CuSO4}` axis is drawn
+      with the braces as typed in Word's picture of the plot (page 7), where
+      LaTeX's shows CuSO₄. The picture's labels need the modules' markup
+      (markupText), as the LaTeX plot's have.
+  Resolved (2026-12-09): with the item above (`texSvg`), which draws a
+  display name from its LaTeX, chemistry's formula included.
+
+- [x] **A statistic in a condition, `x[t > t.avg]`** (2026-12-09):
+      `In x[t > t.avg]: Undefined symbol t.avg`, where `[t - t.avg]` in a rule
+      works (`a = t.avg` first, then `x[t > a]`, does too). A condition is worked
+      out with `evaluateExpression` (where.ts), which skips the line's steps
+      that make a statistic; a rule's rows go through `evaluateLine`.
+  Resolved (2026-12-09): the core's `evaluateExpression` (what a module
+  works an expression out with) makes the statistics it names, as a line does
+  (`aggregates.defineNamedIn`, after `expandDots`), so a condition's
+  `t.avg` is t's mean. seriesCall.test.ts.
+
+- [x] **Neighbouring differences and slices to the end**
+      (2026-12-09). A slice's bounds must be typed numbers: `pH[2:N]` with `N =
+      V_b.count` is an error, so a first derivative hard-codes the count,
+      `[pH[2:] - pH[:31]]`. A negative bound from the end (`pH[:-1]`) or a
+      `@diff(pH)` would make it general.
+  Resolved (2026-12-09): a slice's bound below 0 counts from the end, −1 the
+  last member (bounds are kept, as the rest of a slice's): `pH[:-2]` is all
+  but the last, so neighbouring differences are `[pH[2:] - pH[:-2]]`
+  whatever the count. memberAccess.ts's `readIndex` reads the minus; the
+  slice's inside name writes it `m` (`pH__slice_tm2`), and names.ts's
+  `sliceBounds` turns it into a member's number against the series' last
+  (for `sliceOf`, and `inRowI`'s row form, `pH[-2:]` as pH_{i+2}). In the
+  language tree (series' slices) with an example; seriesCall.test.ts. A
+  member counted from the end, `t[-1]`, isn't read (a member's name holds a
+  number); the titration report uses `[:-2]`.
+
+- [x] **A style for each series of a plot** (2026-12-09). A model
+      worked out as a series is drawn with points like the data (`style` is
+      the plot's): a titration's 99-point model curve is a thick dotted band.
+      `style V_t lines`, as `colour V_t line grey` already works. A function
+      curve is always a line, but a model that's only explicit the other way
+      round (volume from pH) can't be one.
+  Resolved (2026-12-09): `style V_t lines`, a series' own style, the rest
+  in the plot's (plotSettings.ts's `SeriesStyleSetting`, the list `styles`,
+  typed like one series' colour; `seriesStyle` and plotGraph.ts's `styleOf`
+  used by the drawing, its legend and the LaTeX's pgfplots). In the language
+  tree from its declaration; plotGraph.test.ts. The titration report draws
+  its model and its equivalence line as lines.
+
+- [x] **An axis tick at 0 is printed `-5.55112e-16`** (2026-12-09),
+      in both exports and the Rendered tab: the x axis of a plot from −0.7 to
+      0.7 (a Henderson–Hasselbalch plot). Ticks should snap to the step's
+      multiples. The same axis is labelled `[×10⁻¹]`, its ticks −8 … 8, where
+      −0.8 … 0.8 would read better for a plain number.
+  Resolved (2026-12-09): plotGraph.ts's ticks are each a whole number of
+  steps (`k * step`, rounded to 12 digits), not the step added again and
+  again, so 0 is exactly 0; with every tick plain, the axis needs no power of
+  ten, so its labels are −0.8 … 0.8. plotGraph.test.ts.
+
+- [x] **A series' values each choose their own prefix** (2026-12-09, from
+      "Rough edges seen in the titration report"):
+      `ΔpH/ΔV = (0.56 mL⁻¹, 0.27 mL⁻¹, …, 40. L⁻¹, 28 L⁻¹)`, and `[10^(-h) *
+      1 M]` is `(3 mM, 1 mM, 0.0003 M, …, 1 pM, 3 × 10⁻¹³ M)`. They should
+      share the first's unit.
+  Resolved (2026-12-09): a series' values (its line) and a table's column
+  are each shown in the first value's unit when they're all quantities of one
+  kind (table.ts's `sharedUnitCells`, converting each with the library's
+  `convert`): `(0.56, 0.27, …, 0.040, 0.028) mL⁻¹`, `(1500, 20, 0.5) m`.
+  Values of different kinds keep their own. seriesCall.test.ts.
+
 - [x] **A fit whose slope has no unit fails** (2026-12-09, found
       writing `visual/titration.txt`). `G = [V * 10^(-pH)]` against `V`, both
       in mL, then `gran = @plot(V, G; fit linear)`: `gran.slope` (and anything

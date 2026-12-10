@@ -91,9 +91,9 @@ const WHITESPACE_RUN = regex(src`\s+`)
 const WHITESPACE = regex(src`\s`)
 
 /** All the text inside a node. */
-const textOf = (n: XmlNode): string => (n.tag === '#text' ? n.text ?? '' : n.children.map(textOf).join(''))
+export const textOf = (n: XmlNode): string => (n.tag === '#text' ? n.text ?? '' : n.children.map(textOf).join(''))
 /** A node's child elements (not its text). */
-const elements = (n: XmlNode) => n.children.filter((c) => c.tag !== '#text')
+export const elements = (n: XmlNode) => n.children.filter((c) => c.tag !== '#text')
 
 /** A run of maths as OMML. */
 function runXml(text: string, style: RunStyle, ctx: Ctx): string {
@@ -379,7 +379,7 @@ function width(n: XmlNode): number {
 }
 
 /** The `<math>` element of KaTeX's MathML for `tex`, or null if KaTeX can't read it. */
-function mathOf(tex: string): XmlNode | null {
+export function mathOf(tex: string): XmlNode | null {
   let mathml: string
   try {
     mathml = katex.renderToString(tex, { output: 'mathml', throwOnError: true, strict: 'ignore' })

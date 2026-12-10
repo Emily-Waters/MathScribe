@@ -80,6 +80,8 @@ const char = String.fromCodePoint
 export const FUNCTION_APPLICATION = char(0x2061)
 export const THIN_SPACE = char(0x2009)
 export const EM_SPACE = char(0x2003)
+/** The space KaTeX's MathML writes in words, `	ext{Time taken}`. */
+export const NO_BREAK_SPACE = char(0xa0)
 
 /** Combining characters: Word draws an accent as one of these over its letter. */
 export const COMBINING = {
@@ -112,3 +114,10 @@ export const WORD_BULLETS = ['•', '◦', '▪'] as const
 
 /** After a numbered list's number: `1.` at the top level, `a)` in a sub-list. */
 export const WORD_NUMBER_MARK = { top: '.', nested: ')' } as const
+
+// ---------------------------------------------------------------------------
+// Maths as SVG text
+// ---------------------------------------------------------------------------
+
+/** What maths drawn as a plot's SVG text writes for what it can't stack: a fraction `a/b`, a root `√(x)`, the brackets round a part. */
+export const SVG_MATHS_MARK = { fraction: '/', root: '√', open: '(', close: ')', space: ' ' } as const

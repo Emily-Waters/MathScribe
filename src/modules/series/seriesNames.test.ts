@@ -33,6 +33,12 @@ describe("a series' display name", () => {
       .toMatch(/^\\text\{Speed\}_\{i\} = \\frac\{\\text\{Height \}\\text\{h\}_\{\\text\{0\},i\}\}\{\\text\{Time\}_\{i\}\} = /)
   })
 
+  it('is not lent to a name that starts with the series’ name, or to that name’s rows', () => {
+    const source = 'L:"Length" = [1.0 m, 2.0 m]\nL_s:"String" = [1.0 m, 2.0 m]\n'
+    expect(last(`${source}z = [L_s * 2]`).tex).toMatch(/^z_\{i\} = \\text\{String\}_\{i\}\\times 2/)
+    expect(last(`${source}T = 2.0 s\nL_sec = @solve(T = 2 * pi * sqrt(L_sec / @g), L_sec)`).tex).not.toContain('Length')
+  })
+
   it('names the uncertainty of one of its values', () => {
     expect(last('d:"$x$" = [1.0 m pm 0.1 m, 2.0 m pm 0.1 m]\ndelta d[2]').tex).toMatch(/^\\delta x_\{2\} = /)
   })

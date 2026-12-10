@@ -5,7 +5,7 @@
  */
 import { lexExpression } from '../../tree/lexer.ts'
 import { TOKEN_KIND, isCallKind, isToken, type Part, type Token } from '../../tree/nodes.ts'
-import { IS_DIGITS, MEMBER_DOT, MEMBER_INDEX, NAMESPACE, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL, inClass, regex, src } from '../../syntax.ts'
+import { IS_DIGITS, MEMBER_DOT, MEMBER_INDEX, NAMESPACE, OPERATOR, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL, inClass, regex, src } from '../../syntax.ts'
 import { JOIN, RESERVED_NAMESPACES, SLICE_COLON, type SliceSpec, memberName, seriesMemberName, sliceName } from '../../sheet/names.ts'
 
 /** A token of a line, and whether it's what a call calls (`f` in `f(x)`, `@chem.mm` in `@chem.mm({H2O})`). */
@@ -76,28 +76,34 @@ const WHOLE_NUMBER = IS_DIGITS
 
 /**
  * What's in a series' brackets, from token `at` (after the `[`): one member's
- * number, `3`, or a slice, `2:4`, `2:10:2`, `::2`, `3:` (any part left out);
+ * number, `3`, or a slice, `2:4`, `2:10:2`, `::2`, `3:`, `:-2` (any part left
+ * out; a bound below 0 counts from the end, `-1` the last member);
  * and where its `]` is. Undefined if it's anything else.
  */
 function readIndex(tokens: readonly Token[], at: number): { at: number | SliceSpec; close: number } | undefined {
   const parts: (number | undefined)[] = []
   let current: number | undefined
+  /** Whether the number being read has a minus before it. */
+  let negative = false
   let i = at
   for (; i < tokens.length; i++) {
     const t = tokens[i]
     if (isIndex(t, MEMBER_INDEX.close)) break
-    if (t.t === TOKEN_KIND.number && WHOLE_NUMBER.test(t.text) && current === undefined) current = Number(t.text)
-    else if (t.t === TOKEN_KIND.delimiter && t.text === SLICE_COLON && parts.length < 2) {
+    if (t.t === TOKEN_KIND.delimiter && t.text === OPERATOR.subtract && current === undefined && !negative) negative = true
+    else if (t.t === TOKEN_KIND.number && WHOLE_NUMBER.test(t.text) && current === undefined) current = negative ? -Number(t.text) : Number(t.text)
+    else if (t.t === TOKEN_KIND.delimiter && t.text === SLICE_COLON && parts.length < 2 && !(negative && current === undefined)) {
       parts.push(current)
       current = undefined
+      negative = false
     } else if (t.t !== TOKEN_KIND.space) return undefined
   }
-  if (i >= tokens.length) return undefined
+  if (i >= tokens.length || (negative && current === undefined)) return undefined
   parts.push(current)
-  if (parts.length === 1) return parts[0] === undefined ? undefined : { at: parts[0], close: i }
+  // (Only a slice's bounds count from the end: one member is by its number.)
+  if (parts.length === 1) return parts[0] === undefined || parts[0] < 0 ? undefined : { at: parts[0], close: i }
   const [from, to, step] = parts
-  // (Every 0th member is nothing to take.)
-  if (step === 0) return undefined
+  // (Every 0th member is nothing to take, and a step goes forwards.)
+  if (step !== undefined && step < 1) return undefined
   return { at: { from, to, step }, close: i }
 }
 

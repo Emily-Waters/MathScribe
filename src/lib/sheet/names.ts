@@ -151,29 +151,38 @@ export const describeName = (name: string, typed: string, tex: string) => {
 /** How a made name is written and typeset, if it was described (describeName). */
 export const describedName = (name: string) => described.get(name)
 
-/** Which of a series' members a slice takes, `t[2:10:2]`: from and to (by number, both kept), and every `step`th; any can be left out. */
+/**
+ * Which of a series' members a slice takes, `t[2:10:2]`: from and to (by
+ * number, both kept; below 0 from the end, `t[:-2]` all but the last), and
+ * every `step`th; any can be left out.
+ */
 export interface SliceSpec {
   readonly from?: number
   readonly to?: number
   readonly step?: number
 }
 
-/** A slice's inside name: the series, `slice`, and each part given, marked by its letter: t[2:10:2] → t__slice_f2_t10_s2. */
-const SLICE = { word: 'slice', from: 'f', to: 't', step: 's', between: '_' } as const
+/** A slice's inside name: the series, `slice`, and each part given, marked by its letter: t[2:10:2] → t__slice_f2_t10_s2 (t[:-2]: t__slice_tm2, `m` its minus). */
+const SLICE = { word: 'slice', from: 'f', to: 't', step: 's', between: '_', minus: 'm' } as const
+
+/** A slice's bound in its inside name: 2, or m2 for −2. */
+const sliceBound = (n: number) => (n < 0 ? `${SLICE.minus}${-n}` : String(n))
 
 /** A slice of a series, `t[2:10:2]`, as the series it stands for: t__slice_f2_t10_s2 (t[::2]: t__slice_s2). */
 export const sliceName = (base: string, spec: SliceSpec) =>
   `${base}${JOIN}${SLICE.word}${([[SLICE.from, spec.from], [SLICE.to, spec.to], [SLICE.step, spec.step]] as const)
-    .map(([mark, n]) => (n === undefined ? '' : `${SLICE.between}${mark}${n}`)).join('')}`
+    .map(([mark, n]) => (n === undefined ? '' : `${SLICE.between}${mark}${sliceBound(n)}`)).join('')}`
 
 /** A slice's inside name (1: the series; 2, 3, 4: from, to and step, if given). */
-const SLICE_NAME = regex(src`^(.+)${JOIN}${SLICE.word}(?:${SLICE.between}${SLICE.from}(\d+))?(?:${SLICE.between}${SLICE.to}(\d+))?(?:${SLICE.between}${SLICE.step}(\d+))?$`)
+const SLICE_NAME = regex(
+  src`^(.+)${JOIN}${SLICE.word}(?:${SLICE.between}${SLICE.from}(${SLICE.minus}?\d+))?(?:${SLICE.between}${SLICE.to}(${SLICE.minus}?\d+))?(?:${SLICE.between}${SLICE.step}(\d+))?$`,
+)
 
 /** A slice's series and what it takes: t__slice_f2_t10 → t, { from: 2, to: 10 } (null if it isn't one). */
 export function parseSliceName(name: string): { of: string; spec: SliceSpec } | null {
   const m = SLICE_NAME.exec(name)
   if (!m) return null
-  const n = (s: string | undefined) => (s === undefined ? undefined : Number(s))
+  const n = (s: string | undefined) => (s === undefined ? undefined : s.startsWith(SLICE.minus) ? -Number(s.slice(SLICE.minus.length)) : Number(s))
   return { of: m[1], spec: { from: n(m[2]), to: n(m[3]), step: n(m[4]) } }
 }
 
@@ -191,8 +200,15 @@ export const SLICE_COLON = RANGE_COLON
  * The members a slice takes, of a series' members in order of their numbers
  * (each with its number): those from `from` to `to`, then every `step`th of them.
  */
+/** A slice's from and to as members' numbers, one below 0 counted back from `last` (−1 is `last`). */
+export function sliceBounds(spec: SliceSpec, last: number): { from?: number; to?: number } {
+  const at = (n: number | undefined) => (n === undefined || n >= 0 ? n : last + 1 + n)
+  return { from: at(spec.from), to: at(spec.to) }
+}
+
 export function sliceOf<T>(members: readonly (readonly [number, T])[], spec: SliceSpec): T[] {
-  const kept = members.filter(([n]) => (spec.from === undefined || n >= spec.from) && (spec.to === undefined || n <= spec.to))
+  const { from, to } = sliceBounds(spec, members.reduce((last, [n]) => Math.max(last, n), 0))
+  const kept = members.filter(([n]) => (from === undefined || n >= from) && (to === undefined || n <= to))
   return kept.filter((_, i) => i % (spec.step ?? 1) === 0).map(([, m]) => m)
 }
 

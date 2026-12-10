@@ -306,6 +306,8 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         rules: [
           'A slice is a series of its own, numbered from 1: after z = m[2:4], z[1] is m[2].',
           'It looks its values up rather than copying them, so z[1] - m[2] is exactly 0, and it changes as m does.',
+          'A bound below 0 counts from the end, -1 the last value: m[:-2] is all but the last, m[-2:] the last two; '
+            + 'so neighbouring differences are [m[2:] - m[:-2]], however many values m has.',
           'It works wherever a series does: m[2:4].avg, @table(m[2:4]), @plot(t[2:], x[2:]), [d[2:3] / t[2:3]].',
         ],
         examples: [{
@@ -315,6 +317,7 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
             'z[1]',
             'm[::2]',
             'm[3:].avg',
+            'd = [m[2:] - m[:-2]]',
           ].join('\n'),
         }],
       },

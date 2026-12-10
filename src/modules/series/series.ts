@@ -25,11 +25,11 @@
 import {
   ASSIGN, type Definition, layoutEquation, SHOWN_STEPS, type ShownSteps, STEP_KIND, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
   SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, lexExpression, lineShape, lineTokens, magnitude,
-  quantity, parseSliceName, regex, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
+  quantity, parseSliceName, regex, sliceBounds, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
   ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, JOIN, OPERATOR, describeName, closingIndex, heldName, soleCall, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
 } from '../../lib/plugin.ts'
 import { rowErrors, seriesUsedIn, sharedRows, withRowValues } from './columns.ts'
-import { cellParts } from './table.ts'
+import { sharedUnitCells } from './table.ts'
 import { SPREAD } from './syntax.ts'
 import { withPicks } from './extremes.ts'
 
@@ -124,7 +124,7 @@ function definitions(name: string, rows: number[]): Definition[] {
 function valuesTex(host: ModuleHost, members: string[]): string {
   const long = members.length > SERIES_SHOWN.max
   const shown = long ? [...members.slice(0, SERIES_SHOWN.first), ...members.slice(-SERIES_SHOWN.last)] : members
-  const cells = shown.map((m) => cellParts(host, m))
+  const cells = sharedUnitCells(host, shown)
   const units = new Set(cells.map((c) => c.unit))
   const shared = units.size === 1 ? [...units][0] : undefined
   const texts = cells.map((c) => (shared || !c.unit ? c.num : attachUnit(c.num, unitTex(c.unit))))
@@ -150,7 +150,8 @@ export const seriesNameTex = (host: ModuleHost, name: string) => {
 export function inRowI(host: ModuleHost, ids: Iterable<string>): Map<string, Map<number, string>> {
   const row = (id: string) => {
     const slice = parseSliceName(id)
-    const from = slice?.spec.from ?? 1
+    // (A from counted from the end, `pH[-3:]`, as the member it is.)
+    const from = (slice && sliceBounds(slice.spec, Math.max(0, ...host.seriesRows(slice.of).keys())).from) ?? 1
     const step = slice?.spec.step ?? 1
     if (!slice || (from === 1 && step === 1)) return `${slice?.of ?? whereOf(id) ?? id}${SUBSCRIPT}${ROW_INDEX}`
     // Its member in row i is the series' (from − step) + step·i.

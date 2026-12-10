@@ -656,6 +656,7 @@ A slice takes some of a series' values, by their numbers: m\[2:4\] is m\[2\], m\
 
 - A slice is a series of its own, numbered from 1: after z = m\[2:4\], z\[1\] is m\[2\].
 - It looks its values up rather than copying them, so z\[1\] - m\[2\] is exactly 0, and it changes as m does.
+- A bound below 0 counts from the end, -1 the last value: m\[:-2\] is all but the last, m\[-2:\] the last two; so neighbouring differences are \[m\[2:\] - m\[:-2\]\], however many values m has.
 - It works wherever a series does: m\[2:4\].avg, @table(m\[2:4\]), @plot(t\[2:\], x\[2:\]), \[d\[2:3\] / t\[2:3\]\].
 
 ```
@@ -664,6 +665,7 @@ z = m[2:4]
 z[1]
 m[::2]
 m[3:].avg
+d = [m[2:] - m[:-2]]
 ```
 
 A condition in a series' brackets keeps the rows where it holds: x\[t \> 0.2 s\] is x's values in the rows where t is over 0.2 s, renumbered from 1. Rows are matched by their numbers, so the condition can be on another series than the one it picks from.
@@ -877,12 +879,12 @@ salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 
 ## Plot settings
 
-@plot(…)'s settings go after a semicolon in its brackets, separated by commas: @plot(…; style both, fit linear). Leave out any as it is by itself. Its ⚙ in the editor sets them too.
+@plot(…)'s settings go after a semicolon in its brackets, separated by commas: @plot(…; style both, style x lines). Leave out any as it is by itself. Its ⚙ in the editor sets them too.
 
 ```
 t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
 x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
-@plot(t, x; style both, fit linear)
+@plot(t, x; fit linear, style both, style x lines)
 ```
 
 `rows 5-20`: Only these rows: rows 5-20, rows 5- (from 5 on), rows -20 (up to 20), rows 7.
@@ -899,6 +901,14 @@ x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.00
 t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
 x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
 @plot(t, x; fit linear, style both)
+```
+
+`style x lines`: How one series' rows are drawn, the rest as the plot's style says: style V\_t lines.
+
+```
+t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
+x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+@plot(t, x; fit linear, style x lines)
 ```
 
 `fit linear`: A line fitted to the points. none: no fit (as it is by itself); linear: a best-fit line, its equation under the plot, its slope and intercept variables.

@@ -1,6 +1,6 @@
 /** Scopes: the variables visible on a line, as the engine and mathjs see them. */
 import { EXACT } from '../../maths/sigfigs.ts'
-import { Variable } from '../../sheet/values.ts'
+import { Variable, type VariableFields } from '../../sheet/values.ts'
 import { JOIN, mayBeSlice, parseMemberName, parseNumberedName, parseSliceName, seriesMemberName, sliceOf } from '../../sheet/names.ts'
 
 // ---------------------------------------------------------------------------
@@ -236,6 +236,22 @@ export class Views {
  * by name: one scope per `{ }` block or function call, looking outward.
  */
 export type Variables = Scope<Variable>
+
+/**
+ * The names in scope where a line is worked out, read and kept: what the
+ * Calculator's parts (uncertainties, aggregates, the working, a module's host)
+ * all need of it, given once.
+ */
+export interface InScope {
+  /** A name's value in scope (a variable's, or a function). */
+  value(name: string): unknown
+  /** A variable in scope, with everything kept about it: sig figs, uncertainty, how it's shown. */
+  variable(name: string): Variable | undefined
+  /** Whether a name is in scope. */
+  has(name: string): boolean
+  /** Keep a value as a variable, as a line assigning it would. */
+  store(name: string, fields: VariableFields): void
+}
 
 /**
  * Variables as mathjs evaluates with them: just their values. Setting one

@@ -8,7 +8,6 @@
  * (`paramAliases`, set by the Calculator's traceCall).
  */
 import { EXACT } from '../../maths/sigfigs.ts'
-import type { Variable } from '../../sheet/values.ts'
 import {
   INV_FUNCTION, JOIN, TUPLE_FUNCTION, parseNumberedName, parseSeriesStatName, seriesMemberName, seriesStatName,
 } from '../../sheet/names.ts'
@@ -29,17 +28,15 @@ import {
 } from './products.ts'
 import type { ValueTex } from './valueTex.ts'
 import { TEX_GROUP, TEX_ROUND, TEX_ROW_BREAK } from '../../latex/syntax.ts'
+import type { InScope } from './scope.ts'
 
 /** Spaces right after a group's brace or a round bracket opens, which the library's LaTeX leaves (1: the brace or bracket). */
 const SPACE_AFTER_OPENING = regex(src`([${inClass(TEX_GROUP.open, TEX_ROUND.open)}])\s+`, 'g')
 
 /** What the working's LaTeX needs of the Calculator: its variables and values, options, modules, and how values are shown. */
-export interface WorkingTexHost {
-  variable(name: string): Variable | undefined
+export interface WorkingTexHost extends Pick<InScope, 'variable' | 'value' | 'has'> {
   /** How a name is shown in place of its symbol, if it is: a variable's or a series' display name (see ShownName). */
   shownName(name: string): string | undefined
-  value(name: string): unknown
-  has(name: string): boolean
   options(): CalcOptions
   modules(): readonly EngineModule[]
   /** What the modules are given, for writing their own functions (EngineModule.functionTex). */

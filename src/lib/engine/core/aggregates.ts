@@ -9,7 +9,7 @@ import {
   add, convert, divide, isLibraryFunction, isQuantity, sameDimension, unitText, withBaseMagnitude, type Expr, type Value,
 } from '../../maths/library/index.ts'
 import { EXACT, uncertaintySigFigs, lastPlace, sigFigsFromPlace } from '../../maths/sigfigs.ts'
-import { AGGREGATE_KIND, type Aggregate, type Contributions, type VariableFields } from '../../sheet/values.ts'
+import { AGGREGATE_KIND, type Aggregate, type Contributions } from '../../sheet/values.ts'
 import { isUncertaintyName, parseNumberedName, seriesMemberName, seriesStatName, typedName } from '../../sheet/names.ts'
 import { SERIES_STAT_SUFFIX, STEP_KIND, SUBSCRIPT } from '../../syntax.ts'
 import { stepOf, type Step } from './results.ts'
@@ -18,7 +18,7 @@ import { calleesIn, namesPassed, symbolsIn } from './memberAccess.ts'
 import { parseAggregateName } from './series.ts'
 
 import { normalise, magnitudeOf } from './normalise.ts'
-import type { Variables } from './scope.ts'
+import type { InScope, Variables } from './scope.ts'
 
 /** Sig figs σ is shown with in a standard error's working, so the division visibly gives the result. */
 const WORKING_SIGMA_SIG_FIGS = 2
@@ -26,19 +26,13 @@ const WORKING_SIGMA_SIG_FIGS = 2
 const LISTED_MEMBERS = 6
 
 /** What aggregates need of the Calculator they're worked out in. */
-export interface AggregatesHost {
+export interface AggregatesHost extends InScope {
   /** The variables in scope here (each level's own, then its parent's). */
   variables(): Variables
-  /** A name's value in scope (a variable's, or a function). */
-  value(name: string): unknown
-  /** Whether a name is in scope. */
-  has(name: string): boolean
   /** Whether a name is one of the sheet's own functions. */
   isSheetFunction(name: string): boolean
   /** The variables a selection's series picks, if `base` is one. */
   selection(base: string): readonly (string | undefined)[] | undefined
-  /** Keep a value as a variable. */
-  store(name: string, fields: VariableFields): void
   /** A new uncertainty source. */
   newSource(): number
   /** Combined (quadrature) uncertainty from contributions, in the same quantity as `like`. */

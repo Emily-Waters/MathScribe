@@ -45,7 +45,7 @@ import { readStatement } from '../../tree/expressions.ts'
 import { explainedSyntaxError } from './syntaxErrors.ts'
 import { textOf } from '../../tree/codec.ts'
 import { normalise, sameValue } from './normalise.ts'
-import { Scope, Views, type Variables, Values, innerValues } from './scope.ts'
+import { Scope, Views, type InScope, type Variables, Values, innerValues } from './scope.ts'
 import {
   ARGUMENT_KEY_SEPARATOR, MAX_CALL_DEPTH, MAX_TRACE_DEPTH, RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, givesNothing, tooDeep, type CallFrame, type FunctionBody, type Returned, type UserFunction,
 } from './functions.ts'
@@ -95,14 +95,19 @@ export class Calculator {
   private vars = this.rootVars
   /** Their values, as mathjs evaluates with them. */
   private scope = new Values(this.rootVars)
+  /** The names in scope, read and kept, as every part below needs them (before them: each takes these as it's made). */
+  private readonly inScope: InScope = {
+    variable: (name) => this.vars.get(name),
+    value: (name) => this.scope.get(name),
+    has: (name) => this.scope.has(name),
+    store: (name, fields) => this.store(name, fields),
+  }
   /** Values shown: to their sig figs, in a notation, with their uncertainty, as LaTeX (valueTex.ts). */
   private readonly display = new ValueTex({ options: () => this.options, modules: () => this.modules })
   /** Expressions as the working shows them, and each variable's value in the substitution step (workingTex.ts). */
   private readonly working = new WorkingTex({
-    variable: (name) => this.vars.get(name),
+    ...this.inScope,
     shownName: (name) => this.shownName(name),
-    value: (name) => this.scope.get(name),
-    has: (name) => this.scope.has(name),
     options: () => this.options,
     modules: () => this.modules,
     moduleHost: () => this.host,
@@ -112,9 +117,8 @@ export class Calculator {
   private readonly callSigFigs = new WeakMap<Expr, number>()
   /** The sheet's own functions: defining them, and what's kept about each (sheetFunctions.ts). */
   private readonly functions = new SheetFunctions({
+    ...this.inScope,
     variables: () => this.vars,
-    value: (name) => this.scope.get(name),
-    store: (name, fields) => this.store(name, fields),
     expandConstants: (text) => this.constants.expand(text),
     parse: (text) => parse(preprocess(text, this.isVariable).text),
     tex: (node, source) => this.working.tex(node, typedNumbers(source)),
@@ -134,7 +138,7 @@ export class Calculator {
   private nextSource = 0
   /** The sheet's constants: its own, the precision and unit it gives any, and writing `@name`s out (sheetConstants.ts). */
   private readonly constants = new SheetConstants({
-    store: (name, fields) => this.store(name, fields),
+    ...this.inScope,
     constantValue: (value, builtin) => this.modules.reduce((v, m) => m.constantValue(v, builtin), value),
   })
   /** Counting a result's significant figures (sigFigs.ts). */
@@ -157,12 +161,9 @@ export class Calculator {
   })
   /** Uncertainties: combining, propagating, `delta F`, and its working (propagation.ts). */
   private readonly uncertainty = new Propagation({
-    variable: (name) => this.vars.get(name),
-    value: (name) => this.scope.get(name),
-    has: (name) => this.scope.has(name),
+    ...this.inScope,
     isValueSymbol: (node, path): node is SymbolExpr => this.isValueSymbol(node, path),
     scratchValues: () => innerValues(this.vars),
-    store: (name, fields) => this.store(name, fields),
     displayNumber: (value) => this.display.split(value, EXACT)?.x,
     tex: (node, literals) => this.working.tex(node, literals),
     inlined: (node) => this.functions.inlined(node),
@@ -173,12 +174,10 @@ export class Calculator {
   })
   /** Series aggregates: a series' members, and the sum, mean and spread a line names (aggregates.ts). */
   private readonly aggregates: SeriesAggregates = new SeriesAggregates({
+    ...this.inScope,
     variables: () => this.vars,
-    value: (name) => this.scope.get(name),
-    has: (name) => this.scope.has(name),
     isSheetFunction: (name) => this.functions.has(name),
     selection: (base) => this.views.get(base),
-    store: (name, fields) => this.store(name, fields),
     newSource: () => this.nextSource++,
     totalUncertainty: (contributions, like) => this.uncertainty.total(contributions, like),
     uncertainSigFigs: (value, unc) => this.display.uncertainParts(value, unc)?.sf,
@@ -194,11 +193,8 @@ export class Calculator {
   private readonly modules: readonly EngineModule[]
   /** What the modules can do to this Calculator (see ModuleHost). */
   private readonly host: ModuleHost = {
-    value: (name) => this.scope.get(name),
-    variable: (name) => this.vars.get(name),
-    has: (name) => this.scope.has(name),
+    ...this.inScope,
     names: () => this.scope.keys(),
-    store: (name, v) => this.store(name, v),
     forget: (name) => this.forget(name),
     seriesRows: (base) => this.aggregates.rows(base),
     setView: (base, names) => this.views.set(base, names),

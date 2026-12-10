@@ -7,7 +7,6 @@
  */
 import { convert, formatValue, isQuantity, quantity } from '../../maths/library/index.ts'
 import { MAX_DIGITS, countSigFigs } from '../../maths/sigfigs.ts'
-import type { VariableFields } from '../../sheet/values.ts'
 import { DEFAULT_CONSTANT_SIG_FIGS, isNamespaceConstant, suggestConstant, type BuiltinConstant, type NamespaceConstant } from '../../constants.ts'
 import { builtinConstant, builtinConstantKeys } from '../../builtins.ts'
 import { CONSTANTS_BLOCK, CONSTANT_WRITTEN, EXACT_SETTING, SIGIL, VALUE_THEN_UNIT, type Precision } from '../../syntax.ts'
@@ -17,11 +16,10 @@ import { lexExpression } from '../../tree/lexer.ts'
 import { lineTokens } from './memberAccess.ts'
 import { expandNamespaceCalls } from './builtinCalls.ts'
 import type { CustomConstant } from './functions.ts'
+import type { InScope } from './scope.ts'
 
 /** What the constants need of the Calculator they're the sheet's of. */
-export interface ConstantsHost {
-  /** Keep a value as a (hidden) variable. */
-  store(name: string, fields: VariableFields): void
+export interface ConstantsHost extends Pick<InScope, 'store'> {
   /** A built-in constant's value as the modules give it (a species' molar mass, with its species). */
   constantValue(value: unknown, builtin: BuiltinConstant | NamespaceConstant | undefined): unknown
 }

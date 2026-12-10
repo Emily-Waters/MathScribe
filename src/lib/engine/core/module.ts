@@ -14,7 +14,7 @@
  *    MathScribe's when it's loaded), and must not depend on the instance's own state.
  */
 import { defineFunctions, defineUnit, type CallExpr, type Expr } from '../../maths/library/index.ts'
-import type { Values } from './scope.ts'
+import type { InScope, Values } from './scope.ts'
 import { BUILTINS, type Member } from '../../builtins.ts'
 import { declareNodeKinds, declareTokenKinds, declareTokenRoles, type TokenRole } from '../../tree/registry.ts'
 import { declareContexts, declareLineSyntaxes, type ContextInfo, type LineSyntax } from '../../tree/grammar.ts'
@@ -23,7 +23,7 @@ import { declareTextRules, type TextRule } from '../../tree/lines.ts'
 import type { Part } from '../../tree/nodes.ts'
 import type { PartWriter } from './writer.ts'
 import type { BuiltinConstant, NamespaceConstant } from '../../constants.ts'
-import type { Contributions, Variable, VariableFields } from '../../sheet/values.ts'
+import type { Contributions } from '../../sheet/values.ts'
 import type { PlacedTopic } from '../../language/tree.ts'
 import type { Notation, Precision } from '../../syntax.ts'
 import type { formatWithUncertainty } from '../../maths/sigfigs.ts'
@@ -58,18 +58,10 @@ export interface DisplayName {
  * works out, rounds and writes values. A module builds on these rather than
  * doing any of it its own way, so what it adds behaves as the rest of the sheet does.
  */
-export interface ModuleHost {
-  // Variables
-  /** A variable's value (undefined if there's none). */
-  value(name: string): unknown
-  /** Everything kept about a variable: sig figs, uncertainty, how it's shown. */
-  variable(name: string): Variable | undefined
-  /** Whether a name is a variable here. */
-  has(name: string): boolean
+export interface ModuleHost extends InScope {
+  // Variables (and InScope's: a name's value and variable, whether it's here, and storing one)
   /** Every variable's name, here. */
   names(): Iterable<string>
-  /** Store a variable, as a line assigning it would. */
-  store(name: string, v: VariableFields): void
   /** Remove a variable, and everything kept about it. */
   forget(name: string): void
   /** A series' values by number: t[1], t[2], … as 1 → "t__1", 2 → "t__2". */

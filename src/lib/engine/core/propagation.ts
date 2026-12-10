@@ -5,7 +5,7 @@
  * (The syntax of uncertainties, `pm` and `delta F`, is uncertainty.ts.)
  */
 import { uncertaintySigFigs } from '../../maths/sigfigs.ts'
-import type { Contributions, Variable, VariableFields } from '../../sheet/values.ts'
+import type { Contributions } from '../../sheet/values.ts'
 import { isArgumentUncertaintyName, isUncertaintyName, uncertaintyName } from '../../sheet/names.ts'
 import { STEP_KIND, type UncertaintyWord } from '../../syntax.ts'
 import { TEX_PERCENT } from '../../latex/syntax.ts'
@@ -23,6 +23,7 @@ import { readExpression, readStatement } from '../../tree/expressions.ts'
 import { lexExpression } from '../../tree/lexer.ts'
 import { magnitudeOf } from './normalise.ts'
 import { isNumberWithUnit, signBeforeTex } from './products.ts'
+import type { InScope } from './scope.ts'
 
 /** `delta F`, as read (a delta node of the word and one name, tree/expressions.ts): the word, and the name; undefined for anything else (`delta (x)`). */
 function deltaRefOf(node: SyntaxNode): { letter: UncertaintyWord; name: string } | undefined {
@@ -85,21 +86,13 @@ function isRounding(up: unknown, down: unknown): boolean {
 type NudgeableValues = ScopeMap
 
 /** What uncertainties need of the Calculator they're worked out in. */
-export interface PropagationHost {
+export interface PropagationHost extends InScope {
   /** An expression with its calls to one-line functions written out as their formulas (SheetFunctions.inlined), so it can be differentiated. */
   inlined(node: Expr): Expr
-  /** A variable in scope, with everything kept about it. */
-  variable(name: string): Variable | undefined
-  /** A name's value in scope (a variable's, or a function). */
-  value(name: string): unknown
-  /** Whether a name is in scope. */
-  has(name: string): boolean
   /** Whether a node is a variable holding a value (not a function's name, nor a function). */
   isValueSymbol(node: Expr, path: string): node is SymbolExpr
   /** A copy of the values in scope, to work an expression out with some of them nudged. */
   scratchValues(): NudgeableValues
-  /** Keep a value as a (hidden) variable. */
-  store(name: string, fields: VariableFields): void
   /** A value's number in its display unit, if it has one. */
   displayNumber(value: unknown): number | undefined
   /** An expression as LaTeX, its numbers as typed. */

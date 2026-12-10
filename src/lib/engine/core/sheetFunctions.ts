@@ -11,26 +11,21 @@ import {
 import { parameterDeltas } from './propagation.ts'
 import { argumentUncertaintyName } from '../../sheet/names.ts'
 import { EXACT } from '../../maths/sigfigs.ts'
-import type { VariableFields } from '../../sheet/values.ts'
 import { EXACT_SETTING, PERCENT, STEPS_SYNTAX, type StepsChain } from '../../syntax.ts'
 import { nestBrackets } from '../../maths/brackets.ts'
 import { SETTING_PLACE, moduleSettingProblem, type FunctionBodyRewrite, type TupleLook } from './module.ts'
 import { TEX_IMPLIES } from '../../latex/syntax.ts'
 import type { LineResult } from './results.ts'
 import { symbolTex, unitTex, resultUnitTex, withSubscriptTex } from './tex.ts'
-import { innerValues, type Variables } from './scope.ts'
+import { innerValues, type InScope, type Variables } from './scope.ts'
 import type { FunctionBody, UserFunction } from './functions.ts'
 import { toDisplayUnit, declarationOf, isDisplayNameSetting, type Declaration } from './declarations.ts'
 import { parseParam, isValidUnit, castArgument } from './numbers.ts'
 
 /** What the sheet's functions need of the Calculator they're defined in. */
-export interface SheetFunctionsHost {
+export interface SheetFunctionsHost extends Pick<InScope, 'value' | 'store'> {
   /** The variables in scope here, which a function defined now reads from. */
   variables(): Variables
-  /** A name's value in scope (a variable's, or a function). */
-  value(name: string): unknown
-  /** Keep a value as a variable. */
-  store(name: string, fields: VariableFields): void
   /** An expression with its `@name`s written out, or what's wrong with one. */
   expandConstants(text: string): { text: string; error?: string }
   /** An expression as typed, read as mathjs reads it. */

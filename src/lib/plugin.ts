@@ -66,7 +66,7 @@ export {
   closingBracketAt, closingIndex, levelled, matchesDelimiter, openingIndex, splitArgs, splitEquation, splitParts, splitTopLevel, splitWithin, topLevelAt,
   type LevelledPart, type TokenOf,
 } from './tree/topLevel.ts'
-export { closesBracket, lexExpression, node, opensBracket, token, withUnit, type LexRule } from './tree/lexer.ts'
+export { closesBracket, lexExpression, node, opensBracket, token, unitPartsAt, withUnit, type LexRule } from './tree/lexer.ts'
 // (readExpression: an expression's parts with its structure read, what applies to what, for text that isn't a line's
 // own: a value inside a list, an argument; a line's step has its line's already, LineInProgress.parts.
 // unreadExpression: parts with that structure taken out again, as the lexer read them, for a module's own notation
@@ -78,6 +78,7 @@ export type { TextRule } from './tree/lines.ts'
 // sheetStatements: each thing it says, as one line over however many it's written, every token where it is.)
 export { blockParts, encode, statementNodeOf, textOf, type BlockParts } from './tree/codec.ts'
 export { sheetStatements, type PlacedToken, type SheetStatement, type Statement } from './tree/statements.ts'
+export type { FormatRule, TextChange } from './tree/format.ts'
 // (The punctuation a line is built from, `=`, `:`, `,`, brackets, is the language's: syntax/punctuation.ts, above.)
 export { argumentsOf, lineShape, soleCall } from './tree/shapes.ts'
 

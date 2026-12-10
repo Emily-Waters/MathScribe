@@ -154,8 +154,8 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         ],
         examples: [{
           source: [
-            't = [0.10 s, 0.20 s, 0.30 s, 0.40 s]',
-            'x = [0.051 m, 0.098 m, 0.152 m, 0.199 m]',
+            't = [0.10, 0.20, 0.30, 0.40] s',
+            'x = [0.051, 0.098, 0.152, 0.199] m',
             'v = @plot(t, x; fit linear).slope',
             'M_water = @chem.substance({H2O}).M',
           ].join('\n'),
@@ -238,7 +238,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         ],
         examples: [{
           source: [
-            'T = [1.21 s, 1.17 s]',
+            'T = [1.21, 1.17] s',
             '> The mean period was {{T.avg}}.',
           ].join('\n'),
         }, {
@@ -250,8 +250,8 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           ].join('\n'),
         }, {
           source: [
-            'squared.T:"$T^2$" = [1.28 s^2, 1.46 s^2]',
-            'L = [30.8 cm, 35.9 cm]',
+            'squared.T:"$T^2$" = [1.28, 1.46] s^2',
+            'L = [30.8, 35.9] cm',
             '> {{@name(squared.T)}} is plotted against {{@name(L)}}.',
           ].join('\n'),
         }],
@@ -311,10 +311,10 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         examples: [{
           source: [
             't = [',
-            '    1.52 s,',
-            '    1.48 s,',
-            '    1.55 s',
-            ']',
+            '    1.52,',
+            '    1.48,',
+            '    1.55',
+            '] s',
           ].join('\n'),
         }],
       },
@@ -660,8 +660,8 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         ],
         examples: [{
           source: [
-            't = [1.0 s, 2.0 s, 3.0 s, 4.0 s]',
-            'd = [2.1 m, 3.9 m, 6.2 m, 7.8 m]',
+            't = [1.0, 2.0, 3.0, 4.0] s',
+            'd = [2.1, 3.9, 6.2, 7.8] m',
             'slope(x, y) = [(x - x.avg)(y - y.avg)].sum / [(x - x.avg)^2].sum',
             'v = slope(t, d)',
           ].join('\n'),

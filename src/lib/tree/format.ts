@@ -16,7 +16,9 @@
  * closing bracket at the first's indentation, and a trailing comma before that
  * bracket taken off. A bracket that opens and closes on one line is left as it is.
  *
- * Nothing changes what the sheet says: only whitespace, and those commas. (The
+ * Nothing changes what the sheet says: only whitespace, and those commas (and
+ * what a module's rules rewrite first, each to text that says the same thing:
+ * FormatRule). (The
  * lines of a continued line are joined with a space, so a line break between
  * two of its tokens is the same to the engine as the space it replaces.) Where
  * indentation means something, it's kept: an `@layout` block's lines keep how
@@ -32,13 +34,63 @@ import { closesBracket, opensBracket } from './lexer.ts'
 import { splitWithin } from './topLevel.ts'
 import { STRAY_QUOTES } from './shapes.ts'
 import { LINE_ROLE, TOP, stepLine, type Step } from './stream.ts'
-import { statementOfLines, type PlacedToken } from './statements.ts'
+import { sheetStatements, statementOfLines, type PlacedToken, type SheetStatement } from './statements.ts'
+import { encode } from './codec.ts'
 
 /** A change to a text: what's from `from` up to `to` replaced with `insert`. */
 export interface TextChange {
   readonly from: number
   readonly to: number
   readonly insert: string
+}
+
+/**
+ * A module's rule for writing a statement in its tidiest form when a sheet is
+ * formatted, before its spacing is: what it says written once rather than on
+ * each part (a series' shared unit after its brackets). It must change only how
+ * the statement is written, never what it says, and leave a statement it has
+ * tidied as it is.
+ */
+export interface FormatRule {
+  /** What it tidies, for the schema's listing: `a series' shared unit and uncertainty`. */
+  readonly describes: string
+  /** The changes tidying a statement (each where it is in the sheet's text), or none. */
+  changes(statement: SheetStatement): readonly TextChange[]
+}
+
+/** The rules declared, by who declared them. */
+const formatRules: { owner: string; rule: FormatRule }[] = []
+
+/** Declare rules for tidying statements as a sheet is formatted (see FormatRule). */
+export function declareFormatRules(owner: string, declared: readonly FormatRule[]): void {
+  formatRules.push(...declared.map((rule) => ({ owner, rule })))
+}
+
+/** Every format rule declared, with its owner (for the schema's listing). */
+export const declaredFormatRules = () => formatRules.map(({ owner, rule }) => ({ owner, describes: rule.describes }))
+
+/** The changes the modules' rules make to a sheet's statements, in order, none overlapping (an overlapping one is left out). */
+export function rewriteChanges(source: string): TextChange[] {
+  if (!formatRules.length) return []
+  const changes: TextChange[] = []
+  for (const statement of sheetStatements(encode(source).body)) {
+    for (const { rule } of formatRules) {
+      const made = [...rule.changes(statement)].sort((a, b) => a.from - b.from)
+      if (made.length && !made.some((m) => changes.some((c) => m.from < c.to && c.from < m.to))) {
+        changes.push(...made)
+        break
+      }
+    }
+  }
+  return changes.sort((a, b) => a.from - b.from || a.to - b.to)
+}
+
+/** A text with changes made to it (in order, none overlapping). */
+export function applyChanges(text: string, changes: readonly TextChange[]): string {
+  let out = text
+  // (From the last change back, so each one's place is where it was.)
+  for (const { from, to, insert } of [...changes].reverse()) out = out.slice(0, from) + insert + out.slice(to)
+  return out
 }
 
 /** The contents whose lines are kept as written: raw LaTeX and imported data (`whole`), prose (`text`), a typed table's rows (`cells`). */
@@ -208,12 +260,10 @@ function spacingChanges(line: SyntaxNode, start: number): TextChange[] {
   return changes
 }
 
-/** A sheet formatted (see formatChanges). */
+/** A sheet formatted: the modules' rules' rewrites (rewriteChanges), then its spacing (formatChanges). */
 export function formatSheet(source: string): string {
-  let text = source
-  // (From the last change back, so each one's place is where it was.)
-  for (const { from, to, insert } of formatChanges(source).reverse()) text = text.slice(0, from) + insert + text.slice(to)
-  return text
+  const rewritten = applyChanges(source, rewriteChanges(source))
+  return applyChanges(rewritten, formatChanges(rewritten))
 }
 
 /**

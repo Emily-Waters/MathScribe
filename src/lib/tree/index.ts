@@ -16,7 +16,7 @@ export {
   closingBracketAt, closingIndex, levelled, matchesDelimiter, openingIndex, splitArgs, splitEquation, splitParts, splitTopLevel, splitWithin, topLevelAt,
   type LevelledPart, type TokenOf,
 } from './topLevel.ts'
-export { formatChanges, formatSheet, type TextChange } from './format.ts'
+export { applyChanges, formatChanges, formatSheet, rewriteChanges, type FormatRule, type TextChange } from './format.ts'
 export { rawOf, sheetStatements, statementOf, statementOfLines, type PlacedToken, type SheetStatement, type Statement } from './statements.ts'
 export { LINE_ROLE, TOP, stepLine, type Frame, type LineRole, type LineState, type Step } from './stream.ts'
 export {

@@ -20,6 +20,7 @@ import { declareNodeKinds, declareTokenKinds, declareTokenRoles, type TokenRole 
 import { declareContexts, declareLineSyntaxes, type ContextInfo, type LineSyntax } from '../../tree/grammar.ts'
 import { declareLexRules, declareUnitRules, type LexRule } from '../../tree/lexer.ts'
 import { declareTextRules, type TextRule } from '../../tree/lines.ts'
+import { declareFormatRules, type FormatRule } from '../../tree/format.ts'
 import type { Part } from '../../tree/nodes.ts'
 import type { PartWriter } from './writer.ts'
 import type { BuiltinConstant, NamespaceConstant } from '../../constants.ts'
@@ -334,6 +335,8 @@ export interface ModuleGrammar {
   readonly textRules?: readonly TextRule[]
   /** What its kinds of token are (registry.ts TOKEN_ROLE): a species is a formula. */
   readonly tokenRoles?: Readonly<Record<string, TokenRole>>
+  /** Its rules for tidying a statement when a sheet is formatted (format.ts): a series' shared unit written once, after its brackets. */
+  readonly formatRules?: readonly FormatRule[]
 }
 
 /** A kind of module: its class, by which another module says it needs it. */
@@ -780,6 +783,7 @@ export function installModule(module: EngineModule): void {
     declareUnitRules(kind.name, grammar.unitRules ?? [])
     declareTextRules(kind.name, grammar.textRules ?? [])
     declareTokenRoles(grammar.tokenRoles ?? {})
+    declareFormatRules(kind.name, grammar.formatRules ?? [])
   }
   writersByKind = undefined
 }

@@ -78,8 +78,8 @@ n_water = 0.50 mol {H2} * @chem.reaction({2 H2 + O2 -> 2 H2O}).H2O / @chem.react
 
 # Series, tables and plots
 
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248] m pm 0.004 m
 t.avg
 L_sum = [1.52 m, 1.48 m, 1.55 m].sum
 L_avg = 2 * [1.52 m, x[1]].avg
@@ -108,8 +108,8 @@ salts = ["{KCl}", "{KBr}", "{KI}", "{NaCl}", "{NaBr}"]
 p = @plot(t, x; fit linear, legend top left, title "Distance against time")
 x_model(t) = 0.5 m/s * t
 @plot(t, x, x_model; colour x_model line green, xlabel "Time", ylabel "Distance")
-t2 = [0.15 s, 0.25 s, 0.35 s, 0.45 s]
-x2 = [0.08 m pm 0.004 m, 0.13 m pm 0.004 m, 0.17 m pm 0.004 m, 0.22 m pm 0.004 m]
+t2 = [0.15, 0.25, 0.35, 0.45] s
+x2 = [0.08, 0.13, 0.17, 0.22] m pm 0.004 m
 @plot((t, x), (t2, x2); fit linear, legend outside)
 n:"Trial" = [1:6]
 y:"Count of {CuSO4}" = [n^2]

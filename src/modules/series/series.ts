@@ -2,10 +2,10 @@
  * A series made on one line, in square brackets, its members t[1], t[2], …, so
  * t.avg, @table(t) and @plot(t, …) work on it:
  *
- *   t = [1.52 s, 1.48 s, 1.55 s]     its values, listed: t[1], t[2], t[3]
+ *   t = [1.52, 1.48, 1.55] s         its values, listed: t[1], t[2], t[3]
  *   m = [F / g]                      worked out row by row from other series:
  *                                    m[n] = F[n] / g (g, not a series, is used as it is)
- *   t = [0 s:2.0 s:0.1 s]            a range: from, to (kept) and step (1 if it's left out)
+ *   t = [0:2.0:0.1] s                a range: from, to (kept) and step (1 if it's left out)
  *   t = [1.52, 1.48] s pm 0.01 s     what its values share, after the brackets (each value's own first)
  *   z = m[2:4]                       another series, or a slice of one (renumbered from 1)
  *   y = [...x, 11 s]                 another's values spread in place, among values of its own
@@ -74,9 +74,9 @@ const RANGE_PART = regex(src`^(${SIGNED_NUMBER})\s*(.*)$`)
 
 /** How a series is written, for messages. */
 const WRITTEN = {
-  listed: 't = [1.52 s, 1.48 s]',
+  listed: 't = [1.52, 1.48] s',
   rule: 'm = [F / g]',
-  range: 't = [0 s:2.0 s:0.1 s]',
+  range: 't = [0:2.0:0.1] s',
   shared: 't = [1.52, 1.48] s pm 0.01 s',
   spread: 'y = [...x, 11 s]',
   unpacked: '[a, ...rest] = x',
@@ -265,7 +265,7 @@ function sharing(value: string, shared: Shared): string {
   const labels = shared.labels && !hasLabel(own) ? ` ${shared.labels}` : ''
   let uncertainty = ownUncertainty ?? shared.uncertainty
   // (A shared uncertainty with a unit is of the shared labels too: 0.5 g {KHP} pm 0.1 g {KHP}.)
-  if (labels && ownUncertainty === undefined && uncertainty && lineTokens(lexExpression(uncertainty)).some((l) => l.token.t === TOKEN_KIND.unit)) {
+  if (labels && ownUncertainty === undefined && uncertainty && !hasLabel(uncertainty) && lineTokens(lexExpression(uncertainty)).some((l) => l.token.t === TOKEN_KIND.unit)) {
     uncertainty = `${uncertainty}${labels}`
   }
   return `${own}${unit}${labels}${uncertainty === undefined ? '' : ` ${KEYWORD.pm} ${uncertainty}`}`
@@ -469,7 +469,7 @@ export class SeriesForm extends LineForm {
       spread = spreading.spread
     }
 
-    // A range, `[0 s:2.0 s:0.1 s]`: its values, listed.
+    // A range, `[0:2.0:0.1] s`: its values, listed.
     const range = args.length === 1 && !args[0].includes(CONDITION) ? piecesAt(args[0], SLICE_COLON) : []
     if (range.length > 1) {
       if (range.length > 3) return { tex: '', error: `A range is from, to and step: ${WRITTEN.range}.` }

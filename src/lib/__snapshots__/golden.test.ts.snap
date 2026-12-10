@@ -1299,7 +1299,7 @@ exports[`the Reference tab’s examples > Basics: @scope(# Kinematics) { 1`] = `
 
 exports[`the Reference tab’s examples > Basics: E = @h * @c / 532 nm to eV 1`] = `"1: E = \\frach c532 nm = \\frac(6.63e-34 J· s)\\times (3.00e8 m/s)532 nm = 2.33 eV"`;
 
-exports[`the Reference tab’s examples > Basics: T = [1.21 s, 1.17 s] 1`] = `"1: T = (1.21,\\ 1.17) s\\quad \\text2 values"`;
+exports[`the Reference tab’s examples > Basics: T = [1.21, 1.17] s 1`] = `"1: T = (1.21,\\ 1.17) s\\quad \\text2 values"`;
 
 exports[`the Reference tab’s examples > Basics: T2:"$T^2$" = 4.0 s^2 pm 0.2 s^2 1`] = `
 "1: T^2 = (4.0 ± 0.2) s^2
@@ -1350,14 +1350,14 @@ exports[`the Reference tab’s examples > Basics: r = 2.00 m 1`] = `
 3: h = \\sqrt2\\times 9.81 m/s^2\\times 1.20 m = 4.85 m/s"
 `;
 
-exports[`the Reference tab’s examples > Basics: squared.T:"$T^2$" = [1.28 s^2, 1.46 s^2] 1`] = `
+exports[`the Reference tab’s examples > Basics: squared.T:"$T^2$" = [1.28, 1.46] s^2 1`] = `
 "1: T^2 = (1.28,\\ 1.46) s^2\\quad \\text2 values
 2: L = (30.8,\\ 35.9) cm\\quad \\text2 values"
 `;
 
 exports[`the Reference tab’s examples > Basics: t = [ 1`] = `"1: t = (1.52,\\ 1.48,\\ 1.55) s\\quad \\text3 values"`;
 
-exports[`the Reference tab’s examples > Basics: t = [0.10 s, 0.20 s, 0.30 s, 0.40 s] 1`] = `
+exports[`the Reference tab’s examples > Basics: t = [0.10, 0.20, 0.30, 0.40] s 1`] = `
 "1: t = (0.10,\\ 0.20,\\ 0.30,\\ 0.40) s\\quad \\text4 values
 2: x = (0.051,\\ 0.098,\\ 0.152,\\ 0.199) m\\quad \\text4 values
 3: v = slope_x = (0.50 ± 0.01) m/s
@@ -1550,7 +1550,7 @@ exports[`the Reference tab’s examples > Functions: ramp(x) = x > 0 ? x : 0 1`]
 4: F_f = friction(-1.5 m/s, 6.0 N) = \\begincases -6.0 N, \\quad\\textif \\; (-1.5 m/s)> 0 m/s 6.0 N, \\quad\\textif \\; (-1.5 m/s)< 0 m/s 0 N, \\quad\\textotherwise\\endcases = 6.0 N"
 `;
 
-exports[`the Reference tab’s examples > Functions: t = [1.0 s, 2.0 s, 3.0 s, 4.0 s] 1`] = `
+exports[`the Reference tab’s examples > Functions: t = [1.0, 2.0, 3.0, 4.0] s 1`] = `
 "1: t = (1.0,\\ 2.0,\\ 3.0,\\ 4.0) s\\quad \\text4 values
 2: d = (2.1,\\ 3.9,\\ 6.2,\\ 7.8) m\\quad \\text4 values
 3: slope(x, y) = \\frac\\sum_i (x_i- \\barx) (y_i- \\bary)\\sum_i (x_i- \\barx)^2
@@ -1702,7 +1702,7 @@ exports[`the Reference tab’s examples > Plot settings: style x lines 1`] = `
 3: \\begingatheredx = [(0.50 ± 0.01) m/s] t + (0.000 ± 0.004) m R^2 = 0.9997,\\quad \\chi^2_\\nu = 0.23\\quad \\text(weighted by \\delta x\\text)\\endgathered"
 `;
 
-exports[`the Reference tab’s examples > Plot settings: t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s] 1`] = `
+exports[`the Reference tab’s examples > Plot settings: t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s 1`] = `
 "1: t = (0.10,\\ 0.20,\\ 0.30,\\ 0.40,\\ 0.50,\\ 0.60) s\\quad \\text6 values
 2: x = (0.051 ± 0.004,\\ 0.098 ± 0.004,\\ 0.152 ± 0.004,\\ 0.199 ± 0.004,\\ 0.248 ± 0.004,\\ 0.301 ± 0.004) m\\quad \\text6 values
 3: \\begingatheredx = [(0.50 ± 0.01) m/s] t + (0.000 ± 0.004) m R^2 = 0.9997,\\quad \\chi^2_\\nu = 0.23\\quad \\text(weighted by \\delta x\\text)\\endgathered"
@@ -1755,21 +1755,21 @@ exports[`the Reference tab’s examples > Repeated measurements: @import("ramp.c
 
 exports[`the Reference tab’s examples > Repeated measurements: @table(title "Mass of each salt", lines header) { 1`] = `""`;
 
-exports[`the Reference tab’s examples > Repeated measurements: F = [2.00 N, 3.00 N, 10.0 N] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: F = [2.00, 3.00, 10.0] N 1`] = `
 "1: F = (2.00,\\ 3.00,\\ 10.0) N\\quad \\text3 values
 2: g_0 = (9.81 ± 0.02) m/s^2
 3: m_i = \\fracF_ig_0 = (0.2039 ± 0.0004,\\ 0.3058 ± 0.0006,\\ 1.019 ± 0.002) kg\\quad \\text3 values
 4: \\barm = \\frac13\\sum_i=1^3 m_i = \\fracm_1 + m_2 + m_33 = \\frac0.2039 kg + 0.3058 kg + 1.019 kg3 = (0.5 ± 0.3) kg"
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: L = [0.20 m, 0.40 m, 0.60 m, 0.80 m] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: L = [0.20, 0.40, 0.60, 0.80] m 1`] = `
 "1: L = (0.20,\\ 0.40,\\ 0.60,\\ 0.80) m\\quad \\text4 values
 2: T = (0.90 ± 0.02,\\ 1.27 ± 0.02,\\ 1.55 ± 0.02,\\ 1.79 ± 0.02) s\\quad \\text4 values
 3: T_model(L) = 2 \\pi \\sqrt\\fracLg
 4: "
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: L = [30.8 cm pm 0.5 cm, 35.9 cm pm 0.5 cm, 41.0 cm pm 0.5 cm] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: L = [30.8, 35.9, 41.0] cm pm 0.5 cm 1`] = `
 "1: L = (30.8 ± 0.5,\\ 35.9 ± 0.5,\\ 41.0 ± 0.5) cm\\quad \\text3 values
 2: T = (1.13 ± 0.01,\\ 1.21 ± 0.01,\\ 1.31 ± 0.01) s\\quad \\text3 values
 3: g_i = \\frac4 \\pi^2 L_iT_i^2
@@ -1777,7 +1777,7 @@ exports[`the Reference tab’s examples > Repeated measurements: L = [30.8 cm pm
 5: \\barg_exp = \\frac13\\sum_i=1^3 (g_exp)_i = \\fracg_exp,1 + g_exp,2 + g_exp,33 = \\frac9.5 m/s^2 + 9.7 m/s^2 + 9.43 m/s^23 = (9.54 ± 0.07) m/s^2"
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: V = [10.0 mL, 12.0 mL, 14.0 mL] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: V = [10.0, 12.0, 14.0] mL 1`] = `
 "1: V = (10.0,\\ 12.0,\\ 14.0) mL\\quad \\text3 values
 2: pH = (4.60,\\ 4.73,\\ 4.88)\\quad \\text3 values
 3: pH_half = pH_2+\\frac(pH_3- pH_2) (12.15 mL- V_2)V_3- V_2 = 4.73+\\frac(4.88- 4.73) (12.15 mL- 12.0 mL)14.0 mL- 12.0 mL = 4.74"
@@ -1791,7 +1791,7 @@ exports[`the Reference tab’s examples > Repeated measurements: letters = ["a",
 5: quoted = \\textsay “hi”"
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: m = [1.0 kg, 2.0 kg, 3.0 kg, 4.0 kg, 5.0 kg] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: m = [1.0, 2.0, 3.0, 4.0, 5.0] kg 1`] = `
 "1: m = (1.0,\\ 2.0,\\ 3.0,\\ 4.0,\\ 5.0) kg\\quad \\text5 values
 2: z = m_2:4 = (2.0,\\ 3.0,\\ 4.0) kg\\quad \\text3 values
 3: z_1 = 2.0 kg
@@ -1802,13 +1802,7 @@ exports[`the Reference tab’s examples > Repeated measurements: m = [1.0 kg, 2.
 
 exports[`the Reference tab’s examples > Repeated measurements: m_1 = 12.3 g 1`] = `"1: m_1 = 12.3 g"`;
 
-exports[`the Reference tab’s examples > Repeated measurements: t = [0 s:2.0 s:0.5 s] 1`] = `
-"1: t = (0,\\ 0.5,\\ 1.0,\\ 1.5,\\ 2.0) s\\quad \\text5 values
-2: n = (1,\\ 2,\\ 3,\\ 4,\\ 5)\\quad \\text5 values
-3: k = (10,\\ 8,\\ 6,\\ 4,\\ 2,\\ 0)\\quad \\text6 values"
-`;
-
-exports[`the Reference tab’s examples > Repeated measurements: t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: t = [0.10, 0.20, 0.30, 0.40, 0.50] s 1`] = `
 "1: t = (0.10,\\ 0.20,\\ 0.30,\\ 0.40,\\ 0.50) s\\quad \\text5 values
 2: x = (0.05,\\ 0.10,\\ 0.16,\\ 0.20,\\ 0.26) m\\quad \\text5 values
 3: b = x_0.2 s\\leq t\\leq 0.4 s = (0.10,\\ 0.16,\\ 0.20) m\\quad \\text3 values
@@ -1817,14 +1811,14 @@ exports[`the Reference tab’s examples > Repeated measurements: t = [0.10 s, 0.
 6: x_keep = [(0.50 ± 0.06) m/s] t_keep + (0.01 ± 0.02) m,\\quad R^2 = 0.9868"
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: t = [0.10 s, 0.20 s, 0.30 s, 0.40 s] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: t = [0.10, 0.20, 0.30, 0.40] s 1`] = `
 "1: t = (0.10,\\ 0.20,\\ 0.30,\\ 0.40) s\\quad \\text4 values
 2: x = (0.051 ± 0.004,\\ 0.098 ± 0.004,\\ 0.152 ± 0.004,\\ 0.199 ± 0.004) m\\quad \\text4 values
 3: \\begingatheredx = [(0.498 ± 0.018) m/s] t + (0.001 ± 0.005) m R^2 = 0.9992,\\quad \\chi^2_\\nu = 0.31\\quad \\text(weighted by \\delta x\\text)\\endgathered
 4: v = slope_x = (0.498 ± 0.018) m/s"
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: t = [0.10 s, 0.20 s, 0.30 s, 0.40 s] 2`] = `
+exports[`the Reference tab’s examples > Repeated measurements: t = [0.10, 0.20, 0.30, 0.40] s 2`] = `
 "1: t = (0.10,\\ 0.20,\\ 0.30,\\ 0.40) s\\quad \\text4 values
 2: x = (0.020,\\ 0.098,\\ 0.152,\\ 0.199) m\\quad \\text4 values
 3: x_t\\geq 0.2 s = [(0.51 ± 0.02) m/s] t_t\\geq 0.2 s + (-0.002 ± 0.006) m,\\quad R^2 = 0.9984
@@ -1832,14 +1826,20 @@ exports[`the Reference tab’s examples > Repeated measurements: t = [0.10 s, 0.
 5: n_x_p = 3"
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: t = [1.21 s, 1.17 s, 1.24 s pm 0.02 s] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: t = [0:2.0:0.5] s 1`] = `
+"1: t = (0,\\ 0.5,\\ 1.0,\\ 1.5,\\ 2.0) s\\quad \\text5 values
+2: n = (1,\\ 2,\\ 3,\\ 4,\\ 5)\\quad \\text5 values
+3: k = (10,\\ 8,\\ 6,\\ 4,\\ 2,\\ 0)\\quad \\text6 values"
+`;
+
+exports[`the Reference tab’s examples > Repeated measurements: t = [1.21, 1.17, 1.24 pm 0.02 s] s 1`] = `
 "1: t = (1.21,\\ 1.17,\\ 1.24 ± 0.02) s\\quad \\text3 values
 2: longest = \\max(t) = t_3 = (1.24 ± 0.02) s
 3: shortest = \\min(t) = t_2 = 1.17 s
 4: spread = \\max(t)- \\min(t) = t_3- t_2 = 1.24 s- 1.17 s = (70 ± 20) ms"
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: t = [1.21 s, 1.17 s, 1.24 s] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: t = [1.21, 1.17, 1.24] s 1`] = `
 "1: t = (1.21,\\ 1.17,\\ 1.24) s\\quad \\text3 values
 2: t = (1.21,\\ 1.17,\\ 1.24) s\\quad \\text3 values
 3: \\bart = \\frac13\\sum_i=1^3 t_i = \\fract_1 + t_2 + t_33 = \\frac1.21 s + 1.17 s + 1.24 s3 = (1.21 ± 0.02) s
@@ -1848,7 +1848,7 @@ exports[`the Reference tab’s examples > Repeated measurements: t = [1.21 s, 1.
 6: t_2 = 1.17 s"
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: t = [1.21 s, 1.17 s, 1.24 s] 2`] = `
+exports[`the Reference tab’s examples > Repeated measurements: t = [1.21, 1.17, 1.24] s 2`] = `
 "1: t = (1.21,\\ 1.17,\\ 1.24) s\\quad \\text3 values
 2: d = (3.50,\\ 3.48,\\ 3.52) m\\quad \\text3 values
 3: \\beginarray|r|r|r|r| \\hline t [s] d [m] v [m/s] \\hline 1 1.21 3.50 2.89 \\hline 2 1.17 3.48 2.97 \\hline 3 1.24 3.52 2.84 \\hline \\endarray
@@ -1862,7 +1862,7 @@ exports[`the Reference tab’s examples > Repeated measurements: t = [1.52, 1.48
 4: \\bart = \\frac13\\sum_i=1^3 t_i = \\fract_1 + t_2 + t_33 = \\frac1.52 s + 1.48 s + 1.55 s3 = (1.52 ± 0.02) s"
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: t:"Time" = [0.10 s, 0.20 s, 0.30 s] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: t:"Time" = [0.10, 0.20, 0.30] s 1`] = `
 "1: \\textTime = (0.10,\\ 0.20,\\ 0.30) s\\quad \\text3 values
 2: \\textHeight = (0.95,\\ 0.80,\\ 0.56) m\\quad \\text3 values
 3: \\beginarray|r|r|r| \\hline \\textTime [s] \\textHeight [m] \\hline 1 0.10 0.95 \\hline 2 0.20 0.80 \\hline 3 0.30 0.56 \\hline \\endarray
@@ -1870,7 +1870,7 @@ exports[`the Reference tab’s examples > Repeated measurements: t:"Time" = [0.1
 5: \\overline\\textTime = \\frac13\\sum_i=1^3 \\textTime_i = \\frac\\textTime_1 + \\textTime_2 + \\textTime_33 = \\frac0.10 s + 0.20 s + 0.30 s3 = (0.20 ± 0.06) s"
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: t1 = [0.10 s, 0.20 s, 0.30 s] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: t1 = [0.10, 0.20, 0.30] s 1`] = `
 "1: t_1 = (0.10,\\ 0.20,\\ 0.30) s\\quad \\text3 values
 2: x_1 = (1.0 ± 0.1,\\ 2.1 ± 0.1,\\ 2.9 ± 0.1) m\\quad \\text3 values
 3: t_2 = (0.15,\\ 0.25,\\ 0.35,\\ 0.45) s\\quad \\text4 values
@@ -1880,13 +1880,13 @@ exports[`the Reference tab’s examples > Repeated measurements: t1 = [0.10 s, 0
 7: slope_x2,p = (10.2 ± 0.4) m/s"
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: x = [1 s:5 s:1 s] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: x = [1:5:1] s 1`] = `
 "1: x = (1,\\ 2,\\ 3,\\ 4,\\ 5) s\\quad \\text5 values
 2: y = (1,\\ 2,\\ 3,\\ 4,\\ 5,\\ 11) s\\quad \\text6 values
 3: n_y = 6"
 `;
 
-exports[`the Reference tab’s examples > Repeated measurements: x = [1 s:10 s:1 s] 1`] = `
+exports[`the Reference tab’s examples > Repeated measurements: x = [1:10:1] s 1`] = `
 "1: x = (1,\\ 2,\\ 3,\\ \\ldots,\\ 9,\\ 10.) s\\quad \\text10 values
 2: first = 1 s,\\qquad rest = (2,\\ 3,\\ 4,\\ \\ldots,\\ 9,\\ 10.) s\\quad \\text9 values
 3: n_rest = 9"
@@ -1984,7 +1984,7 @@ exports[`the Reference tab’s examples > Table settings: rows 5-20 1`] = `
 4: \\beginarray|r|r|r| \\hline t [s] x [m] \\hline 5 0.50 0.248 ± 0.004 \\hline 6 0.60 0.301 ± 0.004 \\hline \\endarray"
 `;
 
-exports[`the Reference tab’s examples > Table settings: t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s] 1`] = `
+exports[`the Reference tab’s examples > Table settings: t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s 1`] = `
 "1: t = (0.10,\\ 0.20,\\ 0.30,\\ 0.40,\\ 0.50,\\ 0.60) s\\quad \\text6 values
 2: x = (0.051 ± 0.004,\\ 0.098 ± 0.004,\\ 0.152 ± 0.004,\\ 0.199 ± 0.004,\\ 0.248 ± 0.004,\\ 0.301 ± 0.004) m\\quad \\text6 values
 3: salts = (\\textKCl,\\ \\textKBr,\\ \\textKI,\\ \\textNaCl,\\ \\textNaBr,\\ \\textNaI)\\quad \\text6 values

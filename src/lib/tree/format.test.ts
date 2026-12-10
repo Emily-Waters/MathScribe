@@ -73,13 +73,13 @@ describe('formatting a sheet', () => {
   })
 
   it('puts every line of a call at the same level, whatever it was', () => {
-    const values = ['0.23100 N pm 0.00410 N', '0.30000 N pm 0.00280 N', '0.36900 N pm 0.00390 N']
+    const values = ['0.23100 pm 0.00410', '0.30000 pm 0.00280', '0.36900 pm 0.00390']
     expect(keepsMeaning(`Fs = [\n    ${values[0]},\n        ${values[1]},\n    ${values[2]}\n]`))
       .toBe(`Fs = [\n    ${values[0]},\n    ${values[1]},\n    ${values[2]}\n]`)
   })
 
   it('puts everything in a call over several lines on a line of its own, if any of it is on another line', () => {
-    const values = ['0.23100 N pm 0.00410 N', '0.30000 N pm 0.00280 N', '0.83300 N pm 0.00250 N']
+    const values = ['0.23100 pm 0.00410', '0.30000 pm 0.00280', '0.83300 pm 0.00250']
     expect(worksOutTheSame(`Fs = [ ${values[0]},\n     ${values[1]},\n     ${values[2]}]\nF = Fs.avg`))
       .toBe(`Fs = [\n    ${values[0]},\n    ${values[1]},\n    ${values[2]}\n]\nF = Fs.avg`)
     expect(worksOutTheSame('y = max(1,\n  2)')).toBe('y = max(\n    1,\n    2\n)')
@@ -87,7 +87,7 @@ describe('formatting a sheet', () => {
   })
 
   it('brings a value at the wrong indentation back into its call', () => {
-    const values = ['0.23100 N pm 0.00410 N', '0.30000 N pm 0.00280 N', '0.83300 N pm 0.00250 N']
+    const values = ['0.23100 pm 0.00410', '0.30000 pm 0.00280', '0.83300 pm 0.00250']
     const call = (first: string) => `@scope(Box) {\n    Fs = [\n${first}${values[0]},\n        ${values[1]},\n        ${values[2]}\n    ]\n    F = Fs.avg\n}`
     expect(worksOutTheSame(call(''))).toBe(call('        '))
     expect(worksOutTheSame(call('    '))).toBe(call('        '))

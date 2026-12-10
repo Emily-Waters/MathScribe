@@ -13,6 +13,7 @@ import { SCHEMA, schemaId } from './nodes.ts'
 import { declaredNodeKinds, declaredTokenKinds, type KindInfo } from './registry.ts'
 import { declaredLexRules } from './lexer.ts'
 import { declaredTextRules } from './lines.ts'
+import { declaredFormatRules } from './format.ts'
 import { NODE_FIELDS, TOKEN_FIELDS, TREE_FIELDS } from './check.ts'
 
 /** A kind of line, as the schema lists it: where it can be, and what it opens. */
@@ -35,6 +36,8 @@ export interface SchemaListing {
   readonly lexRules: readonly { readonly owner: string; readonly describes: string }[]
   /** How text's markup is read into tokens besides inline maths and values (lines.ts): each module's rule. */
   readonly textRules: readonly { readonly owner: string; readonly describes: string }[]
+  /** How a statement is tidied when a sheet is formatted, besides its spacing (format.ts): each module's rule. */
+  readonly formatRules: readonly { readonly owner: string; readonly describes: string }[]
 }
 
 /** Everything the schema declares: its kinds (with what each is and whose), its contexts, its kinds of line, and its lexer's rules. */
@@ -47,6 +50,7 @@ export function introspect(): SchemaListing {
     lineSyntaxes: declaredLineSyntaxes().map(({ owner, kind, contexts, opens }) => ({ owner, kind, contexts, ...(opens ? { opens } : {}) })),
     lexRules: declaredLexRules(),
     textRules: declaredTextRules(),
+    formatRules: declaredFormatRules(),
   }
 }
 

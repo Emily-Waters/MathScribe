@@ -120,8 +120,8 @@ What a call makes that has members, as a name given it does (p = @plot(…), the
 - A member it doesn't have is an error that lists the ones it has. After the call and its dot, the editor suggests them.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s]
-x = [0.051 m, 0.098 m, 0.152 m, 0.199 m]
+t = [0.10, 0.20, 0.30, 0.40] s
+x = [0.051, 0.098, 0.152, 0.199] m
 v = @plot(t, x; fit linear).slope
 M_water = @chem.substance({H2O}).M
 ```
@@ -183,7 +183,7 @@ A line starting with \> is a paragraph of text.
 - \{\{@name(v)\}\} is how a name is drawn, with its display name: v, T² for squared.T:"\$T^2\$", t̄ for t.avg, a function's head. Several, @name(L, t), are listed with commas; on a line of its own it shows them too. Each must be defined above it.
 
 ```
-T = [1.21 s, 1.17 s]
+T = [1.21, 1.17] s
 > The mean period was {{T.avg}}.
 ```
 
@@ -195,8 +195,8 @@ v = d / t
 ```
 
 ```
-squared.T:"$T^2$" = [1.28 s^2, 1.46 s^2]
-L = [30.8 cm, 35.9 cm]
+squared.T:"$T^2$" = [1.28, 1.46] s^2
+L = [30.8, 35.9] cm
 > {{@name(squared.T)}} is plotted against {{@name(L)}}.
 ```
 
@@ -242,10 +242,10 @@ A line that leaves a ( or \[ open carries on over the lines after it, up to the 
 
 ```
 t = [
-    1.52 s,
-    1.48 s,
-    1.55 s
-]
+    1.52,
+    1.48,
+    1.55
+] s
 ```
 
 @scope(Title) \{ … \} is a block whose variables are its own: what's assigned inside is local to it.
@@ -500,7 +500,7 @@ A series is measurements under one name, t = \[1.21 s, 1.17 s, 1.24 s\] (or a co
 - Members must have compatible units; results are in the first member's unit.
 
 ```
-t = [1.21 s, 1.17 s, 1.24 s]
+t = [1.21, 1.17, 1.24] s
 t
 t.avg
 t.count
@@ -515,8 +515,8 @@ A function can work row by row: its formula in square brackets, G(L, T):"\$g\$" 
 - A function without brackets works out one value; \[G(L, T)\] works it out for each row.
 
 ```
-L = [30.8 cm pm 0.5 cm, 35.9 cm pm 0.5 cm, 41.0 cm pm 0.5 cm]
-T = [1.13 s pm 0.01 s, 1.21 s pm 0.01 s, 1.31 s pm 0.01 s]
+L = [30.8, 35.9, 41.0] cm pm 0.5 cm
+T = [1.13, 1.21, 1.31] s pm 0.01 s
 G(L, T):"$g$" = [4 * pi^2 * L / T^2]
 exp.g = G(L, T)
 exp.g.avg
@@ -542,8 +542,8 @@ A series can have a display name, as any name can: t:"Time" = \[…\] is shown a
 - A series made again without one loses it. A plot's own label, xlabel "…", wins over it.
 
 ```
-t:"Time" = [0.10 s, 0.20 s, 0.30 s]
-h:"Height" = [0.95 m, 0.80 m, 0.56 m]
+t:"Time" = [0.10, 0.20, 0.30] s
+h:"Height" = [0.95, 0.80, 0.56] m
 @table(t, h)
 @plot(t, h; fit linear)
 t.avg
@@ -556,7 +556,7 @@ max(t) and min(t), given a series on its own, are its largest and smallest value
 - Given values, max(a, b) and min(a, b) are the largest and smallest of them, as always.
 
 ```
-t = [1.21 s, 1.17 s, 1.24 s pm 0.02 s]
+t = [1.21, 1.17, 1.24 pm 0.02 s] s
 longest = max(t)
 shortest = min(t)
 spread = max(t) - min(t)
@@ -569,7 +569,7 @@ spread = max(t) - min(t)
 - It works in a formula, 2 \* @interp(V, pH, V\_h), with a slice or a condition, but not in a function's body.
 
 ```
-V = [10.0 mL, 12.0 mL, 14.0 mL]
+V = [10.0, 12.0, 14.0] mL
 pH = [4.60, 4.73, 4.88]
 pH_half = @interp(V, pH, 12.15 mL)
 ```
@@ -586,8 +586,8 @@ x_sum = [1, 2, 3, 4, 5].sum
 L_avg = [1.52 m, 1.48 m, 1.55 m].avg
 a = 3.0 m pm 0.1 m
 P = 2 * [a, 2.0 m].sum
-t = [1.0 s, 2.0 s, 3.0 s, 4.0 s]
-d = [2.1 m, 3.9 m, 6.2 m, 7.8 m]
+t = [1.0, 2.0, 3.0, 4.0] s
+d = [2.1, 3.9, 6.2, 7.8] m
 slope = [(t - t.avg)(d - d.avg)].sum / [(t - t.avg)^2].sum
 ```
 
@@ -617,8 +617,8 @@ v = d[2] / t[2]
 - In the exports it's a table, its title a numbered caption above it: in LaTeX a table float (tabularx), in Word a Word table, its header on each page.
 
 ```
-t = [1.21 s, 1.17 s, 1.24 s]
-d = [3.50 m, 3.48 m, 3.52 m]
+t = [1.21, 1.17, 1.24] s
+d = [3.50, 3.48, 3.52] m
 @table(t, d, v = d / t)
 v.avg
 ```
@@ -649,7 +649,7 @@ m_1 = 12.3 g
 }
 ```
 
-Square brackets make a series: its values listed, F = \[2.00 N, 3.00 N\], or a rule worked out row by row from other series, m = \[F / g\], with any other name used as it is. Series of different lengths use the rows they all have, with a warning.
+Square brackets make a series: its values listed, F = \[2.00, 3.00\] N, or a rule worked out row by row from other series, m = \[F / g\], with any other name used as it is. Series of different lengths use the rows they all have, with a warning.
 
 - Each value is worked out as if typed on a line of its own, so units, sig figs, pm and settings on the name (m:3 = \[F / g\]) work.
 - In a rule, a series' name is that row's value, and any other name is used as it is (its uncertainty from one source).
@@ -658,20 +658,20 @@ Square brackets make a series: its values listed, F = \[2.00 N, 3.00 N\], or a r
 - Making a series again replaces it. Its line shows the values (the first three and last two of a long one); in @steps.only.name.sym the rule, in @steps.only.name.val the values.
 
 ```
-F = [2.00 N, 3.00 N, 10.0 N]
+F = [2.00, 3.00, 10.0] N
 g_0 = 9.81 m/s^2 pm 0.02 m/s^2
 m = [F / g_0]
 m.avg
 ```
 
-A range makes a series from where it starts to where it ends (both kept), by a step: t = \[0 s:2.0 s:0.5 s\]. Without a step, it counts by 1: n = \[1:5\].
+A range makes a series from where it starts to where it ends (both kept), by a step: t = \[0:2.0:0.5\] s. Without a step, it counts by 1: n = \[1:5\].
 
-- Its values have as many decimal places as its start, end and step: \[0 s:2.0 s:0.1 s\] is 0.0 s, 0.1 s, …, 2.0 s.
+- Its values have as many decimal places as its start, end and step: \[0:2.0:0.1\] s is 0.0 s, 0.1 s, …, 2.0 s.
 - The end and step can be in other units than the start (they're converted to it): \[0 s:500 ms:100 ms\].
 - A negative step counts down: \[10:0:-2\]. The start and end must be given.
 
 ```
-t = [0 s:2.0 s:0.5 s]
+t = [0:2.0:0.5] s
 n = [1:5]
 k = [10:0:-2]
 ```
@@ -682,6 +682,7 @@ What a series' values share can follow its brackets, once for all of them: a uni
 - A range's start, end and step take the shared unit too: \[0:300:30\] s.
 - Settings on the name go on every value as usual: t:3:ms = \[1, 2, 3\] s pm 0.1 s is each value in s, with its uncertainty, shown in ms.
 - A rule's values are worked out, so nothing follows its brackets: \[F / g\], not \[F / g\] N.
+- The formatter (Ctrl+Shift+F, or saving) writes what every value has once, after the brackets, the one most of them have: \[1.52 s, 1.48 s, 950 ms\] becomes \[1.52, 1.48, 950 ms\] s. A value that differs keeps its own.
 
 ```
 t = [1.52, 1.48, 1.55] s pm 0.01 s
@@ -698,7 +699,7 @@ A slice takes some of a series' values, by their numbers: m\[2:4\] is m\[2\], m\
 - It works wherever a series does: m\[2:4\].avg, @table(m\[2:4\]), @plot(t\[2:\], x\[2:\]), \[d\[2:3\] / t\[2:3\]\].
 
 ```
-m = [1.0 kg, 2.0 kg, 3.0 kg, 4.0 kg, 5.0 kg]
+m = [1.0, 2.0, 3.0, 4.0, 5.0] kg
 z = m[2:4]
 z[1]
 m[::2]
@@ -715,8 +716,8 @@ A condition in a series' brackets keeps the rows where it holds: x\[t \> 0.2 s\]
 - A condition no row meets is an error: the series would have no values.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s]
-x = [0.05 m, 0.10 m, 0.16 m, 0.20 m, 0.26 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50] s
+x = [0.05, 0.10, 0.16, 0.20, 0.26] m
 b = x[0.2 s <= t <= 0.4 s]
 x[t > 0.3 s].avg
 keep = [t > 0.25 s]
@@ -729,7 +730,7 @@ keep = [t > 0.25 s]
 - Each spread value is the series' value itself (its sig figs, its uncertainty from the same source), as a slice's is.
 
 ```
-x = [1 s:5 s:1 s]
+x = [1:5:1] s
 y = [...x, 11 s]
 y.count
 ```
@@ -741,7 +742,7 @@ y.count
 - What's taken apart is a series (or a slice of one): name a list first, c = \[5 kg, 6 kg\], then \[a, b\] = c.
 
 ```
-x = [1 s:10 s:1 s]
+x = [1:10:1] s
 [first, ...rest] = x
 rest.count
 ```
@@ -757,8 +758,8 @@ rest.count
 - In LaTeX a plot is a pgfplots graph; in Word, a picture.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40] s
+x = [0.051, 0.098, 0.152, 0.199] m pm 0.004 m
 @plot(t, x; fit linear)
 v = x.slope
 ```
@@ -773,10 +774,10 @@ Datasets with x values of their own go on one plot each in brackets, (x, y): @pl
 - A bracket that's only an expression, (x1 + x2) / 2, is a column worked out row by row as before.
 
 ```
-t1 = [0.10 s, 0.20 s, 0.30 s]
-x1 = [1.0 m pm 0.1 m, 2.1 m pm 0.1 m, 2.9 m pm 0.1 m]
-t2 = [0.15 s, 0.25 s, 0.35 s, 0.45 s]
-x2 = [1.4 m pm 0.1 m, 2.4 m pm 0.1 m, 3.6 m pm 0.1 m, 4.4 m pm 0.1 m]
+t1 = [0.10, 0.20, 0.30] s
+x1 = [1.0, 2.1, 2.9] m pm 0.1 m
+t2 = [0.15, 0.25, 0.35, 0.45] s
+x2 = [1.4, 2.4, 3.6, 4.4] m pm 0.1 m
 p = @plot((t1, x1), (t2, x2); fit linear, legend top left)
 p.x1.slope
 p.x2.slope
@@ -790,8 +791,8 @@ A function of the sheet's, by its name alone, is drawn as a curve across the plo
 - f(t), with brackets, is a column worked out row by row instead, as in @table: a point for each of t's values.
 
 ```
-L = [0.20 m, 0.40 m, 0.60 m, 0.80 m]
-T = [0.90 s pm 0.02 s, 1.27 s pm 0.02 s, 1.55 s pm 0.02 s, 1.79 s pm 0.02 s]
+L = [0.20, 0.40, 0.60, 0.80] m
+T = [0.90, 1.27, 1.55, 1.79] s pm 0.02 s
 T_model(L) = 2 * pi * sqrt(L / @g)
 @plot(L, T, T_model)
 ```
@@ -802,8 +803,8 @@ A named plot keeps what it made under its name: its fit, p.slope, p.intercept, p
 - Names with a dot work alike wherever they're made: a named import (run1.x\[3\]), a named plot (p.x, p.slope). Typing a name and a dot suggests what it holds.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s]
-x = [0.020 m, 0.098 m, 0.152 m, 0.199 m]
+t = [0.10, 0.20, 0.30, 0.40] s
+x = [0.020, 0.098, 0.152, 0.199] m
 p = @plot(t[t >= 0.2 s], x[t >= 0.2 s]; fit linear)
 v = p.slope
 p.x.count
@@ -814,8 +815,8 @@ p.x.count
 @table(…)'s settings go after a semicolon in its brackets, separated by commas: @table(…; lines header, numbers off). Leave out any as it is by itself. Its ⚙ in the editor sets them too.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 @table(t, x; lines header, numbers off)
 ```
@@ -823,8 +824,8 @@ salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 `rows 5-20`: Only these rows: rows 5-20, rows 5- (from 5 on), rows -20 (up to 20), rows 7.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 @table(t, x; rows 5-20)
 ```
@@ -832,8 +833,8 @@ salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 `lines header`: How its lines are drawn. header: a line under the header, and after the row headers; grid: a line around every cell (as it is by itself); none: no lines.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 @table(t, x; lines header)
 ```
@@ -841,8 +842,8 @@ salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 `numbers off`: Row numbers down the side; numbers off leaves them out.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 @table(t, x; numbers off)
 ```
@@ -850,8 +851,8 @@ salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 `labels salts`: A series' values down the side, in the row numbers' place.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 @table(t, x; labels salts)
 ```
@@ -859,8 +860,8 @@ salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 `uncertainty off`: Each value with ± its uncertainty; uncertainty off shows the values alone.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 @table(t, x; uncertainty off)
 ```
@@ -868,8 +869,8 @@ salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 `all rows`: Every row, even in a long table (one is normally shortened).
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 @table(t, x; all rows)
 ```
@@ -877,8 +878,8 @@ salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 `title "…"`: Its caption, quoted so it can hold commas: title "Reactivity of the halogens".
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 @table(t, x; title "…")
 ```
@@ -920,112 +921,112 @@ salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]
 @plot(…)'s settings go after a semicolon in its brackets, separated by commas: @plot(…; style both, style x lines). Leave out any as it is by itself. Its ⚙ in the editor sets them too.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, style both, style x lines)
 ```
 
 `rows 5-20`: Only these rows: rows 5-20, rows 5- (from 5 on), rows -20 (up to 20), rows 7.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, rows 5-20)
 ```
 
 `style both`: How its rows are drawn. points: each row a point (as it is by itself); lines: a line joining the rows, without their points; both: the points, joined by a line.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, style both)
 ```
 
 `style x lines`: How one series' rows are drawn, the rest as the plot's style says: style V\_t lines.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, style x lines)
 ```
 
 `fit linear`: A line fitted to the points. none: no fit (as it is by itself); linear: a best-fit line, its equation under the plot, its slope and intercept variables.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear)
 ```
 
 `x from 0 to 10`, `log x`: The x axis's range (either end may be left out, to fit the data) and, with log x, a logarithmic scale.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, x from 0 to 10, log x)
 ```
 
 `y from 0 to 10`, `log y`: The y axis's range and, with log y, a logarithmic scale.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, y from 0 to 10, log y)
 ```
 
 `xlabel "Extension"`: The x axis’s name, in place of its series’ (its unit is still added: Extension \[m\]).
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, xlabel "Extension")
 ```
 
 `ylabel "Force"`: The y axis’s name, in place of its series’ (its unit is still added: Force \[N\]).
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, ylabel "Force")
 ```
 
 `uncertainty off`: Error bars for the points' uncertainties; uncertainty off hides them.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, uncertainty off)
 ```
 
 `equation off`: A fit's equation and R² under the plot; equation off leaves them out (its slope and intercept are still variables).
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, equation off)
 ```
 
 `legend top right`: Where its legend goes, listing each series and fit; without it, top left when there are several series. top left: in the top left corner; top right: in the top right corner; bottom left: in the bottom left corner; bottom right: in the bottom right corner; outside: beside the plot; off: none.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, legend top right)
 ```
 
 `colour fit red`: A colour for every series' points (with their error bars), line or fit; colour F\_2 points green for one series'. One of black, grey, blue, red, green, orange, purple, teal, brown.
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; colour fit red)
 ```
 
 `title "…"`: A title over the plot, quoted so it can hold commas: title "Run 1".
 
 ```
-t = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]
-x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]
+t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, title "…")
 ```
 
@@ -1080,8 +1081,8 @@ A series can be given to a function: its parameter is then that series, so the b
 - The call is worked out from its body each time, with the series as it is then; its sig figs and uncertainty come from the series' values.
 
 ```
-t = [1.0 s, 2.0 s, 3.0 s, 4.0 s]
-d = [2.1 m, 3.9 m, 6.2 m, 7.8 m]
+t = [1.0, 2.0, 3.0, 4.0] s
+d = [2.1, 3.9, 6.2, 7.8] m
 slope(x, y) = [(x - x.avg)(y - y.avg)].sum / [(x - x.avg)^2].sum
 v = slope(t, d)
 ```

@@ -15,8 +15,8 @@ import { PLOT_SETTINGS } from './plotSettings.ts'
 
 /** The series a table's and a plot's settings are shown with, in the reference. */
 const SAMPLE_DATA = [
-  't = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s, 0.60 s]',
-  'x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m, 0.248 m pm 0.004 m, 0.301 m pm 0.004 m]',
+  't = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s',
+  'x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m',
   'salts = ["KCl", "KBr", "KI", "NaCl", "NaBr", "NaI"]',
 ]
 
@@ -68,7 +68,7 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            't = [1.21 s, 1.17 s, 1.24 s]',
+            't = [1.21, 1.17, 1.24] s',
             't',
             't.avg',
             't.count',
@@ -89,8 +89,8 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            'L = [30.8 cm pm 0.5 cm, 35.9 cm pm 0.5 cm, 41.0 cm pm 0.5 cm]',
-            'T = [1.13 s pm 0.01 s, 1.21 s pm 0.01 s, 1.31 s pm 0.01 s]',
+            'L = [30.8, 35.9, 41.0] cm pm 0.5 cm',
+            'T = [1.13, 1.21, 1.31] s pm 0.01 s',
             'G(L, T):"$g$" = [4 * pi^2 * L / T^2]',
             'exp.g = G(L, T)',
             'exp.g.avg',
@@ -125,8 +125,8 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            't:"Time" = [0.10 s, 0.20 s, 0.30 s]',
-            'h:"Height" = [0.95 m, 0.80 m, 0.56 m]',
+            't:"Time" = [0.10, 0.20, 0.30] s',
+            'h:"Height" = [0.95, 0.80, 0.56] m',
             '@table(t, h)',
             '@plot(t, h; fit linear)',
             't.avg',
@@ -144,7 +144,7 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            't = [1.21 s, 1.17 s, 1.24 s pm 0.02 s]',
+            't = [1.21, 1.17, 1.24 pm 0.02 s] s',
             'longest = max(t)',
             'shortest = min(t)',
             'spread = max(t) - min(t)',
@@ -161,7 +161,7 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            'V = [10.0 mL, 12.0 mL, 14.0 mL]',
+            'V = [10.0, 12.0, 14.0] mL',
             'pH = [4.60, 4.73, 4.88]',
             'pH_half = @interp(V, pH, 12.15 mL)',
           ].join('\n'),
@@ -185,8 +185,8 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
             'L_avg = [1.52 m, 1.48 m, 1.55 m].avg',
             'a = 3.0 m pm 0.1 m',
             'P = 2 * [a, 2.0 m].sum',
-            't = [1.0 s, 2.0 s, 3.0 s, 4.0 s]',
-            'd = [2.1 m, 3.9 m, 6.2 m, 7.8 m]',
+            't = [1.0, 2.0, 3.0, 4.0] s',
+            'd = [2.1, 3.9, 6.2, 7.8] m',
             'slope = [(t - t.avg)(d - d.avg)].sum / [(t - t.avg)^2].sum',
           ].join('\n'),
         }],
@@ -232,8 +232,8 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            't = [1.21 s, 1.17 s, 1.24 s]',
-            'd = [3.50 m, 3.48 m, 3.52 m]',
+            't = [1.21, 1.17, 1.24] s',
+            'd = [3.50, 3.48, 3.52] m',
             '@table(t, d, v = d / t)',
             'v.avg',
           ].join('\n'),
@@ -275,7 +275,7 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         }],
       },
       {
-        explain: 'Square brackets make a series: its values listed, F = [2.00 N, 3.00 N], or a rule worked out row '
+        explain: 'Square brackets make a series: its values listed, F = [2.00, 3.00] N, or a rule worked out row '
           + 'by row from other series, m = [F / g], with any other name used as it is. Series of different lengths '
           + 'use the rows they all have, with a warning.',
         rules: [
@@ -291,7 +291,7 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            'F = [2.00 N, 3.00 N, 10.0 N]',
+            'F = [2.00, 3.00, 10.0] N',
             'g_0 = 9.81 m/s^2 pm 0.02 m/s^2',
             'm = [F / g_0]',
             'm.avg',
@@ -300,16 +300,16 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
       },
       {
         explain: 'A range makes a series from where it starts to where it ends (both kept), by a step: '
-          + 't = [0 s:2.0 s:0.5 s]. Without a step, it counts by 1: n = [1:5].',
+          + 't = [0:2.0:0.5] s. Without a step, it counts by 1: n = [1:5].',
         rules: [
-          'Its values have as many decimal places as its start, end and step: [0 s:2.0 s:0.1 s] is 0.0 s, 0.1 s, '
+          'Its values have as many decimal places as its start, end and step: [0:2.0:0.1] s is 0.0 s, 0.1 s, '
             + '…, 2.0 s.',
           'The end and step can be in other units than the start (they\'re converted to it): [0 s:500 ms:100 ms].',
           'A negative step counts down: [10:0:-2]. The start and end must be given.',
         ],
         examples: [{
           source: [
-            't = [0 s:2.0 s:0.5 s]',
+            't = [0:2.0:0.5] s',
             'n = [1:5]',
             'k = [10:0:-2]',
           ].join('\n'),
@@ -326,6 +326,8 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
           'Settings on the name go on every value as usual: t:3:ms = [1, 2, 3] s pm 0.1 s is each value in s, '
             + 'with its uncertainty, shown in ms.',
           'A rule\'s values are worked out, so nothing follows its brackets: [F / g], not [F / g] N.',
+          'The formatter (Ctrl+Shift+F, or saving) writes what every value has once, after the brackets, the one most of '
+            + 'them have: [1.52 s, 1.48 s, 950 ms] becomes [1.52, 1.48, 950 ms] s. A value that differs keeps its own.',
         ],
         examples: [{
           source: [
@@ -349,7 +351,7 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            'm = [1.0 kg, 2.0 kg, 3.0 kg, 4.0 kg, 5.0 kg]',
+            'm = [1.0, 2.0, 3.0, 4.0, 5.0] kg',
             'z = m[2:4]',
             'z[1]',
             'm[::2]',
@@ -372,8 +374,8 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            't = [0.10 s, 0.20 s, 0.30 s, 0.40 s, 0.50 s]',
-            'x = [0.05 m, 0.10 m, 0.16 m, 0.20 m, 0.26 m]',
+            't = [0.10, 0.20, 0.30, 0.40, 0.50] s',
+            'x = [0.05, 0.10, 0.16, 0.20, 0.26] m',
             'b = x[0.2 s <= t <= 0.4 s]',
             'x[t > 0.3 s].avg',
             'keep = [t > 0.25 s]',
@@ -391,7 +393,7 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            'x = [1 s:5 s:1 s]',
+            'x = [1:5:1] s',
             'y = [...x, 11 s]',
             'y.count',
           ].join('\n'),
@@ -407,7 +409,7 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            'x = [1 s:10 s:1 s]',
+            'x = [1:10:1] s',
             '[first, ...rest] = x',
             'rest.count',
           ].join('\n'),
@@ -435,8 +437,8 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            't = [0.10 s, 0.20 s, 0.30 s, 0.40 s]',
-            'x = [0.051 m pm 0.004 m, 0.098 m pm 0.004 m, 0.152 m pm 0.004 m, 0.199 m pm 0.004 m]',
+            't = [0.10, 0.20, 0.30, 0.40] s',
+            'x = [0.051, 0.098, 0.152, 0.199] m pm 0.004 m',
             '@plot(t, x; fit linear)',
             'v = x.slope',
           ].join('\n'),
@@ -455,10 +457,10 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            't1 = [0.10 s, 0.20 s, 0.30 s]',
-            'x1 = [1.0 m pm 0.1 m, 2.1 m pm 0.1 m, 2.9 m pm 0.1 m]',
-            't2 = [0.15 s, 0.25 s, 0.35 s, 0.45 s]',
-            'x2 = [1.4 m pm 0.1 m, 2.4 m pm 0.1 m, 3.6 m pm 0.1 m, 4.4 m pm 0.1 m]',
+            't1 = [0.10, 0.20, 0.30] s',
+            'x1 = [1.0, 2.1, 2.9] m pm 0.1 m',
+            't2 = [0.15, 0.25, 0.35, 0.45] s',
+            'x2 = [1.4, 2.4, 3.6, 4.4] m pm 0.1 m',
             'p = @plot((t1, x1), (t2, x2); fit linear, legend top left)',
             'p.x1.slope',
             'p.x2.slope',
@@ -478,8 +480,8 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            'L = [0.20 m, 0.40 m, 0.60 m, 0.80 m]',
-            'T = [0.90 s pm 0.02 s, 1.27 s pm 0.02 s, 1.55 s pm 0.02 s, 1.79 s pm 0.02 s]',
+            'L = [0.20, 0.40, 0.60, 0.80] m',
+            'T = [0.90, 1.27, 1.55, 1.79] s pm 0.02 s',
             'T_model(L) = 2 * pi * sqrt(L / @g)',
             '@plot(L, T, T_model)',
           ].join('\n'),
@@ -497,8 +499,8 @@ export const SERIES_TOPICS: readonly PlacedTopic[] = [
         ],
         examples: [{
           source: [
-            't = [0.10 s, 0.20 s, 0.30 s, 0.40 s]',
-            'x = [0.020 m, 0.098 m, 0.152 m, 0.199 m]',
+            't = [0.10, 0.20, 0.30, 0.40] s',
+            'x = [0.020, 0.098, 0.152, 0.199] m',
             'p = @plot(t[t >= 0.2 s], x[t >= 0.2 s]; fit linear)',
             'v = p.slope',
             'p.x.count',

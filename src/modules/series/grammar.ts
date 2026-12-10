@@ -6,9 +6,11 @@
  * `@table { … }`, its lines each a row of cells.
  */
 import {
-  BODY_END, CONTENT, LEADING_SPACES, LINE_CONTEXT, type LexRule, type ModuleGrammar, SIGIL, token, TOKEN_KIND, TOKEN_ROLE,
+  BODY_END, CONTENT, LEADING_SPACES, LINE_CONTEXT, type LexRule, MEMBER_INDEX, type ModuleGrammar, NAME_CHAR_RE, QUOTE, SIGIL, closesBracket, token,
+  TOKEN_KIND, TOKEN_ROLE, unitPartsAt,
 } from '../../lib/plugin.ts'
 import { SERIES_CALL, SETTINGS_START, SPREAD, TYPED_TABLE_OPENER } from './syntax.ts'
+import { SERIES_FORMAT_RULES } from './tidy.ts'
 
 /** The series module's kinds of node: a typed table's. */
 export const SERIES_NODE = {
@@ -50,6 +52,41 @@ const SETTINGS_RULE: LexRule = {
   },
 }
 
+/** Where the `[` that the `]` at `close` closes is in `text`, back from it (a bracket in a label in quotes isn't one); -1 if none. */
+function listOpening(text: string, close: number): number {
+  let depth = 0
+  let quoted = false
+  for (let i = close; i >= 0; i--) {
+    if (text[i] === QUOTE) quoted = !quoted
+    if (quoted) continue
+    if (text[i] === MEMBER_INDEX.close) depth++
+    else if (text[i] === MEMBER_INDEX.open && --depth === 0) return i
+  }
+  return -1
+}
+
+/**
+ * A list's `]` with the unit after it, which its values share (series.ts's
+ * `withShared`): `[1, 2] s`, `[0.5, 0.6] g {NaCl}`, so it's read (and coloured)
+ * as a unit, as after a number. Not a member's `]`, `t[1] m`, whose `[` follows
+ * a name or a bracket: m there is a name. A `]` whose `[` isn't in the text
+ * read closes one on a line before (a series over several lines, read after
+ * what's carried, which leaves its `[` out): a list's, as a member's index
+ * isn't written over lines.
+ */
+const SHARED_UNIT_RULE: LexRule = {
+  describes: 'a unit after a list’s ], which its values share: [1, 2] s',
+  read: (pos, state) => {
+    if (state.text[pos] !== MEMBER_INDEX.close) return undefined
+    const open = listOpening(state.text, pos)
+    const before = open < 0 ? undefined : state.text.slice(0, open).trimEnd().at(-1)
+    if (before !== undefined && (NAME_CHAR_RE.test(before) || closesBracket(before))) return undefined
+    const unit = unitPartsAt(state.text, pos + 1, state.end)
+    if (!unit) return undefined
+    return { parts: [token(TOKEN_KIND.delimiter, MEMBER_INDEX.close), ...unit.parts], length: 1 + unit.length }
+  },
+}
+
 /** `...`, a series spread in place or the rest of one gathered, as one token (not three dots). */
 const SPREAD_RULE: LexRule = {
   describes: 'a series spread in place, or the rest of one gathered: ... in [...x, 11 s] and [a, ...rest] = x',
@@ -71,7 +108,9 @@ export const SERIES_GRAMMAR: ModuleGrammar = {
     },
   ],
   tokenKinds: { [SERIES_TOKEN.settings]: 'The settings after a ; in @table(…) or @plot(…): fit linear, x from 0 to 2' } satisfies Record<(typeof SERIES_TOKEN)[keyof typeof SERIES_TOKEN], string>,
-  lexRules: [SETTINGS_RULE, SPREAD_RULE],
+  lexRules: [SETTINGS_RULE, SPREAD_RULE, SHARED_UNIT_RULE],
   // (A call's settings are words, read by their own language, not maths.)
   tokenRoles: { [SERIES_TOKEN.settings]: TOKEN_ROLE.text },
+  // (A series' shared unit, species and uncertainty, written once after its brackets when the sheet is formatted.)
+  formatRules: SERIES_FORMAT_RULES,
 }

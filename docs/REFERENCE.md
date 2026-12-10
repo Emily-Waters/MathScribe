@@ -114,6 +114,18 @@ h = sqrt(2 * 9.81 m/s^2 * 1.20 m)
 E = @h * @c / 532 nm to eV
 ```
 
+What a call makes that has members, as a name given it does (p = @plot(…), then p.slope), can have them read straight off the call, anywhere in a formula: @plot(t, x; fit linear).slope, @chem.substance(\{H2O\}).M. The working shows the member as a named one's would be.
+
+- It's made as a line of its own would make it, but not shown: a plot read this way isn't drawn.
+- A member it doesn't have is an error that lists the ones it has. After the call and its dot, the editor suggests them.
+
+```
+t = [0.10 s, 0.20 s, 0.30 s, 0.40 s]
+x = [0.051 m, 0.098 m, 0.152 m, 0.199 m]
+v = @plot(t, x; fit linear).slope
+M_water = @chem.substance({H2O}).M
+```
+
 Products are written as in a textbook: 1/2 \* m \* v^2 shows ½mv², 2 \* pi \* r shows 2πr. Where a number comes next, or a unit ends a factor, a × keeps them apart (2.00 kg × 9.81 m/s²); brackets go only where they're needed: a value to a power, (2.0 s)², a negative after another factor, a sum, m(v + u). The Output options can show · in every product.
 
 ```
@@ -1304,6 +1316,7 @@ n = c * V
 - In a formula of parts joined by \*, a number against a part is how many of it: \{7Ca(IO3)2\*8CaCrO4\} is 7 Ca(IO3)2 and 8 CaCrO4.
 - A substance is one formula, with no count in front: for 2 mol of water, set H2O.n = 2. A mass worked out from grams stays in grams.
 - In text, \{\{X\}\} is its formula.
+- A member can be read straight off the call, without naming the substance: @chem.substance(\{H2O\}).M, shown as M with H₂O below; @chem.reaction(\{2 H2 + O2 -\> 2 H2O\}).H2O is a coefficient, shown as ν with H₂O below.
 
 ```
 H2SO4 = @chem.substance({H2SO4})

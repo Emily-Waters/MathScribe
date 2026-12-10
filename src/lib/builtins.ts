@@ -99,6 +99,22 @@ export class ConstantMember extends Member {
 /** What a call to a built-in function stands for, for the engine to work out; or what's wrong with the call. */
 export type Expansion = { text: string } | { error: string }
 
+/** A member of what a call makes, as suggested after the call and a dot: `M`, its molar mass. */
+export interface MadeMember {
+  readonly name: string
+  readonly description: string
+}
+
+/** What a call makes that has members, read straight off the call (FunctionMember.made): `@chem.substance({H2O}).M`. */
+export interface MadeByCall {
+  /** How it's typeset where a name would be, in its members' subscripts: H₂O, as M with H₂O below. */
+  readonly tex: string
+  /** How a member (its inside name, `H__n`) is typeset, if not as a namespace's member is with `tex` (the series a plot draws, as themselves). */
+  memberTex?(member: string): string | undefined
+  /** Its members after a path of them, for suggestions: [] → M, n, m, H, O; [H] → H's n, m, M, w. */
+  members(path: readonly string[]): readonly MadeMember[]
+}
+
 /** A function: `@chem.total(n_Na, n_Cl)`. It's written out as an expression before the line is worked out. */
 export abstract class FunctionMember extends Member {
   readonly kind = MEMBER_KIND.function
@@ -126,6 +142,18 @@ export abstract class FunctionMember extends Member {
    * built-in call in it written out already. `@f()` has one, empty.
    */
   abstract expand(args: readonly string[]): Expansion
+
+  /**
+   * What a call of it makes, if that has members read with a dot, as a name
+   * given it has (`p = @plot(…)`, then p.slope): then they can be read straight
+   * off the call as well, `@plot(t, x; fit linear).slope`, anywhere in an
+   * expression (the core makes it under a name the sheet can't write, madeName,
+   * and reads the member there). `args`: what's in its brackets, as typed.
+   * Undefined (the default): a call of it has no members.
+   */
+  made(_args: string): MadeByCall | undefined {
+    return undefined
+  }
 
   /** How it's called, for its description: @chem.mm({formula}). */
   get signature(): string {

@@ -19,7 +19,7 @@ import { SHADING_PREAMBLE, TABLE_PREAMBLE, TableConstruct, usesShading, usesTabl
 import { SERIES_BLOCK, SERIES_FIGURE, TABLE_CAPTION, type TableData } from './tableData.ts'
 import { TableView } from './tableView.tsx'
 import { SERIES_CALL } from './syntax.ts'
-import { PlotForm } from './plot.ts'
+import { PlotForm, PlotFunction } from './plot.ts'
 import { SeriesForm, SeriesShownForm, UnpackedSeriesForm, rowFunctionBody } from './series.ts'
 import { TableForm } from './table.ts'
 import { WhereStep } from './where.ts'
@@ -125,8 +125,7 @@ export class SeriesModule extends EngineModule implements ReadsLines {
     return [
       new LineFormMember(SERIES_CALL.table, 't, x, v = x / t',
         'Series side by side, one row per number; name = … works out a column row by row', '@table(t, x, v = x / t)'),
-      new LineFormMember(SERIES_CALL.plot, 't, x; fit linear',
-        'Graph series against another, with error bars; fit linear adds a best-fit line (p.slope, p.intercept)', 'p = @plot(t, x; fit linear)'),
+      new PlotFunction(),
       new InterpFunction(),
     ]
   }

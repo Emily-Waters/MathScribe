@@ -25,7 +25,7 @@ import { EditorView, hoverTooltip, keymap, type Command } from '@codemirror/view
 import katex from '../lib/output/katex.ts'
 import { isNamespaceConstant, type BuiltinConstant, type NamespaceConstant } from '../lib/constants.ts'
 import {
-  BUILTINS, BlockMember, ConstantMember, FunctionMember, Namespace as BuiltinNamespace, type Member,
+  BUILTINS, BlockMember, ConstantMember, FunctionMember, Namespace as BuiltinNamespace, type Member, builtinFunction,
 } from '../lib/builtins.ts'
 import { SYMBOL_KIND, type SheetSymbol } from '../lib/sheet/sheetIndex.ts'
 import { describeUnit, isUnitName, numberTex, symbolTex, unitNames, unitTex } from '../lib/engine/index.ts'
@@ -344,7 +344,15 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
     // anything in @layout, only at the start of a line, where blocks open; in a chained
     // namespace, the members not chosen yet.
     case TYPING.builtin: {
-      const { path, lineStart } = typing
+      const { path, lineStart, call } = typing
+      // `@chem.substance({H2O}).`: the members of what the call makes (FunctionMember.made).
+      const fn = call ? builtinFunction(path) : undefined
+      const made = fn && !('error' in fn) ? fn.made(call!.args) : undefined
+      if (made) {
+        const options = made.members(call!.members).map((m): Completion => ({ label: m.name, type: 'variable', detail: m.description }))
+        return options.length ? { from, options, validFor: WORD_SO_FAR } : null
+      }
+      if (call?.members.length) return null
       const ns = namespaceAt(path)
       if (!ns || (ns.atLineStart && !lineStart)) return null
       const top = ns === BUILTINS

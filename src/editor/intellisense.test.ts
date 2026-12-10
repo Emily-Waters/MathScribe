@@ -46,6 +46,10 @@ const SOURCE = [
   'M = @chem.m', // 34
   'u = 3.0 m/mi', // 35
   'r = a_0 K', // 36
+  'm = @chem.substance({H2SO4}).', // 37
+  'm = @chem.substance({H2SO4}).H.', // 38
+  'm = @chem.reaction({2 H2 + O2 -> 2 H2O}).H', // 39
+  's = @plot(V, pH; fit linear).', // 40
 ].join('\n')
 
 /** The labels suggested at the end of line `n`, filtered by what's typed. */
@@ -73,6 +77,13 @@ describe('suggestions', () => {
   it('offer units in a compound unit, and names (not units) after a name ending in a digit', () => {
     expect(suggestions(35)).toEqual(expect.arrayContaining(['min', 'mile']))
     expect(suggestions(36)).toEqual(['KE', 'k'])
+  })
+
+  it('offer the members of what a call makes, read off it, as after a name and a dot', () => {
+    expect(suggestions(37)).toEqual(['M', 'n', 'm', 'H', 'S', 'O'])
+    expect(suggestions(38)).toEqual(['n', 'm', 'M', 'w'])
+    expect(suggestions(39)).toEqual(['H2', 'H2O'])
+    expect(suggestions(40)).toEqual(['V', 'pH', 'slope', 'intercept', 'r2', 'chi2'])
   })
 
   it('offer constants after @', () => {

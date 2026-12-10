@@ -48,7 +48,7 @@ export * from './syntax.ts'
 export * from './latex/syntax.ts'
 // (Between a path's folders: for the list of modules, which finds each module's folder from its path.)
 export { PATH_SEPARATOR } from './data/syntax.ts'
-export { BlockMember, ConstantMember, FunctionMember, LineFormMember, Namespace, type Expansion, type Member } from './builtins.ts'
+export { BlockMember, ConstantMember, FunctionMember, LineFormMember, Namespace, type Expansion, type MadeByCall, type MadeMember, type Member } from './builtins.ts'
 export { isNamespaceConstant, type BuiltinConstant, type NamespaceConstant } from './constants.ts'
 export {
   JOIN, RESERVED_NAMESPACES, builtinFunctionName, memberName, parseMemberName, parseNumberedName, readableMembers,

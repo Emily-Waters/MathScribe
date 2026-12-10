@@ -1241,6 +1241,25 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheet schema, structure, and language tree
 
+- [x] **Members read straight off a call** (2026-12-10, asked by Emily):
+      When defining a substance using @chem.substance({...}) or a reaction,
+      values should be able to be called from that inline:
+      `M_water = @chem.substance({H2O}).M`. A rule for every module whose
+      calls make something with members, as `[…].sum` reads a series inline,
+      and picked up by the editor's suggestions.
+  Resolved (2026-12-10): a hook on FunctionMember, `made(args)`, says a
+  call makes something with members (how it's typeset, and its members for
+  suggestions). A core step at the `raw` stage (madeMembers.ts) makes it as
+  a line of its own would, under a name the sheet can't write (`made__1`,
+  madeName), and reads the member there; each such name is described, so
+  messages show it as typed and the working typesets it as a named one's
+  (`tex.ts`'s member rule is now `memberTex`, given the namespace's LaTeX).
+  Answered by @chem.substance (M with H₂O below), @chem.reaction (ν with
+  H₂O below) and @plot (its fit as the plotted series', its series as
+  themselves; not drawn). The editor suggests the members after the call's
+  dot (typing.ts's `afterCall`). chemistry.test.ts, fitNames.test.ts,
+  intellisense.test.ts; a language-tree topic under "@", with an example.
+
 - [x] `[medium]` **A call's arguments split inside brackets** (2026-12-07,
       found by step 2 of "The text-splitting helpers on nodes"). `readCall`
       (tree/expressions.ts) splits a call's arguments at every `,` and `;` the

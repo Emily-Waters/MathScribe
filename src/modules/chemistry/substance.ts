@@ -221,11 +221,11 @@ export class SubstanceForm extends LineForm {
 
   /** `H2SO4 = @chem.substance({H2SO4})`: its molar mass worked out, an amount of 1 mol, and every member. (`written`: its formula, if what's in its brackets is one, in braces.) */
   private define(name: string, written: string | undefined, line: FormLine, host: ModuleHost): LineResult {
-    const usage = `${name} = ${SIGIL}${CHEM_NAMESPACE}.${CHEM_FUNCTION.substance}({H2SO4})`
-    if (written === undefined) return { tex: '', error: `A substance is one formula, in braces: ${usage}.` }
+    // (The call alone, as it's written on its line or read inline, `@chem.substance({H2O}).M`.)
+    if (written === undefined) return { tex: '', error: `A substance is one formula, in braces: ${SUBSTANCE_CALL}({H2SO4}).` }
     const { coefficient, compound } = splitCoefficient(written.trim())
     const tex = formulaTex(written)
-    if (coefficient) return { tex, error: `A substance is one formula, without a count: ${name} = @${CHEM_NAMESPACE}.${CHEM_FUNCTION.substance}({${compound}}).` }
+    if (coefficient) return { tex, error: `A substance is one formula, without a count: ${SUBSTANCE_CALL}({${compound}}).` }
     const atoms = parseFormula(compound)
     if ('error' in atoms) return { tex, error: atoms.error }
     const s: Substance = { formula: speciesKey(compound), atoms }

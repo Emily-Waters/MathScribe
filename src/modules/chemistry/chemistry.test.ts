@@ -185,6 +185,23 @@ describe('@chem.substance: a substance and its members', () => {
     expect(value(of('7Ca(IO3)2*8CaCrO4', 'X.M'))).toBe('3977.7 \\fracg 7Ca(IO3)2*8CaCrO4mol 7Ca(IO3)2*8CaCrO4')
   })
 
+  it('has its members read straight off its call, anywhere in an expression, typeset by its formula', () => {
+    const water = last('M_water = @chem.substance({H2O}).M')
+    expect(water.tex).toBe('M_{\\mathrm{water}} = M_{\\ce{H2O}} = 18.015\\,\\frac{\\mathrm{g}\\,\\ce{H2O}}{\\mathrm{mol}\\,\\ce{H2O}}')
+    expect(value('w = @chem.substance({H2SO4}).H.w')).toBe('0.02056')
+    expect(last('w = @chem.substance({H2SO4}).H.w').tex).toContain('w_{\\ce{H},\\ce{H2SO4}}')
+    expect(last('M = @chem.substance({Ca(OH)2}).M').tex).toContain('M_{\\ce{Ca(OH)2}}')
+    expect(value('x = 2 * @chem.substance({NaCl}).M')).toBe('116.9 \\fracg NaClmol NaCl')
+    // (A substance of the sheet's own, of the same formula, is left as it was.)
+    expect(value('H2O = @chem.substance({H2O})\nH2O.n = 2 mol\nk = @chem.substance({H2O}).M\nH2O.m')).toBe('36.030 g H2O')
+  })
+
+  it('says what members one read off its call has, and what’s wrong with its formula', () => {
+    expect(last('y = @chem.substance({H2O}).Q').error).toBe('@chem.substance({H2O}).Q isn\'t one of its members: it has .M, .n, .m, .H, .O.')
+    expect(last('y = @chem.substance({Xx}).M').error).toMatch(/Xx, which isn't an element/)
+    expect(last('y = @chem.substance(H2O).M').error).toBe('A substance is one formula, in braces: @chem.substance({H2SO4}).')
+  })
+
   it('is its formula in text', () => {
     const [text] = blocksOf('alum = @chem.substance({KAl(SO4)2*12H2O})\n> Substance: {{alum}}', BLOCK_KIND.text)
     expect(text).toMatchObject({ text: 'Substance: $\\ce{KAl(SO4)2*12H2O}$' })
@@ -270,6 +287,16 @@ describe('@chem.substance: a substance and its members', () => {
 })
 
 describe('@chem.reaction: a balanced reaction', () => {
+  it('has its species’ coefficients read straight off its call, each as ν with the species below', () => {
+    const reaction = '@chem.reaction({2 H2 + O2 -> 2 H2O})'
+    const n = last(`n = 0.50 mol {H2} * ${reaction}.H2O / ${reaction}.H2`)
+    expect(n.error).toBeUndefined()
+    expect(n.tex).toContain('\\frac{0.50\\,\\mathrm{mol}\\,\\ce{H2}\\times \\nu_{\\ce{H2O}}}{\\nu_{\\ce{H2}}}')
+    expect(value(`n = 0.50 mol {H2} * ${reaction}.H2O / ${reaction}.H2`)).toBe('0.50 mol H2O')
+    expect(last(`z = ${reaction}.X`).error).toBe(`${reaction}.X isn't one of its members: it has .H2, .O2, .H2O.`)
+    expect(last('z = @chem.reaction({H2 + O2 -> H2O}).H2').error).toMatch(/isn't balanced/)
+  })
+
   it('works a stoichiometric calculation through, with mole ratios from its coefficients', () => {
     const source = [
       'r = @chem.reaction({2 H2 + O2 -> 2 H2O})',

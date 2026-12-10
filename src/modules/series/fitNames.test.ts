@@ -16,6 +16,14 @@ describe('a named plot\'s fit, as the series module says it', () => {
     expect(last(`${data}p = @plot(t, x; fit linear)\nc = p.chi2`).error).toMatch(/χ² only for a weighted fit/)
   })
 
+  it('can be read straight off the call, the plot made but not drawn: its fit typeset as what it plots', () => {
+    expect(readable(last(`${data}v = @plot(t, x; fit linear).slope`).tex)).toBe(readable(last(`${data}@plot(t, x; fit linear)\nv = x.slope`).tex))
+    expect(last(`${data}r = @plot(t, x; fit linear).r2`).tex).toContain('R^{2}_{x}')
+    // (A series it draws is that series, with its statistics.)
+    expect(readable(last(`${data}a = @plot(t, x; fit linear).x.avg`).tex)).toBe(readable(last(`${data}a = x.avg`).tex))
+    expect(last(`${data}v = @plot(t, x).slope`).error).toBe('@plot(t, x).slope isn\'t one of its members: it has .t, .x.')
+  })
+
   it('has a plain number for a slope whose units cancel, and works with it', () => {
     // (A Gran plot: V·10^−pH, in mL, against V in mL.)
     const gran = 'V = [16.00 mL, 18.00 mL, 20.00 mL, 22.00 mL]\npH = [5.04, 5.21, 5.42, 5.76]\nG = [V * 10^(-pH)]\np = @plot(V, G; fit linear)\n'

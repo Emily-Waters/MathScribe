@@ -10,11 +10,59 @@
  *   └─ species     the block naming species, @chem.species { … }
  */
 import {
-  BlockMember, ConstantMember, type Expansion, FunctionMember, LineFormMember, Namespace, SIGIL,
+  BlockMember, ConstantMember, type Expansion, FunctionMember, LineFormMember, type MadeByCall, type MadeMember, Namespace, SIGIL, symbolTex,
 } from '../../lib/plugin.ts'
-import { ANY_SPECIES_FUNCTION, CHEM_FUNCTION, CHEM_NAMESPACE, SPECIES_BLOCK } from './syntax.ts'
+import { ANY_SPECIES_FUNCTION, CHEM_FUNCTION, CHEM_NAMESPACE, SPECIES_BLOCK, SPECIES_BRACES, STOICHIOMETRIC_COEFFICIENT } from './syntax.ts'
 import { ELEMENTS, MOLAR_MASS_UNIT, elementDescription, type ElementSymbol } from './elements.ts'
-import { formulaTex } from './chemistry.ts'
+import { type SpeciesNames, formulaTex, parseFormula, parseReaction, reactionMemberName, splitCoefficient } from './chemistry.ts'
+import { ELEMENT_MEMBER, SUBSTANCE_MEMBER } from './substance.ts'
+
+/** A formula in braces, as typed in a call's brackets: what's inside them; undefined if that isn't what's there. */
+function bracedFormula(args: string): string | undefined {
+  const text = args.trim()
+  return text.startsWith(SPECIES_BRACES.open) && text.endsWith(SPECIES_BRACES.close)
+    ? text.slice(SPECIES_BRACES.open.length, -SPECIES_BRACES.close.length).trim()
+    : undefined
+}
+
+/** What a substance's own members are, and each element's in it, for suggestions. */
+const SUBSTANCE_MEMBERS: readonly MadeMember[] = [
+  { name: SUBSTANCE_MEMBER.molarMass, description: 'Its molar mass' },
+  { name: SUBSTANCE_MEMBER.amount, description: 'Its amount: 1 mol' },
+  { name: SUBSTANCE_MEMBER.mass, description: 'Its mass: 1 mol of it' },
+]
+const ELEMENT_MEMBERS = (element: string): readonly MadeMember[] => [
+  { name: ELEMENT_MEMBER.amount, description: `${element}'s amount in 1 mol of it` },
+  { name: ELEMENT_MEMBER.mass, description: `${element}'s mass in 1 mol of it` },
+  { name: ELEMENT_MEMBER.molarMass, description: `${element}'s molar mass` },
+  { name: ELEMENT_MEMBER.massFraction, description: `${element}'s mass fraction in it` },
+]
+
+/**
+ * `H2SO4 = @chem.substance({H2SO4})`: a line of its own, whose members can
+ * also be read straight off the call, `@chem.substance({H2O}).M`.
+ */
+class SubstanceFunction extends LineFormMember {
+  constructor() {
+    super(CHEM_FUNCTION.substance, '{formula}',
+      'A substance: H2SO4 = @chem.substance({H2SO4}), then H2SO4.M, .n, .m, and each element’s, H2SO4.H.n, .m, .M, .w',
+      `H2SO4 = ${SIGIL}${CHEM_NAMESPACE}.${CHEM_FUNCTION.substance}({H2SO4})`)
+  }
+
+  /** Typeset as its formula (M with H₂O below); its members, and each of its elements'. */
+  override made(args: string): MadeByCall {
+    const formula = bracedFormula(args) ?? ''
+    const atoms = parseFormula(splitCoefficient(formula).compound)
+    const elements = 'error' in atoms ? [] : [...atoms.keys()]
+    return {
+      tex: formulaTex(formula),
+      members: ([element, ...more]) => {
+        if (element === undefined) return [...SUBSTANCE_MEMBERS, ...elements.map((e) => ({ name: e, description: `${e} in it: .${e}.n, .m, .M, .w` }))]
+        return !more.length && (elements as string[]).includes(element) ? ELEMENT_MEMBERS(element) : []
+      },
+    }
+  }
+}
 
 /** `@chem.total(n_Na, n_Cl)`: amounts of different species added, each with its species taken off. */
 class TotalFunction extends FunctionMember {
@@ -38,13 +86,31 @@ class TotalFunction extends FunctionMember {
  */
 class ReactionFunction extends FunctionMember {
   readonly parameters = '{reaction}'
+  /** The sheet's species names: a named species is a member by its name (r.dietzeite). */
+  private readonly names: SpeciesNames
 
-  constructor() {
+  constructor(names: SpeciesNames) {
     super(CHEM_FUNCTION.reaction, 'A balanced reaction, named: r = @chem.reaction({2 H2 + O2 -> 2 H2O}); r.H2O / r.H2 is a mole ratio')
+    this.names = names
   }
 
   expand(): Expansion {
-    return { error: `${this.typed}({…}) is written on a line of its own, with a name: r = ${this.typed}({2 H2 + O2 -> 2 H2O}). Then r.H2O / r.H2 is a mole ratio.` }
+    return {
+      error: `${this.typed}({…}) is written on a line of its own, with a name: r = ${this.typed}({2 H2 + O2 -> 2 H2O}), then r.H2O / r.H2 is a mole ratio; `
+        + `or with a species read straight off it, ${this.typed}({2 H2 + O2 -> 2 H2O}).H2O.`,
+    }
+  }
+
+  /** Its species' coefficients, each typeset as ν with the species below. */
+  override made(args: string): MadeByCall {
+    const written = bracedFormula(args)
+    const parsed = written === undefined ? undefined : parseReaction(written, (formula) => this.names.nameOf(formula) !== undefined)
+    const terms = !parsed || 'error' in parsed ? [] : [...parsed.reactants, ...parsed.products]
+    const members = terms.map((t) => ({
+      name: this.names.nameOf(t.formula)?.name ?? reactionMemberName(t.formula),
+      description: `${t.coefficient} mol ${t.formula}, its coefficient`,
+    }))
+    return { tex: symbolTex(STOICHIOMETRIC_COEFFICIENT), members: (path) => (path.length ? [] : members) }
   }
 }
 
@@ -61,13 +127,11 @@ const elementMembers = () => (Object.keys(ELEMENTS) as ElementSymbol[]).map((sym
 /** What to write instead of `@chem.mm`, which is the module's own. */
 const MOLAR_MASS_INSTEAD = 'a molar mass is a substance’s: H2O = @chem.substance({H2O}), then H2O.M (and an element’s, H2O.H.M).'
 
-/** `@chem`, made fresh (a member belongs to one tree). */
-export const chemNamespace = () => new Namespace(CHEM_NAMESPACE, 'Substances (@chem.substance), total( ), reactions and species names', [
-  new LineFormMember(CHEM_FUNCTION.substance, '{formula}',
-    'A substance: H2SO4 = @chem.substance({H2SO4}), then H2SO4.M, .n, .m, and each element’s, H2SO4.H.n, .m, .M, .w',
-    `H2SO4 = ${SIGIL}${CHEM_NAMESPACE}.${CHEM_FUNCTION.substance}({H2SO4})`),
+/** `@chem`, made fresh (a member belongs to one tree); `names`, the sheet's species names. */
+export const chemNamespace = (names: SpeciesNames) => new Namespace(CHEM_NAMESPACE, 'Substances (@chem.substance), total( ), reactions and species names', [
+  new SubstanceFunction(),
   new Namespace(CHEM_FUNCTION.molarMass, 'Each element’s molar mass, which a substance’s is worked out from', elementMembers(), { internal: MOLAR_MASS_INSTEAD }),
   new TotalFunction(),
-  new ReactionFunction(),
+  new ReactionFunction(names),
   new BlockMember(SPECIES_BLOCK, 'Names for species, usable wherever braces take a formula: dietzeite = {7Ca(IO3)2*8CaCrO4}, then {dietzeite}'),
 ])

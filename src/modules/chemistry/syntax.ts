@@ -50,6 +50,9 @@ export const CHEM_NAMESPACE = 'chem'
  */
 export const CHEM_FUNCTION = { substance: 'substance', molarMass: 'mm', total: 'total', reaction: 'reaction' } as const
 
+/** The symbol of a species' coefficient in a reaction read inline (`@chem.reaction({…}).H2O`): ν, with the species below. */
+export const STOICHIOMETRIC_COEFFICIENT = 'nu'
+
 /** What starts a member of @chem, as typed: `@chem.`. */
 export const CHEM_PREFIX = src`${SIGIL}${CHEM_NAMESPACE}${lit(MEMBER_DOT)}`
 

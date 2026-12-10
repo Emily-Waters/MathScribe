@@ -73,6 +73,8 @@ omega = <0, 0, 2.0> rad/s
 H2SO4 = @chem.substance({H2SO4})
 H2SO4.M
 r = @chem.reaction({2 H2 + O2 -> 2 H2O})
+w_Ca = @chem.substance({Ca(OH)2}).Ca.w
+n_water = 0.50 mol {H2} * @chem.reaction({2 H2 + O2 -> 2 H2O}).H2O / @chem.reaction({2 H2 + O2 -> 2 H2O}).H2
 
 # Series, tables and plots
 

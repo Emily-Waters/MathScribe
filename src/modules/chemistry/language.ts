@@ -59,6 +59,9 @@ export const CHEMISTRY_TOPICS: readonly PlacedTopic[] = [
           'A substance is one formula, with no count in front: for 2 mol of water, set H2O.n = 2. A mass '
             + 'worked out from grams stays in grams.',
           'In text, {{X}} is its formula.',
+          'A member can be read straight off the call, without naming the substance: '
+            + '@chem.substance({H2O}).M, shown as M with H₂O below; @chem.reaction({2 H2 + O2 -> 2 H2O}).H2O '
+            + 'is a coefficient, shown as ν with H₂O below.',
         ],
         examples: [{
           source: [

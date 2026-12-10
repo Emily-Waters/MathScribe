@@ -31,7 +31,11 @@ export type TypingKind = WordOf<typeof TYPING>
 /** What's being typed: its kind, and `typed`, the text it replaces (just before the cursor). */
 export type Typing =
   | { readonly kind: typeof TYPING.note; readonly typed: '' }
-  | { readonly kind: typeof TYPING.builtin; readonly typed: string; readonly path: readonly string[]; readonly lineStart: boolean }
+  | {
+    readonly kind: typeof TYPING.builtin; readonly typed: string; readonly path: readonly string[]; readonly lineStart: boolean
+    /** After a call and a dot, `@chem.substance({H2O}).H.`: what's in its brackets, and the members already chosen after it. */
+    readonly call?: { readonly args: string; readonly members: readonly string[] }
+  }
   | { readonly kind: typeof TYPING.setting; readonly typed: string }
   | { readonly kind: typeof TYPING.unit; readonly typed: string; readonly afterTo: boolean }
   | { readonly kind: typeof TYPING.member; readonly typed: string; readonly namespace: string }
@@ -48,6 +52,8 @@ interface Piece {
   readonly callee?: string
   /** A closed call: whether what it calls is an `@` name. */
   readonly builtinCall?: boolean
+  /** A closed call: what's in its brackets, as typed. */
+  readonly args?: string
 }
 
 /** Each token of the parts, in order, with a closed call kept whole. */
@@ -63,7 +69,10 @@ const textOf = (p: Part): string => (isToken(p) ? p.text : p.parts.map(textOf).j
 
 function callPiece(call: SyntaxNode): Piece {
   const head = call.parts[0]
-  return { t: NODE_KIND.call, text: textOf(call), callee: textOf(head), builtinCall: isToken(head) && head.t === TOKEN_KIND.builtin }
+  return {
+    t: NODE_KIND.call, text: textOf(call), callee: textOf(head), builtinCall: isToken(head) && head.t === TOKEN_KIND.builtin,
+    args: call.parts.slice(2, -1).map(textOf).join(''),
+  }
 }
 
 /** Spaces, between pieces or at the start. */
@@ -116,7 +125,32 @@ function note(pieces: readonly Piece[]): Typing | null | undefined {
   return pieces.some((p) => p.t === TOKEN_KIND.note) ? { kind: TYPING.note, typed: '' } : undefined
 }
 
-/** `@chem.mm.N`, `@layout.sci.`, `@chem.mm({H2O}).`: the namespaces' path, and what's typed of the next member. */
+/**
+ * `@chem.substance({H2O}).H.n`: a member of what a call makes, read off it
+ * (FunctionMember.made): the call's path, what's in its brackets, the members
+ * chosen after it, and what's typed of the next. (`@chem.mm({H2O}).` too, a
+ * namespace's call, whose suggestions are the namespace's.)
+ */
+function afterCall(pieces: readonly Piece[]): Typing | null | undefined {
+  let end = pieces.length
+  let typed = ''
+  if (pieces[end - 1].t === TOKEN_KIND.symbol) {
+    typed = pieces[end - 1].text
+    end--
+  }
+  const members: string[] = []
+  while (isDelimiter(pieces[end - 1], MEMBER_DOT) && pieces[end - 2]?.t === TOKEN_KIND.symbol) {
+    members.unshift(pieces[end - 2].text)
+    end -= 2
+  }
+  const call = pieces[end - 2]
+  if (!isDelimiter(pieces[end - 1], MEMBER_DOT) || !call?.builtinCall || call.callee === undefined) return undefined
+  const lineStart = pieces.slice(0, end - 2).every(isSpace)
+  const path = call.callee.slice(SIGIL.length).split(MEMBER_DOT)
+  return { kind: TYPING.builtin, path, typed, lineStart, call: { args: call.args ?? '', members } }
+}
+
+/** `@chem.mm.N`, `@layout.sci.`: the namespaces' path, and what's typed of the next member. */
 function builtin(pieces: readonly Piece[]): Typing | null | undefined {
   const last = pieces.at(-1)!
   let start: number
@@ -136,11 +170,10 @@ function builtin(pieces: readonly Piece[]): Typing | null | undefined {
     path = names
     start = pieces.length - 1
   } else if (isDelimiter(last, MEMBER_DOT)) {
-    // `@layout.sci.` or `@chem.mm({H2O}).`: a name, or a call to one, and a dot.
+    // `@layout.sci.`: a name and a dot.
     const before = pieces.at(-2)
-    const name = before?.t === TOKEN_KIND.builtin ? before.text : before?.builtinCall ? before.callee : undefined
-    if (name === undefined) return undefined
-    path = name.slice(SIGIL.length).split(MEMBER_DOT)
+    if (before?.t !== TOKEN_KIND.builtin) return undefined
+    path = before.text.slice(SIGIL.length).split(MEMBER_DOT)
     typed = ''
     start = pieces.length - 2
   } else {
@@ -230,4 +263,4 @@ function name(pieces: readonly Piece[]): Typing | null | undefined {
 }
 
 /** The readers, in the order they're asked. */
-const READERS: readonly Reader[] = [note, builtin, inUnit, setting, unit, member, name]
+const READERS: readonly Reader[] = [note, afterCall, builtin, inUnit, setting, unit, member, name]

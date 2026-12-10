@@ -10,6 +10,7 @@ import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, M
 import { TEX_LIST } from '../../latex/syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
+import { MadeMembers } from './madeMembers.ts'
 import { SheetConstants } from './sheetConstants.ts'
 import { DisplayNames } from './displayNames.ts'
 import { SigFigs } from './sigFigs.ts'
@@ -1150,7 +1151,10 @@ export class Calculator {
   /** The core's steps of a line's pipeline, each at its stage. */
   private coreSteps(): LineStep[] {
     const step = (stage: LineStage, run: (line: CoreLine) => LineResult | undefined) => new CoreStep(stage, run)
+    const made = new MadeMembers()
     return [
+      // A member read off a call that makes something with members, `@chem.substance({H2O}).M`: of what it made.
+      step(LINE_STAGE.raw, (line) => made.run(line, this.host)),
       // `a.x_1`, a namespace's member, is the variable a__x_1 inside.
       step(LINE_STAGE.names, (line) => {
         line.text = expandDots(line.text)

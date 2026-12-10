@@ -61,6 +61,28 @@ export function withSubscriptTex(tex: string, subscript: string | number): strin
 }
 
 /**
+ * A namespace's member, by the namespace's LaTeX (`ns`) and the member's inside
+ * name below it (`x_1`, `H__n`): the namespace first in the subscript, x_{a,1}.
+ * (Also a member of what a call makes, read off it, `@chem.substance({H2O}).M`:
+ * its namespace typeset as the call says, FunctionMember.made.)
+ */
+export function memberTex(ns: string, member: string): string {
+  // A member a module typesets its own way (a named plot's fit: p.r2 → R²_p).
+  const own = moduleMemberTex(member, ns)
+  if (own !== undefined) return own
+  // A member's member, H2SO4.H.n: the last part, with the others below it, innermost first (n with H, H₂SO₄).
+  const inner = member.split(JOIN)
+  if (inner.length > 1) {
+    const last = inner.pop()!
+    const parts = inner.reverse().map((p) => moduleNameSubscriptTex(p, true) ?? namePart(p))
+    return `${symbolTex(last)}_{${[...parts, ns].join(TEX_LIST)}}`
+  }
+  const tex = symbolTex(member)
+  const ending = endingSubscript(tex)
+  return ending ? `${ending.base}_{${ns}${TEX_LIST}${ending.subscript}}` : `${tex}_{${ns}}`
+}
+
+/**
  * `v_0` → v_{0}, `F_net` → F_{\mathrm{net}}, `F_net_x` → F_{\mathrm{net},x}, `theta` → \theta, `a2` → a_{2}.
  * A name made from another (its uncertainty, a series' member, slice or
  * statistic, a value held for it) is made from the other as `shown` shows it,
@@ -96,20 +118,7 @@ export function symbolTex(name: string, shown?: ShownName): string {
   const member = parseMemberName(name)
   if (member) {
     // (A namespace in a module's notation is drawn as it: a substance's, H2SO4.m, as m with H₂SO₄ below.)
-    const ns = moduleNameSubscriptTex(member.namespace, true) ?? namePart(member.namespace)
-    // A member a module typesets its own way (a named plot's fit: p.r2 → R²_p).
-    const own = moduleMemberTex(member.member, ns)
-    if (own !== undefined) return own
-    // A member's member, H2SO4.H.n: the last part, with the others below it, innermost first (n with H, H₂SO₄).
-    const inner = member.member.split(JOIN)
-    if (inner.length > 1) {
-      const last = inner.pop()!
-      const parts = inner.reverse().map((p) => moduleNameSubscriptTex(p, true) ?? namePart(p))
-      return `${symbolTex(last)}_{${[...parts, ns].join(TEX_LIST)}}`
-    }
-    const tex = symbolTex(member.member)
-    const ending = endingSubscript(tex)
-    return ending ? `${ending.base}_{${ns}${TEX_LIST}${ending.subscript}}` : `${tex}_{${ns}}`
+    return memberTex(moduleNameSubscriptTex(member.namespace, true) ?? namePart(member.namespace), member.member)
   }
   const trailingDigits = TRAILING_DIGITS.exec(name)
   if (trailingDigits) return `${namePart(trailingDigits[1])}_{${trailingDigits[2]}}`

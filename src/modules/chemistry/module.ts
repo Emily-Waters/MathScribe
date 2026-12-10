@@ -73,7 +73,7 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   }
 
   override builtinMembers(): Member[] {
-    return [chemNamespace()]
+    return [chemNamespace(this.names)]
   }
 
   override isLabelUnit(unitName: string): boolean {

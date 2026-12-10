@@ -15,6 +15,7 @@ import {
   baseMagnitude, type Definition, divide, EXACT, fixPrefix, type FormLine, IS_NAME, isDimensionless, isQuantity, JOIN, LineForm, type LineResult,
   magnitude, magnitudeOf, memberName, type ModuleHost, parseMemberName, quantity, type Quantity, sameDimension, unitParts,
   parseSliceName, RESERVED_NAMESPACES, ROUND_BRACKETS, whereOf, seriesDefinitions, SIGIL, splitArgs, SUBSCRIPT, symbolTex, closingBracketAt, TEX_ROW_BREAK,
+  lexExpression, LineFormMember, type MadeByCall, type MadeMember,
 } from '../../lib/plugin.ts'
 import { linearFit, plotScales, type LinearFit, type PlotData, type PlotName, type PlotPoint, type PlotSeries } from './plotGraph.ts'
 import { SERIES_FIGURE } from './tableData.ts'
@@ -165,6 +166,47 @@ function fitTex(
 
 /** `@plot`, as a plot's line calls it. */
 const PLOT_CALLEE = `${SIGIL}${SERIES_CALL.plot}`
+
+/** What a fit's members are, for suggestions. */
+const FIT_DESCRIPTION: Record<string, string> = {
+  [FIT.slope]: 'The best-fit line’s slope, with its uncertainty',
+  [FIT.intercept]: 'The best-fit line’s intercept, with its uncertainty',
+  [FIT.r2]: 'How well the line fits, R²',
+  [FIT.chi2]: 'The fit’s reduced χ², where the points have uncertainties',
+}
+
+/**
+ * `@plot`, as called: a line of its own, `p = @plot(t, x; fit linear)`, whose
+ * members (p.t, p.slope) can also be read straight off the call,
+ * `@plot(t, x; fit linear).slope`, the plot then made but not drawn.
+ */
+export class PlotFunction extends LineFormMember {
+  constructor() {
+    super(SERIES_CALL.plot, 't, x; fit linear',
+      'Graph series against another, with error bars; fit linear adds a best-fit line (p.slope, p.intercept)', 'p = @plot(t, x; fit linear)')
+  }
+
+  /** Its series and, with a fit, the fit's members; typeset as what it plots (one series: its fit's slope is that series'). */
+  override made(args: string): MadeByCall {
+    const call = readCall(lexExpression(`${PLOT_CALLEE}${ROUND_BRACKETS.open}${args}${ROUND_BRACKETS.close}`), PLOT_CALLEE, false)
+    const found = call ? plotDatasets(call.columns) : []
+    const sets = 'error' in found ? [] : found
+    const ys = sets.flatMap((d) => d.ys)
+    const fitted = call && parsePlotSettings(call.settings).settings.fit !== PLOT_FIT.none
+    const series = [...new Set(sets.flatMap((d) => [d.x, ...d.ys]))].filter((a) => IS_NAME.test(a))
+    const members: MadeMember[] = [
+      ...series.map((name) => ({ name, description: `The rows of ${name} it plots` })),
+      ...(fitted ? Object.values(FIT).map((name) => ({ name, description: FIT_DESCRIPTION[name] })) : []),
+    ]
+    const [shown] = ys.length === 1 ? ys : sets.map((d) => d.x)
+    return {
+      tex: symbolTex(shown ?? UNNAMED_SERIES),
+      // (A series it draws is that series: its rows as they are.)
+      memberTex: (member) => (series.includes(member) ? symbolTex(member) : undefined),
+      members: (path) => (path.length ? [] : members),
+    }
+  }
+}
 
 export class PlotForm extends LineForm {
   override readonly assignsNamespace = true

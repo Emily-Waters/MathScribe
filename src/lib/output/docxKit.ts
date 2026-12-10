@@ -59,11 +59,18 @@ export const WORKING_SIZE_STEP = 2
 /** Space above and below paragraphs, in twips. */
 export const SPACING = {
   equation: 30,
-  title: { before: 120, after: 40 },
+  /** Around a block's own title, `range(speed, θ) — on level ground`: room from what's above, a little to what it heads. */
+  title: { before: 200, after: 80 },
+  /** Below the document's title. */
+  documentTitle: 120,
   author: 40,
   /** Below the date, before the document starts. */
   date: 240,
-  heading: { after: 80, before: [360, 280, 200] },
+  /**
+   * Around a heading, for each level (sections, subsections, the rest): a
+   * break above, and room below so it heads what follows, as LaTeX's do.
+   */
+  heading: { before: [440, 340, 240], after: [200, 140, 80] },
   /** Between paragraphs, and the line height (240 = single spacing). */
   paragraph: { after: 100, line: 264 },
   pageHeader: 709,

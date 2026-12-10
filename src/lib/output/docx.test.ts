@@ -142,7 +142,7 @@ describe('the Word export', () => {
       '}',
     ].join('\n'))['word/document.xml']
     // A heading of its own: bold, larger, kept with what follows, and no Heading style (not numbered).
-    expect(doc).toContain('<w:p><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="40"/></w:pPr>'
+    expect(doc).toContain('<w:p><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/></w:pPr>'
       + '<w:r><w:rPr><w:b/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr><w:t xml:space="preserve">Method</w:t></w:r></w:p>')
     expect(doc).not.toContain('Heading1')
     // A bulleted list then a numbered one, each its own numbering.

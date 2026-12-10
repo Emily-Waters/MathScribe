@@ -1014,6 +1014,16 @@ active task list stays lean while preserving the full paper trail.
 
 ## Sheets and output
 
+- [x] **Headings in Word need more room** (2026-12-10, from Emily):
+      Headers might need a little more space above and below them by
+      default, at least in the Word document.
+  Resolved (2026-12-10): docxKit.ts's `SPACING.heading` gives each level its
+  own space below as well as above, nearer LaTeX's: sections 22 pt above and
+  10 pt below (were 18 and 4), subsections 17 and 7 (14 and 4), the rest 12
+  and 4 (10 and 4); a block's own title 10 pt above and 4 below (6 and 2). The
+  document title's space below is its own (`SPACING.documentTitle`), unchanged.
+  docx.test.ts.
+
 - [x] **`@layout.list` and `@layout.numbered` as one, with a choice of
   marker** (2026-11-22, Emily: consolidate them, and choose bullets,
   numbers or letters).

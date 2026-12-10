@@ -335,12 +335,17 @@ Numbers with a decimal point or a unit are measured; whole numbers alone (the 2)
 
 - Write 1/2, not 0.5, for an exact factor: 0.5 is a measurement with 1 sig fig, and rounds the answer to 1.
 - × ÷, powers and functions: the fewest sig figs of the inputs. + −: the least precise decimal place (12.52 m + 3.1 m = 15.6 m).
+- Logarithms (log, log10, log2) keep as many decimal places as their input has sig figs: ln(4.0) = 1.39. Exponentials (exp, or 10 or e to a measured power) the reverse: exp(1.4) = 4.
 - Values are kept at full precision and rounded only to be shown, so rounding doesn't build up; a substitution step shows each variable to its own sig figs.
 - Trailing zeros that count show with a decimal point (20., 90.°); where one can't show the precision, scientific notation does: 1.50 × 10³. Zeros that don't count show as typed: 30° stays 30°.
 - Sig figs in the Output options can be a number instead of Auto, to show every result to that many.
 
 ```
 d = 2 * 1.50 m
+```
+
+```
+pH = -log10(2.5e-4)
 ```
 
 Trailing zeros without a decimal point aren’t significant. Write 300. m if they are.

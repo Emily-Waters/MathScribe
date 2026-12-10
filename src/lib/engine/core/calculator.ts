@@ -143,6 +143,7 @@ export class Calculator {
     declaredSigFigs: (name) => this.functions.named(name)?.returnSf,
     tracedSigFigs: (call) => this.callSigFigs.get(call),
     isExactCount: (number, unit, literals) => this.modules.some((m) => m.isExactCount(number, unit, literals)),
+    isSheetFunction: (name) => this.functions.has(name),
   })
   /** Each series' display name, `t:"Time" = [...]`, by its name (see ModuleHost.nameSeries). */
   private readonly seriesNames = new Map<string, DisplayName>()

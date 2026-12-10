@@ -111,6 +111,7 @@ export const FN = {
   exp: 'exp',
   log: 'log',
   log10: 'log10',
+  log2: 'log2',
   sin: 'sin',
   cos: 'cos',
   tan: 'tan',

@@ -6,7 +6,7 @@
  */
 import { EXACT, countSigFigs, hasAmbiguousZeros, isMeasuredLiteral, lastPlace, sigFigsFromPlace } from '../../maths/sigfigs.ts'
 import {
-  COMPARISONS, OP, baseMagnitude, isCall, isComparisonChain, isConditional, isConstant, isOp, isOperator, isParen, isQuantity, isSymbol,
+  COMPARISONS, FN, OP, baseMagnitude, isCall, isComparisonChain, isConditional, isConstant, isOp, isOperator, isParen, isQuantity, isSymbol,
   type Expr,
 } from '../../maths/library/index.ts'
 import { isLitCall, isUnitCall, unitCallText } from './tex.ts'
@@ -24,7 +24,12 @@ export interface SigFigsHost {
   tracedSigFigs(call: Expr): number | undefined
   /** Whether a module says a number with a unit is an exact count (`2 mol {X}`, from a balanced equation). */
   isExactCount(number: Expr, unit: Expr, literals: Map<number, string>): boolean
+  /** Whether a name is one of the sheet's own functions (which may be called log or exp, and then follow no rule of the library's). */
+  isSheetFunction(name: string): boolean
 }
+
+/** The library's logarithms: their results keep as many decimal places as their argument has sig figs. */
+const LOGARITHMS: ReadonlySet<string> = new Set([FN.log, FN.log10, FN.log2])
 
 export class SigFigs {
   private readonly host: SigFigsHost
@@ -52,6 +57,8 @@ export class SigFigs {
    *   - measured numbers (with a unit, or written with a decimal point or exponent)
    *     count as typed; integers without a unit are exact, e.g. the 2 in 2 * a * d
    *   - × ÷, powers and functions: the fewest sig figs among the inputs
+   *   - logarithms: as many decimal places as their argument has sig figs; exponentials
+   *     (exp(x), 10^x): as many sig figs as their exponent has decimal places
    *   - + −: rounded to the least precise decimal place among the terms
    */
   of(node: Expr, literals: Map<number, string>, measured: boolean): number {
@@ -80,6 +87,11 @@ export class SigFigs {
       // Otherwise its expression's, as worked out when its working was traced.
       const traced = this.host.tracedSigFigs(node)
       if (traced !== undefined) return traced
+      const name = node.fn.name
+      if (!this.host.isSheetFunction(name) && node.args.length) {
+        if (LOGARITHMS.has(name)) return this.ofLogarithm(node, node.args[0], literals)
+        if (name === FN.exp) return this.ofExponential(node.args[0], literals)
+      }
     }
     if (isOperator(node)) {
       // A number with a unit is measured; unless a module says it's an exact count
@@ -93,13 +105,13 @@ export class SigFigs {
         const terms = node.args.map((a) => ({ sf: this.of(a, literals, false), x: this.magnitude(a) }))
         const total = this.magnitude(node)
         if (Number.isNaN(total) || terms.some((t) => Number.isNaN(t.x))) return Math.min(...terms.map((t) => t.sf))
-        const sf = sigFigsFromPlace(total, Math.max(...terms.map((t) => lastPlace(t.x, t.sf))))
-        if (sf < 1) this.lost = true
-        return Math.max(1, sf)
+        return this.atLeastOne(sigFigsFromPlace(total, Math.max(...terms.map((t) => lastPlace(t.x, t.sf)))))
       }
       // An exponent written as plain numbers (^0.5, ^(3/2), ^(-0.5)) is part of the
       // formula, not a measurement, so only the base limits the sig figs.
       if (node.fn === OP.pow && isPureNumber(node.args[1])) return this.of(node.args[0], literals, false)
+      // An exact base to a measured power (10^x, e^x) is an exponential.
+      if (node.fn === OP.pow && this.of(node.args[0], literals, false) === EXACT) return this.ofExponential(node.args[1], literals)
     }
     let sf = EXACT
     node.forEach((child, path) => {
@@ -111,6 +123,38 @@ export class SigFigs {
       sf = Math.min(sf, this.of(child, literals, false))
     })
     return sf
+  }
+
+  /**
+   * A logarithm's sig figs: as many decimal places as its argument has sig
+   * figs (ln 4.0 = 1.39), since its whole-number part only says where the
+   * argument's point is. As any function's if its value can't be had alone, or is 0.
+   */
+  private ofLogarithm(node: Expr, argument: Expr, literals: Map<number, string>): number {
+    const sf = this.of(argument, literals, false)
+    const value = this.magnitude(node)
+    if (sf === EXACT || Number.isNaN(value) || value === 0) return sf
+    return this.atLeastOne(sigFigsFromPlace(value, -sf))
+  }
+
+  /**
+   * An exponential's sig figs (exp(x), 10^x): as many as its exponent has
+   * decimal places (exp(1.4) = 4), the reverse of a logarithm. Exact for an
+   * exponent of 0 (a measured zero's result, 1, is known far better than it);
+   * as any function's if the exponent's value can't be had alone.
+   */
+  private ofExponential(exponent: Expr, literals: Map<number, string>): number {
+    const sf = this.of(exponent, literals, false)
+    const x = this.magnitude(exponent)
+    if (Number.isNaN(x)) return sf
+    if (sf === EXACT || x === 0) return EXACT
+    return this.atLeastOne(-lastPlace(x, sf))
+  }
+
+  /** Sig figs counted by a rule that can leave none (a result smaller than its precision): one is shown, and that's noted. */
+  private atLeastOne(sf: number): number {
+    if (sf < 1) this.lost = true
+    return Math.max(1, sf)
   }
 
   /** Whole numbers like `300 m` whose trailing zeros won't count. */

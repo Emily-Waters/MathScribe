@@ -63,6 +63,9 @@ export const SIGIL = '@'
  */
 export const CALL = words({ import: 'import', tuple: 'tuple', inv: 'inv', name: 'name' })
 
+/** The logarithms as a sheet writes them: `ln(x)` the natural log, `log(x)` base 10, `log(x, b)` base b. */
+export const LOGARITHM = words({ natural: 'ln', common: 'log' })
+
 /** MathScribe's namespaces under @, whose members are written with a dot: `@layout.list`, `@steps.not.sub`. (An engine module adds its own: `@chem`.) */
 export const NAMESPACE = words({ layout: 'layout', steps: 'steps' })
 

@@ -861,7 +861,7 @@ describe('solving and series', () => {
 
   it('is an error for a value that isn’t real and finite, not a result', () => {
     expect(last('q = sqrt(-4)').error).toMatch(/no real value/)
-    expect(last('q = log(-2.0)').error).toMatch(/no real value/)
+    expect(last('q = ln(-2.0)').error).toMatch(/no real value/)
     expect(last('d = 1 / 0').error).toMatch(/infinite or undefined/)
     expect(last('v = 2.0 m / 0 s').error).toMatch(/infinite or undefined/)
     expect(last('q = sqrt(4)').error).toBeUndefined()

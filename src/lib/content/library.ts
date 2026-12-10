@@ -458,7 +458,7 @@ export const LIBRARY: LibraryTopic[] = [
       {
         id: 'pH',
         title: 'pH',
-        source: 'pH(c_H to mol/L) = -log10(c_H / (mol/L))',
+        source: 'pH(c_H to mol/L) = -log(c_H / (mol/L))',
         example: 'p = pH(3.20e-4 mol/L)',
         symbols: [s('c_H', 'concentration of H⁺ (H₃O⁺)', 'mol/L')],
         keywords: 'ph acid hydrogen ion concentration log',
@@ -519,7 +519,7 @@ export const LIBRARY: LibraryTopic[] = [
       {
         id: 'nernst',
         title: 'Nernst equation',
-        source: 'nernst(E_0, n, Q, T to K) = E_0 - @R * T / (n * @F) * log(Q)',
+        source: 'nernst(E_0, n, Q, T to K) = E_0 - @R * T / (n * @F) * ln(Q)',
         example: 'E = nernst(1.10 V, 2, 0.010, 25.0 degC)',
         symbols: [
           s('E_0', 'standard cell potential', 'V'), s('n', 'electrons transferred'), s('Q', 'reaction quotient'),
@@ -545,7 +545,7 @@ export const LIBRARY: LibraryTopic[] = [
       {
         id: 'halflife',
         title: 'First-order half-life',
-        source: 'halflife(k) = log(2) / k',
+        source: 'halflife(k) = ln(2) / k',
         example: 't_half = halflife(0.0350 1/s)',
         symbols: [s('k', 'rate constant', '1/s')],
         keywords: 'half life first order kinetics',

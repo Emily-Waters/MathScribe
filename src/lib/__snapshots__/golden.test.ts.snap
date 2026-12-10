@@ -1885,7 +1885,7 @@ exports[`the Reference tab’s examples > Significant figures: N:sci = 1500. * 1
 
 exports[`the Reference tab’s examples > Significant figures: d = 2 * 1.50 m 1`] = `"1: d = 2\\times 1.50 m = 3.00 m"`;
 
-exports[`the Reference tab’s examples > Significant figures: pH = -log10(2.5e-4) 1`] = `"1: pH = -\\log_10(2.5e-4) = 3.60"`;
+exports[`the Reference tab’s examples > Significant figures: pH = -log(2.5e-4) 1`] = `"1: pH = -\\log_10(2.5e-4) = 3.60"`;
 
 exports[`the Reference tab’s examples > Significant figures: q = pi / 4 1`] = `
 "1: q = \\frac\\pi4 ≈ 0.785398

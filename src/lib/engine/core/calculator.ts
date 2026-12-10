@@ -1808,7 +1808,7 @@ const FULL_TURN_RAD = 2 * Math.PI
 
 /**
  * What's wrong with a line's value if it isn't a real, finite one: an imaginary
- * part (`sqrt(-4)` is 2i, `log(-1)`), or infinite or undefined (`1/0`). The
+ * part (`sqrt(-4)` is 2i, `ln(-1)`), or infinite or undefined (`1/0`). The
  * library works either out without complaint; a lab's values are neither, so
  * it's an error rather than a result shown as if it were one.
  */

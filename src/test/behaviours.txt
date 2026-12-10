@@ -209,7 +209,7 @@
     prod_1 = 4.56 m * 1.4 m   // a product keeps the fewest sig figs: 6.4 m²
     diff_1 = 100.0 g - 99.85 g   // 0.2 g: one decimal, so one sig fig is left
     gap_t = 2.35 s - 2.28 s   // 0.07 s: in ms, one sig fig could only be 7e1 ms
-    lg = log10(2.50e-3)   // −2.602: a log keeps as many decimals as 2.50e-3 has sig figs
+    lg = log(2.50e-3)   // −2.602: a log keeps as many decimals as 2.50e-3 has sig figs
     ex = exp(2.30)   // 10.: an exponential keeps as many sig figs as 2.30 has decimals
     root_2 = sqrt(2.0)   // 1.4
     s_30 = sin(30.0 deg)   // 0.500
@@ -225,7 +225,7 @@
     a = 5.0 cm pm 0.1 cm
     b = 3.0 cm pm 0.1 cm
     gap = a - b   // uncertainties add in quadrature, even for a difference: (2.00 ± 0.14) cm
-    ln_a = log(a / 1 cm)   // 1.61 ± 0.02
+    ln_a = ln(a / 1 cm)   // 1.61 ± 0.02
     th = 30.0 deg pm 0.5 deg
     s_th = sin(th)   // the angle's uncertainty in radians: 0.500 ± 0.008
     delta s_th   // cos(30.0°) × 0.5°
@@ -273,10 +273,10 @@
     N_d = [1000, 610, 370, 220, 135]
     model(x) = 1000 * exp(-0.5 / 1 s * x)
     @plot(x_d, N_d, model)   // the points, and the function as a curve (its unitless y axis unlabelled)
-    ln_N = [log(N_d)]
+    ln_N = [ln(N_d)]
     lp = @plot(x_d, ln_N; fit linear)   // linearised: a unitless series against one in s
     k_decay = -lp.slope   // per second: (0.502 ± 0.003), as Hz for now
-    t_half = log(2) / k_decay   // (1.379 ± 0.007) s
+    t_half = ln(2) / k_decay   // (1.379 ± 0.007) s
 }
 
 @scope(## A table of columns worked out row by row) {

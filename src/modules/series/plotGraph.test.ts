@@ -122,7 +122,7 @@ describe('@plot()', () => {
   })
 
   it('fits a unitless series against one with a unit: its slope per the x unit (a linearised plot, ln N against t)', () => {
-    const decay = 't = [0.0 s, 1.0 s, 2.0 s, 3.0 s]\nN = [1000, 610, 370, 220]\nlnN = [log(N)]\n'
+    const decay = 't = [0.0 s, 1.0 s, 2.0 s, 3.0 s]\nN = [1000, 610, 370, 220]\nlnN = [ln(N)]\n'
     expect(last(`${decay}p = @plot(t, lnN; fit linear)`).error).toBeUndefined()
     // (Per second, shown as Hz for now: "Units shown as a reader expects", TODO.md.)
     expect(value(`${decay}p = @plot(t, lnN; fit linear)\nk = -p.slope`)).toMatch(/^\(0\.50\d ± 0\.00\d\) (Hz|s\^-1)$/)

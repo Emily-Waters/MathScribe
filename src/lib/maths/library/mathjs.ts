@@ -18,6 +18,7 @@ import {
   type SymbolNode, type Unit,
 } from 'mathjs'
 import { words } from '../../syntax/patterns.ts'
+import { LOGARITHM } from '../../syntax/lexical.ts'
 import { ESCAPE_IN_TEXT, MATHJS_SAYS, OP_SYMBOL, TEXT_ESCAPE, TEXT_LITERAL, UNIT_LOOKS } from './syntax.ts'
 
 /** The library's instance: the one every sheet works with, so units and functions added to it work everywhere. */
@@ -265,8 +266,31 @@ export const mapParts = (expr: Expr, change: (part: Expr, path: ExprPath, parent
 /** A copy of an expression, every part of it, to change without changing it. */
 export const copyExpr = (expr: Expr): Expr => expr.cloneDeep()
 
-/** An expression as text, as the library writes it. */
-export const exprText = (expr: Expr): string => expr.toString()
+/** log2(x) as a sheet writes it: log(x, 2). */
+const BINARY_BASE = 2
+
+/**
+ * A call as a sheet writes it, where the library's name for it isn't the
+ * sheet's: its logarithms (LOGARITHM), the library's log(x) as ln(x), log10(x)
+ * as log(x), log2(x) as log(x, 2). Undefined for any other part.
+ */
+function sheetCall(node: MathNode): MathNode | undefined {
+  if (!isFunctionNode(node)) return undefined
+  const [x] = node.args
+  const called = (name: string, args: MathNode[]) => new math.FunctionNode(new math.SymbolNode(name), args)
+  if (node.fn.name === FN.log && node.args.length === 1) return called(LOGARITHM.natural, [x])
+  if (node.fn.name === FN.log10) return called(LOGARITHM.common, [x])
+  if (node.fn.name === FN.log2) return called(LOGARITHM.common, [x, new math.ConstantNode(BINARY_BASE)])
+  return undefined
+}
+
+/**
+ * An expression as text, as the library writes it but with each call as a
+ * sheet writes it (sheetCall), so it reads as the same expression again: the
+ * body @solve rearranges a function's into is read as the function's.
+ */
+export const exprText = (expr: Expr): string =>
+  expr.toString({ handler: (node: MathNode, options: object) => sheetCall(node)?.toString(options) })
 
 /**
  * How an expression is typeset: brackets where needed, an implicit product

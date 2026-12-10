@@ -4,9 +4,10 @@ import { value } from '../../../test/helpers.ts'
 
 describe('sig figs', () => {
   it('of a logarithm: as many decimal places as its argument has sig figs', () => {
-    expect(value('x = log(4.0)')).toBe('1.39')
-    expect(value('P_1 = 100 torr\nP_2 = 400 torr\nx = log(P_2 / P_1)')).toBe('1.4')
-    expect(value('pH = -log10(2.5e-4)')).toBe('3.60')
+    expect(value('x = ln(4.0)')).toBe('1.39')
+    expect(value('P_1 = 100 torr\nP_2 = 400 torr\nx = ln(P_2 / P_1)')).toBe('1.4')
+    expect(value('pH = -log(2.5e-4)')).toBe('3.60')
+    expect(value('d = log(8.0, 2)')).toBe('3.00')
   })
 
   it('of an exponential: as many sig figs as its exponent has decimal places', () => {
@@ -16,6 +17,6 @@ describe('sig figs', () => {
   })
 
   it('not of a function of the sheet’s own, named as one of the library’s', () => {
-    expect(value('log(x) = 2 * x\ny = log(4.0)')).toBe('8.0')
+    expect(value('exp(x) = 2 * x\ny = exp(4.0)')).toBe('8.0')
   })
 })

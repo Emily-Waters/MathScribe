@@ -11,12 +11,13 @@
  * can make an exception to the core's (a quantity of a species), tried first.
  * A part no one writes is written as it's typed; a node, as its parts.
  */
-import { ASSIGN, CALL, KEYWORD, SIGIL, regex, src } from '../../syntax.ts'
-import { source } from '../../maths/library/index.ts'
+import { ASSIGN, CALL, KEYWORD, LOGARITHM, SIGIL, regex, src } from '../../syntax.ts'
+import { FN, source } from '../../maths/library/index.ts'
 import { lexExpression } from '../../tree/lexer.ts'
 import { readExpression } from '../../tree/expressions.ts'
 import { matchesDelimiter, splitParts } from '../../tree/topLevel.ts'
 import { textOf } from '../../tree/codec.ts'
+import { argumentTexts } from '../../tree/shapes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part } from '../../tree/nodes.ts'
 import { MORE_TERMS, readUnit } from './literals.ts'
 import { bareTupleHints, moduleWriters } from './module.ts'
@@ -108,10 +109,29 @@ const CORE_WRITERS: Readonly<Record<string, PartWriter>> = {
     if (SINGLE_UNIT.test(source) && notes.isVariable(source) && MORE_TERMS.test(rest)) notes.shadowed.add(source)
     return { text: quantitySource(write([part.parts[0]]), source) }
   },
+  /**
+   * The logarithms as a sheet writes them (LOGARITHM): `ln(x)` → the library's
+   * natural log, `log(x)` → its base 10, `log(x, b)` as it is. The library's own
+   * names for them (log10, log2) aren't read: one way to write each.
+   */
+  [NODE_KIND.call]: ({ part, write }) => {
+    if (isToken(part)) return undefined
+    const [callee, ...rest] = part.parts
+    const name = textOf(callee)
+    if (LIBRARY_LOGARITHMS.has(name)) {
+      throw new Error(`${name} isn't a function here: write ${LOGARITHM.common}(x) for base 10, or ${LOGARITHM.common}(x, b) for base b.`)
+    }
+    const written = name === LOGARITHM.natural ? FN.log
+      : name === LOGARITHM.common && argumentTexts(part).length === 1 ? FN.log10 : undefined
+    return written === undefined ? undefined : { text: written + write(rest) }
+  },
   /** `to km/h` → `to unit("km/h")`. */
   [TOKEN_KIND.unit]: ({ part, parts, index }) =>
     (isConversionUnit(parts, index) ? { text: unitCallSource(unitSource(textOf(part))) } : undefined),
 }
+
+/** The library's names for logarithms that a sheet writes with log (LOGARITHM). */
+const LIBRARY_LOGARITHMS: ReadonlySet<string> = new Set([FN.log10, FN.log2])
 
 /** A unit that's one word, which could be a variable's name. */
 const SINGLE_UNIT = regex(src`^[A-Za-z]+$`)

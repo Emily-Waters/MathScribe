@@ -74,17 +74,16 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }],
       },
       {
-        explain: 'Powers are ^. The functions of maths: sqrt, sin, cos, tan, asin, acos, atan, atan2, exp, log '
-          + '(natural), log10, abs, min, max, round; and pi and e.',
+        explain: 'Powers are ^. The functions of maths: sqrt, sin, cos, tan, asin, acos, atan, atan2, exp, ln '
+          + '(natural), log (base 10, or log(x, b) for base b), abs, min, max, round; and pi and e.',
         terms: [
           { kind: TERM_KIND.function, name: 'sqrt', summary: 'Square root', signature: 'sqrt(x)' },
           { kind: TERM_KIND.function, name: 'cbrt', summary: 'Cube root', signature: 'cbrt(x)' },
           { kind: TERM_KIND.function, name: 'nthRoot', summary: 'The nth root', signature: 'nthRoot(x, n)' },
           { kind: TERM_KIND.function, name: 'abs', summary: 'Absolute value', signature: 'abs(x)' },
           { kind: TERM_KIND.function, name: 'exp', summary: 'e to the power x', signature: 'exp(x)' },
-          { kind: TERM_KIND.function, name: 'log', summary: 'Natural logarithm (or log(x, base))', signature: 'log(x)' },
-          { kind: TERM_KIND.function, name: 'log10', summary: 'Base-10 logarithm', signature: 'log10(x)' },
-          { kind: TERM_KIND.function, name: 'log2', summary: 'Base-2 logarithm', signature: 'log2(x)' },
+          { kind: TERM_KIND.function, name: 'ln', summary: 'Natural logarithm', signature: 'ln(x)' },
+          { kind: TERM_KIND.function, name: 'log', summary: 'Base-10 logarithm, or base b with log(x, b)', signature: 'log(x, b?)' },
           { kind: TERM_KIND.function, name: 'sin', summary: 'Sine; angles in rad, or with deg', signature: 'sin(θ)' },
           { kind: TERM_KIND.function, name: 'cos', summary: 'Cosine; angles in rad, or with deg', signature: 'cos(θ)' },
           { kind: TERM_KIND.function, name: 'tan', summary: 'Tangent; angles in rad, or with deg', signature: 'tan(θ)' },
@@ -114,7 +113,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           'pi, e and the like stay symbols in substitution steps, and so does a variable made only of numbers '
             + 'and them: after theta = pi/4, sin(theta) shows sin(π/4).',
           'sin, cos and tan of exact angles are exact: sin(pi) is 0, sin(30 deg) is 0.5.',
-          'A value is real and finite: sqrt(-4), log(-1) and 1/0 are errors, not 2i or ∞.',
+          'A value is real and finite: sqrt(-4), ln(-1) and 1/0 are errors, not 2i or ∞.',
           'A plain number is radians: sin(30) is 30 rad, and gets a warning (more than a whole turn is likely '
             + 'degrees). Write degrees with deg: sin(30.0 deg).',
           'A name of your own with a number or subscript is a name of its own: with e1 and e_1 defined, e is '
@@ -424,7 +423,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
             + 'to 1.',
           '× ÷, powers and functions: the fewest sig figs of the inputs. + −: the least precise decimal place '
             + '(12.52 m + 3.1 m = 15.6 m).',
-          'Logarithms (log, log10, log2) keep as many decimal places as their input has sig figs: ln(4.0) = 1.39. '
+          'Logarithms (ln, log) keep as many decimal places as their input has sig figs: ln(4.0) = 1.39. '
             + 'Exponentials (exp, or 10 or e to a measured power) the reverse: exp(1.4) = 4.',
           'Values are kept at full precision and rounded only to be shown, so rounding doesn\'t build up; a '
             + 'substitution step shows each variable to its own sig figs.',
@@ -432,7 +431,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
             + 'precision, scientific notation does: 1.50 × 10³. Zeros that don\'t count show as typed: 30° stays 30°.',
           'Sig figs in the Output options can be a number instead of Auto, to show every result to that many.',
         ],
-        examples: [{ source: 'd = 2 * 1.50 m' }, { source: 'pH = -log10(2.5e-4)' }],
+        examples: [{ source: 'd = 2 * 1.50 m' }, { source: 'pH = -log(2.5e-4)' }],
       },
       {
         explain: 'Trailing zeros without a decimal point aren’t significant. Write 300. m if they are.',

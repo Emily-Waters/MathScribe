@@ -67,6 +67,17 @@ describe('the expression lexer', () => {
     expect(lexed('sqrt(x + 1)')).toBe(
       `${NODE_KIND.call}(${TOKEN_KIND.symbol}:sqrt ${TOKEN_KIND.delimiter}:( ${TOKEN_KIND.symbol}:x ${TOKEN_KIND.delimiter}:+ ${TOKEN_KIND.number}:1 ${TOKEN_KIND.delimiter}:))`,
     )
+    // (Unclosed, its arguments run to the end: an open call.)
+    expect(lexed('f(g(x), 2')).toBe(
+      `${NODE_KIND.openCall}(${TOKEN_KIND.symbol}:f ${TOKEN_KIND.delimiter}:( ${NODE_KIND.call}(${TOKEN_KIND.symbol}:g ${TOKEN_KIND.delimiter}:( ${TOKEN_KIND.symbol}:x ${TOKEN_KIND.delimiter}:)) ${TOKEN_KIND.delimiter}:, ${TOKEN_KIND.number}:2)`,
+    )
+  })
+
+  it('closes a call at its own bracket, not at one inside a token', () => {
+    // (The species' `(` is its own: the `)` after it is the call's.)
+    expect(lexed('@chem.substance({Ca(OH2})')).toBe(
+      `${NODE_KIND.call}(${TOKEN_KIND.builtin}:@chem.substance ${TOKEN_KIND.delimiter}:( ${CHEM_TOKEN.species}:{Ca(OH2} ${TOKEN_KIND.delimiter}:))`,
+    )
   })
 
   it('reads an @ function as a call, and an @ constant with its precision', () => {

@@ -445,8 +445,8 @@ scanner for quotes, comments and brackets) are done: see `CHANGELOG.md`,
 "Tokens and the tree".
 
 - [ ] `[high]` **3. The lexer split into scanner and parser** (the schema's
-      version goes up, with no migration), in parts:
-      - 3a. Calls and open calls made by the parser.
+      version goes up, with no migration), in parts (3a, calls and open calls
+      made by the parser, is done: see `CHANGELOG.md`):
       - 3b. Units as nodes; `unit` and `symbol` tokens become `word`;
         `unitRules`, `lexTail` and `carriedContext` go.
       - 3c. `@` names as nodes, with their path and precision.

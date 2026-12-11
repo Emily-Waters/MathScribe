@@ -7,9 +7,10 @@
  * (`to`, `mod`, `and`, …), and its own tests for a name's letters and a number's
  * digits (math.parse.isAlpha, isDigit, …). On top of that, rules, each declared
  * with its owner, in the order they're tried (a module's first, then the core's):
- * a unit after a number (`5.00 g`, as a `quantity`), a call (`f(x)`, as a
- * `call` holding its arguments), MathScribe's `@` names, a label in quotes,
- * `pm`; a module's own (vectors' `<3.0, 4.0>`, chemistry's `{H2O}`).
+ * a unit after a number (`5.00 g`, as a `quantity`), MathScribe's `@` names, a
+ * label in quotes, `pm`; a module's own (vectors' `<3.0, 4.0>`, chemistry's
+ * `{H2O}`). Calls (`f(x)`, as a `call` holding its arguments) are made
+ * afterwards, from the tokens read (withCalls).
  *
  * A rule sees only the text and what's before it on the line, so an
  * expression's tokens depend on its text alone, and are cached with its line.
@@ -190,12 +191,50 @@ function firstRead(tried: readonly { rule: LexRule }[], pos: number, state: LexS
   return undefined
 }
 
+/** A call being read: what's called, where its arguments end (at its `)`, or the span's end if it's open), and whether it was the name being assigned before it. */
+interface OpenCall {
+  readonly callee: string
+  readonly end: number
+  readonly closed: boolean
+  readonly lhs: boolean
+}
+
+/** Where a call's callee is, before the `(` at `open` in parts: a name or an @ name, with at most spaces between; -1 if the `(` isn't a call's. */
+function calleeBefore(parts: readonly Part[], open: number): number {
+  let at = open - 1
+  if (isTokenOf(parts[at], TOKEN_KIND.space)) at--
+  return isTokenOf(parts[at], TOKEN_KIND.symbol) || isTokenOf(parts[at], TOKEN_KIND.builtin) ? at : -1
+}
+
+/**
+ * A span read: its tokens, by the rules, then its calls made nodes (withCalls).
+ * While a call's arguments are read, the rules are told whose they are
+ * (`LexState.callee`), that they end at its `)` (`LexState.end`), and whether
+ * they're still the name being assigned; the call is made a node afterwards,
+ * from its tokens. (The rules' knowing whose arguments they read goes with
+ * TOKENS.md's steps 3b to 3d.)
+ */
 function readSpan(text: string, start: number, end: number, callee: string | undefined, startLhs: boolean, span: ReadSpan): Part[] {
   const parts: Part[] = []
+  const calls: OpenCall[] = []
   let prev: Part | undefined
   let lhs = startLhs
-  for (let pos = start; pos < end;) {
-    const state: LexState = { text, end, prev, lhs, callee }
+  for (let pos = start; ;) {
+    const inCall = calls.at(-1)
+    const spanEnd = inCall?.end ?? end
+    if (pos >= spanEnd) {
+      if (!inCall) break
+      // The end of a call's arguments: its `)`, or (an open call's) the end of the span around it.
+      calls.pop()
+      lhs = inCall.lhs
+      if (inCall.closed) {
+        prev = token(TOKEN_KIND.delimiter, CLOSE)
+        parts.push(prev)
+        pos += CLOSE.length
+      }
+      continue
+    }
+    const state: LexState = { text, end: spanEnd, prev, lhs, callee: inCall?.callee ?? callee }
     // (A rule's reading counts only within the span: a `{species}` read inside a
     // call's brackets can't take the call's `)` and what's after it, which the
     // span after the call would then read again: `h({)}`.)
@@ -206,9 +245,40 @@ function readSpan(text: string, start: number, end: number, callee: string | und
       prev = p
       if (isToken(p) && p.t === TOKEN_KIND.delimiter && p.text === ASSIGN) lhs = false
     }
+    const opened = read.parts.length === 1 && isTokenOf(read.parts[0], TOKEN_KIND.delimiter, OPEN) ? calleeBefore(parts, parts.length - 1) : -1
     pos += read.length
+    if (opened >= 0) {
+      const close = closingBracket(text, pos - OPEN.length, spanEnd)
+      calls.push({ callee: partText(parts[opened]), end: close < 0 ? spanEnd : close, closed: close >= 0, lhs })
+      prev = undefined
+    }
   }
-  return parts
+  return withCalls(parts)
+}
+
+/**
+ * Parts with each call made a node: what's called (a name, an @ name), the
+ * spaces after it, its `(`, its arguments and its `)`; or, if nothing closes
+ * its `(`, an open call, its arguments running to the end (a call carried on
+ * over the lines after it, or half typed).
+ */
+function withCalls(parts: readonly Part[]): Part[] {
+  const out: Part[] = []
+  // Each `(` not closed yet: where its call's head starts in out (-1 for a group's bracket).
+  const opens: number[] = []
+  for (const p of parts) {
+    out.push(p)
+    if (isTokenOf(p, TOKEN_KIND.delimiter, OPEN)) opens.push(calleeBefore(out, out.length - 1))
+    else if (isTokenOf(p, TOKEN_KIND.delimiter, CLOSE) && opens.length) {
+      const head = opens.pop()!
+      if (head >= 0) out.splice(head, out.length - head, node(NODE_KIND.call, out.slice(head)))
+    }
+  }
+  while (opens.length) {
+    const head = opens.pop()!
+    if (head >= 0) out.splice(head, out.length - head, node(NODE_KIND.openCall, out.slice(head)))
+  }
+  return out
 }
 
 /**
@@ -425,21 +495,8 @@ export function unitPartsAt(text: string, pos: number, end = text.length): Lexed
   return { parts, length: at - pos }
 }
 
-/**
- * A call: what's called, then its arguments in brackets, read as a call's; or,
- * if its `(` isn't closed, an open call, its arguments running to the end of
- * the span (a call carried on over the lines after it, or half typed).
- */
-function call(callee: Token, pos: number, state: LexState, span: ReadSpan): Lexed | undefined {
-  const after = pos + callee.text.length
-  const gap = spacesAt(state.text, after)
-  const open = after + gap
-  if (state.text[open] !== OPEN) return undefined
-  const close = closingBracket(state.text, open, state.end)
-  const head: Part[] = [callee, ...(gap ? [token(TOKEN_KIND.space, state.text.slice(after, open))] : []), token(TOKEN_KIND.delimiter, OPEN)]
-  if (close < 0) return one(node(NODE_KIND.openCall, [...head, ...span(open + 1, state.end, callee.text, state.lhs)]), state.end - pos)
-  return one(node(NODE_KIND.call, [...head, ...span(open + 1, close, callee.text, state.lhs), token(TOKEN_KIND.delimiter, CLOSE)]), close + 1 - pos)
-}
+/** Whether a call's `(` follows a callee that ends at `at`, after spaces or not. */
+const callFollows = (text: string, at: number): boolean => text[at + spacesAt(text, at)] === OPEN
 
 /**
  * A match of a sticky pattern (one made with the `y` flag, once) at a position,
@@ -500,19 +557,19 @@ const CORE_RULES: LexRule[] = [
   },
   {
     describes: 'an @ name: a built-in constant (@c), or a call to a built-in function (@chem.total(…))',
-    read: (pos, state, span) => {
+    read: (pos, state) => {
       const s = sticky(BUILTIN_AT, state.text, pos)
       if (!s) return undefined
-      const called = call(token(TOKEN_KIND.builtin, s), pos, state, span)
-      if (called) return called
+      // (Called, `@chem.total(…)`, it's the callee alone: the call is made of its tokens, withCalls.)
+      if (callFollows(state.text, pos + s.length)) return one(token(TOKEN_KIND.builtin, s), s.length)
       // A constant, with its precision: `@c:4`.
       const precision = sticky(PRECISION_AT, state.text, pos + s.length) ?? ''
       return one(token(TOKEN_KIND.builtin, s + precision), s.length + precision.length)
     },
   },
   {
-    describes: 'a word: a keyword (to, mod, pm, return, …), a unit after `to` or a name’s `:`, a call (f(x)), or a symbol',
-    read: (pos, state, span) => {
+    describes: 'a word: a keyword (to, mod, pm, return, …), a unit after `to` or a name’s `:`, or a symbol (a callee too: f in f(x))',
+    read: (pos, state) => {
       if (pos > 0 && NAME_CHAR_RE.test(state.text[pos - 1])) return undefined
       // A unit: after `to` (a conversion), or a setting on the name being assigned (`phi:3:deg = …`).
       // (Before the name: a unit can start with a micro sign, `to µm`, which a name can't.)
@@ -525,8 +582,7 @@ const CORE_RULES: LexRule[] = [
       const word = sticky(NAME_AT, state.text, pos)
       if (!word) return undefined
       if (KEYWORDS.has(word) && isWordEnd(state.text, pos + word.length)) return one(token(TOKEN_KIND.keyword, word), word.length)
-      const symbol = token(TOKEN_KIND.symbol, word)
-      return call(symbol, pos, state, span) ?? one(symbol, word.length)
+      return one(token(TOKEN_KIND.symbol, word), word.length)
     },
   },
   {

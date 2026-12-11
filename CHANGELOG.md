@@ -65,6 +65,22 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   note (decided in `TOKENS.md`). The scanner works on text, not yet tokens:
   step 3 makes its strings, notes and brackets the scanner's tokens.
 
+- [x] **3a. Calls and open calls made by the parser** (2026-12-10, from
+      `TOKENS.md`, step 3: the lexer split into scanner and parser).
+  Resolved: the lexer's rules no longer make calls. A name or an `@` name
+  before a `(` is read as a token on its own, and the `(`, the arguments and
+  the `)` as tokens; `withCalls` (lexer.ts) then makes each call a node from
+  its tokens, pairing the round brackets among them: a `call`, or an
+  `openCall` running to the end when nothing closes its `(`. While a call's
+  arguments are read, the rules are still told whose they are, where they end
+  and whether they're the name being assigned (an `OpenCall` kept as reading
+  goes), which steps 3b to 3d remove. Run side by side over the whole suite
+  first (72,695 expressions): the golden tests unchanged, and 8 differences,
+  each a bracket inside a token or a string that the text's pairing counted
+  and the tokens' doesn't: `@chem.substance({Ca(OH2})` is now a call closed
+  by its own `)`, not an open call holding a stray `)` (tested in
+  lexer.test.ts), and 7 lines of the source code read as expressions.
+
 - [x] **The syntax tree and semantic layer** (2026-11-28, Emily;
       design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).
       The whole sheet as one lossless tree (text → tree → text exact, half-typed

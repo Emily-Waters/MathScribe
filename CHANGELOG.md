@@ -172,6 +172,27 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   unchanged; a test shows the parse rules, their order and `quantityTailAt`
   (lexer.test.ts).
 
+- [x] **3e-i. Units by a parse rule** (2026-12-10, from `TOKENS.md`, step 3,
+      3e: units after a value, after `to` and after a name's `:` become a
+      parse rule's).
+  Resolved: the lex rules read no unit, and see nothing of what was read
+  before them (`LexState` is the text and the span's end: `prev` and `lhs`
+  are gone). The core's first parse rule, `withUnits`, makes each unit a
+  node, read from the parts' text by `unitAt` where one can start: after a
+  value, with it, a quantity (a number; a module's value, declared in
+  `grammar().valueKinds`: vectors' `<3.0, 4.0> N`, so the vector rule makes
+  only the vector); after `to`; after a `:` on the name being assigned (a
+  span's `ParseContext.lhs`, until its first `=`, kept into a call's
+  brackets as before them). A unit is made of whole parts only. The series'
+  unit after a list's `]` is a parse rule too (`withUnitsAfter`, which
+  `plugin.ts` gives modules; `withUnit` and `unitPartsAt` leave it). Side by
+  side first: units made both ways over the corpus and 60 cut-short copies
+  of each sheet gave the same trees, and the whole suite passed with units
+  parsed; then the lex rules' units went. The golden tests pass unchanged;
+  tests show units made before calls and a list's unit (lexer.test.ts).
+  Left for 3e-ii (`TOKENS.md`): a line scanned alone, with three decisions
+  first.
+
 - [x] **The syntax tree and semantic layer** (2026-11-28, Emily;
       design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).
       The whole sheet as one lossless tree (text → tree → text exact, half-typed

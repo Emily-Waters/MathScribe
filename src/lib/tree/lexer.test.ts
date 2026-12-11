@@ -158,7 +158,8 @@ describe('the expression lexer', () => {
 
     it('makes nodes by parse rules, the core’s (calls) first, then the modules’', () => {
       const owners = declaredParseRules().map((r) => r.owner)
-      expect(owners[0]).toBe(LEXER_CORE)
+      // (The core's two: units, then calls.)
+      expect(owners.slice(0, 2)).toEqual([LEXER_CORE, LEXER_CORE])
       expect(owners).toContain(CHEM_ID)
       expect(owners).toContain(SERIES_ID)
       // (A species after a unit is part of its quantity, in a call's arguments too; one after anything else isn't.)
@@ -166,6 +167,14 @@ describe('the expression lexer', () => {
         `${NODE_KIND.call}(${TOKEN_KIND.word}:f ${TOKEN_KIND.delimiter}:( ${NODE_KIND.quantity}(${TOKEN_KIND.number}:2.0 ${NODE_KIND.unit}:mol ${CHEM_TOKEN.species}:{EDTA}) ${TOKEN_KIND.delimiter}:))`,
       )
       expect(lexed('2 {EDTA}')).toBe(`${TOKEN_KIND.number}:2 ${CHEM_TOKEN.species}:{EDTA}`)
+      // (A unit is made by a parse rule, before calls: one is never what's called, `g(x)` after a number is a call. A list's ] takes a unit, the series'; a member's doesn't.)
+      expect(lexed('5 g(x)')).toBe(
+        `${TOKEN_KIND.number}:5 ${NODE_KIND.call}(${TOKEN_KIND.word}:g ${TOKEN_KIND.delimiter}:( ${TOKEN_KIND.word}:x ${TOKEN_KIND.delimiter}:))`,
+      )
+      expect(lexed('[1, 2] s')).toBe(
+        `${TOKEN_KIND.delimiter}:[ ${TOKEN_KIND.number}:1 ${TOKEN_KIND.delimiter}:, ${TOKEN_KIND.number}:2 ${TOKEN_KIND.delimiter}:] ${NODE_KIND.unit}:s`,
+      )
+      expect(lexed('t[1] s')).toBe(`${TOKEN_KIND.word}:t ${TOKEN_KIND.delimiter}:[ ${TOKEN_KIND.number}:1 ${TOKEN_KIND.delimiter}:] ${TOKEN_KIND.word}:s`)
       // (A table's settings are found in its call, wherever the call is.)
       expect(lexed('x = f(@table(t; rows 2))')).toContain(`${SERIES_TOKEN.settings}:rows 2`)
       // (What's read after a value as a quantity's: its unit, and the species after it.)

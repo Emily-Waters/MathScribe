@@ -8,7 +8,7 @@
 import {
   BODY_END, CONTENT, LEADING_SPACES, LINE_CONTEXT, type LexRule, MEMBER_INDEX, type ModuleGrammar, NAME_CHAR_RE, SIGIL, closesBracket, token,
   TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, type TokenKindSpec, NODE_KIND, type ParseRule, type SyntaxNode, isCallKind, isToken, isTokenOf, node, ownedKinds,
-  scan, textOf, unitPartsAt,
+  textOf, type Part, withUnitsAfter,
 } from '../../lib/plugin.ts'
 import { SERIES_CALL, SETTINGS_START, SPREAD, TYPED_TABLE_OPENER } from './syntax.ts'
 import { SERIES_FORMAT_RULES } from './tidy.ts'
@@ -62,31 +62,34 @@ const SETTINGS_RULE: ParseRule = {
   parse: (parts) => parts.map((p) => (!isToken(p) && isCallKind(p.kind) && CALLS.has(textOf(p.parts[0])) ? withSettings(p) : p)),
 }
 
-/** Where the `[` that the `]` at `close` closes is in `text` (scan: a bracket in a label in quotes isn't one); -1 if none. */
-function listOpening(text: string, close: number): number {
-  return scan(text).opening(close)
+/**
+ * Whether a `]`, after the parts `before` it, closes a list (not a member's
+ * index): its `[` doesn't follow a name or a bracket (`t[1] m`: m there is a
+ * name). A `]` whose `[` isn't in the parts closes one on a line before (a
+ * series over several lines, read after what's carried, which leaves its `[`
+ * out): a list's, as a member's index isn't written over lines.
+ */
+function closesList(part: Part, before: readonly Part[]): boolean {
+  if (!isTokenOf(part, TOKEN_KIND.delimiter, MEMBER_INDEX.close)) return false
+  let depth = 0
+  for (let i = before.length - 1; i >= 0; i--) {
+    if (isTokenOf(before[i], TOKEN_KIND.delimiter, MEMBER_INDEX.close)) depth++
+    else if (isTokenOf(before[i], TOKEN_KIND.delimiter, MEMBER_INDEX.open) && depth-- === 0) {
+      const said = before.slice(0, i).map(textOf).join('').trimEnd().at(-1)
+      return said === undefined || !(NAME_CHAR_RE.test(said) || closesBracket(said))
+    }
+  }
+  return true
 }
 
 /**
  * A list's `]` with the unit after it, which its values share (series.ts's
  * `withShared`): `[1, 2] s`, `[0.5, 0.6] g {NaCl}`, so it's read (and coloured)
- * as a unit, as after a number. Not a member's `]`, `t[1] m`, whose `[` follows
- * a name or a bracket: m there is a name. A `]` whose `[` isn't in the text
- * read closes one on a line before (a series over several lines, read after
- * what's carried, which leaves its `[` out): a list's, as a member's index
- * isn't written over lines.
+ * as a unit, as after a number.
  */
-const SHARED_UNIT_RULE: LexRule = {
+const SHARED_UNIT_RULE: ParseRule = {
   describes: 'a unit after a list’s ], which its values share: [1, 2] s',
-  read: (pos, state) => {
-    if (state.text[pos] !== MEMBER_INDEX.close) return undefined
-    const open = listOpening(state.text, pos)
-    const before = open < 0 ? undefined : state.text.slice(0, open).trimEnd().at(-1)
-    if (before !== undefined && (NAME_CHAR_RE.test(before) || closesBracket(before))) return undefined
-    const unit = unitPartsAt(state.text, pos + 1, state.end)
-    if (!unit) return undefined
-    return { parts: [token(TOKEN_KIND.delimiter, MEMBER_INDEX.close), ...unit.parts], length: 1 + unit.length }
-  },
+  parse: (parts) => withUnitsAfter(parts, closesList),
 }
 
 /** `...`, a series spread in place or the rest of one gathered, as one token (not three dots). */
@@ -112,8 +115,8 @@ export const SERIES_GRAMMAR: ModuleGrammar = {
   tokenKinds: {
     [SERIES_TOKEN.settings]: { describes: 'The settings after a ; in @table(…) or @plot(…): fit linear, x from 0 to 2', category: TOKEN_CATEGORY.text },
   } satisfies Record<(typeof SERIES_TOKEN)[keyof typeof SERIES_TOKEN], TokenKindSpec>,
-  lexRules: [SPREAD_RULE, SHARED_UNIT_RULE],
-  parseRules: [SETTINGS_RULE],
+  lexRules: [SPREAD_RULE],
+  parseRules: [SETTINGS_RULE, SHARED_UNIT_RULE],
   // (A call's settings are words, read by their own language, not maths.)
   tokenRoles: { [SERIES_TOKEN.settings]: TOKEN_ROLE.text },
   // (A series' shared unit, species and uncertainty, written once after its brackets when the sheet is formatted.)

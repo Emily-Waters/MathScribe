@@ -4,7 +4,7 @@
  */
 import {
   builtinOpening, isToken, lexExpression, type LexRule, type ModuleGrammar, node, type Part, type PartWriter, regex, token,
-  TOKEN_KIND, ownedKinds, withUnit,
+  TOKEN_KIND, ownedKinds,
 } from '../../lib/plugin.ts'
 import { ANGLE_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION } from './syntax.ts'
 import { vectorEnd, vectorPending } from './literals.ts'
@@ -21,7 +21,7 @@ export const VECTOR_NODE = ownedKinds(VECTORS_ID, {
 const ANGLE = ANGLE_BRACKETS
 
 const VECTOR_RULE: LexRule = {
-  describes: 'a vector, <3.0, 4.0>, where a value can start (otherwise < is a comparison); with a unit after it, a quantity',
+  describes: 'a vector, <3.0, 4.0>, where a value can start (otherwise < is a comparison); a value, so a unit after it makes a quantity',
   read: (pos, state, span) => {
     if (state.text[pos] !== ANGLE.open) return undefined
     const end = vectorEnd(state.text, pos)
@@ -29,7 +29,7 @@ const VECTOR_RULE: LexRule = {
     const vector = node(VECTOR_NODE.vector, [
       token(TOKEN_KIND.delimiter, ANGLE.open), ...span(pos + 1, end), token(TOKEN_KIND.delimiter, ANGLE.close),
     ])
-    return withUnit(vector, end + 1 - pos, pos, state)
+    return { parts: [vector], length: end + 1 - pos }
   },
   // (A `<` that a later line's `>` could still close into a vector.)
   pending: (text, pos) => text[pos] === ANGLE.open && vectorPending(text, pos),
@@ -54,4 +54,6 @@ export const VECTOR_WRITERS: Readonly<Record<string, PartWriter>> = {
 export const VECTOR_GRAMMAR: ModuleGrammar = {
   nodeKinds: { [VECTOR_NODE.vector]: 'A vector’s values in angle brackets: <3.0, 4.0>' } satisfies Record<(typeof VECTOR_NODE)[keyof typeof VECTOR_NODE], string>,
   lexRules: [VECTOR_RULE],
+  // (A vector is a value: with a unit after it, `<3.0, 4.0> N`, a quantity.)
+  valueKinds: [VECTOR_NODE.vector],
 }

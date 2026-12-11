@@ -67,7 +67,7 @@ export {
   closingBracketAt, closingIndex, levelled, matchesDelimiter, openingIndex, splitArgs, splitEquation, splitParts, splitTopLevel, splitWithin, topLevelAt,
   type LevelledPart, type TokenOf,
 } from './tree/topLevel.ts'
-export { closesBracket, lexExpression, node, opensBracket, token, unitPartsAt, withUnit, type LexRule, type ParseRule } from './tree/lexer.ts'
+export { closesBracket, lexExpression, node, opensBracket, token, withUnitsAfter, type LexRule, type ParseRule } from './tree/lexer.ts'
 // (readExpression: an expression's parts with its structure read, what applies to what, for text that isn't a line's
 // own: a value inside a list, an argument; a line's step has its line's already, LineInProgress.parts.
 // unreadExpression: parts with that structure taken out again, as the lexer read them, for a module's own notation

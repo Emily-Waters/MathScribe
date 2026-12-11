@@ -447,18 +447,31 @@ scanner for quotes, comments and brackets) are done: see `CHANGELOG.md`,
 - [ ] `[high]` **3. The lexer split into scanner and parser** (the schema's
       version goes up, with no migration), in parts (3a, calls and open calls
       made by the parser, 3b, units as nodes, 3b-ii, names as `word`
-      tokens, 3c, `@` names as nodes, and 3d, modules' parse rules, are
-      done: see `CHANGELOG.md`):
-      - 3e. With the scanner reading without context (no unit decided by
-        what's before), `lexTail` and `carriedContext` go: a line is scanned
-        alone. Units after a value (a number's, a vector's, a list's `]`:
-        series' `SHARED_UNIT_RULE`), after `to` and after a name's `:` become
-        a parse rule's, and with them vectors' `<…>` (moved from 3d: whether
-        `<` opens a vector depends on what's before it, its `>` can be read
-        as part of `>=` or `>>`, and its unit is read after it), as a parse
-        rule over `<` and `>` atoms. (Moved from 3b: what a line carried on
-        reads still depends on the open call, by its callee, for the
-        series' settings.)
+      tokens, 3c, `@` names as nodes, 3d, modules' parse rules, and 3e-i,
+      units by a parse rule, are done: see `CHANGELOG.md`):
+      - 3e-ii. A line scanned alone: `lexTail` and `carriedContext` go, and
+        a continued statement's lines are parsed together, from their atoms.
+        (What a line carried on reads still depends on the open call, by its
+        callee, for the series' settings: moved from 3b.) To decide first,
+        with Emily:
+        - **Openers over lines.** A `"`, a species' `{` and a vector's `<`
+          can be closed on a later line now (`LexRule.pending`). Scanned
+          alone, a line can't hold the start of a string: keep that (a
+          string or species made by a parse rule over atoms on several
+          lines), or say a label, a species and a vector are each written
+          on one line (an unclosed one a stray character, as step 2 decided
+          for a line on its own)?
+        - **Earlier lines from later ones.** Parsed together, a line's parts
+          can depend on the lines after it (`m = 2.0` then `kg`: a quantity
+          over two lines), while the editor reads a line at a time, after
+          what's before it. Keep each line read from what's before it only
+          (the parser's state carried, not text), or read a statement's
+          lines again once it's whole?
+        - **Vectors' `<…>`.** Whether `<` opens a vector is read from the
+          text before it, and its `>` from the text after it
+          (`vectorEnd`), so `<<` and `>>` (atoms of their own) still pair:
+          keep reading it from the text, or a parse rule over `<` and `>`
+          atoms (splitting `<<` and `>>` where a vector needs it)?
 - [ ] `[low]` **Decide after step 3: one walker over nodes and tokens.** Seven
       walkers over the tree carry something down or count positions their own
       way: `format.ts`'s spacing (`inValue`), the editor's `piecesOf` (`call`,

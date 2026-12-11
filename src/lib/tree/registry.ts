@@ -114,6 +114,17 @@ export function declareTokenRoles(roles: Readonly<Record<string, TokenRole>>): v
 /** What a kind of token is, if it's a module's with a role declared. */
 export const tokenRoleOf = (kind: string): TokenRole | undefined => tokenRoles.get(kind)
 
+/** The kinds of node a module declares as values, which a unit after makes a quantity: vectors' `<3.0, 4.0> N`. */
+const valueKinds = new Set<string>()
+
+/** Declare a module's kinds of node that are values (see valueKinds). */
+export function declareValueKinds(kinds: readonly string[]): void {
+  for (const kind of kinds) valueKinds.add(kind)
+}
+
+/** Whether a kind of node is a value a unit can follow, as a number is (a module's: valueKinds). */
+export const isValueKind = (kind: string): boolean => valueKinds.has(kind)
+
 /** Every kind of node declared, in the order they were. */
 export const declaredNodeKinds = (): readonly KindInfo[] => [...nodeKinds.values()]
 

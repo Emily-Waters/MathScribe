@@ -41,7 +41,7 @@ export const isToken = (part: Part): part is Token => 't' in part
  * are no migrations, while MathScribe is a prototype. (Share links hold a
  * sheet's text, not its tree, so they don't depend on the version.)
  */
-export const SCHEMA = { name: 'mathscribe', version: 4 } as const
+export const SCHEMA = { name: 'mathscribe', version: 5 } as const
 
 /** The schema's version as a tree carries it: `mathscribe/3`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`
@@ -95,9 +95,10 @@ export const TOKEN_KIND = {
   // An expression's tokens (lexer.ts): mathjs's kinds, and MathScribe's.
   /** A number, as mathjs reads one: `2.00`, `1.2e-3`. */
   number: 'number',
-  /** A name, as mathjs reads a symbol: `m`, `v_0`, `θ`. */
-  symbol: 'symbol',
-  /** A word in a unit: `kg`, `s` in `kg/s^2` (a unit node holds them: NODE_KIND.unit). */
+  /**
+   * A word: a name, as mathjs reads a symbol (`m`, `v_0`, `θ`), or one of a
+   * unit's (`kg`, `s` in `kg/s^2`), as the node it's in says (NODE_KIND.unit).
+   */
   word: 'word',
   /** An `@` name: a built-in constant or function, `@c`, `@chem.substance`. */
   builtin: 'builtin',

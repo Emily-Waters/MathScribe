@@ -86,7 +86,7 @@ describe('a sheet as a tree', () => {
           parts: [
             // (What it says, as an expression: lexer.test.ts.)
             // (What it assigns to, before its `=`: shapes.ts.)
-            { kind: NODE_KIND.assigned, parts: [{ t: TOKEN_KIND.symbol, text: 'm' }] },
+            { kind: NODE_KIND.assigned, parts: [{ t: TOKEN_KIND.word, text: 'm' }] },
             { t: TOKEN_KIND.space, text: ' ' }, { t: TOKEN_KIND.delimiter, text: '=' },
             { t: TOKEN_KIND.space, text: ' ' },
             { kind: NODE_KIND.quantity, parts: [{ t: TOKEN_KIND.number, text: '2.0' }, { t: TOKEN_KIND.space, text: ' ' }, { kind: NODE_KIND.unit, parts: [{ t: TOKEN_KIND.word, text: 'kg' }] }] },

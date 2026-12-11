@@ -44,7 +44,7 @@ export function memberLabels(text: string): MemberLabel[] {
     const tokens = sheetTokens(statement)
     // `name = [`: the name, then `=`, then the bracket (spaces between them).
     const said = tokens.map((t, i) => ({ t, i })).filter(({ t }) => !isLayout(t))
-    if (said.length < 3 || !isDelimiter(said[1].t, ASSIGN) || said[0].t.t !== TOKEN_KIND.symbol) continue
+    if (said.length < 3 || !isDelimiter(said[1].t, ASSIGN) || said[0].t.t !== TOKEN_KIND.word) continue
     if (!isDelimiter(said[2].t, MEMBER_INDEX.open)) continue
     const name = said[0].t.text
     const open = said[2].i

@@ -56,7 +56,7 @@ export class SpeciesAdoption extends LineStep {
     const assign = top.findIndex((p) => isToken(p) && p.text === ASSIGN)
     // (A function's definition, `f(x) = …`, or an unpacking, isn't worked out here.)
     const target = assign > 0 ? top[0] : undefined
-    if (target && (isToken(target) || saidParts(target.parts).some((p) => !isToken(p) || p.t !== TOKEN_KIND.symbol))) return undefined
+    if (target && (isToken(target) || saidParts(target.parts).some((p) => !isToken(p) || p.t !== TOKEN_KIND.word))) return undefined
     const expression = assign >= 0 ? top.slice(assign + 1) : top
     if (!expression.length) return undefined
 
@@ -73,7 +73,7 @@ export class SpeciesAdoption extends LineStep {
     const read = (p: Part, callee: boolean) => {
       if (isToken(p)) {
         if (p.t === CHEM_TOKEN.species) formulas.add(p.text.slice(SPECIES_BRACES.open.length, -SPECIES_BRACES.close.length))
-        if (p.t !== TOKEN_KIND.symbol || callee || !host.has(p.text)) return
+        if (p.t !== TOKEN_KIND.word || callee || !host.has(p.text)) return
         const v = host.value(p.text)
         if (hasSpecies(v)) formulasOf(v).forEach((f) => formulas.add(f))
         else if (isOfSomething(v)) plain.push(p)
@@ -84,7 +84,8 @@ export class SpeciesAdoption extends LineStep {
         if (isOfSomething(valueOf(textOf(p)))) plain.push(p)
         return
       }
-      p.parts.forEach((q, i) => read(q, p.kind === NODE_KIND.call && i === 0))
+      // (A unit's words aren't names: `to m`.)
+      if (p.kind !== NODE_KIND.unit) p.parts.forEach((q, i) => read(q, p.kind === NODE_KIND.call && i === 0))
     }
     expression.forEach((p) => read(p, false))
     if (!plain.length || !formulas.size) return undefined

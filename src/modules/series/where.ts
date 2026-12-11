@@ -75,7 +75,7 @@ export class WhereStep extends LineStep {
     const [base, open] = index.parts
     const close = index.parts.at(-1)
     const isBracket = (p: Part | undefined, bracket: string) => !!p && isToken(p) && p.t === TOKEN_KIND.delimiter && p.text === bracket
-    if (!isToken(base) || base.t !== TOKEN_KIND.symbol || !isBracket(open, MEMBER_INDEX.open) || !isBracket(close, MEMBER_INDEX.close)) return undefined
+    if (!isToken(base) || base.t !== TOKEN_KIND.word || !isBracket(open, MEMBER_INDEX.open) || !isBracket(close, MEMBER_INDEX.close)) return undefined
     const rows = IS_NAME.test(base.text) && !host.has(base.text) ? host.seriesRows(base.text) : new Map<number, string>()
     if (!rows.size) return undefined
     const inside = index.parts.slice(2, -1)

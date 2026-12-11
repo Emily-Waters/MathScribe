@@ -29,7 +29,7 @@ const RUNS_ON = regex(src`^[\w${inClass(MEMBER_DOT)}${GREEK_CHARS}]+$`)
 
 /** Whether a part is a value a species can be given to (or a bracket closing one). */
 const isValue = (part: Part) =>
-  !isToken(part) || part.t === TOKEN_KIND.symbol || part.t === TOKEN_KIND.number || part.t === TOKEN_KIND.builtin
+  !isToken(part) || part.t === TOKEN_KIND.word || part.t === TOKEN_KIND.number || part.t === TOKEN_KIND.builtin
   || isTokenOf(part, TOKEN_KIND.delimiter, CLOSE)
 
 const CLOSE = ROUND_BRACKETS.close

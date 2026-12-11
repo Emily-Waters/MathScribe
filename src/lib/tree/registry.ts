@@ -199,8 +199,7 @@ declareTokenKinds(CORE_OWNER, {
   [TOKEN_KIND.blockClose]: { describes: 'A block’s closing brace, its closing line’s }', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.rows]: { describes: 'Imported data’s rows, as they are', category: TOKEN_CATEGORY.text },
   [TOKEN_KIND.number]: { describes: 'A number, as mathjs reads one: 2.00, 1.2e-3', category: TOKEN_CATEGORY.literal },
-  [TOKEN_KIND.symbol]: { describes: 'A name, as mathjs reads a symbol: m, v_0, θ', category: TOKEN_CATEGORY.word },
-  [TOKEN_KIND.word]: { describes: 'A word in a unit: kg, s in kg/s^2', category: TOKEN_CATEGORY.word },
+  [TOKEN_KIND.word]: { describes: 'A word: a name, as mathjs reads a symbol (m, v_0, θ), or a unit’s (kg, s in kg/s^2), as its node says', category: TOKEN_CATEGORY.word },
   [TOKEN_KIND.builtin]: { describes: 'An @ name: a built-in constant or function, @c, @chem.substance', category: TOKEN_CATEGORY.word },
   [TOKEN_KIND.keyword]: {
     describes: 'A word with a meaning of its own: mathjs’s named delimiters (to, mod, …) and MathScribe’s keywords (pm, return, …)',

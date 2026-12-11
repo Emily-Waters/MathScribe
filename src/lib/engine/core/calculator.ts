@@ -954,12 +954,13 @@ export class Calculator {
     const used = (parts: readonly Part[]): string | undefined => {
       for (const p of parts) {
         if (!isToken(p)) {
-          if (p.kind === NODE_KIND.assigned || p.kind === NODE_KIND.unpack) continue
+          // (Not the names it assigns, or a unit's words: `m` in `5 m` is metres.)
+          if (p.kind === NODE_KIND.assigned || p.kind === NODE_KIND.unpack || p.kind === NODE_KIND.unit) continue
           const inner = used(p.parts)
           if (inner) return inner
           continue
         }
-        if (p.t !== TOKEN_KIND.symbol) continue
+        if (p.t !== TOKEN_KIND.word) continue
         const entry = this.unworked.get(Calculator.unworkedKey(p.text))
         if (entry && visible(entry.scope)) return entry.name
       }

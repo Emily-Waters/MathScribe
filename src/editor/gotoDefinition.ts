@@ -9,7 +9,7 @@ import { StateEffect, StateField, type EditorState, type Extension } from '@code
 import { Decoration, EditorView, ViewPlugin, keymap, type DecorationSet, type ViewUpdate } from '@codemirror/view'
 import { SYMBOL_KIND, type SheetSymbol } from '../lib/sheet/sheetIndex.ts'
 import { sheetLine } from './sheetLines.ts'
-import { isToken, TOKEN_KIND, type Part, type SyntaxNode } from '../lib/tree/index.ts'
+import { isToken, NODE_KIND, TOKEN_KIND, type Part, type SyntaxNode } from '../lib/tree/index.ts'
 import { placeFixedPanel } from './popover.ts'
 import { EDITOR_KEY } from './shortcuts.ts'
 import { typeGreekInBox, withGreekLetters } from './greek.ts'
@@ -65,13 +65,14 @@ function nameTokens(state: EditorState, lineNumber: number): NameAt[] {
     let at = offset
     for (const part of parts) {
       if (isToken(part)) {
-        if (part.t === TOKEN_KIND.symbol || part.t === TOKEN_KIND.builtin) {
+        if (part.t === TOKEN_KIND.word || part.t === TOKEN_KIND.builtin) {
           out.push({ from: line.from + at, to: line.from + at + part.text.length, name: part.text })
         }
         at += part.text.length
       } else {
         const node = part as SyntaxNode
-        walk(node.parts, at)
+        // (A unit's words aren't names: `m` in `5 m` is metres.)
+        if (node.kind !== NODE_KIND.unit) walk(node.parts, at)
         at += textLength(node)
       }
     }

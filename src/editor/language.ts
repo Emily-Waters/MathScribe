@@ -127,7 +127,7 @@ function piecesOf(line: SyntaxNode): Piece[] {
 /** How each of an expression's tokens is coloured (what a call calls, by expressionStyle). */
 const EXPRESSION_STYLE: Readonly<Record<string, Token | null>> = {
   [TOKEN_KIND.number]: TOKEN.number,
-  [TOKEN_KIND.symbol]: TOKEN.variable,
+  [TOKEN_KIND.word]: TOKEN.variable,
   [TOKEN_KIND.builtin]: TOKEN.constant,
   [TOKEN_KIND.keyword]: TOKEN.keyword,
   [TOKEN_KIND.string]: TOKEN.text,
@@ -158,7 +158,7 @@ function expressionStyle(piece: Piece, text: string): Token | null {
     // (Brackets, among the delimiters: the rest are operators.)
     return bracketOf({ t: piece.t, text }) ? TOKEN.bracket : TOKEN.operator
   }
-  if (piece.callee) return piece.t === TOKEN_KIND.symbol && piece.defines ? TOKEN.definition : TOKEN.function
+  if (piece.callee) return piece.t === TOKEN_KIND.word && piece.defines ? TOKEN.definition : TOKEN.function
   return expressionStyleOf(piece.t) ?? null
 }
 

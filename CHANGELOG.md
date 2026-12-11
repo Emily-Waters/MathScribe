@@ -103,6 +103,25 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   `carriedContext` going (3e), which needs a scanner reading without context
   (3d) first.
 
+- [x] **3b-ii. Names as `word` tokens** (2026-12-10, from `TOKENS.md`, step 3):
+      `symbol` goes, so a word is a name or a unit's by the node it's in.
+      Every reader of names that walks into nodes (`expandDots`,
+      `symbolsIn`, `calleesIn`, the calculator's `used`, go to definition,
+      chemistry's `adopt`, the series' table text) skips a unit's words first
+      (`inUnit`, `unitsIn`).
+  Resolved: `TOKEN_KIND.symbol` is gone; a name is a `word`, as a unit's
+  words are, and the node it's in says which. The readers of names that walk
+  into nodes skip a unit's words: `lineTokens` says whether a token is a
+  unit's (`symbolsIn`, `calleesIn`, `expandDots` take names only), the
+  calculator's `used` and go to definition don't look into a unit, chemistry's
+  `adopt` doesn't read one's words as values and its reaction sums don't take
+  one's word for a reaction, and the series' table text doesn't take a unit's
+  word for the name a plot is given (`p:m = @plot(…)`). The readers of a
+  node's own parts needed only the new name. The schema is `mathscribe/5`
+  (`public/schema/mathscribe-5.schema.json`), with no migration. The whole
+  suite and the golden tests pass unchanged; a test shows a name and a
+  unit's word told apart (lexer.test.ts).
+
 - [x] **The syntax tree and semantic layer** (2026-11-28, Emily;
       design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).
       The whole sheet as one lossless tree (text → tree → text exact, half-typed

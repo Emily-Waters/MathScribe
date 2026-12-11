@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "mathscribe/4",
+  "$id": "mathscribe/5",
   "title": "A MathScribe sheet",
   "description": "A sheet as a tree of nodes: every character of its text is in one token, so joining the tokens in order gives the text exactly.",
   "type": "object",
@@ -11,7 +11,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "mathscribe/4",
+      "const": "mathscribe/5",
       "description": "The schema the tree is written in, by version"
     },
     "body": {
@@ -280,9 +280,6 @@
         },
         {
           "$ref": "#/$defs/token.number"
-        },
-        {
-          "$ref": "#/$defs/token.symbol"
         },
         {
           "$ref": "#/$defs/token.word"
@@ -2424,25 +2421,8 @@
         }
       }
     },
-    "token.symbol": {
-      "description": "A name, as mathjs reads a symbol: m, v_0, θ (core)",
-      "type": "object",
-      "required": [
-        "t",
-        "text"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "t": {
-          "const": "symbol"
-        },
-        "text": {
-          "type": "string"
-        }
-      }
-    },
     "token.word": {
-      "description": "A word in a unit: kg, s in kg/s^2 (core)",
+      "description": "A word: a name, as mathjs reads a symbol (m, v_0, θ), or a unit’s (kg, s in kg/s^2), as its node says (core)",
       "type": "object",
       "required": [
         "t",

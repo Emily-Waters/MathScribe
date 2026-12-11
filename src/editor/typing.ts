@@ -86,7 +86,7 @@ const LETTERS = LETTERS_SO_FAR
 const ENDS_IN_DIGIT = regex(src`\d${lit(DECIMAL_POINT)}?$`)
 
 /** A word that can be what's typed of a name or a unit: as a name, a unit or a keyword reads it so far. */
-const isWord = (p: Piece | undefined) => p?.t === TOKEN_KIND.symbol || p?.t === NODE_KIND.unit || p?.t === TOKEN_KIND.keyword
+const isWord = (p: Piece | undefined) => p?.t === TOKEN_KIND.word || p?.t === NODE_KIND.unit || p?.t === TOKEN_KIND.keyword
 
 /** What's being typed at the end of `parts` (a line's, or a value's in text), if anything is. */
 export function typingAt(parts: readonly Part[]): Typing | undefined {
@@ -135,12 +135,12 @@ function note(pieces: readonly Piece[]): Typing | null | undefined {
 function afterCall(pieces: readonly Piece[]): Typing | null | undefined {
   let end = pieces.length
   let typed = ''
-  if (pieces[end - 1].t === TOKEN_KIND.symbol) {
+  if (pieces[end - 1].t === TOKEN_KIND.word) {
     typed = pieces[end - 1].text
     end--
   }
   const members: string[] = []
-  while (isDelimiter(pieces[end - 1], MEMBER_DOT) && pieces[end - 2]?.t === TOKEN_KIND.symbol) {
+  while (isDelimiter(pieces[end - 1], MEMBER_DOT) && pieces[end - 2]?.t === TOKEN_KIND.word) {
     members.unshift(pieces[end - 2].text)
     end -= 2
   }
@@ -212,9 +212,9 @@ function setting(pieces: readonly Piece[]): Typing | null | undefined {
   const before = pieces.slice(0, start)
   const atLineStart = before.every(isSpace)
   // A name being assigned, or a function's result: at the line's start.
-  if (atLineStart && (head.t === TOKEN_KIND.symbol || (head.t === NODE_KIND.call && !head.builtinCall))) return { kind: TYPING.setting, typed }
+  if (atLineStart && (head.t === TOKEN_KIND.word || (head.t === NODE_KIND.call && !head.builtinCall))) return { kind: TYPING.setting, typed }
   // A name being unpacked: in `@tuple(…`, at the line's start, after its `(` or a `,`.
-  if (head.t !== TOKEN_KIND.symbol) return undefined
+  if (head.t !== TOKEN_KIND.word) return undefined
   const [opener, bracket, ...inside] = before.filter((p) => !isSpace(p))
   const inTuple = opener?.t === TOKEN_KIND.builtin && opener.text === `${SIGIL}${CALL.tuple}` && isDelimiter(bracket, ROUND_BRACKETS.open)
     && !inside.some((p) => isDelimiter(p, ROUND_BRACKETS.open) || isDelimiter(p, ROUND_BRACKETS.close) || isDelimiter(p, ASSIGN))
@@ -243,13 +243,13 @@ function member(pieces: readonly Piece[]): Typing | null | undefined {
   let end = pieces.length
   let typed = ''
   const last = pieces.at(-1)!
-  if (last.t === TOKEN_KIND.symbol) {
+  if (last.t === TOKEN_KIND.word) {
     typed = last.text
     end--
   }
   if (!isDelimiter(pieces[end - 1], MEMBER_DOT)) return undefined
   const namespace = pieces[end - 2]
-  if (namespace?.t !== TOKEN_KIND.symbol || isDelimiter(pieces[end - 3], MEMBER_DOT)) return undefined
+  if (namespace?.t !== TOKEN_KIND.word || isDelimiter(pieces[end - 3], MEMBER_DOT)) return undefined
   return { kind: TYPING.member, typed, namespace: namespace.text }
 }
 

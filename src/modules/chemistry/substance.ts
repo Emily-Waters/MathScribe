@@ -75,11 +75,11 @@ function memberChainOf(part: Part): { name: string; path: string[] } | undefined
   while (!isToken(at) && at.kind === NODE_KIND.member) {
     if (at.parts.length !== 3) return undefined
     const [of, dot, member]: readonly Part[] = at.parts
-    if (!isText(dot, MEMBER_DOT) || !isToken(member) || member.t !== TOKEN_KIND.symbol) return undefined
+    if (!isText(dot, MEMBER_DOT) || !isToken(member) || member.t !== TOKEN_KIND.word) return undefined
     path.unshift(member.text)
     at = of
   }
-  if (!isToken(at) || at.t !== TOKEN_KIND.symbol || path.length < 1 || path.length > 2) return undefined
+  if (!isToken(at) || at.t !== TOKEN_KIND.word || path.length < 1 || path.length > 2) return undefined
   return { name: at.text, path }
 }
 

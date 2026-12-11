@@ -51,11 +51,11 @@ const areParameters = (call: SyntaxNode) => !argumentsOf(call).some((p) => isCal
 /** The kind of a line's left side, if it's one (see the top of this file). */
 function targetKind(lhs: readonly Part[]): string | undefined {
   const [first, ...rest] = lhs
-  if (isTokenOf(first, TOKEN_KIND.symbol) && areSettings(rest)) return NODE_KIND.assigned
+  if (isTokenOf(first, TOKEN_KIND.word) && areSettings(rest)) return NODE_KIND.assigned
   if (!isCall(first) || !areParameters(first)) return undefined
   const callee = first.parts[0]
   if (isTokenOf(callee, TOKEN_KIND.builtin, TUPLE_CALL) && rest.length === 0) return NODE_KIND.unpack
-  if (isTokenOf(callee, TOKEN_KIND.symbol) && areSettings(rest)) return NODE_KIND.functionHead
+  if (isTokenOf(callee, TOKEN_KIND.word) && areSettings(rest)) return NODE_KIND.functionHead
   return undefined
 }
 

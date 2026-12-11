@@ -13,7 +13,7 @@ describe('the top level', () => {
       const typed = 'text' in part ? part.text : undefined
       if (typed) expect(text.slice(at, at + typed.length)).toBe(typed)
     }
-    const b = parts.find(({ part }) => isTokenOf(part, TOKEN_KIND.symbol, 'b'))!
+    const b = parts.find(({ part }) => isTokenOf(part, TOKEN_KIND.word, 'b'))!
     const open = parts.find(({ part }) => isTokenOf(part, TOKEN_KIND.delimiter, '('))!
     expect([b.depth, open.depth]).toEqual([1, 0])
   })

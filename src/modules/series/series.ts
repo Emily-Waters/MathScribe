@@ -209,8 +209,8 @@ function bracketed(value: string): string | undefined {
   return close === tokens.length - 1 && tokens[close].text === MEMBER_INDEX.close ? value.trim().slice(1, -1) : undefined
 }
 
-/** The kinds of token what a series' values share can start with: its unit's word (read after a bracket as a name, or a unit), or a label. */
-const SHARED_STARTS: ReadonlySet<string> = new Set([TOKEN_KIND.symbol, TOKEN_KIND.word])
+/** The kinds of token what a series' values share can start with: a word (its unit's, or a name, as read after a bracket), or a label. */
+const SHARED_STARTS: ReadonlySet<string> = new Set([TOKEN_KIND.word])
 
 /** What a series' values share, written after its brackets: a unit, labels (`{KHP}`), an uncertainty (`pm 0.1 s`, or `pm 2%`). */
 interface Shared {

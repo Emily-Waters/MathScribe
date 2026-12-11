@@ -117,7 +117,7 @@ export function readCall(parts: readonly Part[], callee: string, named: boolean)
     const [target, ...more] = said(sides[0])
     const names = target && !isToken(target) && target.kind === NODE_KIND.assigned ? said(target.parts) : []
     const [only] = names
-    if (more.length || names.length !== 1 || !isToken(only) || only.t !== TOKEN_KIND.symbol) return undefined
+    if (more.length || names.length !== 1 || !isToken(only) || only.t !== TOKEN_KIND.word) return undefined
     name = only.text
   }
   return { name, ...callColumns(value.call) }

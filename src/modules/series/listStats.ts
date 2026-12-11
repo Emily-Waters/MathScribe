@@ -87,7 +87,7 @@ const typedOf = (parts: readonly Part[]) => parts.map(textOf).join('').trim()
 function listStatOf(member: SyntaxNode): { values: Part[][]; stat: ListStat } | undefined {
   const [list, dot, name] = member.parts
   if (member.parts.length !== 3 || isToken(list) || list.kind !== NODE_KIND.list) return undefined
-  if (!isDelimiterPart(dot, MEMBER_DOT) || !isToken(name) || name.t !== TOKEN_KIND.symbol || !(name.text in LIST_STAT_FUNCTION)) return undefined
+  if (!isDelimiterPart(dot, MEMBER_DOT) || !isToken(name) || name.t !== TOKEN_KIND.word || !(name.text in LIST_STAT_FUNCTION)) return undefined
   if (!isDelimiterPart(list.parts.at(-1), MEMBER_INDEX.close)) return undefined
   const inside = list.parts.slice(1, -1)
   if (atTop(inside).some((p) => isDelimiterPart(p, SPREAD) || isDelimiterPart(p, SLICE_COLON) || (!isToken(p) && p.kind === NODE_KIND.range))) return undefined
@@ -159,7 +159,7 @@ function definedRulesAsLists(text: string): string {
   const written = (parts: readonly Part[]): string => parts.map((p) => {
     if (isToken(p)) return p.text
     const [callee, open] = p.parts
-    const stat = p.kind === NODE_KIND.call && isToken(callee) && callee.t === TOKEN_KIND.symbol ? STAT_OF.get(callee.text) : undefined
+    const stat = p.kind === NODE_KIND.call && isToken(callee) && callee.t === TOKEN_KIND.word ? STAT_OF.get(callee.text) : undefined
     const args = stat && isDelimiterPart(open, ROUND_BRACKETS.open) && isDelimiterPart(p.parts.at(-1), ROUND_BRACKETS.close)
       ? splitAtCommas(p.parts.slice(2, -1)).map(typedOf) : undefined
     const [, count, value] = args ?? []

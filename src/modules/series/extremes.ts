@@ -90,9 +90,9 @@ function seriesCallOf(call: SyntaxNode, host: ModuleHost) {
   const said = call.parts.filter((p) => !(isToken(p) && p.t === TOKEN_KIND.space))
   if (said.length !== 4) return undefined
   const [fn, open, arg, close] = said
-  if (!isToken(fn) || fn.t !== TOKEN_KIND.symbol || !SERIES_EXTREME.has(fn.text) || host.isUserFunction(fn.text)) return undefined
+  if (!isToken(fn) || fn.t !== TOKEN_KIND.word || !SERIES_EXTREME.has(fn.text) || host.isUserFunction(fn.text)) return undefined
   if (!isToken(open) || open.text !== ROUND_BRACKETS.open || !isToken(close) || close.text !== ROUND_BRACKETS.close) return undefined
-  if (!isToken(arg) || arg.t !== TOKEN_KIND.symbol || !IS_NAME.test(arg.text) || host.has(arg.text)) return undefined
+  if (!isToken(arg) || arg.t !== TOKEN_KIND.word || !IS_NAME.test(arg.text) || host.has(arg.text)) return undefined
   const rows = host.seriesRows(arg.text)
   return rows.size ? { extreme: fn.text, base: arg.text, rows } : undefined
 }

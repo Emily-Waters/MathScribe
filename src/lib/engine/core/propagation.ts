@@ -30,7 +30,7 @@ import type { InScope } from './scope.ts'
 function deltaRefOf(node: SyntaxNode): { letter: UncertaintyWord; name: string } | undefined {
   const said = node.parts.filter((p) => !(isToken(p) && p.t === TOKEN_KIND.space))
   const [word, name] = said
-  if (said.length !== 2 || !isToken(word) || !isToken(name) || name.t !== TOKEN_KIND.symbol) return undefined
+  if (said.length !== 2 || !isToken(word) || !isToken(name) || name.t !== TOKEN_KIND.word) return undefined
   return { letter: word.text as UncertaintyWord, name: name.text }
 }
 

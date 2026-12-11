@@ -52,7 +52,8 @@ function startsLine(tokens: readonly Placed[], i: number): boolean {
   if (isDelimiter(tokens[j], ASSIGN)) {
     j--
     while (isSpace(tokens[j])) j--
-    if (tokens[j]?.t !== TOKEN_KIND.symbol) return false
+    // (A name, not a unit's word: `p:m = @plot(…)` is a name with a setting.)
+    if (tokens[j]?.t !== TOKEN_KIND.word || tokens[j].parent?.kind === NODE_KIND.unit) return false
     j--
   }
   return j < 0 || tokens[j].t === TOKEN_KIND.indent || tokens[j].t === TOKEN_KIND.eol

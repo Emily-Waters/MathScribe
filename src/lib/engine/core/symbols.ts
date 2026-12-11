@@ -58,7 +58,7 @@ function indexOf(node: SyntaxNode): number | SliceSpec | undefined {
  * anything that isn't a name.
  */
 export function bindingOf(part: Part): string | undefined {
-  if (isToken(part)) return part.t === TOKEN_KIND.symbol ? part.text : undefined
+  if (isToken(part)) return part.t === TOKEN_KIND.word ? part.text : undefined
   const [first] = said(part)
   switch (part.kind) {
     case NODE_KIND.member: {

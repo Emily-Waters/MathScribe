@@ -5,30 +5,34 @@
  */
 import { lexExpression } from '../../tree/lexer.ts'
 import { TOKEN_KIND, isCallKind, isToken, type Part, type Token } from '../../tree/nodes.ts'
-import { tokensIn, tokensOf } from '../../tree/tokens.ts'
+import { inUnit, tokensOf } from '../../tree/tokens.ts'
 import { IS_DIGITS, MEMBER_DOT, MEMBER_INDEX, NAMESPACE, OPERATOR, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL, inClass, regex, src } from '../../syntax.ts'
 import { JOIN, RESERVED_NAMESPACES, SLICE_COLON, type SliceSpec, memberName, seriesMemberName, sliceName } from '../../sheet/names.ts'
 
-/** A token of a line, and whether it's what a call calls (`f` in `f(x)`, `@chem.mm` in `@chem.mm({H2O})`). */
+/** A token of a line, whether it's what a call calls (`f` in `f(x)`, `@chem.mm` in `@chem.mm({H2O})`), and whether it's a unit's (`m` in `5 m`). */
 export interface LineToken {
   token: Token
   callee: boolean
+  unit: boolean
 }
 
-/** A line's tokens in order, each node's in its place, each with whether it's what a call calls (its call's first part). */
+/** A line's tokens in order, each node's in its place, each with whether it's what a call calls (its call's first part), and whether it's a unit's. */
 export const lineTokens = (parts: readonly Part[]): LineToken[] =>
-  tokensOf(parts).map(({ token, parent, index }) => ({ token, callee: index === 0 && !!parent && isCallKind(parent.kind) }))
+  tokensOf(parts).map((at) => ({ token: at.token, callee: at.index === 0 && !!at.parent && isCallKind(at.parent.kind), unit: inUnit(at) }))
+
+/** Whether a line's token is a name: a word, not a unit's (`m` in `5 m` is metres). */
+const isName = (l: LineToken) => l.token.t === TOKEN_KIND.word && !l.unit
 
 /**
  * The names a line's maths uses, as the tree reads them: its symbols, not a
  * unit (`5.52 V`, though there's a series V), a call's name, or a label.
  */
 export const symbolsIn = (text: string): string[] =>
-  lineTokens(lexExpression(text)).filter((l) => l.token.t === TOKEN_KIND.symbol && !l.callee).map((l) => l.token.text)
+  lineTokens(lexExpression(text)).filter((l) => isName(l) && !l.callee).map((l) => l.token.text)
 
 /** The names a line's maths calls, as the tree reads them: `f` and `sqrt` in `f(x) + sqrt(2)`. */
 export const calleesIn = (text: string): string[] =>
-  lineTokens(lexExpression(text)).filter((l) => l.token.t === TOKEN_KIND.symbol && l.callee).map((l) => l.token.text)
+  lineTokens(lexExpression(text)).filter((l) => isName(l) && l.callee).map((l) => l.token.text)
 
 /**
  * The names a line passes whole to a call, as the tree reads them, with what each
@@ -41,13 +45,13 @@ export function namesPassed(text: string): { callee: string; name: string }[] {
       if (isToken(p)) continue
       visit(p.parts)
       const [callee] = p.parts
-      if (!isCallKind(p.kind) || !isToken(callee) || callee.t !== TOKEN_KIND.symbol) continue
+      if (!isCallKind(p.kind) || !isToken(callee) || callee.t !== TOKEN_KIND.word) continue
       // Its arguments, between its brackets, split at each comma at their top level.
       const open = p.parts.findIndex((q) => isToken(q) && q.t === TOKEN_KIND.delimiter && q.text === ROUND_BRACKETS.open)
       let argument: Part[] = []
       const take = () => {
         const said = argument.filter((q) => !isToken(q) || q.t !== TOKEN_KIND.space)
-        if (said.length === 1 && isToken(said[0]) && said[0].t === TOKEN_KIND.symbol) out.push({ callee: callee.text, name: said[0].text })
+        if (said.length === 1 && isToken(said[0]) && said[0].t === TOKEN_KIND.word) out.push({ callee: callee.text, name: said[0].text })
         argument = []
       }
       for (const q of p.parts.slice(open + 1, -1)) {
@@ -120,11 +124,12 @@ const PRECISION_END = regex(src`${SETTING_MARK}[^${inClass(SETTING_MARK)}]*$`)
  */
 export function expandDots(text: string): string {
   if (!text.includes(MEMBER_DOT) && !text.includes(MEMBER_INDEX.open)) return text
-  const tokens = tokensIn(lexExpression(text))
+  const read = lineTokens(lexExpression(text))
+  const tokens = read.map((l) => l.token)
   let out = ''
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i]
-    if (t.t === TOKEN_KIND.symbol) {
+    if (isName(read[i])) {
       // A name, then each `.member`, `[3]` or `[2:4]` straight after it, in turn.
       let name = t.text
       let members: string[] = []
@@ -134,7 +139,7 @@ export function expandDots(text: string): string {
       }
       let end = i
       for (;;) {
-        if (isDot(tokens[end + 1]) && tokens[end + 2]?.t === TOKEN_KIND.symbol) {
+        if (isDot(tokens[end + 1]) && tokens[end + 2]?.t === TOKEN_KIND.word) {
           members.push(tokens[end + 2].text)
           end += 2
           continue

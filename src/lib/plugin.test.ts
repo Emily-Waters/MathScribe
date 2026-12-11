@@ -74,7 +74,7 @@ class SolStep extends LineStep {
   run(line: LineInProgress): LineResult | undefined {
     // (The line's parts, as read: only a name `sol` is one, not `solar` or `"sol"`, at any depth, `2 * (sol + 1)` too.)
     const written = (parts: readonly Part[]): string => parts
-      .map((p) => (!isToken(p) ? written(p.parts) : p.t === TOKEN_KIND.symbol && p.text === SOL.word ? `(${SOL.value})` : p.text))
+      .map((p) => (!isToken(p) ? written(p.parts) : p.t === TOKEN_KIND.word && p.text === SOL.word ? `(${SOL.value})` : p.text))
       .join('')
     line.text = written(line.parts)
     return undefined

@@ -21,7 +21,7 @@ const NAMES: ReadonlySet<string> = new Set([NODE_KIND.member, NODE_KIND.index, N
 /** Every name in parts, at any depth, the outer before the inner (`t[2]`, then `t`). */
 function namesIn(parts: readonly Part[]): Part[] {
   return parts.flatMap((p): Part[] => {
-    if (isToken(p)) return p.t === TOKEN_KIND.symbol || p.t === TOKEN_KIND.builtin ? [p] : []
+    if (isToken(p)) return p.t === TOKEN_KIND.word || p.t === TOKEN_KIND.builtin ? [p] : []
     return [...(NAMES.has(p.kind) ? [p] : []), ...namesIn(p.parts)]
   })
 }
@@ -50,7 +50,7 @@ function engineName(part: Part): string | undefined {
 
 /** How many of each kind of name the corpus has, at least (so the comparison is of something). */
 const MANY: Record<string, number> = {
-  [TOKEN_KIND.symbol]: 500, [TOKEN_KIND.builtin]: 20, [NODE_KIND.member]: 20, [NODE_KIND.index]: 5, [NODE_KIND.delta]: 5,
+  [TOKEN_KIND.word]: 500, [TOKEN_KIND.builtin]: 20, [NODE_KIND.member]: 20, [NODE_KIND.index]: 5, [NODE_KIND.delta]: 5,
 }
 
 /** A name in a sheet, with the calculator that worked the sheet out (its display names as they ended). */
@@ -80,7 +80,7 @@ describe('a name’s symbol from its node', () => {
     })
     expect(report(differences)).toBe('')
     // (Every kind of name is compared, many times over.)
-    for (const kind of [TOKEN_KIND.symbol, TOKEN_KIND.builtin, NODE_KIND.member, NODE_KIND.index, NODE_KIND.delta]) {
+    for (const kind of [TOKEN_KIND.word, TOKEN_KIND.builtin, NODE_KIND.member, NODE_KIND.index, NODE_KIND.delta]) {
       expect(compared[kind] ?? 0, kind).toBeGreaterThan(MANY[kind] ?? 0)
     }
     // (Every sheet in the corpus worked out: past 5 s on a slower machine running the whole suite.)

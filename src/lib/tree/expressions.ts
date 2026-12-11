@@ -447,7 +447,7 @@ class ExpressionReader {
       if (this.isDelimiter(SQUARE_BRACKETS.open)) {
         const { children, to } = this.bracketed(SQUARE_BRACKETS.close)
         node = this.span(NODE_KIND.index, [node, ...children], node.from, to)
-      } else if (this.isDelimiter(MEMBER_DOT) && this.token(1)?.t === TOKEN_KIND.symbol) {
+      } else if (this.isDelimiter(MEMBER_DOT) && this.token(1)?.t === TOKEN_KIND.word) {
         this.at++
         const name = this.atom()
         node = this.span(NODE_KIND.member, [node, name])

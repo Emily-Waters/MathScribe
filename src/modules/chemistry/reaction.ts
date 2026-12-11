@@ -9,7 +9,7 @@
  */
 import {
   EXACT, type FormLine, LINE_STAGE, LineForm, type LineResult, memberName, type ModuleHost, quantity, symbolTex, UNIT, withSubscriptTex,
-  ASSIGN, MEMBER_DOT, NODE_KIND, OPERATOR, ROUND_BRACKETS, SIGIL, TOKEN_KIND, isToken, type Part, saidParts, tokensIn,
+  ASSIGN, MEMBER_DOT, NODE_KIND, OPERATOR, ROUND_BRACKETS, SIGIL, TOKEN_KIND, inUnit, isLayout, isToken, type Part, saidParts, tokensOf,
 } from '../../lib/plugin.ts'
 import {
   SPECIES_KIND, formulaTex, parseReaction, type Reaction, type ReactionInSum, reactionImbalance, reactionMemberName, reactionText,
@@ -34,11 +34,8 @@ interface Summand {
  * a minus if it's taken backwards. Undefined if that isn't what's written.
  */
 function summandsOf(parts: readonly Part[]): Summand[] | undefined {
-  const tokens = saidParts(tokensIn(parts))
-  const at = (i: number) => {
-    const p = tokens[i]
-    return p && isToken(p) ? p : undefined
-  }
+  const placed = tokensOf(parts).filter((t) => !isLayout(t.token))
+  const at = (i: number) => placed[i]?.token
   const summands: Summand[] = []
   let i = 0
   let sign = 1
@@ -57,10 +54,11 @@ function summandsOf(parts: readonly Part[]): Summand[] | undefined {
       }
     }
     const name = at(i)
-    if (name?.t !== TOKEN_KIND.symbol) return undefined
+    // (A name, not a unit's word: `2 m` is metres.)
+    if (name?.t !== TOKEN_KIND.word || inUnit(placed[i])) return undefined
     summands.push({ name: name.text, times: sign * times })
     i++
-    if (i === tokens.length) return summands
+    if (i === placed.length) return summands
     const between = at(i)?.text
     if (between === OPERATOR.add) sign = 1
     else if (between === OPERATOR.subtract) sign = -1

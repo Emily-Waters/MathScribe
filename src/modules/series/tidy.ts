@@ -123,7 +123,7 @@ function seriesChanges(statement: SheetStatement): TextChange[] {
   const said = tokens.map((p, i) => ({ p, i })).filter(({ p }) => isSaid(p))
   // `name = [`, the name with any settings (no brackets before the `=`).
   const equals = said.findIndex(({ p }) => isDelimiter(p, ASSIGN))
-  if (equals < 1 || said[0].p.t !== TOKEN_KIND.symbol) return []
+  if (equals < 1 || said[0].p.t !== TOKEN_KIND.word) return []
   if (said.slice(0, equals).some(({ p }) => p.t === TOKEN_KIND.delimiter && (opensBracket(p.text) || closesBracket(p.text)))) return []
   const open = said[equals + 1]
   if (!open || !isDelimiter(open.p, MEMBER_INDEX.open)) return []

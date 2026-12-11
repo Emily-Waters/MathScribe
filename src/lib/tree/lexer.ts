@@ -203,7 +203,7 @@ interface OpenCall {
 function calleeBefore(parts: readonly Part[], open: number): number {
   let at = open - 1
   if (isTokenOf(parts[at], TOKEN_KIND.space)) at--
-  return isTokenOf(parts[at], TOKEN_KIND.symbol) || isTokenOf(parts[at], TOKEN_KIND.builtin) ? at : -1
+  return isTokenOf(parts[at], TOKEN_KIND.word) || isTokenOf(parts[at], TOKEN_KIND.builtin) ? at : -1
 }
 
 /**
@@ -592,7 +592,7 @@ const CORE_RULES: LexRule[] = [
     },
   },
   {
-    describes: 'a word: a keyword (to, mod, pm, return, …), a unit after `to` or a name’s `:`, or a symbol (a callee too: f in f(x))',
+    describes: 'a word: a keyword (to, mod, pm, return, …), a unit after `to` or a name’s `:`, or a name (a callee too: f in f(x))',
     read: (pos, state) => {
       if (pos > 0 && NAME_CHAR_RE.test(state.text[pos - 1])) return undefined
       // A unit: after `to` (a conversion), or a setting on the name being assigned (`phi:3:deg = …`).
@@ -606,7 +606,7 @@ const CORE_RULES: LexRule[] = [
       const word = sticky(NAME_AT, state.text, pos)
       if (!word) return undefined
       if (KEYWORDS.has(word) && isWordEnd(state.text, pos + word.length)) return one(token(TOKEN_KIND.keyword, word), word.length)
-      return one(token(TOKEN_KIND.symbol, word), word.length)
+      return one(token(TOKEN_KIND.word, word), word.length)
     },
   },
   {

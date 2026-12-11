@@ -65,7 +65,7 @@ describe("a series' shared unit, uncertainty and species", () => {
       [TOKEN_KIND.delimiter, MEMBER_INDEX.close], [NODE_KIND.unit, 's'], [TOKEN_KIND.keyword, KEYWORD.pm], [TOKEN_KIND.number, '0.1'], [NODE_KIND.unit, 's'],
     ])
     expect(tokensOf('V = [\n    1.00,\n    2.00\n] mL', 3)).toEqual([[TOKEN_KIND.delimiter, MEMBER_INDEX.close], [NODE_KIND.unit, 'mL']])
-    expect(tokensOf('x = t[1] m').at(-1)).toEqual([TOKEN_KIND.symbol, 'm'])
+    expect(tokensOf('x = t[1] m').at(-1)).toEqual([TOKEN_KIND.word, 'm'])
   })
 
   it('leaves a list followed by something else as it was', () => {

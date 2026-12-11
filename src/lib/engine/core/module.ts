@@ -18,7 +18,7 @@ import type { InScope, Values } from './scope.ts'
 import { BUILTINS, type Member } from '../../builtins.ts'
 import { CORE_OWNER, declareNodeKinds, declareTokenKinds, declareTokenRoles, type TokenKindSpec, type TokenRole } from '../../tree/registry.ts'
 import { declareContexts, declareLineSyntaxes, type ContextInfo, type LineSyntax } from '../../tree/grammar.ts'
-import { declareLexRules, declareUnitRules, type LexRule } from '../../tree/lexer.ts'
+import { declareLexRules, declareParseRules, type LexRule, type ParseRule } from '../../tree/lexer.ts'
 import { declareTextRules, type TextRule } from '../../tree/lines.ts'
 import { declareFormatRules, type FormatRule } from '../../tree/format.ts'
 import type { Part } from '../../tree/nodes.ts'
@@ -330,8 +330,8 @@ export interface ModuleGrammar {
   readonly syntaxes?: readonly LineSyntax[]
   /** Its rules for reading expressions (lexer.ts): `<3.0, 4.0>` as a vector, `{H2O}` as a species. */
   readonly lexRules?: readonly LexRule[]
-  /** Its rules for what can follow a unit as part of it (lexer.ts): `mol {EDTA}`, a species. */
-  readonly unitRules?: readonly LexRule[]
+  /** Its parse rules (lexer.ts): nodes made of what's read, after the core's (calls): a species after a quantity's unit, part of it. */
+  readonly parseRules?: readonly ParseRule[]
   /** Its rules for markup in text (lines.ts): `{Na^+}` in prose, a formula. */
   readonly textRules?: readonly TextRule[]
   /** What its kinds of token are (registry.ts TOKEN_ROLE): a species is a formula. */
@@ -792,7 +792,7 @@ export function installModule(module: EngineModule): void {
     declareContexts(grammar.contexts ?? [])
     declareLineSyntaxes(owner, grammar.syntaxes ?? [])
     declareLexRules(owner, grammar.lexRules ?? [])
-    declareUnitRules(owner, grammar.unitRules ?? [])
+    declareParseRules(owner, grammar.parseRules ?? [])
     declareTextRules(owner, grammar.textRules ?? [])
     declareTokenRoles(grammar.tokenRoles ?? {})
     declareFormatRules(owner, grammar.formatRules ?? [])

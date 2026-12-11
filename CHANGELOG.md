@@ -145,6 +145,33 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   suite and the golden tests pass unchanged; a test shows an `@` name's atoms
   and what the helpers read from it (lexer.test.ts).
 
+- [x] **3d. Modules' rules as scanner atoms and parser rules** (2026-12-10,
+      from `TOKENS.md`, step 3): modules' rules (species, vectors' `<…>`,
+      series settings) as scanner atoms and parser rules, owned by their
+      modules.
+  Resolved, in part (vectors' `<…>` moved to 3e): the lexer has parse rules
+  (`ParseRule`, `declareParseRules`, a module's `grammar().parseRules`):
+  each is given a span's parts and each call's in it, innermost first, after
+  the rules have read them, and makes its nodes; the core's (calls,
+  `withCalls`) are applied first, and the schema's listing has them
+  (`introspect().parseRules`). Chemistry's species after a unit is a parse
+  rule (`SPECIES_AFTER_UNIT`: a quantity takes the species after it), so
+  `unitRules` and `declareUnitRules` are gone, and the species itself is an
+  atom read without context. The series' settings after a `;` in
+  `@table(…)`/`@plot(…)` are a parse rule on the call's node (one
+  `series.settings` token of the text after its `;`), so the rules no longer
+  know whose arguments they read (`LexState.callee` and `ReadSpan`'s callee
+  are gone). `...` was already an atom. A unit after a value with what a
+  quantity takes after it, which the uncertainty in brackets needs (`(2.0 pm
+  0.1) mol {EDTA}`), is read by `quantityTailAt`, so the core doesn't need to
+  know of species. Left for 3e, with units after a value as a parse rule's:
+  vectors' `<…>` (whether `<` opens one depends on what's before it, `<<`
+  and `>>` are atoms of their own, and its unit is read after it) and the
+  series' unit after a list's `]`. The tree's shape is unchanged (the schema
+  stays `mathscribe/6`); the whole suite and the golden tests pass
+  unchanged; a test shows the parse rules, their order and `quantityTailAt`
+  (lexer.test.ts).
+
 - [x] **The syntax tree and semantic layer** (2026-11-28, Emily;
       design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).
       The whole sheet as one lossless tree (text → tree → text exact, half-typed

@@ -185,7 +185,7 @@ each other:
 
 - **Loose data in `grammar()`:** `nodeKinds` (a name and a description),
   `tokenKinds` (a spec), `tokenRoles` (a second table about the same kinds),
-  and `lexRules`, `unitRules`, `textRules` and `formatRules`, none of which says
+  and `lexRules`, `parseRules`, `textRules` and `formatRules`, none of which says
   which kind it makes or tidies.
 - **Tables keyed by kind on other methods:** `writers()` (by kind),
   `blockKinds()` and `figureKinds()` (objects of functions), `lineSettings`
@@ -227,7 +227,7 @@ default to saying nothing (so a part writes only what differs):
 
 | Class | What it declares | Replaces |
 |---|---|---|
-| `TokenKind` | A kind of token: name, category, base; how the lexer reads it; how it's written, typeset, coloured, formatted | `tokenKinds`, `tokenRoles`, its `lexRules`/`unitRules`/`textRules`, its `writers()` entry |
+| `TokenKind` | A kind of token: name, category, base; how the lexer reads it; how it's written, typeset, coloured, formatted | `tokenKinds`, `tokenRoles`, its `lexRules`/`parseRules`/`textRules`, its `writers()` entry |
 | `NodeKind` | A kind of node: name, base; the parser rule that makes it; the same answers as a token's | `nodeKinds`, its reader, its `formatRules` and writer |
 | `LineKind` | A kind of line: when a line is one, its reader, its context | `syntaxes`, `contexts` |
 | `Member` | An `@` member (as now) | `builtinMembers()` |
@@ -447,14 +447,18 @@ scanner for quotes, comments and brackets) are done: see `CHANGELOG.md`,
 - [ ] `[high]` **3. The lexer split into scanner and parser** (the schema's
       version goes up, with no migration), in parts (3a, calls and open calls
       made by the parser, 3b, units as nodes, 3b-ii, names as `word`
-      tokens, and 3c, `@` names as nodes, are done: see `CHANGELOG.md`):
-      - 3d. Modules' rules (species, vectors' `<…>`, series settings) as
-        scanner atoms and parser rules, owned by their modules.
-      - 3e. With the scanner reading without context (no unit, call or
-        setting decided by what's before), `unitRules`, `lexTail` and
-        `carriedContext` go: a line is scanned alone. (Moved from 3b: what
-        a line carried on reads still depends on the open call and the
-        settings after its `;` until 3d.)
+      tokens, 3c, `@` names as nodes, and 3d, modules' parse rules, are
+      done: see `CHANGELOG.md`):
+      - 3e. With the scanner reading without context (no unit decided by
+        what's before), `lexTail` and `carriedContext` go: a line is scanned
+        alone. Units after a value (a number's, a vector's, a list's `]`:
+        series' `SHARED_UNIT_RULE`), after `to` and after a name's `:` become
+        a parse rule's, and with them vectors' `<…>` (moved from 3d: whether
+        `<` opens a vector depends on what's before it, its `>` can be read
+        as part of `>=` or `>>`, and its unit is read after it), as a parse
+        rule over `<` and `>` atoms. (Moved from 3b: what a line carried on
+        reads still depends on the open call, by its callee, for the
+        series' settings.)
 - [ ] `[low]` **Decide after step 3: one walker over nodes and tokens.** Seven
       walkers over the tree carry something down or count positions their own
       way: `format.ts`'s spacing (`inValue`), the editor's `piecesOf` (`call`,
@@ -493,7 +497,7 @@ scanner for quotes, comments and brackets) are done: see `CHANGELOG.md`,
       - 6a. `TokenKind` and `NodeKind` classes and `EngineModule.parts()`: a
         kind's name, description, category and base, with the lexer rule that
         reads it. `tokenKinds`, `nodeKinds` and `tokenRoles` go, and every
-        `lexRules`/`unitRules`/`textRules` entry belongs to the kind it makes.
+        `lexRules`/`parseRules`/`textRules` entry belongs to the kind it makes.
       - 6b. Answers by kind, each given `base`: writing first (`writers()` and
         `moduleWriters` become a kind's method), then typesetting, sig figs,
         colouring and formatting (`formatRules`). A module's exception to a

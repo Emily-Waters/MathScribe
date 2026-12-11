@@ -12,7 +12,7 @@
 import {
   KEYWORD, NAME, RELATIVE_MARK, ROUND_BRACKETS, SETTING_MARK, SIGN, inClass, regex, src,
 } from '../../syntax.ts'
-import { isTokenOf, unitPartsAt } from '../../tree/lexer.ts'
+import { isTokenOf, quantityTailAt } from '../../tree/lexer.ts'
 import { topLevelAt } from '../../tree/topLevel.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
 import { saidParts } from '../../tree/tokens.ts'
@@ -71,10 +71,11 @@ export function expandParenPm(src: string): string {
   let out = ''
   let last = 0
   for (const f of found) {
-    const unit = unitPartsAt(src, f.end)
-    const u = unit ? ` ${src.slice(f.end, f.end + unit.length).trim()}` : ''
+    // (Its unit, and what's part of a quantity after one: a species, `mol {EDTA}`.)
+    const unit = quantityTailAt(src, f.end)
+    const u = unit ? ` ${src.slice(f.end, f.end + unit).trim()}` : ''
     out += `${src.slice(last, f.start)}${f.value}${u} ${KEYWORD.pm} ${f.uncertainty}${f.relative ? RELATIVE_MARK : u}`
-    last = f.end + (unit?.length ?? 0)
+    last = f.end + unit
   }
   return out + src.slice(last)
 }

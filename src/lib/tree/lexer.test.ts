@@ -2,13 +2,13 @@
 import { describe, expect, it } from 'vitest'
 import { builtinName, builtinPath, builtinPrecision, isToken, NODE_KIND, TOKEN_KIND, type Part, type SyntaxNode } from './nodes.ts'
 import { encode, statementNodeOf, textOf } from './codec.ts'
-import { declaredLexRules, lexExpression, LEXER_CORE } from './lexer.ts'
+import { declaredLexRules, declaredParseRules, lexExpression, LEXER_CORE, quantityTailAt } from './lexer.ts'
 import { inUnit, tokensOf } from './tokens.ts'
 import { symbolsIn } from '../engine/core/memberAccess.ts'
 import { VECTOR_NODE } from '../../modules/vectors/grammar.ts'
 import { VECTORS_ID } from '../../modules/vectors/grammar.ts'
-import { SERIES_TOKEN } from '../../modules/series/grammar.ts'
-import { CHEM_TOKEN } from '../../modules/chemistry/grammar.ts'
+import { SERIES_ID, SERIES_TOKEN } from '../../modules/series/grammar.ts'
+import { CHEM_ID, CHEM_TOKEN } from '../../modules/chemistry/grammar.ts'
 // (Installs the modules, whose rules the lexer reads by.)
 import '../engine/index.ts'
 
@@ -154,6 +154,23 @@ describe('the expression lexer', () => {
       expect(owners).toContain(LEXER_CORE)
       expect(owners).toContain(VECTORS_ID)
       expect(owners.indexOf(LEXER_CORE)).toBeGreaterThan(owners.lastIndexOf(VECTORS_ID))
+    })
+
+    it('makes nodes by parse rules, the core’s (calls) first, then the modules’', () => {
+      const owners = declaredParseRules().map((r) => r.owner)
+      expect(owners[0]).toBe(LEXER_CORE)
+      expect(owners).toContain(CHEM_ID)
+      expect(owners).toContain(SERIES_ID)
+      // (A species after a unit is part of its quantity, in a call's arguments too; one after anything else isn't.)
+      expect(lexed('f(2.0 mol {EDTA})')).toBe(
+        `${NODE_KIND.call}(${TOKEN_KIND.word}:f ${TOKEN_KIND.delimiter}:( ${NODE_KIND.quantity}(${TOKEN_KIND.number}:2.0 ${NODE_KIND.unit}:mol ${CHEM_TOKEN.species}:{EDTA}) ${TOKEN_KIND.delimiter}:))`,
+      )
+      expect(lexed('2 {EDTA}')).toBe(`${TOKEN_KIND.number}:2 ${CHEM_TOKEN.species}:{EDTA}`)
+      // (A table's settings are found in its call, wherever the call is.)
+      expect(lexed('x = f(@table(t; rows 2))')).toContain(`${SERIES_TOKEN.settings}:rows 2`)
+      // (What's read after a value as a quantity's: its unit, and the species after it.)
+      expect(quantityTailAt('(2.0 pm 0.1) mol {EDTA} + 1', 12)).toBe(' mol {EDTA}'.length)
+      expect(quantityTailAt('(2.0 pm 0.1) + 1', 12)).toBe(0)
     })
   })
 

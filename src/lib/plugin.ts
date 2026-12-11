@@ -57,7 +57,7 @@ export {
 } from './sheet/names.ts'
 
 // The tree: nodes and tokens, and the rules a module adds to it.
-export { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, builtinName, builtinPath, builtinPrecision, isBuiltinPart, isToken, isUnitPart, type Part, type SyntaxNode } from './tree/nodes.ts'
+export { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, builtinName, builtinPath, builtinPrecision, isBuiltinPart, isCallKind, isToken, isUnitPart, type Part, type SyntaxNode } from './tree/nodes.ts'
 export { CORE_OWNER, TOKEN_CATEGORY, TOKEN_ROLE, isCoreKind, ownedKinds, ownerOf, type TokenKindSpec } from './tree/registry.ts'
 export { NOT_NAMES, bracketOf, inUnit, isLayout, isNameAt, isLayoutKind, saidParts, tokensIn, tokensOf, unitsIn, type Bracket, type TokenAt } from './tree/tokens.ts'
 export { BODY_END, CONTENT } from './tree/grammar.ts'
@@ -67,7 +67,7 @@ export {
   closingBracketAt, closingIndex, levelled, matchesDelimiter, openingIndex, splitArgs, splitEquation, splitParts, splitTopLevel, splitWithin, topLevelAt,
   type LevelledPart, type TokenOf,
 } from './tree/topLevel.ts'
-export { closesBracket, lexExpression, node, opensBracket, token, unitPartsAt, withUnit, type LexRule } from './tree/lexer.ts'
+export { closesBracket, lexExpression, node, opensBracket, token, unitPartsAt, withUnit, type LexRule, type ParseRule } from './tree/lexer.ts'
 // (readExpression: an expression's parts with its structure read, what applies to what, for text that isn't a line's
 // own: a value inside a list, an argument; a line's step has its line's already, LineInProgress.parts.
 // unreadExpression: parts with that structure taken out again, as the lexer read them, for a module's own notation

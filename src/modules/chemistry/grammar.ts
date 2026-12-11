@@ -3,8 +3,8 @@
  * line, and the context of an `@chem.species { }` block's lines.
  */
 import {
-  BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type ModuleGrammar, inClass, ownedKinds, regex, src, type TextRule, token, TOKEN_CATEGORY, TOKEN_ROLE,
-  type TokenKindSpec,
+  BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type ModuleGrammar, NODE_KIND, type ParseRule, type Part, inClass, isToken, isTokenOf, node, ownedKinds,
+  regex, src, type TextRule, token, TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, type TokenKindSpec,
 } from '../../lib/plugin.ts'
 import { REACTION_LINE } from './chemistry.ts'
 import { BRACE_CLOSE, BRACE_OPEN, CHEM_NAMESPACE, FORMULA_AT, SPECIES_BRACES, SPECIES_INSIDE, SPECIES_LINE, SPECIES_OPENER } from './syntax.ts'
@@ -48,6 +48,27 @@ const SPECIES_RULE: LexRule = {
   pending: (text, pos) => text[pos] === SPECIES_OPEN && text[pos + 1] !== SPECIES_OPEN && !BRACE.test(text.slice(pos + 1)),
 }
 
+/**
+ * A species after a quantity's unit is part of the quantity: `2.0 mol {EDTA}`,
+ * mol of EDTA (a space between them, or not; one after another, each).
+ */
+const SPECIES_AFTER_UNIT: ParseRule = {
+  describes: 'a formula in braces after a quantity’s unit, part of the quantity: 2.0 mol {EDTA}, mol of EDTA',
+  parse: (parts) => {
+    const out: Part[] = []
+    for (let i = 0; i < parts.length; i++) {
+      const last = out.at(-1)
+      const space = isTokenOf(parts[i], TOKEN_KIND.space) ? 1 : 0
+      const species = parts[i + space]
+      if (last && !isToken(last) && last.kind === NODE_KIND.quantity && isTokenOf(species, CHEM_TOKEN.species)) {
+        out[out.length - 1] = node(last.kind, [...last.parts, ...parts.slice(i, i + space + 1)])
+        i += space
+      } else out.push(parts[i])
+    }
+    return out
+  },
+}
+
 /** What opens a species: `{`. */
 const SPECIES_OPEN = SPECIES_BRACES.open
 /** A brace, of which a species has none inside it. */
@@ -87,8 +108,8 @@ export const CHEM_GRAMMAR: ModuleGrammar = {
   } satisfies Record<(typeof CHEM_TOKEN)[keyof typeof CHEM_TOKEN], TokenKindSpec>,
   contexts: [{ name: SPECIES_CONTEXT, lineKind: CHEM_NODE.speciesEntry, content: CONTENT.noted }],
   lexRules: [SPECIES_RULE],
-  // (After a unit, a species is part of it: `2.0 mol {EDTA}`, mol of EDTA.)
-  unitRules: [SPECIES_RULE],
+  // (After a unit, a species is part of its quantity: `2.0 mol {EDTA}`, mol of EDTA.)
+  parseRules: [SPECIES_AFTER_UNIT],
   textRules: [FORMULA_RULE],
   tokenRoles: { [CHEM_TOKEN.species]: TOKEN_ROLE.formula, [CHEM_TOKEN.formula]: TOKEN_ROLE.formula },
   syntaxes: [

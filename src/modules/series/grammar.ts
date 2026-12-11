@@ -7,7 +7,8 @@
  */
 import {
   BODY_END, CONTENT, LEADING_SPACES, LINE_CONTEXT, type LexRule, MEMBER_INDEX, type ModuleGrammar, NAME_CHAR_RE, SIGIL, closesBracket, token,
-  TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, type TokenKindSpec, ownedKinds, scan, unitPartsAt,
+  TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, type TokenKindSpec, NODE_KIND, type ParseRule, type SyntaxNode, isCallKind, isToken, isTokenOf, node, ownedKinds,
+  scan, textOf, unitPartsAt,
 } from '../../lib/plugin.ts'
 import { SERIES_CALL, SETTINGS_START, SPREAD, TYPED_TABLE_OPENER } from './syntax.ts'
 import { SERIES_FORMAT_RULES } from './tidy.ts'
@@ -38,21 +39,27 @@ export const SERIES_TOKEN = ownedKinds(SERIES_ID, {
 /** The calls with settings after a `;`, as typed: `@table`, `@plot`. */
 const CALLS: ReadonlySet<string> = new Set(Object.values(SERIES_CALL).map((c) => `${SIGIL}${c}`))
 
-const SETTINGS_RULE: LexRule = {
+/**
+ * A call to `@table` or `@plot` with what's after the first `;` directly in it
+ * (up to its `)`, or to the end if it's open) as one settings token, after any
+ * spaces: they're read by their own language (tableSettings.ts, plotSettings.ts).
+ */
+function withSettings(call: SyntaxNode): SyntaxNode {
+  const start = call.parts.findIndex((p) => isTokenOf(p, TOKEN_KIND.delimiter, SETTINGS_START))
+  if (start < 0) return call
+  const end = call.kind === NODE_KIND.call ? call.parts.length - 1 : call.parts.length
+  const rest = call.parts.slice(start + 1, end).map(textOf).join('')
+  const lead = LEADING_SPACES.exec(rest)![0]
+  const settings = rest.slice(lead.length)
+  return node(call.kind, [
+    ...call.parts.slice(0, start + 1), ...(lead ? [token(TOKEN_KIND.space, lead)] : []),
+    ...(settings ? [token(SERIES_TOKEN.settings, settings)] : []), ...call.parts.slice(end),
+  ])
+}
+
+const SETTINGS_RULE: ParseRule = {
   describes: 'the settings after a ; in @table(…) or @plot(…), as one token',
-  read: (pos, state) => {
-    if (state.text[pos] !== SETTINGS_START || !state.callee || !CALLS.has(state.callee)) return undefined
-    const rest = state.text.slice(pos + 1, state.end)
-    const lead = LEADING_SPACES.exec(rest)![0]
-    const settings = rest.slice(lead.length)
-    return {
-      parts: [
-        token(TOKEN_KIND.delimiter, SETTINGS_START), ...(lead ? [token(TOKEN_KIND.space, lead)] : []),
-        ...(settings ? [token(SERIES_TOKEN.settings, settings)] : []),
-      ],
-      length: state.end - pos,
-    }
-  },
+  parse: (parts) => parts.map((p) => (!isToken(p) && isCallKind(p.kind) && CALLS.has(textOf(p.parts[0])) ? withSettings(p) : p)),
 }
 
 /** Where the `[` that the `]` at `close` closes is in `text` (scan: a bracket in a label in quotes isn't one); -1 if none. */
@@ -105,7 +112,8 @@ export const SERIES_GRAMMAR: ModuleGrammar = {
   tokenKinds: {
     [SERIES_TOKEN.settings]: { describes: 'The settings after a ; in @table(…) or @plot(…): fit linear, x from 0 to 2', category: TOKEN_CATEGORY.text },
   } satisfies Record<(typeof SERIES_TOKEN)[keyof typeof SERIES_TOKEN], TokenKindSpec>,
-  lexRules: [SETTINGS_RULE, SPREAD_RULE, SHARED_UNIT_RULE],
+  lexRules: [SPREAD_RULE, SHARED_UNIT_RULE],
+  parseRules: [SETTINGS_RULE],
   // (A call's settings are words, read by their own language, not maths.)
   tokenRoles: { [SERIES_TOKEN.settings]: TOKEN_ROLE.text },
   // (A series' shared unit, species and uncertainty, written once after its brackets when the sheet is formatted.)

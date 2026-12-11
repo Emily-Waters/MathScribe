@@ -9,8 +9,10 @@
  * with its owner, in the order they're tried (a module's first, then the core's):
  * a unit after a number (`5.00 g`, as a `quantity`), MathScribe's `@` names, a
  * label in quotes, `pm`; a module's own (vectors' `<3.0, 4.0>`, chemistry's
- * `{H2O}`). Calls (`f(x)`, as a `call` holding its arguments) are made
- * afterwards, from the tokens read (withCalls).
+ * `{H2O}`). Then parse rules make nodes of what's read, the core's first: calls
+ * (`f(x)`, as a `call` holding its arguments, withCalls), then a module's
+ * (chemistry's species after a unit, part of its quantity; the series' settings
+ * after a `;` in `@table(…)`).
  *
  * A rule sees only the text and what's before it on the line, so an
  * expression's tokens depend on its text alone, and are cached with its line.
@@ -20,7 +22,7 @@ import {
   SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, UNCERTAINTY_WORDS, regex, scan, src, stringAt,
 } from '../syntax.ts'
 import { FIRST_UNIT, POWER, UNIT_WORD, isUnitName, nextUnit, unitGroupAt } from '../engine/core/literals.ts'
-import { NODE_KIND, TOKEN_KIND, isBuiltinPart, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
+import { NODE_KIND, TOKEN_KIND, isBuiltinPart, isCallKind, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 
 // ---------------------------------------------------------------------------
 // mathjs's own (its delimiters are the language's: syntax/operators.ts)
@@ -75,8 +77,6 @@ export interface LexState {
   readonly prev?: Part
   /** Before the line's first `=` (at the top, not in brackets): the name being assigned and its settings. */
   readonly lhs: boolean
-  /** The function whose arguments are being read, if any: `@table` in `@table(t, x; …)`. */
-  readonly callee?: string
 }
 
 /** What a rule reads at a position: its parts (a token, or a node, or a few), and how much of the text they take. */
@@ -86,11 +86,10 @@ export interface Lexed {
 }
 
 /**
- * Read a span of the text (a call's arguments, a vector's values) with the same
- * rules: as a call's arguments if `callee` is given, and as part of the name
- * being assigned if `lhs` (`@tuple(r:3, theta:deg) = …`: deg is a unit).
+ * Read a span of the text (a vector's values) with the same rules, as part of
+ * the name being assigned if `lhs` (`@tuple(r:3, theta:deg) = …`: deg is a unit).
  */
-export type ReadSpan = (start: number, end: number, callee?: string, lhs?: boolean) => Part[]
+export type ReadSpan = (start: number, end: number, lhs?: boolean) => Part[]
 
 /** A rule: what's at a position, if it's this rule's. */
 export interface LexRule {
@@ -121,26 +120,48 @@ export function declareLexRules(owner: string, declared: readonly LexRule[]): vo
   lexed.clear()
 }
 
-/**
- * What can follow a unit as part of it, as a module reads it: chemistry's
- * species, `2.0 mol {EDTA}` (mol of EDTA). Read into the quantity, after its unit.
- */
-const unitRules: { owner: string; rule: LexRule }[] = []
+/** Every rule declared, with its owner, in the order they're tried (for the schema's listing). */
+export const declaredLexRules = () => rules.map(({ owner, rule }) => ({ owner, describes: rule.describes }))
 
-/** Declare rules for what can follow a unit as part of it (see unitRules). */
-export function declareUnitRules(owner: string, declared: readonly LexRule[]): void {
-  unitRules.push(...declared.map((rule) => ({ owner, rule })))
+/**
+ * A parse rule: nodes made of what's read. It's given the parts of a span, and
+ * of each call in it (the call's own parts: what's called, its brackets, its
+ * arguments), innermost first, and gives them back with its nodes made (or a
+ * module's opaque token, of the text of what it takes: the series' settings).
+ * It makes the same parts again from parts it already made: a call's are given
+ * to it as they are.
+ */
+export interface ParseRule {
+  /** What it makes, for the schema's listing: `a call: what's called, its brackets and its arguments`. */
+  readonly describes: string
+  parse(parts: readonly Part[]): readonly Part[]
+}
+
+/** The parse rules declared, in the order they're applied, by who declared them (the core's first). */
+const parseRules: { owner: string; rule: ParseRule }[] = []
+
+/** Declare parse rules (the core's are applied first; a module's after them, in the order they're declared). */
+export function declareParseRules(owner: string, declared: readonly ParseRule[]): void {
+  const at = owner === LEXER_CORE ? parseRules.findIndex((r) => r.owner !== LEXER_CORE) : -1
+  parseRules.splice(at < 0 ? parseRules.length : at, 0, ...declared.map((rule) => ({ owner, rule })))
   lexed.clear()
 }
 
-/** Every rule declared, with its owner, in the order they're tried (for the schema's listing); a unit's after the others. */
-export const declaredLexRules = () => [
-  ...rules.map(({ owner, rule }) => ({ owner, describes: rule.describes })),
-  ...unitRules.map(({ owner, rule }) => ({ owner, describes: `${AFTER_A_UNIT}${rule.describes}` })),
-]
+/** Every parse rule declared, with its owner, in the order they're applied (for the schema's listing). */
+export const declaredParseRules = () => parseRules.map(({ owner, rule }) => ({ owner, describes: rule.describes }))
 
-/** How a rule for what follows a unit is listed: `after a unit: a formula in braces…`. */
-const AFTER_A_UNIT = 'after a unit: '
+/** Parts with each parse rule applied in turn, to each call's parts (innermost first), then to theirs. */
+function parsed(parts: readonly Part[]): Part[] {
+  let out: readonly Part[] = parts
+  for (const { rule } of parseRules) out = parsedBy(rule, out)
+  return [...out]
+}
+
+/** Parts with one parse rule applied: to each call's in them first, then to them. */
+function parsedBy(rule: ParseRule, parts: readonly Part[]): readonly Part[] {
+  const inner = parts.map((p) => (isToken(p) || !isCallKind(p.kind) ? p : node(p.kind, parsedBy(rule, p.parts))))
+  return rule.parse(inner)
+}
 
 // ---------------------------------------------------------------------------
 // Reading
@@ -154,7 +175,7 @@ const one = (part: Part, length: number): Lexed => ({ parts: [part], length })
 export function lexExpression(text: string): readonly Part[] {
   const cached = lexed.get(text)
   if (cached) return cached
-  const span: ReadSpan = (start, end, callee, lhs = start === 0 && callee === undefined) => readSpan(text, start, end, callee, lhs, span)
+  const span: ReadSpan = (start, end, lhs = start === 0) => readSpan(text, start, end, lhs, span)
   const parts = Object.freeze(span(0, text.length))
   // (Oldest first out: a Map keeps the order its keys were added.)
   if (lexed.size >= LEXED_CACHE_SIZE) lexed.delete(lexed.keys().next().value!)
@@ -191,9 +212,8 @@ function firstRead(tried: readonly { rule: LexRule }[], pos: number, state: LexS
   return undefined
 }
 
-/** A call being read: what's called, where its arguments end (at its `)`, or the span's end if it's open), and whether it was the name being assigned before it. */
+/** A call being read: where its arguments end (at its `)`, or the span's end if it's open), and whether it was the name being assigned before it. */
 interface OpenCall {
-  readonly callee: string
   readonly end: number
   readonly closed: boolean
   readonly lhs: boolean
@@ -207,14 +227,13 @@ function calleeBefore(parts: readonly Part[], open: number): number {
 }
 
 /**
- * A span read: its tokens, by the rules, then its calls made nodes (withCalls).
- * While a call's arguments are read, the rules are told whose they are
- * (`LexState.callee`), that they end at its `)` (`LexState.end`), and whether
+ * A span read: its tokens, by the rules, then its nodes made, by the parse
+ * rules (its calls first, withCalls). While a call's arguments are read, the
+ * rules are told that they end at its `)` (`LexState.end`), and whether
  * they're still the name being assigned; the call is made a node afterwards,
- * from its tokens. (The rules' knowing whose arguments they read goes with
- * TOKENS.md's steps 3b to 3d.)
+ * from its tokens.
  */
-function readSpan(text: string, start: number, end: number, callee: string | undefined, startLhs: boolean, span: ReadSpan): Part[] {
+function readSpan(text: string, start: number, end: number, startLhs: boolean, span: ReadSpan): Part[] {
   const parts: Part[] = []
   const calls: OpenCall[] = []
   let prev: Part | undefined
@@ -234,7 +253,7 @@ function readSpan(text: string, start: number, end: number, callee: string | und
       }
       continue
     }
-    const state: LexState = { text, end: spanEnd, prev, lhs, callee: inCall?.callee ?? callee }
+    const state: LexState = { text, end: spanEnd, prev, lhs }
     // (A rule's reading counts only within the span: a `{species}` read inside a
     // call's brackets can't take the call's `)` and what's after it, which the
     // span after the call would then read again: `h({)}`.)
@@ -249,11 +268,11 @@ function readSpan(text: string, start: number, end: number, callee: string | und
     pos += read.length
     if (opened >= 0) {
       const close = closingBracket(text, pos - OPEN.length, spanEnd)
-      calls.push({ callee: partText(parts[opened]), end: close < 0 ? spanEnd : close, closed: close >= 0, lhs })
+      calls.push({ end: close < 0 ? spanEnd : close, closed: close >= 0, lhs })
       prev = undefined
     }
   }
-  return withCalls(parts)
+  return parsed(parts)
 }
 
 /**
@@ -296,8 +315,9 @@ export function lexTail(said: string, text: string): readonly Part[] {
 
 /**
  * Where reading can start again within a span, the same as before: at a `,` or
- * `;` between its parts (each read whole by one rule, a call's settings after
- * `;` too), kept with what's after it, so what's read before it doesn't matter.
+ * `;` between its parts (each read whole, a call's settings after `;` too, made
+ * one token by the series' parse rule), kept with what's after it, so what's
+ * read before it doesn't matter.
  */
 const RESTARTS: ReadonlySet<string> = new Set([SEPARATOR, ROW_SEPARATOR])
 
@@ -316,7 +336,7 @@ function stillClosable(parts: readonly Part[]): number {
     const start = at
     at += partText(p).length
     if (isToken(p) && p.t === TOKEN_KIND.space) continue
-    if (isToken(p) && [...rules, ...unitRules].some((r) => r.rule.pending?.(text, start))) return before
+    if (isToken(p) && rules.some((r) => r.rule.pending?.(text, start))) return before
     before = i
   }
   return -1
@@ -330,7 +350,8 @@ function stillClosable(parts: readonly Part[]): number {
  * with the square of its length.
  *
  * What reading the next part depends on is the span it's in (each call still
- * open, by its callee), whether it's still the name being assigned (before the
+ * open, by its callee: a parse rule reads what's in a call by what it calls,
+ * the series' settings), whether it's still the name being assigned (before the
  * `=`: LexState.lhs), and what was read last. So it's each open call's head
  * (`@plot(`), then, in the innermost span, what's said since its last `,` or
  * `;` (with it); each after `= ` where an `=` had been read before it in its
@@ -512,32 +533,32 @@ export function withUnit(part: Part, length: number, pos: number, state: LexStat
 }
 
 /**
- * A unit at a position (after spaces, if any), with what a module reads as part
- * of it after it (unitRules: `mol {EDTA}`): its parts, and how much of the text
- * they take. Undefined if there's no unit there.
+ * A unit at a position (after spaces, if any): its parts (the spaces, and its
+ * unit node), and how much of the text they take. Undefined if there's no unit
+ * there. (What a module reads as part of a quantity after its unit, a species,
+ * a parse rule adds: quantityTailAt.)
  */
 export function unitPartsAt(text: string, pos: number, end = text.length): Lexed | undefined {
-  const spaceAt = (at: number) => {
-    const n = spacesAt(text, at)
-    return n ? [token(TOKEN_KIND.space, text.slice(at, at + n))] : []
-  }
-  const gap = spaceAt(pos)
-  const start = pos + (gap[0]?.text.length ?? 0)
+  const gap = spacesAt(text, pos)
+  const start = pos + gap
   const unit = start < end ? unitAt(text, start) : 0
   if (!unit) return undefined
-  const parts: Part[] = [...gap, unitNode(text.slice(start, start + unit))]
-  let at = start + unit
-  for (;;) {
-    const space = spaceAt(at)
-    const from = at + (space[0]?.text.length ?? 0)
-    const state: LexState = { text, end, prev: parts[parts.length - 1], lhs: false }
-    const span: ReadSpan = (s, e, callee, lhs = false) => readSpan(text, s, e, callee, lhs, span)
-    const read = from < end ? firstRead(unitRules, from, state, span) : undefined
-    if (!read) break
-    parts.push(...space, ...read.parts)
-    at = from + read.length
-  }
-  return { parts, length: at - pos }
+  const parts: Part[] = [...(gap ? [token(TOKEN_KIND.space, text.slice(pos, start))] : []), unitNode(text.slice(start, start + unit))]
+  return { parts, length: gap + unit }
+}
+
+/** A number put before what follows a value, so it's read as a quantity's would be (quantityTailAt). */
+const STAND_IN = '0 '
+
+/**
+ * How much of the text at a position (after spaces, if any) is read as a
+ * quantity's after its value: its unit, and what a module's parse rules make
+ * part of it (a species: `mol {EDTA}`). 0 if there's no unit there.
+ */
+export function quantityTailAt(text: string, pos: number): number {
+  const gap = spacesAt(text, pos)
+  const [first] = lexExpression(STAND_IN + text.slice(pos + gap))
+  return first && !isToken(first) && first.kind === NODE_KIND.quantity ? gap + partText(first).length - STAND_IN.length : 0
 }
 
 /** Whether a call's `(` follows a callee that ends at `at`, after spaces or not. */
@@ -640,6 +661,11 @@ const CORE_RULES: LexRule[] = [
 ]
 
 declareLexRules(LEXER_CORE, CORE_RULES)
+
+/** The core's parse rules, in the order they're applied: calls, first. */
+const CORE_PARSE_RULES: ParseRule[] = [{ describes: 'a call: what’s called, its brackets and its arguments (an open call, if nothing closes it)', parse: withCalls }]
+
+declareParseRules(LEXER_CORE, CORE_PARSE_RULES)
 
 /** The callee of a call node: its first token's text. */
 export const calleeOf = (call: SyntaxNode): string => partText(call.parts[0])

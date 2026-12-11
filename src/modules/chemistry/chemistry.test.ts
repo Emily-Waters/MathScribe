@@ -411,6 +411,18 @@ describe('@chem.reaction: a balanced reaction', () => {
     expect(last('x = 2 * @chem.reaction({H2 -> H2})').error).toMatch(/written on a line of its own: .* shows it; named/)
   })
 
+  it('gives each species a substance\'s members, from its coefficient, read off its name or straight off the call', () => {
+    const R = 'r = @chem.reaction({2 H2O -> H3O^+ + OH^-})'
+    expect(value(`${R}\nr.H2O.M`)).toMatch(/^18\.015/)
+    expect(value(`${R}\nr.H2O.m`)).toMatch(/^36\.030/)
+    expect(value(`${R}\nr.H2O.n`)).toMatch(/^2\b/)
+    expect(value(`${R}\nr.H2O.H.n`)).toMatch(/^4\b/)
+    expect(value(`${R}\nr.OH.M`)).toMatch(/^17\.007/)
+    expect(value('@chem.reaction({2 H2O -> H3O^+ + OH^-}).H2O.M')).toMatch(/^18\.015/)
+    // (An electron has no atoms: its coefficient is all it has.)
+    expect(last('r = @chem.reaction({Zn -> Zn^2+ + 2 e^-})\nr.e.M').error).toBeDefined()
+  })
+
   it('without a name is shown, checked to balance, with no members', () => {
     const shown = last('@chem.reaction({OH^- + H3O^+ -> 2 H2O})')
     expect(shown.error).toBeUndefined()

@@ -8,7 +8,7 @@
  * `overall = @chem.reaction(r1 + 2 r2 - r3)`.
  */
 import {
-  EXACT, type FormLine, LINE_STAGE, LineForm, type LineResult, memberName, type ModuleHost, quantity, symbolTex, UNIT, withSubscriptTex,
+  EXACT, SHOWN_STEPS, type FormLine, LINE_STAGE, LineForm, type LineResult, memberName, type ModuleHost, quantity, symbolTex, UNIT, withSubscriptTex,
   ASSIGN, MEMBER_DOT, NODE_KIND, OPERATOR, ROUND_BRACKETS, SIGIL, TOKEN_KIND, builtinName, isBuiltinPart, isLayout, isNameAt, isToken, type Part, saidParts, tokensOf,
 } from '../../lib/plugin.ts'
 import {
@@ -16,6 +16,8 @@ import {
   type ReactionTerm, type SpeciesNames, sumReactions,
 } from './chemistry.ts'
 import { speciesUnitName } from './species.ts'
+import { SUBSTANCE_MEMBER, definitions } from './substance.ts'
+import { speciesKey } from './chemistry.ts'
 import { CHEM_FUNCTION, CHEM_NAMESPACE, FORMULA_SPACE } from './syntax.ts'
 import { CHEM_TOKEN } from './grammar.ts'
 
@@ -180,21 +182,37 @@ export class ReactionForm extends LineForm {
       }
       members.set(member, t)
     }
+    const defined: string[] = []
     for (const [member, t] of members) {
-      host.store(memberName(name, member), {
+      const species = memberName(name, member)
+      const coefficient = {
         value: quantity(t.coefficient, `${UNIT.mole} ${speciesUnitName(t.formula, SPECIES_KIND.amount)}`),
         sf: EXACT,
         // r.H2O is written r with H₂O below (r_1.H2O with 1, H₂O).
         symbol: withSubscriptTex(symbolTex(name), formulaTex(t.formula)),
-      })
+      }
+      host.store(species, coefficient)
+      defined.push(species)
+      // (An electron has no atoms, so no more members.)
+      if (!t.atoms.size) continue
+      // Its own members, as a substance's (substance.ts): .n, its coefficient; .M, .m, and each element's, from that.
+      const amount = memberName(species, SUBSTANCE_MEMBER.amount)
+      host.store(amount, coefficient)
+      defined.push(amount)
+      for (const [inside, definition] of definitions(species, { formula: speciesKey(t.formula), atoms: t.atoms })) {
+        const worked = host.evaluateLine(`${inside} = ${definition}`, SHOWN_STEPS.every)
+        if (worked.error) return { tex, error: `${name}.${member}: ${worked.error}` }
+        defined.push(inside)
+      }
     }
     const keys = [...members.keys()]
     this.reactions.set(name, { reaction, written, member: keys[0] })
     const listed = [...members].map(([member, t]) => `${name}.${member} = ${t.coefficient} mol ${t.formula}`).join(', ')
     return {
       tex,
-      info: `${said} Each species' coefficient is an amount of it: ${listed}. A mole ratio is one over another, as in ${name}.${keys.at(-1)} / ${name}.${keys[0]}.`,
-      defines: keys.map((member) => ({ name: memberName(name, member) })),
+      info: `${said} Each species' coefficient is an amount of it: ${listed}. A mole ratio is one over another, as in ${name}.${keys.at(-1)} / ${name}.${keys[0]}. `
+        + `Each species has a substance's members too, from its coefficient: ${name}.${keys[0]}.M, .n, .m, and each element's.`,
+      defines: defined.map((d) => ({ name: d })),
     }
   }
 }

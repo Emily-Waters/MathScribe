@@ -110,7 +110,7 @@ const PLAIN_NUMBER = regex(src`^${NUMBER}$`)
 const UNIT_OF = { [SUBSTANCE_MEMBER.amount]: UNIT.mole, [SUBSTANCE_MEMBER.mass]: 'g' } as Record<string, string>
 
 /** A substance, as defined: its formula, and its atoms. */
-interface Substance {
+export interface Substance {
   readonly formula: string
   readonly atoms: AtomCounts
 }
@@ -139,8 +139,11 @@ export class Substances {
 /** A member's inside name: H2SO4, [H, n] → H2SO4__H__n. */
 const inside = (name: string, ...path: string[]) => memberName(name, path.join(JOIN))
 
-/** What each member is worked out from, as the engine reads it. */
-function definitions(name: string, s: Substance): Map<string, string> {
+/**
+ * What each member is worked out from, as the engine reads it (but its amount,
+ * `.n`, which is set): a substance's, and a reaction's species' (reaction.ts).
+ */
+export function definitions(name: string, s: Substance): Map<string, string> {
   const n = inside(name, SUBSTANCE_MEMBER.amount)
   const m = inside(name, SUBSTANCE_MEMBER.mass)
   const M = inside(name, SUBSTANCE_MEMBER.molarMass)

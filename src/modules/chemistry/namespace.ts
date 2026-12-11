@@ -31,9 +31,16 @@ const SUBSTANCE_MEMBERS: readonly MadeMember[] = [
   { name: SUBSTANCE_MEMBER.amount, description: 'Its amount: 1 mol' },
   { name: SUBSTANCE_MEMBER.mass, description: 'Its mass: 1 mol of it' },
 ]
-const ELEMENT_MEMBERS = (element: string): readonly MadeMember[] => [
-  { name: ELEMENT_MEMBER.amount, description: `${element}'s amount in 1 mol of it` },
-  { name: ELEMENT_MEMBER.mass, description: `${element}'s mass in 1 mol of it` },
+/** A reaction's species' own members: a substance's, its amount its coefficient. */
+const REACTION_SPECIES_MEMBERS: readonly MadeMember[] = [
+  { name: SUBSTANCE_MEMBER.molarMass, description: 'Its molar mass' },
+  { name: SUBSTANCE_MEMBER.amount, description: 'Its coefficient, as an amount' },
+  { name: SUBSTANCE_MEMBER.mass, description: 'Its mass: its coefficient’s amount of it' },
+]
+/** An element's members in what it's in: `of`, how much of that (a substance's 1 mol, a reaction's species' coefficient). */
+const ELEMENT_MEMBERS = (element: string, of = '1 mol of it'): readonly MadeMember[] => [
+  { name: ELEMENT_MEMBER.amount, description: `${element}'s amount in ${of}` },
+  { name: ELEMENT_MEMBER.mass, description: `${element}'s mass in ${of}` },
   { name: ELEMENT_MEMBER.molarMass, description: `${element}'s molar mass` },
   { name: ELEMENT_MEMBER.massFraction, description: `${element}'s mass fraction in it` },
 ]
@@ -82,7 +89,7 @@ class TotalFunction extends FunctionMember {
 /**
  * `@chem.reaction({2 H2 + O2 -> 2 H2O})`: a balanced reaction, shown; named,
  * `r = @chem.reaction(…)`, its coefficients are its members as amounts (r.H2O
- * is 2 mol H2O), for mole ratios.
+ * is 2 mol H2O), for mole ratios, each with a substance's members (r.H2O.M, .m).
  * It's a line of its own (ChemistryModule reads it whole), so as part of an expression it's explained.
  */
 class ReactionFunction extends FunctionMember {
@@ -107,11 +114,16 @@ class ReactionFunction extends FunctionMember {
     const written = bracedFormula(args)
     const parsed = written === undefined ? undefined : parseReaction(written, (formula) => this.names.nameOf(formula) !== undefined)
     const terms = !parsed || 'error' in parsed ? [] : [...parsed.reactants, ...parsed.products]
-    const members = terms.map((t) => ({
-      name: this.names.nameOf(t.formula)?.name ?? reactionMemberName(t.formula),
-      description: `${t.coefficient} mol ${t.formula}, its coefficient`,
-    }))
-    return { tex: symbolTex(STOICHIOMETRIC_COEFFICIENT), members: (path) => (path.length ? [] : members) }
+    const named = terms.map((t) => ({ term: t, name: this.names.nameOf(t.formula)?.name ?? reactionMemberName(t.formula) }))
+    const members = named.map(({ term, name }) => ({ name, description: `${term.coefficient} mol ${term.formula}, its coefficient` }))
+    // (Each species has a substance's members too, from its coefficient, and each of its elements': an electron has none.)
+    const ownMembers = ([species, element, ...more]: readonly string[]): readonly MadeMember[] => {
+      const atoms = named.find((n) => n.name === species)?.term.atoms
+      if (!atoms?.size || more.length) return []
+      if (element === undefined) return [...REACTION_SPECIES_MEMBERS, ...[...atoms.keys()].map((e) => ({ name: e, description: `${e} in it: .${e}.n, .m, .M, .w` }))]
+      return atoms.has(element as ElementSymbol) ? ELEMENT_MEMBERS(element, 'its coefficient’s amount of it') : []
+    }
+    return { tex: symbolTex(STOICHIOMETRIC_COEFFICIENT), members: (path) => (path.length ? ownMembers(path) : members) }
   }
 }
 

@@ -1037,6 +1037,20 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
 
 ## Chemistry
 
+- [x] **A reaction's species have no substance members** (2026-12-11, Emily):
+      `r.H2O` gave only its coefficient (2 mol H2O); `r.H2O.M` and the rest, as
+      a substance has, weren't there, named or read straight off the call.
+  Resolved: each species with atoms gets a substance's members, from its
+  coefficient (`definitions` in substance.ts, shared): `r.H2O.n` is the
+  coefficient again, `.M` its molar mass, `.m` the mass of that amount (36.030
+  g for 2 H2O), and each element's (`r.H2O.H.n`, `.m`, `.M`, `.w`). They're read
+  off a name, straight off the call (`@chem.reaction({…}).H2O.M`, by the core's
+  made members) and in text (`{{r.H2O.M}}`), and suggested. An electron has
+  only its coefficient. `r.H2O` stays the coefficient, for mole ratios. In the
+  language tree with an example; the golden snapshots change only in the
+  reaction's message, which now names these members. (Setting one, for a
+  limiting reactant, is to come.)
+
 - [x] **A reaction without a name is an error** (2026-12-11, Emily): `r =
       @chem.reaction({OH- + H3O+ -> 2H2O})` worked, but written alone, to show
       it without using its members later, it was an error.

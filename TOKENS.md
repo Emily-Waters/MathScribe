@@ -446,9 +446,8 @@ scanner for quotes, comments and brackets) are done: see `CHANGELOG.md`,
 
 - [ ] `[high]` **3. The lexer split into scanner and parser** (the schema's
       version goes up, with no migration), in parts (3a, calls and open calls
-      made by the parser, 3b, units as nodes, and 3b-ii, names as `word`
-      tokens, are done: see `CHANGELOG.md`):
-      - 3c. `@` names as nodes, with their path and precision.
+      made by the parser, 3b, units as nodes, 3b-ii, names as `word`
+      tokens, and 3c, `@` names as nodes, are done: see `CHANGELOG.md`):
       - 3d. Modules' rules (species, vectors' `<…>`, series settings) as
         scanner atoms and parser rules, owned by their modules.
       - 3e. With the scanner reading without context (no unit, call or

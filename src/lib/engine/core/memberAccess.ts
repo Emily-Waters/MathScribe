@@ -3,25 +3,26 @@
  * the inside names they stand for (a__x_1, t__3), read from the line's tokens (the lexer's, tree/lexer.ts), so what
  * a dot is (a member's, not a number's, not in a label) is the lexer's to say.
  */
-import { lexExpression } from '../../tree/lexer.ts'
-import { TOKEN_KIND, isCallKind, isToken, type Part, type Token } from '../../tree/nodes.ts'
-import { inUnit, tokensOf } from '../../tree/tokens.ts'
-import { IS_DIGITS, MEMBER_DOT, MEMBER_INDEX, NAMESPACE, OPERATOR, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL, inClass, regex, src } from '../../syntax.ts'
+import { lexExpression, partText } from '../../tree/lexer.ts'
+import { TOKEN_KIND, builtinPath, builtinPrecision, isBuiltinPart, isCallKind, isToken, type Part, type SyntaxNode, type Token } from '../../tree/nodes.ts'
+import { isNameAt, tokensOf } from '../../tree/tokens.ts'
+import { IS_DIGITS, MEMBER_DOT, MEMBER_INDEX, NAMESPACE, OPERATOR, ROUND_BRACKETS, SEPARATOR, SIGIL } from '../../syntax.ts'
 import { JOIN, RESERVED_NAMESPACES, SLICE_COLON, type SliceSpec, memberName, seriesMemberName, sliceName } from '../../sheet/names.ts'
 
-/** A token of a line, whether it's what a call calls (`f` in `f(x)`, `@chem.mm` in `@chem.mm({H2O})`), and whether it's a unit's (`m` in `5 m`). */
+/** A token of a line, whether it's what a call calls (`f` in `f(x)`), whether it's a name (not a unit's word, `m` in `5 m`, or an `@` name's), and the node it's in. */
 export interface LineToken {
   token: Token
   callee: boolean
-  unit: boolean
+  name: boolean
+  parent?: SyntaxNode
 }
 
-/** A line's tokens in order, each node's in its place, each with whether it's what a call calls (its call's first part), and whether it's a unit's. */
+/** A line's tokens in order, each node's in its place, each with whether it's what a call calls (its call's first part), and whether it's a name. */
 export const lineTokens = (parts: readonly Part[]): LineToken[] =>
-  tokensOf(parts).map((at) => ({ token: at.token, callee: at.index === 0 && !!at.parent && isCallKind(at.parent.kind), unit: inUnit(at) }))
+  tokensOf(parts).map((at) => ({ token: at.token, callee: at.index === 0 && !!at.parent && isCallKind(at.parent.kind), name: isNameAt(at), parent: at.parent }))
 
-/** Whether a line's token is a name: a word, not a unit's (`m` in `5 m` is metres). */
-const isName = (l: LineToken) => l.token.t === TOKEN_KIND.word && !l.unit
+/** Whether a line's token is a name: a word, not a unit's (`m` in `5 m` is metres) or an `@` name's. */
+const isName = (l: LineToken) => l.name
 
 /**
  * The names a line's maths uses, as the tree reads them: its symbols, not a
@@ -111,9 +112,6 @@ function readIndex(tokens: readonly Token[], at: number): { at: number | SliceSp
 const insideName = (namespace: string, members: readonly string[]) =>
   (RESERVED_NAMESPACES.has(namespace) ? [namespace, ...members].join(MEMBER_DOT) : memberName(namespace, members.join(JOIN)))
 
-/** A precision written after a constant, `:4`, at the end of a built-in's token. */
-const PRECISION_END = regex(src`${SETTING_MARK}[^${inClass(SETTING_MARK)}]*$`)
-
 /**
  * Text with each `a.x_1` as its inside name, a__x_1 (a member's member too:
  * H2SO4.H.n → H2SO4__H__n), each series' member, `t[3]`, as its, t__3
@@ -157,11 +155,13 @@ export function expandDots(text: string): string {
         continue
       }
     }
-    if (t.t === TOKEN_KIND.builtin && t.text.includes(MEMBER_DOT)) {
-      const precision = PRECISION_END.exec(t.text)?.[0] ?? ''
-      const [namespace, ...members] = t.text.slice(SIGIL.length, t.text.length - precision.length).split(MEMBER_DOT)
+    const builtin = read[i].parent
+    if (t.t === TOKEN_KIND.sigil && builtin && isBuiltinPart(builtin)) {
+      // An `@` name, whole: its path's dots read as members (`@chem.mm.Na` → `@chem__mm__Na`), its precision kept.
+      const [namespace, ...members] = builtinPath(builtin)
       // (A `@steps` chain isn't a value: its words stay as written, for what reads it, `@steps.only.name { x }`.)
-      out += namespace === NAMESPACE.steps ? t.text : `${SIGIL}${insideName(namespace, members)}${precision}`
+      out += !members.length || namespace === NAMESPACE.steps ? partText(builtin) : `${SIGIL}${insideName(namespace, members)}${builtinPrecision(builtin)}`
+      i += tokensOf(builtin.parts).length - 1
       continue
     }
     out += t.text

@@ -16,7 +16,7 @@
  */
 import {
   ASSIGN, BLOCK_CLOSE, BLOCK_OPEN, CELL_SEPARATOR, INDENT, LEADING_SPACES, MATHS_MARK, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, encode, isToken,
-  NODE_KIND, blockParts, closingIndex, outsideMaths, sheetStatements, sheetTokens, splitArgs, statementNodeOf, textOf, type Part, type SheetToken, type SyntaxNode,
+  NODE_KIND, NOT_NAMES, blockParts, builtinName, isBuiltinPart, tokensOf, closingIndex, outsideMaths, sheetStatements, sheetTokens, splitArgs, statementNodeOf, textOf, type Part, type SheetToken, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { SERIES_NODE } from './grammar.ts'
 import { CALLS_WITH_SETTINGS, SERIES_CALL, type CallWithSettings as CallKind } from './syntax.ts'
@@ -53,7 +53,8 @@ function startsLine(tokens: readonly Placed[], i: number): boolean {
     j--
     while (isSpace(tokens[j])) j--
     // (A name, not a unit's word: `p:m = @plot(…)` is a name with a setting.)
-    if (tokens[j]?.t !== TOKEN_KIND.word || tokens[j].parent?.kind === NODE_KIND.unit) return false
+    const parent = tokens[j]?.parent
+    if (tokens[j]?.t !== TOKEN_KIND.word || (parent && NOT_NAMES.has(parent.kind))) return false
     j--
   }
   return j < 0 || tokens[j].t === TOKEN_KIND.indent || tokens[j].t === TOKEN_KIND.eol
@@ -72,9 +73,11 @@ export function settingsCalls(text: string): SettingsCall[] {
   for (const statement of sheetStatements(encode(text).body)) {
     const tokens = sheetTokens(statement)
     tokens.forEach((token, i) => {
-      const kind = token.t === TOKEN_KIND.builtin ? CALLED.get(token.text) : undefined
-      if (!kind || !startsLine(tokens, i)) return
-      let open = i + 1
+      // (An `@` name starts at its `@`; its node is the name, whole.)
+      const name = token.t === TOKEN_KIND.sigil && isBuiltinPart(token.parent) ? token.parent : undefined
+      const kind = name ? CALLED.get(builtinName(name)) : undefined
+      if (!name || !kind || !startsLine(tokens, i)) return
+      let open = i + tokensOf(name.parts).length
       while (isSpace(tokens[open])) open++
       if (!isDelimiter(tokens[open], ROUND_BRACKETS.open)) return
       const close = closingAt(tokens, open)

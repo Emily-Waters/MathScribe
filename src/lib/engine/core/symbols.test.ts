@@ -7,9 +7,9 @@ import { describe, expect, it } from 'vitest'
 import { SheetReader } from '../../reading/sheetReader.ts'
 import { encode, statementNodeOf, isBlockKind, blockParts } from '../../tree/index.ts'
 import { readsExpression } from '../../tree/grammar.ts'
-import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
+import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
 import { constantRefName } from '../../sheet/names.ts'
-import { EXACT_SETTING, SETTING_MARK, SIGIL } from '../../syntax.ts'
+import { EXACT_SETTING, MEMBER_DOT } from '../../syntax.ts'
 import { OPTIONS } from '../../../test/helpers.ts'
 import { report, sideBySide } from '../../../test/sideBySide.ts'
 import { bindingOf, symbolOf } from './symbols.ts'
@@ -21,7 +21,9 @@ const NAMES: ReadonlySet<string> = new Set([NODE_KIND.member, NODE_KIND.index, N
 /** Every name in parts, at any depth, the outer before the inner (`t[2]`, then `t`). */
 function namesIn(parts: readonly Part[]): Part[] {
   return parts.flatMap((p): Part[] => {
-    if (isToken(p)) return p.t === TOKEN_KIND.word || p.t === TOKEN_KIND.builtin ? [p] : []
+    if (isToken(p)) return p.t === TOKEN_KIND.word ? [p] : []
+    // (An `@` name is one name, whole.)
+    if (isBuiltinPart(p)) return [p]
     return [...(NAMES.has(p.kind) ? [p] : []), ...namesIn(p.parts)]
   })
 }
@@ -41,16 +43,13 @@ function statementsIn(nodes: readonly SyntaxNode[]): SyntaxNode[] {
 
 /** The engine's name for what a node names: its binding, or a constant's (its precision doesn't change its symbol). */
 function engineName(part: Part): string | undefined {
-  if (isToken(part) && part.t === TOKEN_KIND.builtin) {
-    const [name] = part.text.slice(SIGIL.length).split(SETTING_MARK)
-    return constantRefName(name, EXACT_SETTING)
-  }
+  if (isBuiltinPart(part)) return constantRefName(builtinPath(part).join(MEMBER_DOT), EXACT_SETTING)
   return bindingOf(part)
 }
 
 /** How many of each kind of name the corpus has, at least (so the comparison is of something). */
 const MANY: Record<string, number> = {
-  [TOKEN_KIND.word]: 500, [TOKEN_KIND.builtin]: 20, [NODE_KIND.member]: 20, [NODE_KIND.index]: 5, [NODE_KIND.delta]: 5,
+  [TOKEN_KIND.word]: 500, [NODE_KIND.builtin]: 20, [NODE_KIND.member]: 20, [NODE_KIND.index]: 5, [NODE_KIND.delta]: 5,
 }
 
 /** A name in a sheet, with the calculator that worked the sheet out (its display names as they ended). */
@@ -80,7 +79,7 @@ describe('a name’s symbol from its node', () => {
     })
     expect(report(differences)).toBe('')
     // (Every kind of name is compared, many times over.)
-    for (const kind of [TOKEN_KIND.word, TOKEN_KIND.builtin, NODE_KIND.member, NODE_KIND.index, NODE_KIND.delta]) {
+    for (const kind of [TOKEN_KIND.word, NODE_KIND.builtin, NODE_KIND.member, NODE_KIND.index, NODE_KIND.delta]) {
       expect(compared[kind] ?? 0, kind).toBeGreaterThan(MANY[kind] ?? 0)
     }
     // (Every sheet in the corpus worked out: past 5 s on a slower machine running the whole suite.)

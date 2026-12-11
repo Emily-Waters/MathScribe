@@ -8,7 +8,7 @@
 import './registry.ts'
 import './core.ts'
 
-export { CURRENT_SCHEMA, LINE_CONTEXT, NODE_KIND, SCHEMA, TOKEN_KIND, isCallKind, isToken, isUnitPart, schemaId, type Part, type SheetTree, type SyntaxNode, type Token } from './nodes.ts'
+export { CURRENT_SCHEMA, LINE_CONTEXT, NODE_KIND, SCHEMA, TOKEN_KIND, builtinName, builtinPath, builtinPrecision, isBuiltinPart, isCallKind, isToken, isUnitPart, schemaId, type Part, type SheetTree, type SyntaxNode, type Token } from './nodes.ts'
 export { blockParts, decode, encode, statementNodeOf, textOf, type BlockParts } from './codec.ts'
 export { notedOf, readLine, splitLines, trailingSeparatorAt, type ReadLine, type SourceLine } from './lines.ts'
 export { startsByClosing } from './lexer.ts'
@@ -27,6 +27,6 @@ export {
   type KindInfo, type TokenRole,
 } from './registry.ts'
 export { isSheetTree, treeProblems } from './check.ts'
-export { bracketOf, inUnit, isLayout, isLayoutKind, saidParts, tokensIn, tokensOf, unitsIn, type Bracket, type TokenAt } from './tokens.ts'
+export { NOT_NAMES, bracketOf, inUnit, isLayout, isNameAt, isLayoutKind, saidParts, tokensIn, tokensOf, unitsIn, type Bracket, type TokenAt } from './tokens.ts'
 export { SYNTAX_PROBLEM, firstSyntaxProblem, type SyntaxProblem, type SyntaxProblemKind } from './problems.ts'
 export { JSON_SCHEMA_DRAFT, introspect, jsonSchema, type SchemaListing, type SyntaxInfo } from './schema.ts'

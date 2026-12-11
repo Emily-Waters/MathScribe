@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "mathscribe/5",
+  "$id": "mathscribe/6",
   "title": "A MathScribe sheet",
   "description": "A sheet as a tree of nodes: every character of its text is in one token, so joining the tokens in order gives the text exactly.",
   "type": "object",
@@ -11,7 +11,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "mathscribe/5",
+      "const": "mathscribe/6",
       "description": "The schema the tree is written in, by version"
     },
     "body": {
@@ -167,6 +167,12 @@
           "$ref": "#/$defs/node.unit"
         },
         {
+          "$ref": "#/$defs/node.builtin"
+        },
+        {
+          "$ref": "#/$defs/node.precision"
+        },
+        {
           "$ref": "#/$defs/node.openCall"
         },
         {
@@ -285,7 +291,7 @@
           "$ref": "#/$defs/token.word"
         },
         {
-          "$ref": "#/$defs/token.builtin"
+          "$ref": "#/$defs/token.sigil"
         },
         {
           "$ref": "#/$defs/token.keyword"
@@ -1582,6 +1588,60 @@
         }
       }
     },
+    "node.builtin": {
+      "description": "An @ name: its @, its path (words and dots) and a constant’s precision, @c, @chem.mm.Na:4 (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "builtin"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.precision": {
+      "description": "A constant’s precision after its name, :4 or :exact in @c:4 (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "precision"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
     "node.openCall": {
       "description": "A call whose closing bracket isn’t on its line: what’s called, its (, and its arguments to the end of the line, @table( (core)",
       "type": "object",
@@ -2438,8 +2498,8 @@
         }
       }
     },
-    "token.builtin": {
-      "description": "An @ name: a built-in constant or function, @c, @chem.substance (core)",
+    "token.sigil": {
+      "description": "MathScribe’s @, before a built-in’s name: @c (core)",
       "type": "object",
       "required": [
         "t",
@@ -2448,7 +2508,7 @@
       "additionalProperties": false,
       "properties": {
         "t": {
-          "const": "builtin"
+          "const": "sigil"
         },
         "text": {
           "type": "string"

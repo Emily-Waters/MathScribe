@@ -1,6 +1,6 @@
 /** The expression lexer: what an expression says, as tokens and nodes (and nothing lost). */
 import { describe, expect, it } from 'vitest'
-import { isToken, NODE_KIND, TOKEN_KIND, type Part } from './nodes.ts'
+import { builtinName, builtinPath, builtinPrecision, isToken, NODE_KIND, TOKEN_KIND, type Part, type SyntaxNode } from './nodes.ts'
 import { encode, statementNodeOf, textOf } from './codec.ts'
 import { declaredLexRules, lexExpression, LEXER_CORE } from './lexer.ts'
 import { inUnit, tokensOf } from './tokens.ts'
@@ -12,11 +12,14 @@ import { CHEM_TOKEN } from '../../modules/chemistry/grammar.ts'
 // (Installs the modules, whose rules the lexer reads by.)
 import '../engine/index.ts'
 
-/** Parts as a short line to compare: `kind:text` for a token, `kind(…)` for a node, `unit:text` for a unit (its atoms: below); spaces left out. */
+/** Parts as a short line to compare: `kind:text` for a token, `kind(…)` for a node, `unit:text` for a unit and `builtin:text` for an `@` name (their atoms: below); spaces left out. */
+const WHOLE: ReadonlySet<string> = new Set([NODE_KIND.unit, NODE_KIND.builtin])
+
 const shape = (parts: readonly Part[]): string =>
   parts
     .filter((p) => !(isToken(p) && p.t === TOKEN_KIND.space))
-    .map((p) => (isToken(p) ? `${p.t}:${p.text}` : p.kind === NODE_KIND.unit ? `${p.kind}:${textOf(p)}` : `${p.kind}(${shape(p.parts)})`))
+    // (A unit, and an `@` name, shown whole: their atoms have tests of their own.)
+    .map((p) => (isToken(p) ? `${p.t}:${p.text}` : WHOLE.has(p.kind) ? `${p.kind}:${textOf(p)}` : `${p.kind}(${shape(p.parts)})`))
     .join(' ')
 
 const lexed = (text: string) => shape(lexExpression(text))
@@ -94,14 +97,23 @@ describe('the expression lexer', () => {
   it('closes a call at its own bracket, not at one inside a token', () => {
     // (The species' `(` is its own: the `)` after it is the call's.)
     expect(lexed('@chem.substance({Ca(OH2})')).toBe(
-      `${NODE_KIND.call}(${TOKEN_KIND.builtin}:@chem.substance ${TOKEN_KIND.delimiter}:( ${CHEM_TOKEN.species}:{Ca(OH2} ${TOKEN_KIND.delimiter}:))`,
+      `${NODE_KIND.call}(${NODE_KIND.builtin}:@chem.substance ${TOKEN_KIND.delimiter}:( ${CHEM_TOKEN.species}:{Ca(OH2} ${TOKEN_KIND.delimiter}:))`,
     )
   })
 
   it('reads an @ function as a call, and an @ constant with its precision', () => {
-    expect(lexed('@a_0:4')).toBe(`${TOKEN_KIND.builtin}:@a_0:4`)
+    expect(lexed('@a_0:4')).toBe(`${NODE_KIND.builtin}:@a_0:4`)
+    // (Its atoms: the `@`, its names and dots, and its precision, a node of its own.)
+    const [constant] = lexExpression('@chem.mm.Na:4') as SyntaxNode[]
+    expect(constant.parts.map((p) => (isToken(p) ? `${p.t}:${p.text}` : `${p.kind}(${shape(p.parts)})`))).toEqual([
+      `${TOKEN_KIND.sigil}:@`, `${TOKEN_KIND.word}:chem`, `${TOKEN_KIND.delimiter}:.`, `${TOKEN_KIND.word}:mm`, `${TOKEN_KIND.delimiter}:.`, `${TOKEN_KIND.word}:Na`,
+      `${NODE_KIND.precision}(${TOKEN_KIND.delimiter}:: ${TOKEN_KIND.number}:4)`,
+    ])
+    expect([builtinPath(constant), builtinName(constant), builtinPrecision(constant)]).toEqual([['chem', 'mm', 'Na'], '@chem.mm.Na', ':4'])
+    // (Its words aren't names: `@g` isn't the sheet's g.)
+    expect(symbolsIn('x = @g * g')).toEqual(['x', 'g'])
     expect(lexed('@tuple(r:3, theta:deg) = p')).toBe(
-      `${NODE_KIND.call}(${TOKEN_KIND.builtin}:@tuple ${TOKEN_KIND.delimiter}:( ${TOKEN_KIND.word}:r ${TOKEN_KIND.delimiter}:: ${TOKEN_KIND.number}:3 ${TOKEN_KIND.delimiter}:, ${TOKEN_KIND.word}:theta ${TOKEN_KIND.delimiter}:: ${NODE_KIND.unit}:deg ${TOKEN_KIND.delimiter}:)) ${TOKEN_KIND.delimiter}:= ${TOKEN_KIND.word}:p`,
+      `${NODE_KIND.call}(${NODE_KIND.builtin}:@tuple ${TOKEN_KIND.delimiter}:( ${TOKEN_KIND.word}:r ${TOKEN_KIND.delimiter}:: ${TOKEN_KIND.number}:3 ${TOKEN_KIND.delimiter}:, ${TOKEN_KIND.word}:theta ${TOKEN_KIND.delimiter}:: ${NODE_KIND.unit}:deg ${TOKEN_KIND.delimiter}:)) ${TOKEN_KIND.delimiter}:= ${TOKEN_KIND.word}:p`,
     )
   })
 
@@ -131,7 +143,7 @@ describe('the expression lexer', () => {
 
     it('reads the settings after a ; in a series call as one token (series)', () => {
       expect(lexed('@plot(t, x; fit linear, x from 0 to 2)')).toBe(
-        `${NODE_KIND.call}(${TOKEN_KIND.builtin}:@plot ${TOKEN_KIND.delimiter}:( ${TOKEN_KIND.word}:t ${TOKEN_KIND.delimiter}:, ${TOKEN_KIND.word}:x ${TOKEN_KIND.delimiter}:; ${SERIES_TOKEN.settings}:fit linear, x from 0 to 2 ${TOKEN_KIND.delimiter}:))`,
+        `${NODE_KIND.call}(${NODE_KIND.builtin}:@plot ${TOKEN_KIND.delimiter}:( ${TOKEN_KIND.word}:t ${TOKEN_KIND.delimiter}:, ${TOKEN_KIND.word}:x ${TOKEN_KIND.delimiter}:; ${SERIES_TOKEN.settings}:fit linear, x from 0 to 2 ${TOKEN_KIND.delimiter}:))`,
       )
       // (Anywhere else, ; is mathjs's.)
       expect(lexed('a = 1; b = 2')).not.toContain(SERIES_TOKEN.settings)

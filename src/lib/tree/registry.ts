@@ -173,6 +173,8 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.quantity]: 'A number (or a module’s value, a vector) with its unit: 5.00 g',
   [NODE_KIND.call]: 'A call: what’s called, and its arguments in brackets, f(x), @chem.substance({H2O})',
   [NODE_KIND.unit]: 'A unit (after a number, to, or a name’s :): its words, powers and the marks joining them, kg*m/s^2, J/(mol K)',
+  [NODE_KIND.builtin]: 'An @ name: its @, its path (words and dots) and a constant’s precision, @c, @chem.mm.Na:4',
+  [NODE_KIND.precision]: 'A constant’s precision after its name, :4 or :exact in @c:4',
   [NODE_KIND.openCall]: 'A call whose closing bracket isn’t on its line: what’s called, its (, and its arguments to the end of the line, @table(',
   [NODE_KIND.value]: 'A value in text: its braces, and the expression between them, {{V:4 to mL}}',
   [NODE_KIND.cell]: 'A cell of a row of cells: its text, read as text, without the spaces around it, 12.3 g in 1 | 12.3 g | pale blue',
@@ -200,7 +202,7 @@ declareTokenKinds(CORE_OWNER, {
   [TOKEN_KIND.rows]: { describes: 'Imported data’s rows, as they are', category: TOKEN_CATEGORY.text },
   [TOKEN_KIND.number]: { describes: 'A number, as mathjs reads one: 2.00, 1.2e-3', category: TOKEN_CATEGORY.literal },
   [TOKEN_KIND.word]: { describes: 'A word: a name, as mathjs reads a symbol (m, v_0, θ), or a unit’s (kg, s in kg/s^2), as its node says', category: TOKEN_CATEGORY.word },
-  [TOKEN_KIND.builtin]: { describes: 'An @ name: a built-in constant or function, @c, @chem.substance', category: TOKEN_CATEGORY.word },
+  [TOKEN_KIND.sigil]: { describes: 'MathScribe’s @, before a built-in’s name: @c', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.keyword]: {
     describes: 'A word with a meaning of its own: mathjs’s named delimiters (to, mod, …) and MathScribe’s keywords (pm, return, …)',
     category: TOKEN_CATEGORY.word,

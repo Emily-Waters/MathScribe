@@ -21,7 +21,7 @@
  * species units are the core's, as on any line.
  */
 import {
-  SHOWN_STEPS, expandDots, type FormLine, isToken, JOIN, lexExpression, LINE_STAGE, LineForm, type LineResult, isQuantity,
+  SHOWN_STEPS, expandDots, type FormLine, builtinName, isBuiltinPart, isToken, JOIN, lexExpression, LINE_STAGE, LineForm, type LineResult, isQuantity,
   MEMBER_DOT, memberName, type ModuleHost, NODE_KIND, NUMBER, SIGIL, UNIT, unitParts, ASSIGN, ROUND_BRACKETS, regex, src,
   TOKEN_KIND, textOf, type Part, saidParts,
 } from '../../lib/plugin.ts'
@@ -59,7 +59,8 @@ function substanceDefinitionOf(parts: readonly Part[]): { name: string; written?
   const [target, assign, call] = top
   if (isToken(target) || target.kind !== NODE_KIND.assigned || target.parts.length !== 1 || !isToken(target.parts[0])) return undefined
   if (!isText(assign, ASSIGN) || isToken(call) || (call.kind !== NODE_KIND.call && call.kind !== NODE_KIND.openCall)) return undefined
-  if (!isText(call.parts[0], SUBSTANCE_CALL)) return undefined
+  const [callee] = call.parts
+  if (!isBuiltinPart(callee) || builtinName(callee) !== SUBSTANCE_CALL) return undefined
   if (!isText(call.parts[1], ROUND_BRACKETS.open) || !isText(call.parts.at(-1), ROUND_BRACKETS.close)) return undefined
   const inside = saidParts(call.parts.slice(2, -1))
   const [formula] = inside

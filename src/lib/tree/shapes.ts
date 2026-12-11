@@ -12,7 +12,7 @@
  */
 import { APOSTROPHE, ASSIGN, CALL, QUOTE, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL } from '../syntax.ts'
 import { lexExpression, isTokenOf, node, partText as textOf } from './lexer.ts'
-import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from './nodes.ts'
+import { NODE_KIND, TOKEN_KIND, builtinName, isBuiltinPart, isToken, type Part, type SyntaxNode } from './nodes.ts'
 import { matchesDelimiter, splitParts } from './topLevel.ts'
 
 /** `@tuple`, as typed. */
@@ -54,7 +54,7 @@ function targetKind(lhs: readonly Part[]): string | undefined {
   if (isTokenOf(first, TOKEN_KIND.word) && areSettings(rest)) return NODE_KIND.assigned
   if (!isCall(first) || !areParameters(first)) return undefined
   const callee = first.parts[0]
-  if (isTokenOf(callee, TOKEN_KIND.builtin, TUPLE_CALL) && rest.length === 0) return NODE_KIND.unpack
+  if (isBuiltinPart(callee) && builtinName(callee) === TUPLE_CALL && rest.length === 0) return NODE_KIND.unpack
   if (isTokenOf(callee, TOKEN_KIND.word) && areSettings(rest)) return NODE_KIND.functionHead
   return undefined
 }

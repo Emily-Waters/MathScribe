@@ -9,7 +9,7 @@ import {
   type Expr, FN, type FormLine, IS_NAME, isQuantity, isRealValue, LINE_STAGE, LineForm, type LineResult, magnitudeOf,
   type ModuleHost, normalise, OP, type OperatorExpr, operator, paren, parse, POLYNOMIAL_KIND, type PreparedLine, preprocess, quantity,
   sameDimension, sameValue, heldName, Solver, splitEquation, symbol, symbolTex, UNIT, withMagnitude,
-  ASSIGN, NODE_KIND, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, isToken, textOf, type Part, type SyntaxNode,
+  ASSIGN, NODE_KIND, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, builtinName, isBuiltinPart, isToken, textOf, type Part, type SyntaxNode,
   exprText, lexExpression, type FunctionBodyRewrite, saidParts,
 } from '../../lib/plugin.ts'
 import { SOLVE_FUNCTION } from './syntax.ts'
@@ -60,7 +60,7 @@ const isDelimiterPart = (p: Part | undefined, d: string) => !!p && isToken(p) &&
 
 /** A call to `@solve`, as the lexer reads one: `@solve` itself, then its bracket. */
 const isSolveCall = (p: Part | undefined): p is SyntaxNode => !!p && !isToken(p) && (p.kind === NODE_KIND.call || p.kind === NODE_KIND.openCall)
-  && isToken(p.parts[0]) && p.parts[0].text === `${SIGIL}${SOLVE_FUNCTION}`
+  && isBuiltinPart(p.parts[0]) && builtinName(p.parts[0]) === `${SIGIL}${SOLVE_FUNCTION}`
 
 /**
  * A `@solve(…)` line, read from its parts: `x = @solve(…)` or a bare `@solve(…)`,

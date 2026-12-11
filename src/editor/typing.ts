@@ -5,7 +5,7 @@
  * its own. `@chem.mm.N` is an `@` name being typed in @chem.mm; `2.5 ang` a unit
  * after a number; `phi:3:de` a setting on a name; `run1.x_` a member of run1.
  */
-import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from '../lib/tree/index.ts'
+import { NODE_KIND, TOKEN_KIND, isBuiltinPart, isToken, type Part, type SyntaxNode } from '../lib/tree/index.ts'
 import { lexExpression } from '../lib/tree/lexer.ts'
 import { ASSIGN, CALL, DECIMAL_POINT, KEYWORD, MEMBER_DOT, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL, lit, regex, src } from '../lib/syntax.ts'
 import { LETTERS_AT_END, LETTERS_SO_FAR } from './syntax.ts'
@@ -61,7 +61,8 @@ function piecesOf(parts: readonly Part[]): Piece[] {
   return parts.flatMap((p): Piece[] => {
     if (isToken(p)) return [p]
     if (p.kind === NODE_KIND.call) return [callPiece(p)]
-    if (p.kind === NODE_KIND.unit) return [{ t: NODE_KIND.unit, text: textOf(p) }]
+    // (A unit, and an `@` name with its dots and precision, are each one piece.)
+    if (p.kind === NODE_KIND.unit || p.kind === NODE_KIND.builtin) return [{ t: p.kind, text: textOf(p) }]
     return piecesOf(p.parts)
   })
 }
@@ -71,7 +72,7 @@ const textOf = (p: Part): string => (isToken(p) ? p.text : p.parts.map(textOf).j
 function callPiece(call: SyntaxNode): Piece {
   const head = call.parts[0]
   return {
-    t: NODE_KIND.call, text: textOf(call), callee: textOf(head), builtinCall: isToken(head) && head.t === TOKEN_KIND.builtin,
+    t: NODE_KIND.call, text: textOf(call), callee: textOf(head), builtinCall: isBuiltinPart(head),
     args: call.parts.slice(2, -1).map(textOf).join(''),
   }
 }
@@ -162,10 +163,10 @@ function builtin(pieces: readonly Piece[]): Typing | null | undefined {
     typed = ''
     path = []
     start = pieces.length - 1
-  } else if (last.t === TOKEN_KIND.builtin) {
+  } else if (last.t === NODE_KIND.builtin) {
     // `@c:4`: a constant and its precision, typed (no name's being typed).
     if (last.text.includes(SETTING_MARK)) return null
-    // `@chem.mm.N`: one token, with its dots.
+    // `@chem.mm.N`: one node, with its dots.
     const names = last.text.slice(SIGIL.length).split(MEMBER_DOT)
     typed = names.pop()!
     path = names
@@ -173,7 +174,7 @@ function builtin(pieces: readonly Piece[]): Typing | null | undefined {
   } else if (isDelimiter(last, MEMBER_DOT)) {
     // `@layout.sci.`: a name and a dot.
     const before = pieces.at(-2)
-    if (before?.t !== TOKEN_KIND.builtin) return undefined
+    if (before?.t !== NODE_KIND.builtin) return undefined
     path = before.text.slice(SIGIL.length).split(MEMBER_DOT)
     typed = ''
     start = pieces.length - 2
@@ -216,7 +217,7 @@ function setting(pieces: readonly Piece[]): Typing | null | undefined {
   // A name being unpacked: in `@tuple(…`, at the line's start, after its `(` or a `,`.
   if (head.t !== TOKEN_KIND.word) return undefined
   const [opener, bracket, ...inside] = before.filter((p) => !isSpace(p))
-  const inTuple = opener?.t === TOKEN_KIND.builtin && opener.text === `${SIGIL}${CALL.tuple}` && isDelimiter(bracket, ROUND_BRACKETS.open)
+  const inTuple = opener?.t === NODE_KIND.builtin && opener.text === `${SIGIL}${CALL.tuple}` && isDelimiter(bracket, ROUND_BRACKETS.open)
     && !inside.some((p) => isDelimiter(p, ROUND_BRACKETS.open) || isDelimiter(p, ROUND_BRACKETS.close) || isDelimiter(p, ASSIGN))
   return inTuple ? { kind: TYPING.setting, typed } : undefined
 }

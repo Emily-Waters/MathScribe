@@ -9,7 +9,7 @@
  */
 import {
   EXACT, type FormLine, LINE_STAGE, LineForm, type LineResult, memberName, type ModuleHost, quantity, symbolTex, UNIT, withSubscriptTex,
-  ASSIGN, MEMBER_DOT, NODE_KIND, OPERATOR, ROUND_BRACKETS, SIGIL, TOKEN_KIND, inUnit, isLayout, isToken, type Part, saidParts, tokensOf,
+  ASSIGN, MEMBER_DOT, NODE_KIND, OPERATOR, ROUND_BRACKETS, SIGIL, TOKEN_KIND, builtinName, isBuiltinPart, isLayout, isNameAt, isToken, type Part, saidParts, tokensOf,
 } from '../../lib/plugin.ts'
 import {
   SPECIES_KIND, formulaTex, parseReaction, type Reaction, type ReactionInSum, reactionImbalance, reactionMemberName, reactionText,
@@ -54,8 +54,8 @@ function summandsOf(parts: readonly Part[]): Summand[] | undefined {
       }
     }
     const name = at(i)
-    // (A name, not a unit's word: `2 m` is metres.)
-    if (name?.t !== TOKEN_KIND.word || inUnit(placed[i])) return undefined
+    // (A name, not a unit's word, `2 m` is metres, or an `@` name's.)
+    if (!isNameAt(placed[i])) return undefined
     summands.push({ name: name.text, times: sign * times })
     i++
     if (i === placed.length) return summands
@@ -84,7 +84,7 @@ function reactionOf(parts: readonly Part[]): { name: string; source: ReactionSou
   const inCall = saidParts(call.parts)
   const [callee, open] = inCall
   const close = inCall.at(-1)
-  if (inCall.length < 4 || !isToken(callee) || callee.text !== REACTION_CALL || !isToken(open) || open.text !== ROUND_BRACKETS.open) return undefined
+  if (inCall.length < 4 || !isBuiltinPart(callee) || builtinName(callee) !== REACTION_CALL || !isToken(open) || open.text !== ROUND_BRACKETS.open) return undefined
   if (!close || !isToken(close) || close.text !== ROUND_BRACKETS.close) return undefined
   const name = target.parts[0].text
   const inside = inCall.slice(2, -1)

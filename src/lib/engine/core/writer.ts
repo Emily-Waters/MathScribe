@@ -139,14 +139,15 @@ const SINGLE_UNIT = regex(src`^[A-Za-z]+$`)
 /**
  * The numbers in an expression, each by its value, as typed (`2.0`, `1.50e3`),
  * so the working shows them as they were written and counts their sig figs: its
- * number tokens, at any depth (not digits in a name, a unit or a label).
+ * number tokens, at any depth (not digits in a name, a unit, a label or an `@`
+ * name's precision, `@c:4`).
  */
 export function typedNumbers(src: string): Map<number, string> {
   const literals = new Map<number, string>()
   const visit = (parts: readonly Part[]) => parts.forEach((p) => {
     if (isToken(p)) {
       if (p.t === TOKEN_KIND.number) addLiteral(literals, p.text)
-    } else if (p.kind !== NODE_KIND.unit) visit(p.parts)
+    } else if (p.kind !== NODE_KIND.unit && p.kind !== NODE_KIND.builtin) visit(p.parts)
   })
   visit(lexExpression(src))
   return literals

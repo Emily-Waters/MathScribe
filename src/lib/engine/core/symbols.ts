@@ -15,8 +15,8 @@
  * binding's display name wins (`shown`); otherwise the node's rule makes its
  * symbol from its parts' symbols.
  */
-import { IS_DIGITS, MEMBER_DOT, SERIES_SUFFIXES, SETTING_MARK, SIGIL, type SeriesSuffix, type UncertaintyWord } from '../../syntax.ts'
-import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
+import { IS_DIGITS, SERIES_SUFFIXES, type SeriesSuffix, type UncertaintyWord } from '../../syntax.ts'
+import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
 import { saidParts } from '../../tree/tokens.ts'
 import { SLICE_COLON, memberName, seriesMemberName, sliceName, typedSlice, uncertaintyName, type SliceSpec } from '../../sheet/names.ts'
 import { builtinConstant } from '../../builtins.ts'
@@ -27,9 +27,9 @@ const said = (node: SyntaxNode): Part[] => saidParts(node.parts)
 
 /** A constant written with `@`, if a token is one (`@g`, `@G:5`, a sheet's own `@rho`): its name. Not a namespace's member (`@chem.mm.Na`). */
 function constantOf(part: Part): string | undefined {
-  if (!isToken(part) || part.t !== TOKEN_KIND.builtin) return undefined
-  const [name] = part.text.slice(SIGIL.length).split(SETTING_MARK)
-  return name.includes(MEMBER_DOT) ? undefined : name
+  if (!isBuiltinPart(part)) return undefined
+  const path = builtinPath(part)
+  return path.length === 1 ? path[0] : undefined
 }
 
 /** What's in an index's brackets, if it's a member's number (`3`) or a slice (`2:4`, `::2`); undefined if it's anything else. */

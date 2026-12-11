@@ -64,6 +64,13 @@ export function tokensOf(parts: readonly Part[], start = 0): TokenAt[] {
 /** Whether a token is a unit's: one of its words, powers or marks (its parent is a unit node). */
 export const inUnit = (at: TokenAt): boolean => at.parent?.kind === NODE_KIND.unit
 
+/** The nodes whose words aren't names: a unit's (`m` in `5 m`), an `@` name's path and precision (`c` in `@c:exact`). */
+export const NOT_NAMES: ReadonlySet<string> = new Set([NODE_KIND.unit, NODE_KIND.builtin, NODE_KIND.precision])
+
+/** Whether a token is a name: a word, not one of a unit's or an `@` name's (NOT_NAMES). */
+export const isNameAt = (at: Pick<TokenAt, 'token' | 'parent'>): boolean =>
+  at.token.t === TOKEN_KIND.word && !NOT_NAMES.has(at.parent?.kind ?? '')
+
 /** The units among some parts, at any depth: `m/s^2` in `2 m/s^2`, `km/h` in `x to km/h`. */
 export function unitsIn(parts: readonly Part[]): SyntaxNode[] {
   return parts.flatMap((p) => (isToken(p) ? [] : p.kind === NODE_KIND.unit ? [p] : unitsIn(p.parts)))

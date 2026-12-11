@@ -20,7 +20,7 @@ import {
   SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, UNCERTAINTY_WORDS, regex, scan, src, stringAt,
 } from '../syntax.ts'
 import { FIRST_UNIT, POWER, UNIT_WORD, isUnitName, nextUnit, unitGroupAt } from '../engine/core/literals.ts'
-import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
+import { NODE_KIND, TOKEN_KIND, isBuiltinPart, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 
 // ---------------------------------------------------------------------------
 // mathjs's own (its delimiters are the language's: syntax/operators.ts)
@@ -203,7 +203,7 @@ interface OpenCall {
 function calleeBefore(parts: readonly Part[], open: number): number {
   let at = open - 1
   if (isTokenOf(parts[at], TOKEN_KIND.space)) at--
-  return isTokenOf(parts[at], TOKEN_KIND.word) || isTokenOf(parts[at], TOKEN_KIND.builtin) ? at : -1
+  return isTokenOf(parts[at], TOKEN_KIND.word) || isBuiltinPart(parts[at]) ? at : -1
 }
 
 /**
@@ -474,6 +474,27 @@ function unitNode(text: string): SyntaxNode {
   return node(NODE_KIND.unit, parts)
 }
 
+/**
+ * An `@` name's text (`@chem.mm.Na`) and its precision's (`:4`, or ''), as a
+ * builtin node of their atoms: its `@`, its path's words and the dots between
+ * them, and a precision node of its `:` and its number or word.
+ */
+function builtinNode(name: string, precision: string): SyntaxNode {
+  const parts: Part[] = [token(TOKEN_KIND.sigil, SIGIL)]
+  for (let pos = SIGIL.length; pos < name.length;) {
+    const word = sticky(NAME_AT, name, pos)
+    const atom = word ? token(TOKEN_KIND.word, word) : token(TOKEN_KIND.delimiter, name[pos])
+    parts.push(atom)
+    pos += atom.text.length
+  }
+  if (precision) {
+    const value = precision.slice(SETTING_MARK.length)
+    const kind = sticky(NUMBER_AT, value, 0) === value ? TOKEN_KIND.number : TOKEN_KIND.word
+    parts.push(node(NODE_KIND.precision, [token(TOKEN_KIND.delimiter, SETTING_MARK), token(kind, value)]))
+  }
+  return node(NODE_KIND.builtin, parts)
+}
+
 /** A unit's word at a position: `kg`, `µm`. */
 const UNIT_WORD_AT = regex(UNIT_WORD, 'y')
 
@@ -585,10 +606,10 @@ const CORE_RULES: LexRule[] = [
       const s = sticky(BUILTIN_AT, state.text, pos)
       if (!s) return undefined
       // (Called, `@chem.total(…)`, it's the callee alone: the call is made of its tokens, withCalls.)
-      if (callFollows(state.text, pos + s.length)) return one(token(TOKEN_KIND.builtin, s), s.length)
+      if (callFollows(state.text, pos + s.length)) return one(builtinNode(s, ''), s.length)
       // A constant, with its precision: `@c:4`.
       const precision = sticky(PRECISION_AT, state.text, pos + s.length) ?? ''
-      return one(token(TOKEN_KIND.builtin, s + precision), s.length + precision.length)
+      return one(builtinNode(s, precision), s.length + precision.length)
     },
   },
   {

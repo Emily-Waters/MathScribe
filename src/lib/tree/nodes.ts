@@ -41,7 +41,7 @@ export const isToken = (part: Part): part is Token => 't' in part
  * are no migrations, while MathScribe is a prototype. (Share links hold a
  * sheet's text, not its tree, so they don't depend on the version.)
  */
-export const SCHEMA = { name: 'mathscribe', version: 5 } as const
+export const SCHEMA = { name: 'mathscribe', version: 6 } as const
 
 /** The schema's version as a tree carries it: `mathscribe/3`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`
@@ -100,8 +100,8 @@ export const TOKEN_KIND = {
    * unit's (`kg`, `s` in `kg/s^2`), as the node it's in says (NODE_KIND.unit).
    */
   word: 'word',
-  /** An `@` name: a built-in constant or function, `@c`, `@chem.substance`. */
-  builtin: 'builtin',
+  /** MathScribe's `@`, before a built-in's name (NODE_KIND.builtin). */
+  sigil: 'sigil',
   /** A word with a meaning of its own: mathjs's named delimiters (`to`, `mod`, …) and MathScribe's keywords (`pm`, `return`, …). */
   keyword: 'keyword',
   /** An operator, a bracket or a separator, as mathjs's delimiters: `+`, `(`, `,`, `==`. */
@@ -218,6 +218,14 @@ export const NODE_KIND = {
    * words, the powers and the marks joining them, `kg*m/s^2`, `J/(mol K)`.
    */
   unit: 'unit',
+  /**
+   * An `@` name: a built-in constant or function, `@c`, `@chem.substance`: its
+   * `@`, its path (words, with the dots between them) and, a constant's, its
+   * precision (NODE_KIND.precision).
+   */
+  builtin: 'builtin',
+  /** A constant's precision, after its name: `:4`, `:exact` in `@c:4`, `@c:exact`. */
+  precision: 'precision',
   /** A call: what's called, and its arguments in brackets, `f(x)`, `@chem.substance({H2O})`. */
   call: 'call',
   /**
@@ -245,6 +253,25 @@ export const isCallKind = (kind: string): boolean => kind === NODE_KIND.call || 
 
 /** Whether a part is a unit: `m/s^2` after a number, `to` or a name's `:` (NODE_KIND.unit). */
 export const isUnitPart = (part: Part | undefined): part is SyntaxNode => !!part && !isToken(part) && part.kind === NODE_KIND.unit
+
+/** Whether a part is an `@` name: `@c`, `@chem.mm.Na:4` (NODE_KIND.builtin). */
+export const isBuiltinPart = (part: Part | undefined): part is SyntaxNode & { readonly kind: typeof NODE_KIND.builtin } => !!part && !isToken(part) && part.kind === NODE_KIND.builtin
+
+/** An `@` name's precision node, if it has one: `:4` in `@c:4`. */
+const precisionNodeOf = (builtin: SyntaxNode): SyntaxNode | undefined =>
+  builtin.parts.find((p): p is SyntaxNode => !isToken(p) && p.kind === NODE_KIND.precision)
+
+/** An `@` name's path: its words, `chem`, `mm`, `Na` in `@chem.mm.Na:4`. */
+export const builtinPath = (builtin: SyntaxNode): string[] =>
+  builtin.parts.flatMap((p) => (isToken(p) && p.t === TOKEN_KIND.word ? [p.text] : []))
+
+/** An `@` name's precision as written, its `:` too (`:4`, `:exact`); '' if it has none. */
+export const builtinPrecision = (builtin: SyntaxNode): string =>
+  precisionNodeOf(builtin)?.parts.map((p) => (isToken(p) ? p.text : '')).join('') ?? ''
+
+/** An `@` name as written, without its precision: `@chem.mm.Na` in `@chem.mm.Na:4`. */
+export const builtinName = (builtin: SyntaxNode): string =>
+  builtin.parts.flatMap((p) => (isToken(p) ? [p.text] : [])).join('')
 
 /** The core's contexts: what a line can be inside, which decides how it's read. */
 export const LINE_CONTEXT = {

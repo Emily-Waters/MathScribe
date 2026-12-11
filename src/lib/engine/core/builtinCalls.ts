@@ -2,8 +2,8 @@
 import { FunctionMember, builtinAt, builtinFunction } from '../../builtins.ts'
 import { SIGIL } from '../../syntax.ts'
 import { JOIN, constantKey } from '../../sheet/names.ts'
-import { NODE_KIND, TOKEN_KIND, isCallKind, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
-import { isTokenOf, lexExpression, partText } from '../../tree/lexer.ts'
+import { NODE_KIND, isBuiltinPart, isCallKind, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
+import { lexExpression, partText } from '../../tree/lexer.ts'
 import { argumentTexts } from '../../tree/shapes.ts'
 
 /** A call to a built-in function in a line, as the tree reads it: its node, and where it starts in the line. */
@@ -19,7 +19,7 @@ interface PlacedCall {
 function* builtinCallsIn(parts: readonly Part[], at = 0): Generator<PlacedCall> {
   for (const p of parts) {
     if (!isToken(p)) {
-      if (isCallKind(p.kind) && isTokenOf(p.parts[0], TOKEN_KIND.builtin)) yield { node: p, at }
+      if (isCallKind(p.kind) && isBuiltinPart(p.parts[0])) yield { node: p, at }
       yield* builtinCallsIn(p.parts, at)
     }
     at += partText(p).length

@@ -18,7 +18,7 @@ import {
   VALUE_BRACES, NOTED_PIECE, closesBlock, inClass, indentOf, isComment, lit, readNoted, regex, src,
 } from '../lib/syntax.ts'
 import {
-  LINE_ROLE, NODE_KIND, TOKEN_KIND, TOKEN_ROLE, TOP, bracketOf, isCallKind, isToken, stepLine, tokenRoleOf, type LineState, type Part, type SyntaxNode,
+  LINE_ROLE, NODE_KIND, TOKEN_KIND, TOKEN_ROLE, TOP, bracketOf, isCallKind, isToken, stepLine, textOf, tokenRoleOf, type LineState, type Part, type SyntaxNode,
   type TokenRole,
 } from '../lib/tree/index.ts'
 import { dataBlocks, foldRange, opensBody, readAs, sheetLine } from './sheetLines.ts'
@@ -117,6 +117,8 @@ function piecesOf(line: SyntaxNode): Piece[] {
   let end = 0
   const add = (parts: readonly Part[], call: boolean, head: boolean, unit: boolean) => parts.forEach((p, i) => {
     if (isToken(p)) pieces.push({ t: p.t, end: (end += p.text.length), callee: call && i === 0, defines: head, unit })
+    // (An `@` name, `@chem.mm:3`, is coloured as one: a function if it's called, else a constant.)
+    else if (p.kind === NODE_KIND.builtin) pieces.push({ t: p.kind, end: (end += textOf(p).length), callee: call && i === 0 })
     // (A one-line function's head, `f(x)` in `f(x) = x^2`: its name is a definition.)
     else add(p.parts, isCallKind(p.kind), head || p.kind === NODE_KIND.functionHead, unit || p.kind === NODE_KIND.unit)
   })
@@ -128,7 +130,7 @@ function piecesOf(line: SyntaxNode): Piece[] {
 const EXPRESSION_STYLE: Readonly<Record<string, Token | null>> = {
   [TOKEN_KIND.number]: TOKEN.number,
   [TOKEN_KIND.word]: TOKEN.variable,
-  [TOKEN_KIND.builtin]: TOKEN.constant,
+  [NODE_KIND.builtin]: TOKEN.constant,
   [TOKEN_KIND.keyword]: TOKEN.keyword,
   [TOKEN_KIND.string]: TOKEN.text,
   [TOKEN_KIND.unknown]: null,

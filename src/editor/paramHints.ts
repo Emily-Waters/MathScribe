@@ -16,7 +16,7 @@
 import { StateEffect, StateField, type EditorState, type Transaction } from '@codemirror/state'
 import { EditorView, keymap, showTooltip, type Tooltip } from '@codemirror/view'
 import { MEMBER_DOT, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR, SIGIL } from '../lib/syntax.ts'
-import { NODE_KIND, TOKEN_KIND, isCallKind, isToken, splitWithin, type Part, type SyntaxNode } from '../lib/tree/index.ts'
+import { NODE_KIND, TOKEN_KIND, isBuiltinPart, isCallKind, isToken, textOf, splitWithin, type Part, type SyntaxNode } from '../lib/tree/index.ts'
 import { lexExpression } from '../lib/tree/lexer.ts'
 import { builtinFunction } from '../lib/builtins.ts'
 import { SYMBOL_KIND } from '../lib/sheet/blocks.ts'
@@ -71,7 +71,8 @@ export function callPlace(before: string): CallPlace | undefined {
   const call = openCallAtEnd(lexExpression(before))
   if (!call) return undefined
   const [head, ...rest] = call.parts
-  if (!isToken(head)) return undefined
+  // (What it calls: a name, or an `@` name, whole.)
+  if (!isToken(head) && !isBuiltinPart(head)) return undefined
   // (What's directly in the call, still open: a closed call's inside it is in its node, a bracket's at a depth of its own.
   // Its arguments, up to a `;`, then its settings; which argument is the commas before it, in the arguments.)
   const tokenOf = (p: Part) => (isToken(p) ? p : undefined)
@@ -79,7 +80,7 @@ export function callPlace(before: string): CallPlace | undefined {
   const open = rest.findIndex((r) => isToken(r) && r.text === ROUND_BRACKETS.open)
   const [args, ...settings] = splitWithin(rest, open, rest.length, isDelimiter(BETWEEN.settings), tokenOf)
   const argument = splitWithin(args, -1, args.length, isDelimiter(BETWEEN.argument), tokenOf).length - 1
-  return { callee: head.text, argument, inSettings: settings.length > 0 }
+  return { callee: textOf(head), argument, inSettings: settings.length > 0 }
 }
 
 /** What a function called `callee` takes, as the editor knows it at line `n`; undefined if it doesn't. */

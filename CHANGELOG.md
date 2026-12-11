@@ -122,6 +122,29 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   suite and the golden tests pass unchanged; a test shows a name and a
   unit's word told apart (lexer.test.ts).
 
+- [x] **3c. `@` names as nodes** (2026-12-10, from `TOKENS.md`, step 3):
+      `@` names as nodes, with their path and precision.
+  Resolved: `TOKEN_KIND.builtin` is gone; an `@` name is a `builtin` node of
+  its atoms: a `sigil` token (`@`, a new kind, punctuation), its names as
+  `word` tokens with `.` delimiters between, and its precision, if it has one,
+  as a `precision` node (`:` and a number or a word: `@c:4`, `@c:exact`).
+  `builtinPath`, `builtinName` and `builtinPrecision` read one (through
+  `plugin.ts` too), and `isBuiltinPart` says whether a part is one. A word in
+  an `@` name isn't a name: `NOT_NAMES` (a unit, an `@` name, a precision) is
+  what the readers of names skip (`isNameAt`, `lineTokens`, the calculator's
+  `used`, go to definition, chemistry's `adopt` and reaction sums, the series'
+  table text), and `typedNumbers` doesn't count a precision's number as a
+  typed one. What reads an `@` name reads its node: what a call calls
+  (`builtinCalls`, made members, `@solve`, `@chem.substance`,
+  `@chem.reaction`, `@tuple` unpacking, `@table`/`@plot` lines), a sheet's
+  constants (`sheetConstants`, by path and precision, not `CONSTANT_WRITTEN`
+  on the text), `expandDots`, symbols and the internal-member check; the
+  editor keeps one whole (its colouring, typing, parameter hints, go to
+  definition). The schema is `mathscribe/6`
+  (`public/schema/mathscribe-6.schema.json`), with no migration. The whole
+  suite and the golden tests pass unchanged; a test shows an `@` name's atoms
+  and what the helpers read from it (lexer.test.ts).
+
 - [x] **The syntax tree and semantic layer** (2026-11-28, Emily;
       design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).
       The whole sheet as one lossless tree (text → tree → text exact, half-typed

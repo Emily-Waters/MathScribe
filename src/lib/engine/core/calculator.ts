@@ -6,7 +6,7 @@
 import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
-import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, MEMBER_DOT, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, UNCERTAINTY_SHOWN, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, CALL, OPERATOR, PLUS_MINUS_SIGN, type Precision } from '../../syntax.ts'
+import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, UNCERTAINTY_SHOWN, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, CALL, OPERATOR, PLUS_MINUS_SIGN, type Precision } from '../../syntax.ts'
 import { TEX_LIST } from '../../latex/syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { expandDots } from './memberAccess.ts'
@@ -39,9 +39,9 @@ import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions,
 import { NAME_THEN_SETTINGS, expandParenPm, splitPm } from './uncertainty.ts'
 import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
-import { NODE_KIND, TOKEN_KIND, isToken, type Part } from '../../tree/nodes.ts'
+import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isToken, type Part } from '../../tree/nodes.ts'
 import { lexExpression } from '../../tree/lexer.ts'
-import { isLayout, tokensIn } from '../../tree/tokens.ts'
+import { NOT_NAMES, isLayout, tokensIn } from '../../tree/tokens.ts'
 import { assignedOf, lexLine, lineShape, soleCall, type LineShape } from '../../tree/shapes.ts'
 import { readStatement } from '../../tree/expressions.ts'
 import { explainedSyntaxError } from './syntaxErrors.ts'
@@ -954,8 +954,8 @@ export class Calculator {
     const used = (parts: readonly Part[]): string | undefined => {
       for (const p of parts) {
         if (!isToken(p)) {
-          // (Not the names it assigns, or a unit's words: `m` in `5 m` is metres.)
-          if (p.kind === NODE_KIND.assigned || p.kind === NODE_KIND.unpack || p.kind === NODE_KIND.unit) continue
+          // (Not the names it assigns, or words that aren't names: a unit's, `m` in `5 m`, or an `@` name's.)
+          if (p.kind === NODE_KIND.assigned || p.kind === NODE_KIND.unpack || NOT_NAMES.has(p.kind)) continue
           const inner = used(p.parts)
           if (inner) return inner
           continue
@@ -1916,14 +1916,14 @@ function passedVariable(arg: Expr, cast: string | undefined, vars: Variables): V
 function internalTyped(input: string): string | undefined {
   const visit = (parts: readonly Part[]): string | undefined => {
     for (const p of parts) {
-      if (!isToken(p)) {
+      if (isToken(p)) continue
+      if (!isBuiltinPart(p)) {
         const found = visit(p.parts)
         if (found) return found
         continue
       }
-      if (p.t !== TOKEN_KIND.builtin) continue
-      // (`@chem.mm.Na:3`: the member, without its precision.)
-      const member = BUILTINS.resolve(p.text.slice(SIGIL.length).split(SETTING_MARK)[0].split(MEMBER_DOT))
+      // (`@chem.mm.Na:3`: the member, by its path.)
+      const member = BUILTINS.resolve(builtinPath(p))
       if (member?.internal) return `${member.typed} isn't written in a sheet: ${member.internal}`
     }
     return undefined

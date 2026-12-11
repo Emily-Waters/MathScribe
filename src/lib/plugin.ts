@@ -57,9 +57,9 @@ export {
 } from './sheet/names.ts'
 
 // The tree: nodes and tokens, and the rules a module adds to it.
-export { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, isToken, isUnitPart, type Part, type SyntaxNode } from './tree/nodes.ts'
+export { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, builtinName, builtinPath, builtinPrecision, isBuiltinPart, isToken, isUnitPart, type Part, type SyntaxNode } from './tree/nodes.ts'
 export { CORE_OWNER, TOKEN_CATEGORY, TOKEN_ROLE, isCoreKind, ownedKinds, ownerOf, type TokenKindSpec } from './tree/registry.ts'
-export { bracketOf, inUnit, isLayout, isLayoutKind, saidParts, tokensIn, tokensOf, unitsIn, type Bracket, type TokenAt } from './tree/tokens.ts'
+export { NOT_NAMES, bracketOf, inUnit, isLayout, isNameAt, isLayoutKind, saidParts, tokensIn, tokensOf, unitsIn, type Bracket, type TokenAt } from './tree/tokens.ts'
 export { BODY_END, CONTENT } from './tree/grammar.ts'
 // (opensBracket, closesBracket: whether a delimiter opens or closes a bracket, for following a call's depth over its tokens.)
 // (An expression's top level, as the tree reads it: split at a delimiter, a bracket's close; instead of scanning text.)

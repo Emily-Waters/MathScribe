@@ -21,7 +21,7 @@
  * built-ins are written out by then, so its values can be read.
  */
 import {
-  ASSIGN, dimensionPower, isQuantity, isToken, LINE_STAGE, type LineInProgress, type LineResult, LineStep, type ModuleHost, NODE_KIND,
+  ASSIGN, dimensionPower, isQuantity, isToken, LINE_STAGE, type LineInProgress, type LineResult, LineStep, type ModuleHost, NODE_KIND, NOT_NAMES,
   OPERATOR, type Part, saidParts, sameDimension, textOf, TOKEN_KIND, type Value,
 } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
@@ -84,8 +84,8 @@ export class SpeciesAdoption extends LineStep {
         if (isOfSomething(valueOf(textOf(p)))) plain.push(p)
         return
       }
-      // (A unit's words aren't names: `to m`.)
-      if (p.kind !== NODE_KIND.unit) p.parts.forEach((q, i) => read(q, p.kind === NODE_KIND.call && i === 0))
+      // (A unit's words aren't names, `to m`, nor an `@` name's.)
+      if (!NOT_NAMES.has(p.kind)) p.parts.forEach((q, i) => read(q, p.kind === NODE_KIND.call && i === 0))
     }
     expression.forEach((p) => read(p, false))
     if (!plain.length || !formulas.size) return undefined

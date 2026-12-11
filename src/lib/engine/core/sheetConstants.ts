@@ -9,11 +9,11 @@ import { convert, formatValue, isQuantity, quantity } from '../../maths/library/
 import { MAX_DIGITS, countSigFigs } from '../../maths/sigfigs.ts'
 import { DEFAULT_CONSTANT_SIG_FIGS, isNamespaceConstant, suggestConstant, type BuiltinConstant, type NamespaceConstant } from '../../constants.ts'
 import { builtinConstant, builtinConstantKeys } from '../../builtins.ts'
-import { CONSTANTS_BLOCK, CONSTANT_WRITTEN, EXACT_SETTING, SIGIL, VALUE_THEN_UNIT, type Precision } from '../../syntax.ts'
+import { CONSTANTS_BLOCK, EXACT_SETTING, MEMBER_DOT, SETTING_MARK, SIGIL, VALUE_THEN_UNIT, type Precision } from '../../syntax.ts'
 import { constantKey, constantRefName, typedConstant } from '../../sheet/names.ts'
-import { TOKEN_KIND } from '../../tree/nodes.ts'
+import { builtinPath, builtinPrecision, isBuiltinPart, isCallKind, isToken, type Part } from '../../tree/nodes.ts'
+import { textOf } from '../../tree/codec.ts'
 import { lexExpression } from '../../tree/lexer.ts'
-import { lineTokens } from './memberAccess.ts'
 import { expandNamespaceCalls } from './builtinCalls.ts'
 import type { CustomConstant } from './functions.ts'
 import type { InScope } from './scope.ts'
@@ -124,13 +124,15 @@ export class SheetConstants {
       })
       return hidden
     }
-    // Each constant is a built-in's token that isn't called (`@chem.mm(…)` is a call), as the lexer reads it
+    // Each constant is an `@` name's node that isn't called (`@chem.mm(…)` is a call), as the lexer reads it
     // (tree/lexer.ts): not one in a label's quotes, and with its precision, `@c:4`.
-    const text = lineTokens(lexExpression(calls.text)).map(({ token, callee }) => {
-      if (token.t !== TOKEN_KIND.builtin || callee) return token.text
-      const written = CONSTANT_WRITTEN.exec(token.text)?.groups
-      return written ? use(token.text, written.name, written.precision) : token.text
+    const write = (parts: readonly Part[], call: boolean): string => parts.map((p, i) => {
+      if (isToken(p)) return p.text
+      if (!isBuiltinPart(p)) return write(p.parts, isCallKind(p.kind))
+      if (call && i === 0) return textOf(p)
+      return use(textOf(p), builtinPath(p).join(MEMBER_DOT), builtinPrecision(p).slice(SETTING_MARK.length) || undefined)
     }).join('')
+    const text = write(lexExpression(calls.text), false)
     return { text, error }
   }
 }

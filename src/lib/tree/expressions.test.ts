@@ -75,7 +75,8 @@ describe('an expression read into nodes', () => {
     expect(read(`${UNCERTAINTY_WORDS[0]} x / x`)).toBe('binary(delta(delta x) / x)')
     expect(read(`2.0 kg ${KEYWORD.pm} 0.1 kg`)).toBe('uncertainty(quantity(2.0 kg) pm quantity(0.1 kg))')
     // (An equation, in @solve's arguments: its = looser than anything.)
-    expect(read('@solve(v^2 = 2 a d, d)')).toBe('call(@solve ( binary(binary(v ^ 2) = binary(binary(2 a) d)) , d ))')
+    // (An `@` name is a node of its own: its `@` and its words.)
+    expect(read('@solve(v^2 = 2 a d, d)')).toBe('call(builtin(@ solve) ( binary(binary(v ^ 2) = binary(binary(2 a) d)) , d ))')
   })
 
   it('keeps what fits nowhere, and marks a term that’s missing', () => {
@@ -129,8 +130,6 @@ function written(parts: readonly Part[], bracketed: boolean, inCall = false): st
       if (isLayoutKind(p.t)) out += p.t === TOKEN_KIND.space || p.t === TOKEN_KIND.eol || p.t === TOKEN_KIND.indent ? ' ' : ''
       else if (!isCoreKind(p.t)) out += MODULE_TERM
       else if (p.t === TOKEN_KIND.number) out += String(Number(p.text)) === p.text ? p.text : `lit("${p.text}")`
-      // (An `@` name, a constant's precision too, `@G:5`, as one name.)
-      else if (p.t === TOKEN_KIND.builtin) out += `builtin__${p.text.slice(1).split('.').join('__').split(':').join('__')}`
       else if (p.t === TOKEN_KIND.keyword && p.text === KEYWORD.pm) out += ' or '
       else if (p.t === TOKEN_KIND.delimiter && p.text === ASSIGN) out += ' == '
       else if (inCall && p.t === TOKEN_KIND.delimiter && p.text === ROW_SEPARATOR) out += SEPARATOR
@@ -142,6 +141,8 @@ function written(parts: readonly Part[], bracketed: boolean, inCall = false): st
       continue
     }
     if (!isCoreKind(p.kind)) out += MODULE_TERM
+    // (An `@` name, a constant's precision too, `@G:5`, as one name.)
+    else if (p.kind === NODE_KIND.builtin) out += `builtin__${textOf(p).slice(1).split('.').join('__').split(':').join('__')}`
     else if (p.kind === NODE_KIND.unit) out += 'unit("u")'
     else if (p.kind === NODE_KIND.quantity) {
       const [number] = p.parts

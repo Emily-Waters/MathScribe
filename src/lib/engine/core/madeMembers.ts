@@ -15,7 +15,7 @@
  * to its line form), before the line's dotted names are read.
  */
 import { builtinFunction } from '../../builtins.ts'
-import { NODE_KIND, isToken, type Part } from '../../tree/nodes.ts'
+import { NODE_KIND, builtinPath, isBuiltinPart, isToken, type Part } from '../../tree/nodes.ts'
 import { textOf } from '../../tree/codec.ts'
 import { ASSIGN, MEMBER_DOT, ROUND_BRACKETS, SIGIL } from '../../syntax.ts'
 import { JOIN, describeName, madeName, memberName } from '../../sheet/names.ts'
@@ -42,9 +42,9 @@ function builtinCallOf(part: Part) {
   if (isToken(part) || part.kind !== NODE_KIND.call) return undefined
   const [callee, open] = part.parts
   const close = part.parts.at(-1)
-  if (!isToken(callee) || !callee.text.startsWith(SIGIL) || !isToken(open) || open.text !== ROUND_BRACKETS.open) return undefined
+  if (!isBuiltinPart(callee) || !isToken(open) || open.text !== ROUND_BRACKETS.open) return undefined
   if (!close || !isToken(close) || close.text !== ROUND_BRACKETS.close) return undefined
-  const fn = builtinFunction(callee.text.slice(SIGIL.length).split(MEMBER_DOT))
+  const fn = builtinFunction(builtinPath(callee))
   return 'error' in fn ? undefined : { fn, args: part.parts.slice(2, -1).map(textOf).join('') }
 }
 

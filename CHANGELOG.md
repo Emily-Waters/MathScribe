@@ -1037,6 +1037,16 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
 
 ## Chemistry
 
+- [x] **A reaction without a name is an error** (2026-12-11, Emily): `r =
+      @chem.reaction({OH- + H3O+ -> 2H2O})` worked, but written alone, to show
+      it without using its members later, it was an error.
+  Resolved: on a line of its own, `@chem.reaction({…})` (or of reactions
+  added up) is shown as its equation, checked to balance, with no name and so
+  no members (`reactionOf` takes the call alone; `ReactionForm` shows it
+  without its name). In an expression it's still explained, its message now
+  giving this form first. In the language tree with an example. (Plots and
+  tables were already fine without a name.)
+
 - [x] `[medium]` **A plain quantity beside one with a species** (2026-11-30).
       A titration's `c_b = 0.1000 M` times a volume, put into `HCl.n = n_b *
       rx.HCl / rx.NaOH`, or a yield's `38.5 g / CO2.m`, is an error until the

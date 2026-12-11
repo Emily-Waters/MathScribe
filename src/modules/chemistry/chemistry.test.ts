@@ -408,7 +408,17 @@ describe('@chem.reaction: a balanced reaction', () => {
   })
 
   it('is a line of its own: in an expression, it’s explained', () => {
-    expect(last('x = 2 * @chem.reaction({H2 -> H2})').error).toMatch(/written on a line of its own, with a name/)
+    expect(last('x = 2 * @chem.reaction({H2 -> H2})').error).toMatch(/written on a line of its own: .* shows it; named/)
+  })
+
+  it('without a name is shown, checked to balance, with no members', () => {
+    const shown = last('@chem.reaction({OH^- + H3O^+ -> 2 H2O})')
+    expect(shown.error).toBeUndefined()
+    expect(shown.tex).toBe('\\ce{OH^- + H3O^+ -> 2 H2O}')
+    expect(last('@chem.reaction({H2 + O2 -> H2O})').error).toMatch(/isn't balanced/)
+    expect(last('@chem.reaction({OH^- + H3O^+ -> 2 H2O})\nr.H2O').error).toBeDefined()
+    expect(last('r1 = @chem.reaction({C + O2 -> CO2})\nr2 = @chem.reaction({2 H2 + O2 -> 2 H2O})\n@chem.reaction(r1 + r2)').tex)
+      .toBe('\\ce{C + 2 O2 + 2 H2 -> CO2 + 2 H2O}')
   })
 })
 

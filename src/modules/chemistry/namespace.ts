@@ -80,8 +80,9 @@ class TotalFunction extends FunctionMember {
 }
 
 /**
- * `r = @chem.reaction({2 H2 + O2 -> 2 H2O})`: a balanced reaction, whose
- * coefficients are its members as amounts (r.H2O is 2 mol H2O), for mole ratios.
+ * `@chem.reaction({2 H2 + O2 -> 2 H2O})`: a balanced reaction, shown; named,
+ * `r = @chem.reaction(…)`, its coefficients are its members as amounts (r.H2O
+ * is 2 mol H2O), for mole ratios.
  * It's a line of its own (ChemistryModule reads it whole), so as part of an expression it's explained.
  */
 class ReactionFunction extends FunctionMember {
@@ -90,14 +91,14 @@ class ReactionFunction extends FunctionMember {
   private readonly names: SpeciesNames
 
   constructor(names: SpeciesNames) {
-    super(CHEM_FUNCTION.reaction, 'A balanced reaction, named: r = @chem.reaction({2 H2 + O2 -> 2 H2O}); r.H2O / r.H2 is a mole ratio')
+    super(CHEM_FUNCTION.reaction, 'A balanced reaction, shown: @chem.reaction({2 H2 + O2 -> 2 H2O}); named, r = @chem.reaction(…), r.H2O / r.H2 is a mole ratio')
     this.names = names
   }
 
   expand(): Expansion {
     return {
-      error: `${this.typed}({…}) is written on a line of its own, with a name: r = ${this.typed}({2 H2 + O2 -> 2 H2O}), then r.H2O / r.H2 is a mole ratio; `
-        + `or with a species read straight off it, ${this.typed}({2 H2 + O2 -> 2 H2O}).H2O.`,
+      error: `${this.typed}({…}) is written on a line of its own: ${this.typed}({2 H2 + O2 -> 2 H2O}) shows it; named, r = ${this.typed}({2 H2 + O2 -> 2 H2O}), `
+        + `r.H2O / r.H2 is a mole ratio; or with a species read straight off it, ${this.typed}({2 H2 + O2 -> 2 H2O}).H2O.`,
     }
   }
 

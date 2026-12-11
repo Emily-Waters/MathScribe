@@ -1,7 +1,7 @@
 /**
- * A named reaction, `r = @chem.reaction({2 H2 + O2 -> 2 H2O})`: checked to
- * balance (each element's atoms, and the charge), then each species'
- * coefficient is a member, an exact amount of it: r.H2 is 2 mol H2, r.H2O
+ * A reaction, `@chem.reaction({2 H2 + O2 -> 2 H2O})`, shown, or a named one,
+ * `r = @chem.reaction({2 H2 + O2 -> 2 H2O})`: checked to balance (each element's atoms, and the charge), then each species'
+ * coefficient of a named one is a member, an exact amount of it: r.H2 is 2 mol H2, r.H2O
  * 2 mol H2O, so r.H2O / r.H2 is the mole ratio from H2 to H2O. A formula
  * that isn't a name (Ca(OH)2, Na^+) is a member by its letters and digits:
  * r.CaOH2, r.Na. A reaction can also be made from others, added up:
@@ -71,22 +71,26 @@ function summandsOf(parts: readonly Part[]): Summand[] | undefined {
 type ReactionSource = { written: string } | { summands: Summand[] }
 
 /**
- * A reaction's line, read from its parts: a name (no settings), its `=`, and
- * the call `@chem.reaction` of one formula in braces, or of reactions added up,
- * and nothing else. Undefined if it isn't one.
+ * A reaction's line, read from its parts: the call `@chem.reaction` of one
+ * formula in braces, or of reactions added up, and nothing else, after a name
+ * (no settings) and its `=` if it's given one. Undefined if it isn't one.
  */
-function reactionOf(parts: readonly Part[]): { name: string; source: ReactionSource } | undefined {
+function reactionOf(parts: readonly Part[]): { name?: string; source: ReactionSource } | undefined {
   const top = saidParts(parts)
-  if (top.length !== 3) return undefined
-  const [target, assign, call] = top
-  if (isToken(target) || target.kind !== NODE_KIND.assigned || target.parts.length !== 1 || !isToken(target.parts[0])) return undefined
-  if (!isToken(assign) || assign.text !== ASSIGN || isToken(call) || call.kind !== NODE_KIND.call) return undefined
+  if (top.length !== 1 && top.length !== 3) return undefined
+  const [target, assign] = top
+  const call = top.at(-1)!
+  if (top.length === 3) {
+    if (isToken(target) || target.kind !== NODE_KIND.assigned || target.parts.length !== 1 || !isToken(target.parts[0])) return undefined
+    if (!isToken(assign) || assign.text !== ASSIGN) return undefined
+  }
+  if (isToken(call) || call.kind !== NODE_KIND.call) return undefined
   const inCall = saidParts(call.parts)
   const [callee, open] = inCall
   const close = inCall.at(-1)
   if (inCall.length < 4 || !isBuiltinPart(callee) || builtinName(callee) !== REACTION_CALL || !isToken(open) || open.text !== ROUND_BRACKETS.open) return undefined
   if (!close || !isToken(close) || close.text !== ROUND_BRACKETS.close) return undefined
-  const name = target.parts[0].text
+  const name = top.length === 3 && !isToken(target) && isToken(target.parts[0]) ? target.parts[0].text : undefined
   const inside = inCall.slice(2, -1)
   const [formula] = inside
   if (inside.length === 1 && isToken(formula) && formula.t === CHEM_TOKEN.species) {
@@ -136,27 +140,32 @@ export class ReactionForm extends LineForm {
     const read = reactionOf(line.parts)
     if (!read) return undefined
     const { name, source } = read
+    /** How it's shown: its equation, after its name if it has one. */
+    const shown = (written: string) => (name === undefined ? formulaTex(written) : `${symbolTex(name)}:\\quad ${formulaTex(written)}`)
     if ('written' in source) {
-      const tex = `${symbolTex(name)}:\\quad ${formulaTex(source.written)}`
+      const tex = shown(source.written)
       const parsed = parseReaction(source.written, (formula) => this.names.nameOf(formula) !== undefined)
       if ('error' in parsed) return { tex, error: parsed.error }
       const imbalance = reactionImbalance(parsed)
       if (imbalance) return { tex, error: `{${source.written.trim()}}: ${imbalance}` }
+      // (Shown only: without a name, it has no members.)
+      if (name === undefined) return { tex, info: 'Balanced.' }
       return this.define(name, parsed, source.written.trim(), tex, 'Balanced.', host)
     }
     const sum: ReactionInSum[] = []
     for (const { name: of, times } of source.summands) {
       const known = this.known(of, host)
       if (!known) {
-        return { tex: symbolTex(name), error: `${of} isn't a reaction: make it first, as in ${of} = ${REACTION_CALL}({2 H2 + O2 -> 2 H2O}).` }
+        return { tex: name === undefined ? '' : symbolTex(name), error: `${of} isn't a reaction: make it first, as in ${of} = ${REACTION_CALL}({2 H2 + O2 -> 2 H2O}).` }
       }
       sum.push({ reaction: known.reaction, times })
     }
     const added = source.summands.map((s, i) => summandText(s, i === 0)).join(FORMULA_SPACE)
     const overall = sumReactions(sum)
-    if ('error' in overall) return { tex: symbolTex(name), error: `${added}: ${overall.error}` }
+    if ('error' in overall) return { tex: name === undefined ? '' : symbolTex(name), error: `${added}: ${overall.error}` }
     const written = reactionText(overall)
-    const tex = `${symbolTex(name)}:\\quad ${formulaTex(written)}`
+    const tex = shown(written)
+    if (name === undefined) return { tex, info: `${added} is {${written}}.` }
     return this.define(name, overall, written, tex, `${added} is {${written}}.`, host)
   }
 

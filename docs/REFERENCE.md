@@ -1401,6 +1401,7 @@ n:name = 0.0100 mol {dietzeite}
 - It's checked atom by atom and by charge: \{H2 + O2 -\> H2O\} says O has 2 on the left and 1 on the right. Electrons are e^-; the arrow can be -\>, \<=\>, \<-\> or =.
 - A species whose formula isn't a name is a member by its letters and digits: Ca(OH)2 is r.CaOH2, Na^+ is r.Na.
 - A number in front of a species is its coefficient, with a space or without: 2KAl(SO4)2\*12H2O is 2 of alum. A named species keeps its own counts: dietzeite is still 7Ca(IO3)2\*8CaCrO4.
+- Without a name, @chem.reaction(\{OH^- + H3O^+ -\> 2 H2O\}) on a line of its own is shown, checked to balance, with no members.
 - In text, \{\{r\}\} is its equation.
 - A name's subscript that's a formula (n\_H2O, c\_NaCl) is drawn as chemistry; a single letter, or labels that aren't elements (v\_AB), stay as they are.
 
@@ -1411,6 +1412,10 @@ H2O = @chem.substance({H2O})
 H2.m = 4.00 g
 H2O.n = H2.n * r.H2O / r.H2
 H2O.m
+```
+
+```
+@chem.reaction({OH^- + H3O^+ -> 2 H2O})
 ```
 
 @chem.reaction of reactions adds them up, as in Hess's law: what's on both sides cancels, and what's left is the overall reaction, with its coefficients as members.

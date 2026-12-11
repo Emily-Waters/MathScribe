@@ -1375,6 +1375,11 @@ exports[`the Reference tab’s examples > Basics: v_0 = 2.0 m/s 1`] = `
 
 exports[`the Reference tab’s examples > Chemistry: > The {Na^+} concentration. 1`] = `""`;
 
+exports[`the Reference tab’s examples > Chemistry: @chem.reaction({OH^- + H3O^+ -> 2 H2O}) 1`] = `
+"1: OH^- + H3O^+ -> 2 H2O
+     INFO Balanced."
+`;
+
 exports[`the Reference tab’s examples > Chemistry: @chem.species dietzeite = {7Ca(IO3)2*8CaCrO4} 1`] = `
 "2: 7Ca(IO3)2*8CaCrO4:\\quad M_D = 15 M_Ca+ 14 M_I+ 74 M_O+ 8 M_Cr = 15\\times 40.078 g/mol+ 14\\times 126.90 g/mol+ 74\\times 15.999 g/mol+ 8\\times 51.996 g/mol = 3977.7 \\fracg dietzeitemol dietzeite
      INFO D is 1 mol of 7Ca(IO3)2*8CaCrO4 until its amount is set (D.n = …, or D.m = …). Its members: D.M, .n, .m, and each element's, as D.Ca.n, .m, .M and .w (its mass fraction).

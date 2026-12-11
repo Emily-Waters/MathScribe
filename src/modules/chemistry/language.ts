@@ -157,6 +157,8 @@ export const CHEMISTRY_TOPICS: readonly PlacedTopic[] = [
             + 'Na^+ is r.Na.',
           'A number in front of a species is its coefficient, with a space or without: 2KAl(SO4)2*12H2O is 2 '
             + 'of alum. A named species keeps its own counts: dietzeite is still 7Ca(IO3)2*8CaCrO4.',
+          'Without a name, @chem.reaction({OH^- + H3O^+ -> 2 H2O}) on a line of its own is shown, checked to '
+            + 'balance, with no members.',
           'In text, {{r}} is its equation.',
           'A name\'s subscript that\'s a formula (n_H2O, c_NaCl) is drawn as chemistry; a single letter, or '
             + 'labels that aren\'t elements (v_AB), stay as they are.',
@@ -170,7 +172,7 @@ export const CHEMISTRY_TOPICS: readonly PlacedTopic[] = [
             'H2O.n = H2.n * r.H2O / r.H2',
             'H2O.m',
           ].join('\n'),
-        }],
+        }, { source: '@chem.reaction({OH^- + H3O^+ -> 2 H2O})' }],
       },
       {
         explain: '@chem.reaction of reactions adds them up, as in Hess\'s law: what\'s on both sides cancels, and '

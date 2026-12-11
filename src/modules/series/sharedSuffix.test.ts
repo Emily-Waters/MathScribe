@@ -1,7 +1,7 @@
 /** What a series' values share, after its brackets: `[1, 2] s pm 0.1 s`, each value's own first. */
 import { describe, expect, it } from 'vitest'
 import { last } from '../../test/helpers.ts'
-import { KEYWORD, MEMBER_INDEX, TOKEN_KIND, encode, sheetStatements } from '../../lib/plugin.ts'
+import { KEYWORD, MEMBER_INDEX, NODE_KIND, TOKEN_KIND, encode, sheetStatements } from '../../lib/plugin.ts'
 
 /** The last line's LaTeX, or its error. */
 const said = (source: string) => {
@@ -57,12 +57,14 @@ describe("a series' shared unit, uncertainty and species", () => {
   })
 
   it('is read as a unit (and coloured as one), not a member index’s name', () => {
+    // (Each token as its kind, or as its unit, for a unit's word.)
     const tokensOf = (text: string, line = 0) => sheetStatements(encode(text).body)[0].statement.tokens
-      .filter((p) => p.line === line && p.token.t !== TOKEN_KIND.space).map((p) => [p.token.t, p.token.text])
+      .filter((p) => p.line === line && p.token.t !== TOKEN_KIND.space)
+      .map((p) => [p.parent?.kind === NODE_KIND.unit ? NODE_KIND.unit : p.token.t, p.token.text])
     expect(tokensOf('t = [1, 2] s pm 0.1 s').slice(-5)).toEqual([
-      [TOKEN_KIND.delimiter, MEMBER_INDEX.close], [TOKEN_KIND.unit, 's'], [TOKEN_KIND.keyword, KEYWORD.pm], [TOKEN_KIND.number, '0.1'], [TOKEN_KIND.unit, 's'],
+      [TOKEN_KIND.delimiter, MEMBER_INDEX.close], [NODE_KIND.unit, 's'], [TOKEN_KIND.keyword, KEYWORD.pm], [TOKEN_KIND.number, '0.1'], [NODE_KIND.unit, 's'],
     ])
-    expect(tokensOf('V = [\n    1.00,\n    2.00\n] mL', 3)).toEqual([[TOKEN_KIND.delimiter, MEMBER_INDEX.close], [TOKEN_KIND.unit, 'mL']])
+    expect(tokensOf('V = [\n    1.00,\n    2.00\n] mL', 3)).toEqual([[TOKEN_KIND.delimiter, MEMBER_INDEX.close], [NODE_KIND.unit, 'mL']])
     expect(tokensOf('x = t[1] m').at(-1)).toEqual([TOKEN_KIND.symbol, 'm'])
   })
 

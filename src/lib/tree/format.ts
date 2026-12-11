@@ -243,9 +243,9 @@ function spacingChanges(line: SyntaxNode, start: number): TextChange[] {
       const closing = after?.token.t === TOKEN_KIND.delimiter && (closesBracket(after.token.text) || after.token.text === SPACED.comma || after.token.text === SPACED.semicolon)
       if (!closing) oneSpaceAfter(i)
     } else if (t.token.t === TOKEN_KIND.number && t.parent?.kind === NODE_KIND.quantity) {
-      // A number and its unit: one space between them.
+      // A number and its unit (the first token of its unit node, in the same quantity): one space between them.
       const unit = isSpace(tokens[i + 1]) ? tokens[i + 2] : tokens[i + 1]
-      if (unit?.token.t === TOKEN_KIND.unit && unit.parent === t.parent) oneSpaceAfter(i)
+      if (unit?.parent?.kind === NODE_KIND.unit && t.parent.parts.includes(unit.parent)) oneSpaceAfter(i)
     }
   })
   return changes

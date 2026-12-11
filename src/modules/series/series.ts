@@ -25,10 +25,10 @@
  */
 import {
   ASSIGN, type Definition, layoutEquation, SHOWN_STEPS, type ShownSteps, STEP_KIND, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
-  SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, isCoreKind, lexExpression, lineShape, magnitude, tokensIn,
+  SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, isCoreKind, inUnit, lexExpression, lineShape, magnitude, tokensIn, tokensOf, unitsIn,
   quantity, parseSliceName, regex, sliceBounds, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
   ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, JOIN, OPERATOR, describeName, closingIndex, heldName, soleCall, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
-  KEYWORD, splitPm,
+  KEYWORD, splitPm, textOf as textOfPart,
 } from '../../lib/plugin.ts'
 import { rowErrors, seriesUsedIn, sharedRows, withRowValues } from './columns.ts'
 import { sharedUnitCells } from './table.ts'
@@ -209,8 +209,8 @@ function bracketed(value: string): string | undefined {
   return close === tokens.length - 1 && tokens[close].text === MEMBER_INDEX.close ? value.trim().slice(1, -1) : undefined
 }
 
-/** The kinds of token what a series' values share can start with: its unit (read after a bracket as a name), or a label. */
-const SHARED_STARTS: ReadonlySet<string> = new Set([TOKEN_KIND.symbol, TOKEN_KIND.unit])
+/** The kinds of token what a series' values share can start with: its unit's word (read after a bracket as a name, or a unit), or a label. */
+const SHARED_STARTS: ReadonlySet<string> = new Set([TOKEN_KIND.symbol, TOKEN_KIND.word])
 
 /** What a series' values share, written after its brackets: a unit, labels (`{KHP}`), an uncertainty (`pm 0.1 s`, or `pm 2%`). */
 interface Shared {
@@ -241,12 +241,13 @@ function withShared(value: string): { list: string; shared: Shared } | { error: 
   const [said, uncertainty] = splitPm(after) ?? [after.trim(), undefined]
   if (uncertainty === '') return { error: `An uncertainty follows ${KEYWORD.pm}: ${WRITTEN.shared}.` }
   // Its unit and labels, as they'd be read after a number.
-  const read = tokensIn(lexExpression(`1 ${said}`)).slice(1).filter((t) => t.t !== TOKEN_KIND.space)
-  if (read.some((t) => t.t !== TOKEN_KIND.unit && isCoreKind(t.t))) {
+  const parts = lexExpression(`1 ${said}`)
+  const read = tokensOf(parts).slice(1).filter((t) => t.token.t !== TOKEN_KIND.space)
+  if (read.some((t) => !inUnit(t) && isCoreKind(t.token.t))) {
     return { error: `What a series' values share follows its brackets, a unit and an uncertainty: ${WRITTEN.shared}. "${said}" isn't a unit.` }
   }
-  const unit = read.filter((t) => t.t === TOKEN_KIND.unit).map((t) => t.text).join(' ')
-  const labels = read.filter((t) => !isCoreKind(t.t)).map((t) => t.text).join(' ')
+  const unit = unitsIn(parts).map(textOfPart).join(' ')
+  const labels = read.filter((t) => !isCoreKind(t.token.t)).map((t) => t.token.text).join(' ')
   return { list: textOf(0, close + 1), shared: { unit, labels, uncertainty } }
 }
 
@@ -262,7 +263,7 @@ function sharing(value: string, shared: Shared): string {
   const labels = shared.labels && !hasLabel(own) ? ` ${shared.labels}` : ''
   let uncertainty = ownUncertainty ?? shared.uncertainty
   // (A shared uncertainty with a unit is of the shared labels too: 0.5 g {KHP} pm 0.1 g {KHP}.)
-  if (labels && ownUncertainty === undefined && uncertainty && !hasLabel(uncertainty) && tokensIn(lexExpression(uncertainty)).some((t) => t.t === TOKEN_KIND.unit)) {
+  if (labels && ownUncertainty === undefined && uncertainty && !hasLabel(uncertainty) && unitsIn(lexExpression(uncertainty)).length > 0) {
     uncertainty = `${uncertainty}${labels}`
   }
   return `${own}${unit}${labels}${uncertainty === undefined ? '' : ` ${KEYWORD.pm} ${uncertainty}`}`

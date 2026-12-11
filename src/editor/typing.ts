@@ -56,11 +56,12 @@ interface Piece {
   readonly args?: string
 }
 
-/** Each token of the parts, in order, with a closed call kept whole. */
+/** Each token of the parts, in order, with a closed call kept whole, and a unit (`m/s^2`, as typed so far). */
 function piecesOf(parts: readonly Part[]): Piece[] {
   return parts.flatMap((p): Piece[] => {
     if (isToken(p)) return [p]
     if (p.kind === NODE_KIND.call) return [callPiece(p)]
+    if (p.kind === NODE_KIND.unit) return [{ t: NODE_KIND.unit, text: textOf(p) }]
     return piecesOf(p.parts)
   })
 }
@@ -85,7 +86,7 @@ const LETTERS = LETTERS_SO_FAR
 const ENDS_IN_DIGIT = regex(src`\d${lit(DECIMAL_POINT)}?$`)
 
 /** A word that can be what's typed of a name or a unit: as a name, a unit or a keyword reads it so far. */
-const isWord = (p: Piece | undefined) => p?.t === TOKEN_KIND.symbol || p?.t === TOKEN_KIND.unit || p?.t === TOKEN_KIND.keyword
+const isWord = (p: Piece | undefined) => p?.t === TOKEN_KIND.symbol || p?.t === NODE_KIND.unit || p?.t === TOKEN_KIND.keyword
 
 /** What's being typed at the end of `parts` (a line's, or a value's in text), if anything is. */
 export function typingAt(parts: readonly Part[]): Typing | undefined {
@@ -112,7 +113,7 @@ const UNIT_WORD_SO_FAR = LETTERS_AT_END
  */
 function inUnit(pieces: readonly Piece[]): Typing | null | undefined {
   const last = pieces.at(-1)!
-  if (last.t !== TOKEN_KIND.unit || LETTERS.test(last.text)) return undefined
+  if (last.t !== NODE_KIND.unit || LETTERS.test(last.text)) return undefined
   const typed = UNIT_WORD_SO_FAR.exec(last.text)?.[0]
   return typed === undefined ? null : { kind: TYPING.unit, typed, afterTo: false }
 }

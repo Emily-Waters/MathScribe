@@ -18,7 +18,7 @@ import { readExpression } from '../../tree/expressions.ts'
 import { matchesDelimiter, splitParts } from '../../tree/topLevel.ts'
 import { textOf } from '../../tree/codec.ts'
 import { argumentTexts } from '../../tree/shapes.ts'
-import { NODE_KIND, TOKEN_KIND, isToken, type Part } from '../../tree/nodes.ts'
+import { NODE_KIND, TOKEN_KIND, isToken, isUnitPart, type Part } from '../../tree/nodes.ts'
 import { MORE_TERMS, readUnit } from './literals.ts'
 import { bareTupleHints, moduleWriters } from './module.ts'
 import { bareTuple } from './tuples.ts'
@@ -100,7 +100,7 @@ const CORE_WRITERS: Readonly<Record<string, PartWriter>> = {
   /** `9.81 m/s^2` → `(9.81 * unit("m/s^2"))`. */
   [NODE_KIND.quantity]: ({ part, parts, index, write, notes }) => {
     if (isToken(part)) return undefined
-    const unit = part.parts.find((p) => isTokenOf(p, TOKEN_KIND.unit))!
+    const unit = part.parts.find(isUnitPart)!
     // (In a formula, `1/2 m v^2`: m is a symbol, as typed.)
     if (notes.symbolic) return { text: part.parts.map((p) => (p === unit ? textOf(p) : write([p]))).join('') }
     const source = unitSource(textOf(unit))
@@ -125,9 +125,9 @@ const CORE_WRITERS: Readonly<Record<string, PartWriter>> = {
       : name === LOGARITHM.common && argumentTexts(part).length === 1 ? FN.log10 : undefined
     return written === undefined ? undefined : { text: written + write(rest) }
   },
-  /** `to km/h` → `to unit("km/h")`. */
-  [TOKEN_KIND.unit]: ({ part, parts, index }) =>
-    (isConversionUnit(parts, index) ? { text: unitCallSource(unitSource(textOf(part))) } : undefined),
+  /** `to km/h` → `to unit("km/h")`; elsewhere, as typed (a power's number isn't a literal of its own). */
+  [NODE_KIND.unit]: ({ part, parts, index }) =>
+    ({ text: isConversionUnit(parts, index) ? unitCallSource(unitSource(textOf(part))) : textOf(part) }),
 }
 
 /** The library's names for logarithms that a sheet writes with log (LOGARITHM). */
@@ -144,8 +144,9 @@ const SINGLE_UNIT = regex(src`^[A-Za-z]+$`)
 export function typedNumbers(src: string): Map<number, string> {
   const literals = new Map<number, string>()
   const visit = (parts: readonly Part[]) => parts.forEach((p) => {
-    if (!isToken(p)) visit(p.parts)
-    else if (p.t === TOKEN_KIND.number) addLiteral(literals, p.text)
+    if (isToken(p)) {
+      if (p.t === TOKEN_KIND.number) addLiteral(literals, p.text)
+    } else if (p.kind !== NODE_KIND.unit) visit(p.parts)
   })
   visit(lexExpression(src))
   return literals

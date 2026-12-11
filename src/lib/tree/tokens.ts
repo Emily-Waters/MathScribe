@@ -6,7 +6,7 @@
  * (TOKENS.md, step 1).
  */
 import { BRACKET_PAIRS, type BracketPair } from '../syntax.ts'
-import { TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
+import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { TOKEN_CATEGORY, tokenCategoryOf } from './registry.ts'
 
 /** Whether a kind of token is layout: spaces, indentation, line endings, notes, comments (any kind declared so). */
@@ -59,6 +59,14 @@ export function tokensOf(parts: readonly Part[], start = 0): TokenAt[] {
   })
   visit(parts)
   return out
+}
+
+/** Whether a token is a unit's: one of its words, powers or marks (its parent is a unit node). */
+export const inUnit = (at: TokenAt): boolean => at.parent?.kind === NODE_KIND.unit
+
+/** The units among some parts, at any depth: `m/s^2` in `2 m/s^2`, `km/h` in `x to km/h`. */
+export function unitsIn(parts: readonly Part[]): SyntaxNode[] {
+  return parts.flatMap((p) => (isToken(p) ? [] : p.kind === NODE_KIND.unit ? [p] : unitsIn(p.parts)))
 }
 
 /** Every token in some parts, at any depth, in order. */

@@ -24,7 +24,7 @@ import {
   ASSIGN, BINARY_LEVELS, KEYWORD, MEMBER_DOT, OPERATOR, POSTFIX_OPERATORS, POWER_OPERATORS, PREFIX_OPERATORS, RANGE_COLON, RANGE_LEVEL,
   ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR, SQUARE_BRACKETS, TERNARY, UNCERTAINTY_WORDS,
 } from '../syntax.ts'
-import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from './nodes.ts'
+import { NODE_KIND, TOKEN_KIND, isToken, isUnitPart, type Part, type SyntaxNode } from './nodes.ts'
 import { levelled } from './topLevel.ts'
 import { isLayout } from './tokens.ts'
 import { isCoreKind } from './registry.ts'
@@ -328,7 +328,7 @@ class ExpressionReader {
       operator = this.text()!
       this.at++
       const converts = operator === OPERATOR.to || operator === OPERATOR.in
-      operands.push(this.atEnd() ? this.missing() : converts && this.token()?.t === TOKEN_KIND.unit ? this.unit() : this.binary(level + 1))
+      operands.push(this.atEnd() ? this.missing() : converts && isUnitPart(this.parts[this.index() ?? -1]) ? this.unit() : this.binary(level + 1))
       if (!chained) operands.splice(0, 2, this.span(NODE_KIND.binary, operands.slice(0, 2), undefined, undefined, { operator }))
     }
     return operands.length > 1 ? this.span(NODE_KIND.binary, operands, undefined, undefined, { operator }) : operands[0]

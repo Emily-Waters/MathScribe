@@ -81,6 +81,28 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   by its own `)`, not an open call holding a stray `)` (tested in
   lexer.test.ts), and 7 lines of the source code read as expressions.
 
+- [x] **3b. Units as nodes** (2026-12-10, from `TOKENS.md`, step 3; its
+      original text: "Units as nodes; `unit` and `symbol` tokens become
+      `word`; `unitRules`, `lexTail` and `carriedContext` go").
+  Resolved, for units: a unit is a `unit` node of its atoms, not one `unit`
+  token: its words (`word`, a new kind of token), its powers' numbers, its
+  spaces and the marks between them (`J/(mol K)^2` → `J` `/` `(` `mol` `K`
+  `)` `^` `2`), as the lexer reads it after a number, `to` or a name's `:`.
+  The `unit` token kind is gone and the schema is `mathscribe/4`
+  (`public/schema/mathscribe-4.schema.json`), with no migration. Each reader
+  of a unit reads the node: the writer (a unit node's writer: as typed, or a
+  conversion's `unit("…")`; `typedNumbers` leaves a unit's powers out),
+  chemistry's writers, the expression reader's conversion, the formatter's
+  space between a number and its unit, the editor's colouring (a unit's
+  pieces coloured as one) and what's being typed (a unit kept whole), and the
+  series' shared unit (`unitsIn`, `inUnit`; tidy's `wholeUnits` takes a
+  unit's tokens together). Sheet tokens carry the node they're in
+  (`parent`). The whole suite and the golden tests pass unchanged; a test
+  shows a unit's atoms (lexer.test.ts). What's left of the step's text moved
+  in `TOKENS.md`: names as `word` (3b-ii), and `unitRules`, `lexTail` and
+  `carriedContext` going (3e), which needs a scanner reading without context
+  (3d) first.
+
 - [x] **The syntax tree and semantic layer** (2026-11-28, Emily;
       design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).
       The whole sheet as one lossless tree (text → tree → text exact, half-typed

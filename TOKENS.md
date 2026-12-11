@@ -446,12 +446,20 @@ scanner for quotes, comments and brackets) are done: see `CHANGELOG.md`,
 
 - [ ] `[high]` **3. The lexer split into scanner and parser** (the schema's
       version goes up, with no migration), in parts (3a, calls and open calls
-      made by the parser, is done: see `CHANGELOG.md`):
-      - 3b. Units as nodes; `unit` and `symbol` tokens become `word`;
-        `unitRules`, `lexTail` and `carriedContext` go.
+      made by the parser, and 3b, units as nodes, are done: see `CHANGELOG.md`):
+      - 3b-ii. Names as `word` tokens: `symbol` goes, so a word is a name or a
+        unit's by the node it's in. Every reader of names that walks into
+        nodes (`expandDots`, `symbolsIn`, `calleesIn`, the calculator's
+        `used`, go to definition, chemistry's `adopt`, the series' table
+        text) skips a unit's words first (`inUnit`, `unitsIn`).
       - 3c. `@` names as nodes, with their path and precision.
       - 3d. Modules' rules (species, vectors' `<…>`, series settings) as
         scanner atoms and parser rules, owned by their modules.
+      - 3e. With the scanner reading without context (no unit, call or
+        setting decided by what's before), `unitRules`, `lexTail` and
+        `carriedContext` go: a line is scanned alone. (Moved from 3b: what
+        a line carried on reads still depends on the open call and the
+        settings after its `;` until 3d.)
 - [ ] `[low]` **Decide after step 3: one walker over nodes and tokens.** Seven
       walkers over the tree carry something down or count positions their own
       way: `format.ts`'s spacing (`inValue`), the editor's `piecesOf` (`call`,

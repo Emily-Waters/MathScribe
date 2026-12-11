@@ -15,12 +15,27 @@
  * only a series with nothing after its brackets yet: what it says is unchanged.
  */
 import {
-  ASSIGN, KEYWORD, MEMBER_INDEX, OPERATOR, SEPARATOR, SLICE_COLON, TOKEN_KIND, closesBracket, closingIndex, opensBracket, splitWithin,
+  ASSIGN, KEYWORD, MEMBER_INDEX, NODE_KIND, OPERATOR, SEPARATOR, SLICE_COLON, TOKEN_KIND, closesBracket, closingIndex, opensBracket, splitWithin,
   type FormatRule, type SheetStatement, type SheetToken, type TextChange, isCoreKind, isLayout, sheetTokens,
 } from '../../lib/plugin.ts'
 
-/** A statement's token, where it is in the sheet's text, and which of its lines it's on. */
+/** A statement's token, where it is in the sheet's text, and which of its lines it's on; or a unit, whole (wholeUnits). */
 type Placed = SheetToken
+
+/** What a unit's tokens are, taken together as one (wholeUnits). */
+const WHOLE_UNIT = NODE_KIND.unit
+
+/** Tokens with each unit's (its words, powers and marks) taken together as one: `m/s^2` is one value's unit. */
+function wholeUnits(tokens: readonly Placed[]): Placed[] {
+  const out: Placed[] = []
+  for (const token of tokens) {
+    const last = out.at(-1)
+    if (token.parent?.kind !== NODE_KIND.unit) out.push(token)
+    else if (last?.t === WHOLE_UNIT && last.parent === token.parent) out[out.length - 1] = { ...last, text: last.text + token.text }
+    else out.push({ ...token, t: WHOLE_UNIT })
+  }
+  return out
+}
 
 const isSaid = (p: Placed) => !isLayout(p)
 const isLabel = (p: Placed | undefined) => p !== undefined && !isCoreKind(p.t)
@@ -58,7 +73,7 @@ function writtenValue(value: readonly Placed[]): WrittenValue | undefined {
   let i = isDelimiter(said[0], OPERATOR.subtract) ? 1 : 0
   if (said[i]?.t !== TOKEN_KIND.number) return undefined
   const number = said[i++]
-  const unit = said[i]?.t === TOKEN_KIND.unit ? said[i++] : undefined
+  const unit = said[i]?.t === WHOLE_UNIT ? said[i++] : undefined
   const labels: Placed[] = []
   while (isLabel(said[i])) labels.push(said[i++])
   if (i === said.length) return { number, unit, labels }
@@ -68,7 +83,7 @@ function writtenValue(value: readonly Placed[]): WrittenValue | undefined {
   const rest = said.slice(i + 1)
   if (rest[0]?.t !== TOKEN_KIND.number) return undefined
   let j = 1
-  const ownUnit = rest[j]?.t === TOKEN_KIND.unit ? rest[j++] : undefined
+  const ownUnit = rest[j]?.t === WHOLE_UNIT ? rest[j++] : undefined
   const percent = !ownUnit && isDelimiter(rest[j], OPERATOR.percent)
   if (percent) j++
   const ownLabels: Placed[] = []
@@ -104,7 +119,7 @@ function takenOff(v: WrittenValue, unit: string | undefined, labels: string | un
 
 /** The changes tidying a statement that makes a series (see the top of this file). */
 function seriesChanges(statement: SheetStatement): TextChange[] {
-  const tokens = sheetTokens(statement)
+  const tokens = wholeUnits(sheetTokens(statement))
   const said = tokens.map((p, i) => ({ p, i })).filter(({ p }) => isSaid(p))
   // `name = [`, the name with any settings (no brackets before the `=`).
   const equals = said.findIndex(({ p }) => isDelimiter(p, ASSIGN))

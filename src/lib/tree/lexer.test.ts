@@ -10,11 +10,11 @@ import { CHEM_TOKEN } from '../../modules/chemistry/grammar.ts'
 // (Installs the modules, whose rules the lexer reads by.)
 import '../engine/index.ts'
 
-/** Parts as a short line to compare: `kind:text` for a token, `kind(…)` for a node; spaces left out. */
+/** Parts as a short line to compare: `kind:text` for a token, `kind(…)` for a node, `unit:text` for a unit (its atoms: below); spaces left out. */
 const shape = (parts: readonly Part[]): string =>
   parts
     .filter((p) => !(isToken(p) && p.t === TOKEN_KIND.space))
-    .map((p) => (isToken(p) ? `${p.t}:${p.text}` : `${p.kind}(${shape(p.parts)})`))
+    .map((p) => (isToken(p) ? `${p.t}:${p.text}` : p.kind === NODE_KIND.unit ? `${p.kind}:${textOf(p)}` : `${p.kind}(${shape(p.parts)})`))
     .join(' ')
 
 const lexed = (text: string) => shape(lexExpression(text))
@@ -30,37 +30,37 @@ describe('the expression lexer', () => {
   })
 
   it('reads a number with a unit after it as a quantity', () => {
-    expect(lexed('2.0 kg')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:2.0 ${TOKEN_KIND.unit}:kg)`)
+    expect(lexed('2.0 kg')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:2.0 ${NODE_KIND.unit}:kg)`)
     expect(lexed('9.81 m/s^2')).toBe(
-      `${NODE_KIND.quantity}(${TOKEN_KIND.number}:9.81 ${TOKEN_KIND.unit}:m/s^2)`,
+      `${NODE_KIND.quantity}(${TOKEN_KIND.number}:9.81 ${NODE_KIND.unit}:m/s^2)`,
     )
   })
 
   it('reads a unit after `to`, and after `:` on the left of the `=`', () => {
-    expect(lexed('v to km/h')).toBe(`${TOKEN_KIND.symbol}:v ${TOKEN_KIND.keyword}:to ${TOKEN_KIND.unit}:km/h`)
+    expect(lexed('v to km/h')).toBe(`${TOKEN_KIND.symbol}:v ${TOKEN_KIND.keyword}:to ${NODE_KIND.unit}:km/h`)
     expect(lexed('v:km/h = d / t')).toBe(
-      `${TOKEN_KIND.symbol}:v ${TOKEN_KIND.delimiter}:: ${TOKEN_KIND.unit}:km/h ${TOKEN_KIND.delimiter}:= ${TOKEN_KIND.symbol}:d ${TOKEN_KIND.delimiter}:/ ${TOKEN_KIND.symbol}:t`,
+      `${TOKEN_KIND.symbol}:v ${TOKEN_KIND.delimiter}:: ${NODE_KIND.unit}:km/h ${TOKEN_KIND.delimiter}:= ${TOKEN_KIND.symbol}:d ${TOKEN_KIND.delimiter}:/ ${TOKEN_KIND.symbol}:t`,
     )
   })
 
   it('reads units joined by spaces after `to` as one, as mathjs does, ending at a keyword; not after a number', () => {
-    expect(lexed('tau to N m')).toBe(`${TOKEN_KIND.symbol}:tau ${TOKEN_KIND.keyword}:to ${TOKEN_KIND.unit}:N m`)
-    expect(lexed('c to J mol^-1 K^-1')).toBe(`${TOKEN_KIND.symbol}:c ${TOKEN_KIND.keyword}:to ${TOKEN_KIND.unit}:J mol^-1 K^-1`)
-    expect(lexed('x to m in cm')).toBe(`${TOKEN_KIND.symbol}:x ${TOKEN_KIND.keyword}:to ${TOKEN_KIND.unit}:m ${TOKEN_KIND.keyword}:in ${TOKEN_KIND.symbol}:cm`)
-    expect(lexed('5.0 m v')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:5.0 ${TOKEN_KIND.unit}:m) ${TOKEN_KIND.symbol}:v`)
+    expect(lexed('tau to N m')).toBe(`${TOKEN_KIND.symbol}:tau ${TOKEN_KIND.keyword}:to ${NODE_KIND.unit}:N m`)
+    expect(lexed('c to J mol^-1 K^-1')).toBe(`${TOKEN_KIND.symbol}:c ${TOKEN_KIND.keyword}:to ${NODE_KIND.unit}:J mol^-1 K^-1`)
+    expect(lexed('x to m in cm')).toBe(`${TOKEN_KIND.symbol}:x ${TOKEN_KIND.keyword}:to ${NODE_KIND.unit}:m ${TOKEN_KIND.keyword}:in ${TOKEN_KIND.symbol}:cm`)
+    expect(lexed('5.0 m v')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:5.0 ${NODE_KIND.unit}:m) ${TOKEN_KIND.symbol}:v`)
   })
 
   it('reads a group of units in brackets after a joiner as part of the unit, after a number or `to`', () => {
-    expect(lexed('4.18 J/(g*celsius)')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:4.18 ${TOKEN_KIND.unit}:J/(g*celsius))`)
-    expect(lexed('8.31 J/(mol K)^2')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:8.31 ${TOKEN_KIND.unit}:J/(mol K)^2)`)
-    expect(lexed('c to J/(mol*(K))')).toBe(`${TOKEN_KIND.symbol}:c ${TOKEN_KIND.keyword}:to ${TOKEN_KIND.unit}:J/(mol*(K))`)
+    expect(lexed('4.18 J/(g*celsius)')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:4.18 ${NODE_KIND.unit}:J/(g*celsius))`)
+    expect(lexed('8.31 J/(mol K)^2')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:8.31 ${NODE_KIND.unit}:J/(mol K)^2)`)
+    expect(lexed('c to J/(mol*(K))')).toBe(`${TOKEN_KIND.symbol}:c ${TOKEN_KIND.keyword}:to ${NODE_KIND.unit}:J/(mol*(K))`)
   })
 
   it('leaves a group with anything but units in it, or one left open, as maths', () => {
     for (const line of ['5 m/(2 s)', '5 m/(t_1 - t_0)', '5 m/(s', '5 m/()']) {
-      expect(lexed(line), line).toContain(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:5 ${TOKEN_KIND.unit}:m) `)
+      expect(lexed(line), line).toContain(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:5 ${NODE_KIND.unit}:m) `)
     }
-    expect(lexed('5 m/(s) + (x)')).toContain(`${TOKEN_KIND.unit}:m/(s)) `)
+    expect(lexed('5 m/(s) + (x)')).toContain(`${NODE_KIND.unit}:m/(s)) `)
   })
 
   it('reads a call as a node: its name, its brackets and what is between them', () => {
@@ -73,6 +73,15 @@ describe('the expression lexer', () => {
     )
   })
 
+  it('reads a unit as a node of its atoms: words, powers and the marks between them', () => {
+    const [quantity] = lexExpression('2.0 J/(mol K)^2')
+    const unit = !isToken(quantity) ? quantity.parts.at(-1)! : quantity
+    expect(!isToken(unit) && shape(unit.parts)).toBe([
+      `${TOKEN_KIND.word}:J`, `${TOKEN_KIND.delimiter}:/`, `${TOKEN_KIND.delimiter}:(`, `${TOKEN_KIND.word}:mol`, `${TOKEN_KIND.word}:K`,
+      `${TOKEN_KIND.delimiter}:)`, `${TOKEN_KIND.delimiter}:^`, `${TOKEN_KIND.number}:2`,
+    ].join(' '))
+  })
+
   it('closes a call at its own bracket, not at one inside a token', () => {
     // (The species' `(` is its own: the `)` after it is the call's.)
     expect(lexed('@chem.substance({Ca(OH2})')).toBe(
@@ -83,7 +92,7 @@ describe('the expression lexer', () => {
   it('reads an @ function as a call, and an @ constant with its precision', () => {
     expect(lexed('@a_0:4')).toBe(`${TOKEN_KIND.builtin}:@a_0:4`)
     expect(lexed('@tuple(r:3, theta:deg) = p')).toBe(
-      `${NODE_KIND.call}(${TOKEN_KIND.builtin}:@tuple ${TOKEN_KIND.delimiter}:( ${TOKEN_KIND.symbol}:r ${TOKEN_KIND.delimiter}:: ${TOKEN_KIND.number}:3 ${TOKEN_KIND.delimiter}:, ${TOKEN_KIND.symbol}:theta ${TOKEN_KIND.delimiter}:: ${TOKEN_KIND.unit}:deg ${TOKEN_KIND.delimiter}:)) ${TOKEN_KIND.delimiter}:= ${TOKEN_KIND.symbol}:p`,
+      `${NODE_KIND.call}(${TOKEN_KIND.builtin}:@tuple ${TOKEN_KIND.delimiter}:( ${TOKEN_KIND.symbol}:r ${TOKEN_KIND.delimiter}:: ${TOKEN_KIND.number}:3 ${TOKEN_KIND.delimiter}:, ${TOKEN_KIND.symbol}:theta ${TOKEN_KIND.delimiter}:: ${NODE_KIND.unit}:deg ${TOKEN_KIND.delimiter}:)) ${TOKEN_KIND.delimiter}:= ${TOKEN_KIND.symbol}:p`,
     )
   })
 
@@ -92,7 +101,7 @@ describe('the expression lexer', () => {
     expect(lexed('x pm 1')).toBe(`${TOKEN_KIND.symbol}:x ${TOKEN_KIND.keyword}:pm ${TOKEN_KIND.number}:1`)
     // (Straight after a number too: a keyword isn't a unit there, though mathjs has `pm`, picometres. After `*` it is one.)
     expect(lexed('0.120 pm 0.005')).toBe(`${TOKEN_KIND.number}:0.120 ${TOKEN_KIND.keyword}:pm ${TOKEN_KIND.number}:0.005`)
-    expect(lexed('2 m*pm')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:2 ${TOKEN_KIND.unit}:m*pm)`)
+    expect(lexed('2 m*pm')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:2 ${NODE_KIND.unit}:m*pm)`)
     expect(lexed('x ± 1')).toBe(`${TOKEN_KIND.symbol}:x ${TOKEN_KIND.unknown}:± ${TOKEN_KIND.number}:1`)
     expect(lexed('"hi there"')).toBe(`${TOKEN_KIND.string}:"hi there"`)
     expect(lexed('x $ y')).toBe(`${TOKEN_KIND.symbol}:x ${TOKEN_KIND.unknown}:$ ${TOKEN_KIND.symbol}:y`)
@@ -101,7 +110,7 @@ describe('the expression lexer', () => {
   describe('with the modules’ rules', () => {
     it('reads a vector as a node, and with a unit, as a quantity (vectors)', () => {
       expect(lexed('<3.0, 4.0> N')).toBe(
-        `${NODE_KIND.quantity}(${VECTOR_NODE.vector}(${TOKEN_KIND.delimiter}:< ${TOKEN_KIND.number}:3.0 ${TOKEN_KIND.delimiter}:, ${TOKEN_KIND.number}:4.0 ${TOKEN_KIND.delimiter}:>) ${TOKEN_KIND.unit}:N)`,
+        `${NODE_KIND.quantity}(${VECTOR_NODE.vector}(${TOKEN_KIND.delimiter}:< ${TOKEN_KIND.number}:3.0 ${TOKEN_KIND.delimiter}:, ${TOKEN_KIND.number}:4.0 ${TOKEN_KIND.delimiter}:>) ${NODE_KIND.unit}:N)`,
       )
       // (Where no value can start, < is a comparison.)
       expect(lexed('a < b')).toBe(`${TOKEN_KIND.symbol}:a ${TOKEN_KIND.delimiter}:< ${TOKEN_KIND.symbol}:b`)
@@ -131,7 +140,7 @@ describe('the expression lexer', () => {
     const line = (text: string) => shape(statementNodeOf(encode(text).body[0]).parts)
     expect(line('> V is {{V:4 to mL}}, $x_{{1}}$.')).toBe(
       // (The shape's parts are joined with a space, after the text's own.)
-      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:V is  ${NODE_KIND.value}(${TOKEN_KIND.delimiter}:{{ ${TOKEN_KIND.symbol}:V ${TOKEN_KIND.delimiter}:: ${TOKEN_KIND.number}:4 ${TOKEN_KIND.keyword}:to ${TOKEN_KIND.unit}:mL ${TOKEN_KIND.delimiter}:}}) ${TOKEN_KIND.text}:,  ${TOKEN_KIND.maths}:$x_{{1}}$ ${TOKEN_KIND.text}:.`,
+      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:V is  ${NODE_KIND.value}(${TOKEN_KIND.delimiter}:{{ ${TOKEN_KIND.symbol}:V ${TOKEN_KIND.delimiter}:: ${TOKEN_KIND.number}:4 ${TOKEN_KIND.keyword}:to ${NODE_KIND.unit}:mL ${TOKEN_KIND.delimiter}:}}) ${TOKEN_KIND.text}:,  ${TOKEN_KIND.maths}:$x_{{1}}$ ${TOKEN_KIND.text}:.`,
     )
     // (A formula in text is a module's markup: chemistry's. `$$` is just text, and so is `x_{max}`'s brace.)
     expect(line('> Add {Na^+} to x_{max} for $$5')).toBe(

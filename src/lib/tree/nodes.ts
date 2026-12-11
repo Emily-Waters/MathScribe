@@ -41,7 +41,7 @@ export const isToken = (part: Part): part is Token => 't' in part
  * are no migrations, while MathScribe is a prototype. (Share links hold a
  * sheet's text, not its tree, so they don't depend on the version.)
  */
-export const SCHEMA = { name: 'mathscribe', version: 3 } as const
+export const SCHEMA = { name: 'mathscribe', version: 4 } as const
 
 /** The schema's version as a tree carries it: `mathscribe/3`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`
@@ -97,8 +97,8 @@ export const TOKEN_KIND = {
   number: 'number',
   /** A name, as mathjs reads a symbol: `m`, `v_0`, `θ`. */
   symbol: 'symbol',
-  /** A unit, after a number, `to`, or a name's `:` (`m/s^2`): mathjs's units. */
-  unit: 'unit',
+  /** A word in a unit: `kg`, `s` in `kg/s^2` (a unit node holds them: NODE_KIND.unit). */
+  word: 'word',
   /** An `@` name: a built-in constant or function, `@c`, `@chem.substance`. */
   builtin: 'builtin',
   /** A word with a meaning of its own: mathjs's named delimiters (`to`, `mod`, …) and MathScribe's keywords (`pm`, `return`, …). */
@@ -212,6 +212,11 @@ export const NODE_KIND = {
   // An expression's nodes (lexer.ts).
   /** A number (or a module's value, a vector) with its unit: `5.00 g`. */
   quantity: 'quantity',
+  /**
+   * A unit, after a number, `to`, or a name's `:`, as mathjs's units: its
+   * words, the powers and the marks joining them, `kg*m/s^2`, `J/(mol K)`.
+   */
+  unit: 'unit',
   /** A call: what's called, and its arguments in brackets, `f(x)`, `@chem.substance({H2O})`. */
   call: 'call',
   /**
@@ -236,6 +241,9 @@ export const NODE_KIND = {
 
 /** Whether a kind of node is a call, closed on its line or not: its first part is what it calls. */
 export const isCallKind = (kind: string): boolean => kind === NODE_KIND.call || kind === NODE_KIND.openCall
+
+/** Whether a part is a unit: `m/s^2` after a number, `to` or a name's `:` (NODE_KIND.unit). */
+export const isUnitPart = (part: Part | undefined): part is SyntaxNode => !!part && !isToken(part) && part.kind === NODE_KIND.unit
 
 /** The core's contexts: what a line can be inside, which decides how it's read. */
 export const LINE_CONTEXT = {

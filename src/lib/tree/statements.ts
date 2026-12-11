@@ -31,6 +31,8 @@ export interface PlacedToken {
   readonly token: Token
   readonly line: number
   readonly at: number
+  /** The node it's directly in, if any (a unit's word is in its unit). */
+  readonly parent?: SyntaxNode
 }
 
 /** One thing a sheet says, as one line, over however many lines it's written (see the top of this file). */
@@ -175,14 +177,16 @@ export function sheetStatements(body: readonly SyntaxNode[]): SheetStatement[] {
 
 /** Lines' tokens, at any depth, in order, each where it is in its line. */
 const placed = (lines: readonly SyntaxNode[]): PlacedToken[] =>
-  lines.flatMap((node, line) => tokensOf(node.parts).map(({ token, at }) => ({ token, line, at })))
+  lines.flatMap((node, line) => tokensOf(node.parts).map(({ token, at, parent }) => ({ token, line, at, parent })))
 
 /** A statement's token, as the token itself, with where it is in the sheet's text and which of the statement's lines it's on. */
 export interface SheetToken extends Token {
   readonly at: number
   readonly line: number
+  /** The node it's directly in, if any (a unit's word is in its unit). */
+  readonly parent?: SyntaxNode
 }
 
 /** A statement's tokens (sheetStatements), each where it is in the sheet's text. */
 export const sheetTokens = ({ statement, starts }: SheetStatement): SheetToken[] =>
-  statement.tokens.map(({ token, line, at }) => ({ t: token.t, text: token.text, at: starts[line] + at, line }))
+  statement.tokens.map(({ token, line, at, parent }) => ({ t: token.t, text: token.text, at: starts[line] + at, line, parent }))

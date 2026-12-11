@@ -9,7 +9,7 @@
  */
 import {
   GREEK_CHARS, inClass, isConversionUnit, isToken, isTokenOf, MEMBER_DOT, regex, src, multiply, NODE_KIND, type Part, partBefore, type PartWriter, quantity, type Quantity,
-  quantitySource, ROUND_BRACKETS, textOf, TOKEN_KIND, unitCallSource, unitSource, unitText, openingIndex,
+  quantitySource, ROUND_BRACKETS, textOf, TOKEN_KIND, isUnitPart, unitCallSource, unitSource, unitText, openingIndex,
 } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
 import { speciesUnits } from './species.ts'
@@ -50,7 +50,7 @@ export const CHEM_WRITERS: Readonly<Record<string, PartWriter>> = {
   /** A quantity of a species: `2.0 mol {EDTA}` → (2.0 * unit("mol molEDTA")). (Without one, the core's.) */
   [NODE_KIND.quantity]: ({ part, write }) => {
     if (isToken(part) || !part.parts.some((p) => isTokenOf(p, CHEM_TOKEN.species))) return undefined
-    const unit = part.parts.find((p) => isTokenOf(p, TOKEN_KIND.unit))!
+    const unit = part.parts.find(isUnitPart)!
     const species = part.parts.filter((p) => isTokenOf(p, CHEM_TOKEN.species))
     const source = species.reduce((u, s) => speciesUnitSource(u, formulaOf(s)), unitSource(textOf(unit)))
     return { text: quantitySource(write([part.parts[0]]), source) }
@@ -59,7 +59,7 @@ export const CHEM_WRITERS: Readonly<Record<string, PartWriter>> = {
   [CHEM_TOKEN.species]: ({ part, parts, index, written }) => {
     const before = partBefore(parts, index)
     if (before < 0) return undefined
-    if (isTokenOf(parts[before], TOKEN_KIND.unit) && isConversionUnit(parts, before)) {
+    if (isUnitPart(parts[before]) && isConversionUnit(parts, before)) {
       return { text: unitCallSource(speciesUnitSource(unitSource(textOf(parts[before])), formulaOf(part))), from: before }
     }
     const start = valueStart(parts, before)

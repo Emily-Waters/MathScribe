@@ -19,7 +19,7 @@ import {
   ASSIGN, CARRIED_JOIN, CONSTANT_PRECISION, DOTTED_NAME, MATHJS_DELIMITERS, MATHJS_NAMED_DELIMITERS, NAME, NAME_CHAR, NAME_CHAR_RE, NUMBER, QUOTE, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR,
   SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, UNCERTAINTY_WORDS, regex, scan, src, stringAt,
 } from '../syntax.ts'
-import { FIRST_UNIT, POWER, isUnitName, nextUnit, unitGroupAt } from '../engine/core/literals.ts'
+import { FIRST_UNIT, POWER, UNIT_WORD, isUnitName, nextUnit, unitGroupAt } from '../engine/core/literals.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 
 // ---------------------------------------------------------------------------
@@ -453,6 +453,30 @@ function isWholeUnit(inner: string): boolean {
   return length > 0 && length === inner.trimEnd().length
 }
 
+/**
+ * A unit's text (unitAt's) as a unit node of its atoms: its words, its
+ * powers' numbers, its spaces, and each mark between them (`*`, `/`, `·`, `^`,
+ * a bracket, a power's `-`): `kg*m/s^2` → `kg` `*` `m` `/` `s` `^` `2`.
+ */
+function unitNode(text: string): SyntaxNode {
+  const parts: Part[] = []
+  for (let pos = 0; pos < text.length;) {
+    const spaces = spacesAt(text, pos)
+    const word = spaces ? undefined : sticky(UNIT_WORD_AT, text, pos)
+    const number = spaces || word ? undefined : sticky(NUMBER_AT, text, pos)
+    const atom = spaces ? token(TOKEN_KIND.space, text.slice(pos, pos + spaces))
+      : word ? token(TOKEN_KIND.word, word)
+        : number ? token(TOKEN_KIND.number, number)
+          : token(TOKEN_KIND.delimiter, text[pos])
+    parts.push(atom)
+    pos += atom.text.length
+  }
+  return node(NODE_KIND.unit, parts)
+}
+
+/** A unit's word at a position: `kg`, `µm`. */
+const UNIT_WORD_AT = regex(UNIT_WORD, 'y')
+
 /** Spaces and tabs at a position: their length. */
 const spacesAt = (text: string, pos: number) => LEADING_SPACES.exec(text.slice(pos))![0].length
 
@@ -480,7 +504,7 @@ export function unitPartsAt(text: string, pos: number, end = text.length): Lexed
   const start = pos + (gap[0]?.text.length ?? 0)
   const unit = start < end ? unitAt(text, start) : 0
   if (!unit) return undefined
-  const parts: Part[] = [...gap, token(TOKEN_KIND.unit, text.slice(start, start + unit))]
+  const parts: Part[] = [...gap, unitNode(text.slice(start, start + unit))]
   let at = start + unit
   for (;;) {
     const space = spaceAt(at)
@@ -577,7 +601,7 @@ const CORE_RULES: LexRule[] = [
       const setting = state.lhs && isTokenOf(state.prev, TOKEN_KIND.delimiter, SETTING_MARK)
       if (afterTo || setting) {
         const unit = unitAt(state.text, pos, afterTo)
-        if (unit) return one(token(TOKEN_KIND.unit, state.text.slice(pos, pos + unit)), unit)
+        if (unit) return one(unitNode(state.text.slice(pos, pos + unit)), unit)
       }
       const word = sticky(NAME_AT, state.text, pos)
       if (!word) return undefined

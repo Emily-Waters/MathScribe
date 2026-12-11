@@ -19,6 +19,8 @@ import '../engine/index.ts'
 /** Parts as a short shape: each node as kind(…), each token its text, layout left out. */
 const shape = (parts: readonly Part[]): string => parts.flatMap((p) => {
   if (isToken(p)) return isLayoutKind(p.t) ? [] : [p.text]
+  // (A unit as typed: its atoms are the lexer's, lexer.test.ts.)
+  if (p.kind === NODE_KIND.unit) return [p.parts.map((q) => (isToken(q) ? q.text : '')).join('')]
   return [`${p.kind}(${shape(p.parts)})`]
 }).join(' ')
 
@@ -129,7 +131,6 @@ function written(parts: readonly Part[], bracketed: boolean, inCall = false): st
       else if (p.t === TOKEN_KIND.number) out += String(Number(p.text)) === p.text ? p.text : `lit("${p.text}")`
       // (An `@` name, a constant's precision too, `@G:5`, as one name.)
       else if (p.t === TOKEN_KIND.builtin) out += `builtin__${p.text.slice(1).split('.').join('__').split(':').join('__')}`
-      else if (p.t === TOKEN_KIND.unit) out += 'unit("u")'
       else if (p.t === TOKEN_KIND.keyword && p.text === KEYWORD.pm) out += ' or '
       else if (p.t === TOKEN_KIND.delimiter && p.text === ASSIGN) out += ' == '
       else if (inCall && p.t === TOKEN_KIND.delimiter && p.text === ROW_SEPARATOR) out += SEPARATOR
@@ -141,6 +142,7 @@ function written(parts: readonly Part[], bracketed: boolean, inCall = false): st
       continue
     }
     if (!isCoreKind(p.kind)) out += MODULE_TERM
+    else if (p.kind === NODE_KIND.unit) out += 'unit("u")'
     else if (p.kind === NODE_KIND.quantity) {
       const [number] = p.parts
       out += `(${written([number], bracketed)} * unit("u"))`

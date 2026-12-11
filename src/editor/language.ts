@@ -73,6 +73,8 @@ interface Piece {
   readonly callee?: boolean
   /** In a one-line function's head, `f(x) = …`: what it calls is the function being defined. */
   readonly defines?: boolean
+  /** Part of a unit (its words, powers and marks, coloured as one): `m/s^2`. */
+  readonly unit?: boolean
 }
 
 /** The tokenizer's state, carried from one token (and line) to the next. */
@@ -113,19 +115,18 @@ function startLine(stream: StringStream, state: State): void {
 function piecesOf(line: SyntaxNode): Piece[] {
   const pieces: Piece[] = []
   let end = 0
-  const add = (parts: readonly Part[], call: boolean, head: boolean) => parts.forEach((p, i) => {
-    if (isToken(p)) pieces.push({ t: p.t, end: (end += p.text.length), callee: call && i === 0, defines: head })
+  const add = (parts: readonly Part[], call: boolean, head: boolean, unit: boolean) => parts.forEach((p, i) => {
+    if (isToken(p)) pieces.push({ t: p.t, end: (end += p.text.length), callee: call && i === 0, defines: head, unit })
     // (A one-line function's head, `f(x)` in `f(x) = x^2`: its name is a definition.)
-    else add(p.parts, isCallKind(p.kind), head || p.kind === NODE_KIND.functionHead)
+    else add(p.parts, isCallKind(p.kind), head || p.kind === NODE_KIND.functionHead, unit || p.kind === NODE_KIND.unit)
   })
-  add(line.parts, false, false)
+  add(line.parts, false, false, false)
   return pieces
 }
 
 /** How each of an expression's tokens is coloured (what a call calls, by expressionStyle). */
 const EXPRESSION_STYLE: Readonly<Record<string, Token | null>> = {
   [TOKEN_KIND.number]: TOKEN.number,
-  [TOKEN_KIND.unit]: TOKEN.unit,
   [TOKEN_KIND.symbol]: TOKEN.variable,
   [TOKEN_KIND.builtin]: TOKEN.constant,
   [TOKEN_KIND.keyword]: TOKEN.keyword,
@@ -151,6 +152,7 @@ const BRACKET_AT = regex(src`^[${inClass(...OPENING_BRACKETS, ...CLOSING_BRACKET
 
 /** How an expression's token is coloured. */
 function expressionStyle(piece: Piece, text: string): Token | null {
+  if (piece.unit) return TOKEN.unit
   if (piece.t === TOKEN_KIND.delimiter) {
     if (text === VALUE_BRACES.open || text === VALUE_BRACES.close) return TOKEN.value
     // (Brackets, among the delimiters: the rest are operators.)
@@ -181,7 +183,7 @@ function token(stream: StringStream, state: State): Token | null {
   // (Imported data's rows are rows, whatever's in them: a `#` or `//` in one is the file's.)
   const at = state.says === SAYS.rows ? undefined : pieceAt(state.pieces, stream.pos)
   // An expression's token: coloured as it is, all of it at once.
-  if (at && (expressionStyleOf(at.t) !== undefined || at.t === TOKEN_KIND.delimiter)) {
+  if (at && (at.unit || expressionStyleOf(at.t) !== undefined || at.t === TOKEN_KIND.delimiter)) {
     const text = stream.string.slice(stream.pos, at.end)
     stream.pos = at.end
     return expressionStyle(at, text)

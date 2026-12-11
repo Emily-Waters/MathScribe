@@ -10,13 +10,16 @@
  * A line whose left side is none of these (`x + 1 = 2`, `delta F =`) keeps its
  * tokens as they are. Like the lexer, it depends on the text alone.
  */
-import { APOSTROPHE, ASSIGN, CALL, QUOTE, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL } from '../syntax.ts'
+import { APOSTROPHE, ASSIGN, CALL, IS_NAME, KEYWORD, QUOTE, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL } from '../syntax.ts'
 import { lexExpression, isTokenOf, node, partText as textOf } from './lexer.ts'
-import { NODE_KIND, TOKEN_KIND, builtinName, isBuiltinPart, isToken, type Part, type SyntaxNode } from './nodes.ts'
+import { NODE_KIND, TOKEN_KIND, builtinName, builtinPrecision, isBuiltinPart, isToken, type Part, type SyntaxNode } from './nodes.ts'
 import { matchesDelimiter, splitParts } from './topLevel.ts'
 
 /** `@tuple`, as typed. */
 const TUPLE_CALL = `${SIGIL}${CALL.tuple}`
+
+/** `@import`, as typed. */
+const IMPORT_CALL_NAME = `${SIGIL}${CALL.import}`
 
 /** The kinds of node a line's left side can be. */
 export const TARGET_KINDS: ReadonlySet<string> = new Set([NODE_KIND.assigned, NODE_KIND.functionHead, NODE_KIND.unpack])
@@ -172,6 +175,57 @@ export function soleCall(parts: readonly Part[]): { call: SyntaxNode; callee: st
   const [only, ...rest] = trimmed(parts)
   if (!isCall(only) || rest.length) return undefined
   return { call: only, callee: textOf(only.parts[0]), args: argumentsOf(only).map(textOf).join(''), argList: argumentTexts(only) }
+}
+
+/** An import line, read: its name, if it's given one (`run1` of `run1 = @import("run1.csv")`), and its file's, if it has one chosen. */
+export interface ImportOf {
+  readonly name?: string
+  readonly file?: string
+}
+
+/**
+ * A line's parts as an import line, `@import()` or `run1 = @import("run1.csv")`
+ * (lexLine's: a name is an assigned node), read; undefined if they aren't one.
+ * Its call is `@import` with no precision, its `(` straight after, and nothing
+ * in its brackets but a file's name in quotes, if anything.
+ */
+export function importOf(parts: readonly Part[]): ImportOf | undefined {
+  const all = trimmed(parts)
+  const [first] = all
+  let name: string | undefined
+  let rest = all
+  if (first && !isToken(first) && first.kind === NODE_KIND.assigned) {
+    const [word, ...more] = first.parts
+    if (more.length || !isTokenOf(word, TOKEN_KIND.word) || !IS_NAME.test(textOf(word))) return undefined
+    const after = trimmed(all.slice(1))
+    if (!isTokenOf(after[0], TOKEN_KIND.delimiter, ASSIGN)) return undefined
+    name = textOf(word)
+    rest = trimmed(after.slice(1))
+  }
+  const [call, ...beyond] = rest
+  if (!isCall(call) || beyond.length) return undefined
+  const [callee, open] = call.parts
+  if (!isBuiltinPart(callee) || builtinName(callee) !== IMPORT_CALL_NAME || builtinPrecision(callee)) return undefined
+  if (!isTokenOf(open, TOKEN_KIND.delimiter, ROUND_BRACKETS.open)) return undefined
+  const args = trimmed(argumentsOf(call))
+  if (!args.length) return { name }
+  const [file, ...others] = args
+  if (others.length || !isTokenOf(file, TOKEN_KIND.string)) return undefined
+  const quoted = textOf(file)
+  const inside = quoted.slice(QUOTE.length, -QUOTE.length)
+  if (!quoted.startsWith(QUOTE) || !quoted.endsWith(QUOTE) || quoted.length < 2 * QUOTE.length || inside.includes(QUOTE)) return undefined
+  return { name, file: inside }
+}
+
+/**
+ * A line's parts as a return line, `return z` or `return` alone, read: what it
+ * gives back, as typed (`z`; '' if nothing); undefined if they aren't one.
+ */
+export function returnedOf(parts: readonly Part[]): string | undefined {
+  const [first, ...rest] = trimmed(parts)
+  if (!isTokenOf(first, TOKEN_KIND.keyword, KEYWORD.return)) return undefined
+  if (rest.length && !isSpace(rest[0])) return undefined
+  return rest.map(textOf).join('').trim()
 }
 
 /** A name with its settings and nothing else, `theta:3:deg` (one of an unpacking's names), read; undefined if it isn't one. */

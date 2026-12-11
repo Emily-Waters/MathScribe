@@ -3,18 +3,18 @@
  * its own). The tree says what each line is, and which lines a block holds.
  */
 import {
-  BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_BLOCK, EXACT_SETTING, IMPORT, LATEX_BLOCK, LATEX_OPENER, LAYOUT_STYLE, LAYOUT_SYNTAX, STEPS_SYNTAX, DISPLAY, SIGIL,
-  PARAGRAPH_MARK, COMMENT_START, HEADING_MARK, HEADING_MARKS, KEYWORD, LAYOUTS_IN_PROSE, RETURN_LINE, TITLED_BLOCK, bracesBalance, readTitled, splitNote, titledOpenerText,
+  BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_BLOCK, EXACT_SETTING, LATEX_BLOCK, LAYOUT_STYLE, LAYOUT_SYNTAX, STEPS_SYNTAX, DISPLAY, SIGIL,
+  COMMENT_START, HEADING_MARK, KEYWORD, LAYOUTS_IN_PROSE, TITLED_BLOCK, bracesBalance, readTitled, splitNote, titledOpenerText,
 } from '../syntax.ts'
 import {
   BLOCK_KIND, HEADING_LEVEL, SYMBOL_KIND, type Block, type CalcBlock, type CardBlock, type CardEntry, type DefinedName, type GroupBlock, type HeadingLevel,
   type SectionTitle, type ImportBlock, type LayoutBlock,
 } from '../sheet/blocks.ts'
-import { NODE_KIND, TOKEN_KIND, statementOf } from '../tree/index.ts'
-import { lineShape } from '../tree/shapes.ts'
+import { NODE_KIND, TOKEN_KIND, isToken, statementOf, textOf, type Part, type SyntaxNode } from '../tree/index.ts'
+import { importOf, lineShape, returnedOf } from '../tree/shapes.ts'
 import { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, type FunctionBody } from '../engine/index.ts'
 import { parseConstantDeclaration, readCsv } from './lineSyntax.ts'
-import { NodeReader, SheetWideReader, bodyLines, declaredIn, type Line, type LineContext, type TreeItem } from './reader.ts'
+import { NodeReader, SheetWideReader, bodyLines, declaredIn, openerOf, type Line, type LineContext, type TreeItem } from './reader.ts'
 import { MarkdownReader } from './markdown.ts'
 import type { SheetReader } from './sheetReader.ts'
 
@@ -109,19 +109,33 @@ class ConstantsReader extends SheetWideReader<CardBlock> {
 class HeadingReader extends NodeReader {
   readonly kinds = [NODE_KIND.heading]
 
-  read({ line }: TreeItem, sheet: SheetReader): void {
-    const heading = headingOf(line.trimmed)!
+  read({ node, line }: TreeItem, sheet: SheetReader): void {
+    const heading = headingIn(node)!
     addHeading(sheet, line, heading.level, heading.text)
   }
 }
 
+const isTokenKind = (part: Part | undefined, t: string) => !!part && isToken(part) && part.t === t
 
-/** A line written as a heading, `## Title`: its level and its text (null if it isn't one). */
-function headingOf(trimmed: string): { level: HeadingLevel; text: string } | null {
-  const marks = HEADING_MARKS.exec(trimmed)?.[0]
-  if (!marks) return null
-  return { level: Math.min(marks.length, HEADING_LEVEL.paragraph) as HeadingLevel, text: trimmed.slice(marks.length).trim() }
+/** The text of parts, as typed, without the spaces at its ends. */
+const trimmedText = (parts: readonly Part[]) => parts.map(textOf).join('').trim()
+
+/**
+ * A heading's level and text, from its node's tokens: a heading line's, all
+ * after its `#`s (`## Title`), or a block opener's title after them
+ * (`@scope(## Title) {`); undefined if it has no `#`s.
+ */
+function headingIn(node: SyntaxNode): { level: HeadingLevel; text: string } | undefined {
+  const at = node.parts.findIndex((p) => isTokenKind(p, TOKEN_KIND.marks))
+  if (at < 0) return undefined
+  const after = node.parts.slice(at + 1)
+  const end = after.findIndex((p) => !isTokenKind(p, TOKEN_KIND.title) && !isTokenKind(p, TOKEN_KIND.space))
+  const text = trimmedText(node.kind === NODE_KIND.heading || end < 0 ? after : after.slice(0, end))
+  return { level: Math.min(textOf(node.parts[at]).length, HEADING_LEVEL.paragraph) as HeadingLevel, text }
 }
+
+/** The parts of a node after its first token of a kind (its `>`, its `{`, its `return`). */
+const partsAfter = (node: SyntaxNode, t: string) => node.parts.slice(node.parts.findIndex((p) => isTokenKind(p, t)) + 1)
 
 /** A heading's number, as LaTeX numbers sections and subsections (none for a bold paragraph). */
 function headingNumber(sheet: SheetReader, level: HeadingLevel): string | undefined {
@@ -147,8 +161,8 @@ function addHeading(sheet: SheetReader, line: Line, level: HeadingLevel, text: s
 class TextReader extends NodeReader {
   readonly kinds = [NODE_KIND.paragraph]
 
-  read({ line }: TreeItem, sheet: SheetReader): void {
-    sheet.add({ kind: BLOCK_KIND.text, line: line.number, ...sheet.withValues(line.trimmed.slice(PARAGRAPH_MARK.length).trim()) })
+  read({ node, line }: TreeItem, sheet: SheetReader): void {
+    sheet.add({ kind: BLOCK_KIND.text, line: line.number, ...sheet.withValues(trimmedText(partsAfter(node, TOKEN_KIND.marker))) })
   }
 }
 
@@ -158,7 +172,7 @@ class LatexReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const rest = LATEX_OPENER.exec(line.trimmed)!.groups!.rest.trim()
+    const rest = trimmedText(partsAfter(item.node.kind === NODE_KIND.latex ? item.node : openerOf(item), TOKEN_KIND.blockOpen))
     if (item.node.kind === NODE_KIND.latex) {
       // (Its `}` is the one after the LaTeX's own braces: `\frac{a}{b}` alone isn't closed.)
       const closed = rest.endsWith(BLOCK_CLOSE) && bracesBalance(rest.slice(0, -BLOCK_CLOSE.length))
@@ -188,8 +202,8 @@ class ImportReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const { body, note } = line.parts
-    const imported = IMPORT.exec(body)!.groups!
+    const { note } = line.parts
+    const imported = importOf(openerOf(item).parts)!
     // The rows are the lines straight under it, indented further (the tree's: a blank line ends them).
     const rowLines = item.body.flatMap((b) => b.rows)
     const rows = rowLines.map((r) => r.trimmed)
@@ -246,7 +260,7 @@ class ProseLayoutReader extends NodeReader {
     const style = opener?.style ?? LAYOUT_STYLE.text
     const titlePage = style === LAYOUT_STYLE.titlepage
     // (A text block's title, values and all, from before it, a heading's numbered as one; a title page's is its first line.)
-    const heading = headingOf(titled?.title ?? '')
+    const heading = headingIn(openerOf(item))
     const title = sheet.withValues(heading?.text ?? titled?.title ?? '')
     const section = heading ? { level: heading.level, number: headingNumber(sheet, heading.level) } : undefined
     const display = (opener?.display === DISPLAY.hidden ? opener.display : undefined) ?? sheet.hiddenHere
@@ -424,14 +438,15 @@ class GroupReader extends NodeReader {
     const { body, note } = line.parts
     const titled = readTitled(body)
     if (titled?.name === TITLED_BLOCK.scope) {
-      const heading = headingOf(titled.title)
+      const heading = headingIn(openerOf(item))
       if (heading) openGroup(sheet, line, heading.text, note, { level: heading.level, number: headingNumber(sheet, heading.level) })
       else openGroup(sheet, line, titled.title, note)
     } else {
       // (Its title as written, `# Kinematics` of `# Kinematics {`, for the message; a name after @ isn't one.)
-      const written = (HEADING_MARKS.test(line.trimmed) ? splitNote(line.trimmed).body : body).slice(0, -BLOCK_OPEN.length).trim()
+      const opener = openerOf(item)
+      const written = trimmedText(opener.parts.filter((p) => !isTokenKind(p, TOKEN_KIND.blockOpen)))
       const title = written.startsWith(SIGIL) ? '' : written
-      openGroup(sheet, line, headingOf(title)?.text ?? title, note, undefined,
+      openGroup(sheet, line, (title && headingIn(opener)?.text) ?? title, note, undefined,
         `A block is opened with ${SIGIL}${TITLED_BLOCK.scope}: ${titledOpenerText(TITLED_BLOCK.scope, title || SCOPE_TITLE_EXAMPLE)}, or ${titledOpenerText(TITLED_BLOCK.scope)} for one without a title.`)
     }
     readBody(item, sheet)
@@ -544,7 +559,7 @@ class Written {
       if (kind === NODE_KIND.block) {
         const written = readTitled(body)?.title ?? ''
         return [{
-          kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: headingOf(written)?.text ?? written, note,
+          kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: headingIn(openerOf(item))?.text ?? written, note,
           children: this.blocks(item.body), locals: [],
         }]
       }
@@ -552,7 +567,7 @@ class Written {
         kind: BLOCK_KIND.calc, line: line.number, source: body, note, tex, error: error ?? (this.after ? AFTER_RETURN : undefined),
       })
       if (kind === NODE_KIND.functionReturn) {
-        const returned = returnedBy(body)
+        const returned = returnedBy(item.node)
         if (item !== this.returns) return [shown('', NESTED_RETURN)]
         const block = returned ? shown(`${this.signature} = ${this.sheet.calc.writtenTex(returned, this.head)}`) : shown('', RETURN_WITHOUT_VALUE)
         this.after = true
@@ -565,7 +580,7 @@ class Written {
 }
 
 /** What a return line gives back, as typed: `z` of `return z` ('' if it says nothing). */
-const returnedBy = (body: string) => RETURN_LINE.exec(body)?.groups?.value?.trim() ?? ''
+const returnedBy = (node: SyntaxNode) => returnedOf(node.parts) ?? ''
 
 /** What's said of a return line that isn't its function's block's own line (in a block inside it). */
 const NESTED_RETURN = `${KEYWORD.return} goes on a line of the function's block itself, not in a block inside it.`
@@ -603,7 +618,7 @@ class CalcReader extends NodeReader {
     const open = sheet.open.at(-1)
     const { calls, ...result } = node.kind !== NODE_KIND.functionReturn ? sheet.calc.evaluate(body, ...settings)
       // (A return line counts on its function's block's own lines in a call, not in a block inside it, nor elsewhere.)
-      : open && open === sheet.functionCall ? sheet.calc.returnLine(returnedBy(body), ...settings)
+      : open && open === sheet.functionCall ? sheet.calc.returnLine(returnedBy(node), ...settings)
         : { tex: '', error: RETURN_OUTSIDE }
     const into = open?.children ?? sheet.root
     // (Each call's block is titled by the call, and goes to the line it's on.)

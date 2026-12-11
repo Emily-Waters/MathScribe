@@ -14,7 +14,6 @@
  *   settings.ts   what follows a `:`, display names, uncertainty and series words
  *   text.ts       comments, and markup in text: subscripts, {{values}}, $maths$
  *   blocks.ts     braces, @latex { }, the import line, indentation
- *   functions.ts  a function's block, f(x, y) = { … }, and its return line
  *   constants.ts  @constants { }, @c as written, sheet-wide declarations
  *   notes.ts      the note after a line, `// weight`
  *   scan.ts       a line scanned once: its strings, its note, which bracket closes which
@@ -31,7 +30,6 @@ export * from './syntax/greek.ts'
 export * from './syntax/settings.ts'
 export * from './syntax/text.ts'
 export * from './syntax/blocks.ts'
-export * from './syntax/functions.ts'
 export * from './syntax/constants.ts'
 export * from './syntax/notes.ts'
 export * from './syntax/scan.ts'

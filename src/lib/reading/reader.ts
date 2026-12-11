@@ -11,7 +11,7 @@
  */
 import { indentOf, splitNote, type Display, type Notation, type SplitLine, type StepsChain } from '../syntax.ts'
 import type { Block } from '../sheet/blocks.ts'
-import { NODE_KIND, type SyntaxNode } from '../tree/index.ts'
+import { NODE_KIND, blockParts, statementNodeOf, type SyntaxNode } from '../tree/index.ts'
 import type { SheetReader } from './sheetReader.ts'
 
 /** A line of the sheet, where it is. */
@@ -93,6 +93,9 @@ export const declaredIn = (outer: LineContext, declared: Partial<LineContext>): 
   notation: declared.notation ?? outer.notation,
   steps: declared.steps ? [...outer.steps, ...declared.steps] : outer.steps,
 })
+
+/** A block's opener: the node of its first line, `@scope(## Kinematics) {` (its tokens: its name, title, `{`). */
+export const openerOf = (item: TreeItem): SyntaxNode => statementNodeOf(blockParts(item.node).head)
 
 /** A block's body as lines: each line's item's, blank ones too, comments left out. */
 export const bodyLines = (item: TreeItem): Line[] =>

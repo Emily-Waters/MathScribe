@@ -4,7 +4,7 @@
  * and indentation. (`@layout`'s
  * blocks are in layout.ts, `@constants { }` in constants.ts.)
  */
-import { CALL, LEADING_SPACES, MEMBER_DOT, NAME, NAME_CHAR, NAMED, SIGIL, builtinOpening } from './lexical.ts'
+import { CALL, LEADING_SPACES, MEMBER_DOT, NAME, NAME_CHAR, SIGIL, builtinOpening } from './lexical.ts'
 import { inClass, lit, named, optional, regex, src, words, type Piece, type WordOf } from './patterns.ts'
 import { CURLY_BRACKETS, QUOTE, ROUND_BRACKETS } from './punctuation.ts'
 
@@ -117,13 +117,6 @@ export const closesLatex = (line: string) => line.trim() === BLOCK_CLOSE
 
 /** An import's call, `@import()` or `@import("run1.csv")`, anywhere in a line (its group: file, the file's name). */
 const IMPORT_BRACKETS = src`${builtinOpening(CALL.import)}\s*${optional(src`${QUOTE}${named('file', src`[^${inClass(QUOTE)}]*`)}${QUOTE}`)}\s*${lit(CLOSE)}`
-
-/**
- * An import line: `@import()` (no file chosen yet) or `@import("run1.csv")`,
- * with the file's rows indented under it; or a named one, `run1 = @import(…)`,
- * whose columns are run1.t, run1.x (its groups: name, if any, and file).
- */
-export const IMPORT = regex(src`^${NAMED}?${IMPORT_BRACKETS}$`)
 
 /** An import's call in a line, for the editor's file button (its group: file). */
 export const IMPORT_CALL = regex(IMPORT_BRACKETS)

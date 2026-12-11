@@ -3,8 +3,8 @@
  * other pattern is built from, so a change to what a name looks like is made
  * once, here.
  */
-import { lit, named, regex, src, words, type WordOf } from './patterns.ts'
-import { ASSIGN, ROUND_BRACKETS, SQUARE_BRACKETS } from './punctuation.ts'
+import { lit, regex, src, words, type WordOf } from './patterns.ts'
+import { ROUND_BRACKETS, SQUARE_BRACKETS } from './punctuation.ts'
 
 /** The end of a line, as text is split into lines for editing: `\n`, or `\r\n`. (The tree's own reading takes a lone `\r` too: tree/lines.ts.) */
 export const NEWLINE = regex(src`\r?\n`)
@@ -74,9 +74,6 @@ const opening = (call: string) => src`${call}\s*${lit(ROUND_BRACKETS.open)}`
 
 /** A built-in call, up to its opening bracket: `@table (` (for building patterns). */
 export const builtinOpening = (call: string) => opening(`${SIGIL}${call}`)
-
-/** `name = ` before a call that can be named: `p = @plot(…)` (its group: name). */
-export const NAMED = src`(?:${named('name', NAME)}\s*${ASSIGN}\s*)`
 
 /** Between a namespace and its member, as typed: a.x_1. */
 export const MEMBER_DOT = '.'

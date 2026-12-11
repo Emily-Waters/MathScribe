@@ -3,12 +3,12 @@
  * is offered them (after any module's), as the reading layer reads them.
  */
 import {
-  BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_OPENER, IMPORT, LATEX_OPENER, PARAGRAPH_MARK, PROSE_LAYOUTS, RETURN_LINE, TITLED_BLOCK, readTitled,
+  BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_OPENER, LATEX_OPENER, PARAGRAPH_MARK, PROSE_LAYOUTS, TITLED_BLOCK, readTitled,
 } from '../syntax.ts'
 import { HEADING_MARKS, LAYOUT_SYNTAX, STEPS_SYNTAX, splitNote } from '../syntax.ts'
 import { BODY_END, CONTENT, GRAMMAR_CORE, declareContexts, declareLineSyntaxes, type LineSyntax } from './grammar.ts'
 import { LINE_CONTEXT, NODE_KIND } from './nodes.ts'
-import { lineShape } from './shapes.ts'
+import { importOf, lexLine, lineShape, returnedOf } from './shapes.ts'
 
 // (A heading's `#`s at the start of a line are the language's: syntax/text.ts.)
 export { HEADING_MARKS }
@@ -48,7 +48,7 @@ const SYNTAXES: LineSyntax[] = [
   { kind: NODE_KIND.latex, contexts: SHEET, content: CONTENT.rawOpener, matches: (trimmed) => LATEX_OPENER.test(trimmed) },
   {
     kind: NODE_KIND.importLine, contexts: SHEET, content: CONTENT.expression,
-    matches: (_, split) => IMPORT.test(split().body),
+    matches: (_, split) => importOf(lexLine(split().body)) !== undefined,
     opens: { node: NODE_KIND.import, context: LINE_CONTEXT.data, ends: BODY_END.indent },
   },
   { kind: NODE_KIND.blockCloser, contexts: SHEET, content: CONTENT.noted, matches: (_, split) => split().body === BLOCK_CLOSE },
@@ -91,7 +91,7 @@ const SYNTAXES: LineSyntax[] = [
     opens: { node: NODE_KIND.block, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
   // (What a function gives back, `return z`; anywhere else, its reader says it belongs in a function.)
-  { kind: NODE_KIND.functionReturn, contexts: SHEET, content: CONTENT.expression, matches: (_, split) => RETURN_LINE.test(split().body) },
+  { kind: NODE_KIND.functionReturn, contexts: SHEET, content: CONTENT.expression, matches: (_, split) => returnedOf(lexLine(split().body)) !== undefined },
 ]
 
 /** A heading line's body, after its `#`s and before its note: `# Kinematics {  // part 1` → `Kinematics {`. */

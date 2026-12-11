@@ -461,10 +461,16 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       clearer, though, and step 3 changes the nodes they walk. A context on
       `tokensOf` alone would serve two, too few to earn it.
 - [ ] `[high]` **4. Line kinds, prose markup and values from tokens.**
-      - 4a. The core's and modules' `LineSyntax.matches` read the scanned
-        line; the readers read the node's tokens (`marks`, `title`,
-        `blockName`, `comment`) instead of `splitNote`, `HEADING_MARKS`,
-        `LATEX_OPENER`, `IMPORT` and `RETURN_LINE` on its text.
+      - 4a-ii. (4a, readers on node tokens, is done.) What still reads a
+        line's text: the matchers that decide how a line is scanned (a
+        heading's `#`s, a paragraph's `>`, `@latex {`, an opener's `{`,
+        `readTitled`, `LAYOUT_SYNTAX`, `STEPS_SYNTAX`, `CONSTANTS_OPENER`,
+        modules'), since a line's kind decides its scanning mode, so they
+        can't read tokens that mode makes; a line's note (`Line.parts`,
+        `splitNote`) where the entry's `note` token holds it; the readers'
+        `readTitled` (the opener's `blockName` and `title`); and declarations'
+        `splitNote` over every line's text before reading. Decide whether a
+        first scan, before the kind, reads the marks a kind is told by.
       - 4b. Prose markup as tokens and nodes: emphasis marks, paired by the
         parser (the nesting rules `textSegments.ts` has now); links; bullets
         and headings in `@text`. `textSegments.ts`, `reading/markdown.ts` and

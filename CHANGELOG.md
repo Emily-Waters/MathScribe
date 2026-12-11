@@ -219,6 +219,28 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   each case after what's carried as the lines joined read, and shows an
   opener left open stays stray.
 
+- [x] **4a. Readers read the node's tokens** (2026-12-10, from `TOKENS.md`,
+      step 4): The core's and modules' `LineSyntax.matches` read the scanned
+      line; the readers read the node's tokens (`marks`, `title`,
+      `blockName`, `comment`) instead of `splitNote`, `HEADING_MARKS`,
+      `LATEX_OPENER`, `IMPORT` and `RETURN_LINE` on its text.
+  Resolved, in part (the rest is 4a-ii, in `TOKENS.md`): a heading's level
+  and text come from its node's `marks` and what follows them, or an opener's
+  `title` after them (`headingIn`, for headings, `@scope(## Box) {`, `# K {`,
+  `@text(## …) {` and a function's blocks); a paragraph's text is what follows
+  its `marker`; one-line LaTeX is what follows its `blockOpen`; a block's title
+  as written (for the message on `# K {`) is its opener's tokens but its `{`
+  (`openerOf`, in reader.ts). An import line and a return line are read from
+  the line's tokens (`importOf`, `returnedOf` in shapes.ts), by both their
+  matchers (on `lexLine` of the body, the same tokens the line is read to) and
+  their readers, so `IMPORT`, `NAMED`, `RETURN_LINE` and `syntax/functions.ts`
+  are gone. Side by side first: every corpus sheet, and 6 cut-short copies of
+  each, plus sheets of edge cases (headings with values, `@scope(#)`, `{`
+  alone, `@latex {x}` unclosed, `return = 3`, named and unnamed imports) read
+  to the same blocks as before, but one: `@import ("b.csv")`, with a space
+  before its `(`, isn't a call in the tree (as no other `@` call is), so it's
+  now a calculation saying how to write an import, not an import.
+
 - [x] **3. The lexer split into scanner and parser** (2026-12-10, from
       `TOKENS.md`; the schema's version goes up, with no migration), in
       parts: 3a, calls and open calls made by the parser; 3b, units as

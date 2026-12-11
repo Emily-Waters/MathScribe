@@ -41,6 +41,30 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   lexer's `opensBracket`/`closesBracket` (only the brackets that carry a line
   on). The whole suite and the golden tests pass unchanged.
 
+- [x] **2. One scanner for quotes, comments and brackets** (2026-12-10, from
+      `TOKENS.md`): Replace `noteStart`, the lexer's `closingBracket`,
+      `settingParts`, `listOpening` and `vectorEnd` with reading of tokens.
+      Behaviour changes only for an escaped quote: fixes `x = "a\"b // c"  //
+      note` (note cut inside the string) and `f("a\")", 2)` (the call ending at
+      the escaped quote).
+  Resolved: `src/lib/syntax/scan.ts` scans a text once (cached by its text,
+  as the lexer's expressions are) for its strings, its note and which bracket
+  closes which, and every one of those readers asks it: a line's note
+  (`readNoted`), a call's `)` (`closingBracket`), settings' commas
+  (`settingParts`), a series' `[` (`listOpening`: `scan(text).opening`) and a
+  vector's `>` (`vectorEnd`, `vectorPending`, now skipping strings). A string
+  is one pattern, `stringAt` (`STRING_ESCAPE` named in punctuation.ts), which
+  the lexer's string rule reads by too. Each kind of bracket pairs with its
+  own, as the call's and the series' readers did. Run side by side over the
+  whole suite first (~390,000 readings): the golden tests unchanged; the
+  differences were the two escaped quotes (now fixed, with tests in
+  `scan.test.ts`) and a `"` that nothing closes, in the fuzzed and source-file
+  expressions. Such a quote had been a string to the line's end for the
+  note's, the settings' and the series' readers, but a stray character for the
+  lexer; it's now a stray character for all of them, so `x = "a  // b` has a
+  note (decided in `TOKENS.md`). The scanner works on text, not yet tokens:
+  step 3 makes its strings, notes and brackets the scanner's tokens.
+
 - [x] **The syntax tree and semantic layer** (2026-11-28, Emily;
       design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).
       The whole sheet as one lossless tree (text → tree → text exact, half-typed

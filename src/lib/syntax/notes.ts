@@ -4,8 +4,8 @@
  * text.ts.) How a line is shown is set by the `@layout` block around it.
  */
 import { words, type WordOf } from './patterns.ts'
-import { QUOTE } from './punctuation.ts'
 import { COMMENT_START } from './text.ts'
+import { scan } from './scan.ts'
 
 /** Where a note starts: the line's first `//` outside a quoted string (`@import("http://…")` keeps its own). */
 const NOTE_MARK = COMMENT_START
@@ -33,23 +33,13 @@ export interface NotedLine extends SplitLine {
   pieces: readonly NotedPiece[]
 }
 
-/** Where a line's note starts: its first `//` outside quotes (-1 if it has none). */
-function noteStart(text: string): number {
-  let quoted = false
-  for (let i = 0; i < text.length; i++) {
-    if (text[i] === QUOTE) quoted = !quoted
-    else if (!quoted && text.startsWith(NOTE_MARK, i)) return i
-  }
-  return -1
-}
-
 /**
  * A line read for its body and note, in one pass: `F = m * a  // weight` →
  * body `F = m * a`, note `weight`. (The tree's tokens for the line are its
  * pieces: tree/lines.ts.)
  */
 export function readNoted(text: string): NotedLine {
-  const noteAt = noteStart(text)
+  const { noteAt } = scan(text)
   const bodyEnd = noteAt < 0 ? text.length : noteAt
   const pieces: NotedPiece[] = []
   if (bodyEnd > 0) pieces.push({ kind: NOTED_PIECE.body, start: 0, end: bodyEnd })

@@ -6,8 +6,8 @@
  * `@table { … }`, its lines each a row of cells.
  */
 import {
-  BODY_END, CONTENT, LEADING_SPACES, LINE_CONTEXT, type LexRule, MEMBER_INDEX, type ModuleGrammar, NAME_CHAR_RE, QUOTE, SIGIL, closesBracket, token,
-  TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, type TokenKindSpec, ownedKinds, unitPartsAt,
+  BODY_END, CONTENT, LEADING_SPACES, LINE_CONTEXT, type LexRule, MEMBER_INDEX, type ModuleGrammar, NAME_CHAR_RE, SIGIL, closesBracket, token,
+  TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, type TokenKindSpec, ownedKinds, scan, unitPartsAt,
 } from '../../lib/plugin.ts'
 import { SERIES_CALL, SETTINGS_START, SPREAD, TYPED_TABLE_OPENER } from './syntax.ts'
 import { SERIES_FORMAT_RULES } from './tidy.ts'
@@ -55,17 +55,9 @@ const SETTINGS_RULE: LexRule = {
   },
 }
 
-/** Where the `[` that the `]` at `close` closes is in `text`, back from it (a bracket in a label in quotes isn't one); -1 if none. */
+/** Where the `[` that the `]` at `close` closes is in `text` (scan: a bracket in a label in quotes isn't one); -1 if none. */
 function listOpening(text: string, close: number): number {
-  let depth = 0
-  let quoted = false
-  for (let i = close; i >= 0; i--) {
-    if (text[i] === QUOTE) quoted = !quoted
-    if (quoted) continue
-    if (text[i] === MEMBER_INDEX.close) depth++
-    else if (text[i] === MEMBER_INDEX.open && --depth === 0) return i
-  }
-  return -1
+  return scan(text).opening(close)
 }
 
 /**

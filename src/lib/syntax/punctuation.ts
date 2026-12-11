@@ -56,5 +56,8 @@ export const ROW_SEPARATOR = ';'
 /** Around quoted text: a label, `"KBr, solid"`, a setting's value, `title "Run 1"`. */
 export const QUOTE = '"'
 
+/** Before a character in quoted text that's taken as it is, not as the text's end: `"Mass of \"A\""`. */
+export const STRING_ESCAPE = '\\'
+
 /** mathjs's other quote, which a sheet doesn't use for its labels: `'text'`. */
 export const APOSTROPHE = "'"

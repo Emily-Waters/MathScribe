@@ -16,6 +16,7 @@
  */
 import { inClass, regex, src } from '../syntax/patterns.ts'
 import { QUOTE, SEPARATOR } from '../syntax/punctuation.ts'
+import { scan } from '../syntax/scan.ts'
 import { RANGE_DASH } from '../syntax/settings.ts'
 
 /** A run of spaces, to split at; and every one, to tidy. */
@@ -42,17 +43,16 @@ export const tidySetting = (part: string) => part.trim().replace(ALL_SPACE, ' ')
 
 /** Settings text split into its settings, tidied (and empty ones left out), but not at a comma inside a quoted value. */
 export function settingParts(text: string | undefined): string[] {
+  const all = text ?? ''
+  const { inString } = scan(all)
   const parts: string[] = []
-  let current = ''
-  let quoted = false
-  for (const c of text ?? '') {
-    if (c === QUOTE) quoted = !quoted
-    if (c === SETTINGS_SEPARATOR && !quoted) {
-      parts.push(current)
-      current = ''
-    } else current += c
+  let from = 0
+  for (let i = 0; i < all.length; i++) {
+    if (all[i] !== SETTINGS_SEPARATOR || inString(i)) continue
+    parts.push(all.slice(from, i))
+    from = i + 1
   }
-  parts.push(current)
+  parts.push(all.slice(from))
   return parts.map(tidySetting).filter(Boolean)
 }
 

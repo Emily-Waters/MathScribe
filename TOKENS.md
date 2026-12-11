@@ -398,6 +398,10 @@ does with a formula works from one reading of it.
   inside text wherever text is (principle 7), never a special case of prose.
 - **A module's kind can build on another kind** (2026-12-10): its owner
   overrides what differs and inherits the rest (Ownership: Asking an owner).
+- **A `"` that nothing closes is a stray character** (2026-12-10, step 2),
+  for every reader, as the lexer already read it: not a string running to
+  the line's end. So `x = "a  // b` has a note, `b`, and brackets after it
+  still pair. (A later line's `"` can still close it: `LexRule.pending`.)
 - **A module declares its parts as classes** (2026-12-10): every kind of part
   (token, node, line, member, block, setting, unit, …) is a class, and a module
   lists instances of them in `parts()` (Declaring a module's parts). Tokens
@@ -408,7 +412,27 @@ does with a formula works from one reading of it.
 
 ## Open questions
 
-None at the moment.
+- **Existing parsers: to talk over, not yet to implement** (2026-12-10). A
+  first look (from what's known of each, without a spike) found none that
+  could replace ours outright: the fast, incremental, error-tolerant ones
+  (Lezer, tree-sitter) compile their grammars ahead of time, so modules
+  couldn't add rules as they're installed; the ones that take grammars at
+  runtime lack error recovery (Ohm) or incremental reading and a lossless tree
+  (Chevrotain); and each would still need converting to our plain, owned
+  tree, while parsing is the smaller part of these steps. Worth discussing:
+  - **Lezer for the editor:** CodeMirror takes a custom `Parser`, so our tree
+    could be handed to it as a Lezer `Tree`, replacing `StreamLanguage` in
+    `src/editor/language.ts` (which lexes the text again by its own rules);
+    highlighting, folding and bracket matching would then come from the tree
+    the engine reads. Natural after step 4.
+  - **Ideas to borrow, not code:** Chevrotain's lexer modes (step 2),
+    Ohm's grammar inheritance and its meaning kept apart from its grammar
+    (step 6), Lezer's `parseMixed` for one language inside another (step 4c),
+    rust-analyzer's red/green tree for a parent's context on demand (the
+    walker, after step 3).
+  - **A spike, if evidence is wanted:** Chevrotain and Lezer each reading
+    expressions from the golden corpus, compared on exact text, half-typed
+    lines and a module's extension.
 
 ## Steps
 
@@ -416,14 +440,10 @@ Each step is behaviour-neutral unless it says otherwise: the golden tests prove
 outputs unchanged, a step that swaps one way of reading for another runs both
 side by side over the whole suite first, and we check in between steps.
 
-Step 1 (token properties, one traversal, owners' prefixes) is done: see
-`CHANGELOG.md`, "Tokens and the tree".
+Steps 1 (token properties, one traversal, owners' prefixes) and 2 (one
+scanner for quotes, comments and brackets) are done: see `CHANGELOG.md`,
+"Tokens and the tree".
 
-- [ ] `[high]` **2. One scanner for quotes, comments and brackets.** Replace
-      `noteStart`, the lexer's `closingBracket`, `settingParts`, `listOpening`
-      and `vectorEnd` with reading of tokens. Behaviour changes only for an
-      escaped quote: fixes `x = "a\"b // c"  // note` (note cut inside the
-      string) and `f("a\")", 2)` (the call ending at the escaped quote).
 - [ ] `[high]` **3. The lexer split into scanner and parser** (the schema's
       version goes up, with no migration), in parts:
       - 3a. Calls and open calls made by the parser.

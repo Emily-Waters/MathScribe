@@ -16,7 +16,7 @@
  */
 import {
   ASSIGN, CARRIED_JOIN, CONSTANT_PRECISION, DOTTED_NAME, MATHJS_DELIMITERS, MATHJS_NAMED_DELIMITERS, NAME, NAME_CHAR, NAME_CHAR_RE, NUMBER, QUOTE, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR,
-  SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, UNCERTAINTY_WORDS, inClass, regex, src,
+  SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, UNCERTAINTY_WORDS, regex, scan, src, stringAt,
 } from '../syntax.ts'
 import { FIRST_UNIT, POWER, isUnitName, nextUnit, unitGroupAt } from '../engine/core/literals.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
@@ -335,16 +335,8 @@ export const isTokenOf = (part: Part | undefined, t: string, text?: string): boo
 
 /** The index of the bracket closing the one opened at `open` (-1 if none does, before `end`). */
 export function closingBracket(text: string, open: number, end: number): number {
-  let depth = 0
-  let quoted = false
-  for (let i = open; i < end; i++) {
-    const c = text[i]
-    if (c === QUOTE) quoted = !quoted
-    if (quoted) continue
-    if (c === OPEN) depth++
-    else if (c === CLOSE && --depth === 0) return i
-  }
-  return -1
+  const close = scan(text).closing(open)
+  return close < end ? close : -1
 }
 
 /**
@@ -467,8 +459,6 @@ const NAME_AT = regex(NAME, STICKY)
 const BUILTIN_AT = regex(src`${SIGIL}${DOTTED_NAME}`, STICKY)
 /** A constant's precision after its name: `@c:4`, `@c:exact`. */
 const PRECISION_AT = regex(CONSTANT_PRECISION, STICKY)
-/** A label in quotes, as mathjs reads a string (`\"` inside it). */
-const STRING_AT = regex(src`${QUOTE}(?:[^${inClass(QUOTE)}\\]|\\.)*${QUOTE}`, STICKY)
 /** Words with a meaning of their own: mathjs's named delimiters, MathScribe's keywords, and `delta F`. */
 const KEYWORDS: ReadonlySet<string> = new Set<string>([...MATHJS_NAMED_DELIMITERS, ...KEYWORD.words, ...UNCERTAINTY_WORDS])
 /** A word ends here (no more name characters after it). */
@@ -491,11 +481,11 @@ const CORE_RULES: LexRule[] = [
   {
     describes: 'a label in quotes, as a mathjs string: "Mass of {Na^+}"',
     read: (pos, { text }) => {
-      const s = sticky(STRING_AT, text, pos)
-      return s ? one(token(TOKEN_KIND.string, s), s.length) : undefined
+      const length = stringAt(text, pos)
+      return length ? one(token(TOKEN_KIND.string, text.slice(pos, pos + length)), length) : undefined
     },
     // (A quote with none after it to close it: a later line's can.)
-    pending: (text, pos) => text[pos] === QUOTE && !sticky(STRING_AT, text, pos),
+    pending: (text, pos) => text[pos] === QUOTE && !stringAt(text, pos),
   },
   {
     describes: 'a number, as mathjs reads one; with a unit after it, a quantity: 5.00 g',

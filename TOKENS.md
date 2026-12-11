@@ -402,6 +402,23 @@ does with a formula works from one reading of it.
   for every reader, as the lexer already read it: not a string running to
   the line's end. So `x = "a  // b` has a note, `b`, and brackets after it
   still pair. A later line's `"` doesn't close it either (3e-ii).
+- **A line's kind is told from its text, scanned once** (2026-12-10, step
+  4a-ii): which kind a line is decides how it's scanned (a heading's text,
+  raw LaTeX, an expression), so the matchers read the line before its tokens
+  exist: its start (a heading's `#`s, a paragraph's `>`, `@latex {`) and its
+  body and note as the scanner splits them (`split()`, syntax/scan.ts), with
+  patterns named in syntax files. Scanning every line as an expression first,
+  to tell its kind from those tokens, would read most lines twice, two ways.
+  Matchers that need what a line says read its tokens (`lexLine`: an import,
+  a return line), and everything after the kind reads the node's tokens.
+  Decided with Emily, over two others: an expression scan of every line
+  first (each read twice, the first reading wrong for all but calculations),
+  and a first scan of a line's leading tokens only, kept in the tree (step
+  6c). The two readings, the matchers' and the tokens', are kept agreeing by
+  `tree/lineKinds.test.ts`: over the corpus, cut short too, each line has the
+  tokens its kind is read by, every opener of a block ended by a brace ends
+  with its `{`, and no other line has a heading's `#`s, a `>`, a block's name
+  or its braces.
 - **A line is read alone** (2026-12-10, step 3e-ii): a string, a species
   and a vector are each written on one line (one a line leaves open is a
   stray character, a later line doesn't close it); a continued line is read
@@ -461,16 +478,6 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       clearer, though, and step 3 changes the nodes they walk. A context on
       `tokensOf` alone would serve two, too few to earn it.
 - [ ] `[high]` **4. Line kinds, prose markup and values from tokens.**
-      - 4a-ii. (4a, readers on node tokens, is done.) What still reads a
-        line's text: the matchers that decide how a line is scanned (a
-        heading's `#`s, a paragraph's `>`, `@latex {`, an opener's `{`,
-        `readTitled`, `LAYOUT_SYNTAX`, `STEPS_SYNTAX`, `CONSTANTS_OPENER`,
-        modules'), since a line's kind decides its scanning mode, so they
-        can't read tokens that mode makes; a line's note (`Line.parts`,
-        `splitNote`) where the entry's `note` token holds it; the readers'
-        `readTitled` (the opener's `blockName` and `title`); and declarations'
-        `splitNote` over every line's text before reading. Decide whether a
-        first scan, before the kind, reads the marks a kind is told by.
       - 4b. Prose markup as tokens and nodes: emphasis marks, paired by the
         parser (the nesting rules `textSegments.ts` has now); links; bullets
         and headings in `@text`. `textSegments.ts`, `reading/markdown.ts` and
@@ -488,7 +495,11 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         give (step 6).
 - [ ] `[medium]` **5. Settings and targets as nodes.** `Target.settings`
       becomes setting nodes (sig figs, a unit, notation, a label, a template, a
-      module's); `declarationOf` reads them, not strings by regex.
+      module's); `declarationOf` reads them, not strings by regex. So do a
+      sheet-wide declaration's (`@c:4`, `parseConstantDeclaration`, read over
+      every line's text with `splitNote` before the sheet is read), and a
+      layout's and steps' openers' members (`LAYOUT_SYNTAX`, `STEPS_SYNTAX` on
+      the opener's text: its `blockName` is one token, `@layout.list`).
 - [ ] `[medium]` **6. A module's parts as classes, answering by kind**
       (Declaring a module's parts), in parts:
       - 6a. `TokenKind` and `NodeKind` classes and `EngineModule.parts()`: a
@@ -503,7 +514,14 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       - 6c. The other kinds of part as classes: `LineKind` (`syntaxes`,
         `contexts`), `BlockKind`, `FigureKind`, `Setting`, `Unit`,
         `MathsFunction`, `Topic`; `Member`s, `LineForm`s and `LineStep`s listed
-        in `parts()` too.
+        in `parts()` too. A `LineKind` is told by its leading tokens, made by
+        a first scan of only those (a heading's `#`s, a `>`, a block's `@`
+        name and its `(…)`, a trailing `{`) and kept in its node, so the kind
+        and its tokens come from one reading: the matchers' patterns on the
+        text go (`HEADING_MARKS` twice, `TITLED_HEAD` in `readTitled` and
+        `openerBody`), and a module declares the tokens its kind starts with.
+        (What a leading token can't tell, a function's head, a layout's
+        members, stays its kind's own check.)
       - 6d. `EngineModule`'s remaining hooks moved onto the part they're about
         (`subscriptTex`, `labelUnitTex`, `memberTex`, `functionTex`,
         `isLabelUnit`, `constantValue`, …); what stays says why. The line's

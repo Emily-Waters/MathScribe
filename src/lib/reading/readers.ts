@@ -4,7 +4,7 @@
  */
 import {
   BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_BLOCK, EXACT_SETTING, LATEX_BLOCK, LAYOUT_STYLE, LAYOUT_SYNTAX, STEPS_SYNTAX, DISPLAY, SIGIL,
-  COMMENT_START, HEADING_MARK, KEYWORD, LAYOUTS_IN_PROSE, TITLED_BLOCK, bracesBalance, readTitled, splitNote, titledOpenerText,
+  COMMENT_START, HEADING_MARK, KEYWORD, LAYOUTS_IN_PROSE, TITLED_BLOCK, bracesBalance, splitNote, titledOpenerText, type TitledOpener,
 } from '../syntax.ts'
 import {
   BLOCK_KIND, HEADING_LEVEL, SYMBOL_KIND, type Block, type CalcBlock, type CardBlock, type CardEntry, type DefinedName, type GroupBlock, type HeadingLevel,
@@ -134,6 +134,23 @@ function headingIn(node: SyntaxNode): { level: HeadingLevel; text: string } | un
   return { level: Math.min(textOf(node.parts[at]).length, HEADING_LEVEL.paragraph) as HeadingLevel, text }
 }
 
+/**
+ * A titled block's opener, `@scope(## Kinematics) {` or `@text {`, read from
+ * its tokens: which block (its `blockName`), and its title as written between
+ * its brackets (`## Kinematics`; '' without one); undefined if it isn't one.
+ */
+function titledIn(opener: SyntaxNode): TitledOpener | undefined {
+  const said = opener.parts.filter((p) => !isTokenKind(p, TOKEN_KIND.space))
+  const [named, ...rest] = said
+  const name = named && isTokenKind(named, TOKEN_KIND.blockName) ? textOf(named).slice(SIGIL.length) : ''
+  if (!TITLED_BLOCK.has(name) || !isTokenKind(rest.at(-1), TOKEN_KIND.blockOpen)) return undefined
+  const between = rest.slice(0, -1)
+  if (!between.length) return { name, title: '' }
+  const [open, close] = [between[0], between.at(-1)]
+  if (between.length < 2 || !isTokenKind(open, TOKEN_KIND.delimiter) || !isTokenKind(close, TOKEN_KIND.delimiter)) return undefined
+  return { name, title: trimmedText(opener.parts.slice(opener.parts.indexOf(open) + 1, opener.parts.indexOf(close!))) }
+}
+
 /** The parts of a node after its first token of a kind (its `>`, its `{`, its `return`). */
 const partsAfter = (node: SyntaxNode, t: string) => node.parts.slice(node.parts.findIndex((p) => isTokenKind(p, t)) + 1)
 
@@ -255,7 +272,7 @@ class ProseLayoutReader extends NodeReader {
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
     const { body: opened, note } = line.parts
-    const titled = readTitled(opened)
+    const titled = titledIn(openerOf(item))
     const opener = titled ? undefined : LAYOUT_SYNTAX.read(opened)!
     const style = opener?.style ?? LAYOUT_STYLE.text
     const titlePage = style === LAYOUT_STYLE.titlepage
@@ -435,8 +452,8 @@ class GroupReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const { body, note } = line.parts
-    const titled = readTitled(body)
+    const { note } = line.parts
+    const titled = titledIn(openerOf(item))
     if (titled?.name === TITLED_BLOCK.scope) {
       const heading = headingIn(openerOf(item))
       if (heading) openGroup(sheet, line, heading.text, note, { level: heading.level, number: headingNumber(sheet, heading.level) })
@@ -557,7 +574,7 @@ class Written {
       const { line } = item
       const { body, note } = line.parts
       if (kind === NODE_KIND.block) {
-        const written = readTitled(body)?.title ?? ''
+        const written = titledIn(openerOf(item))?.title ?? ''
         return [{
           kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: headingIn(openerOf(item))?.text ?? written, note,
           children: this.blocks(item.body), locals: [],

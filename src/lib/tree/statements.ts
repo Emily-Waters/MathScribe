@@ -17,7 +17,7 @@
  * those are the ones the line has as part of the statement (lexer.ts readAfter):
  * so a statement's tokens are its lines' tokens, in order.
  */
-import { CARRIED_JOIN, joinSplit, splitNote, type SplitLine } from '../syntax.ts'
+import { CARRIED_JOIN, joinSplit, type SplitLine } from '../syntax.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { notedOf, statementLinesOf, trailingSeparatorAt } from './lines.ts'
 import { startsByClosing } from './lexer.ts'
@@ -52,8 +52,8 @@ export interface Statement {
    * engine works out is `noted`'s body.)
    */
   readonly text: string
-  /** Its body and note, as one line's: what it says, worked out; undefined for a line not read for them (the reader reads them from its text). */
-  readonly noted?: SplitLine
+  /** Its body and note, as one line's, from its tokens (lines.ts notedOf): what it says, worked out. */
+  readonly noted: SplitLine
 }
 
 /** A line node's text, as written, without what ends it (nor the part at `leaving`, if given). */
@@ -124,14 +124,14 @@ function linesOf(node: SyntaxNode): SyntaxNode[] {
  */
 export function statementOfLines(lines: readonly SyntaxNode[]): Statement {
   const said = lines.filter((l) => l.kind !== NODE_KIND.comment)
-  const texts = said.map((l, i) => {
+  // (A trailing comma, left out where the line after starts by closing its bracket.)
+  const leaving = said.map((l, i) => {
     const comma = trailingSeparatorAt(l)
     const next = said[i + 1]
-    const trailing = comma >= 0 && next !== undefined && startsByClosing(rawOf(next))
-    return trailing ? rawOf(l, comma).trim() : rawOf(l).trim()
+    return comma >= 0 && next !== undefined && startsByClosing(rawOf(next)) ? comma : -1
   })
-  // (A line with its comma left out is split again: the tree's split of it has the comma.)
-  const splits = said.map((l, i) => (texts[i] === rawOf(l).trim() ? notedOf(l) : undefined) ?? splitNote(texts[i]))
+  const texts = said.map((l, i) => rawOf(l, leaving[i]).trim())
+  const splits = said.map((l, i) => notedOf(l, leaving[i]))
   const [first] = lines[0].parts
   const indent = isToken(first) && first.t === TOKEN_KIND.indent ? first.text : ''
   return { kind: lines[0].kind, lines, tokens: placed(lines), text: indent + texts.join(CARRIED_JOIN), noted: joinSplit(splits) }

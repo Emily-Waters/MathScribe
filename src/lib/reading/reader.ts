@@ -26,7 +26,7 @@ export class Line {
   readonly indent: number
   private split: SplitLine | undefined
 
-  /** `noted`: its body and note, if the tree read them already (tree/lines.ts notedOf). */
+  /** `noted`: its body and note, from its tokens (tree/lines.ts notedOf); a row of imported data has none. */
   constructor(index: number, raw: string, noted?: SplitLine) {
     this.index = index
     this.raw = raw
@@ -40,7 +40,7 @@ export class Line {
     return this.index + 1
   }
 
-  /** Its body and note: as the tree read them, or read now (a line the tree read another way). */
+  /** Its body and note: from its tokens, or, for a row of imported data, read from its text now. */
   get parts(): SplitLine {
     return (this.split ??= splitNote(this.trimmed))
   }

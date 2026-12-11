@@ -10,14 +10,15 @@
  * its text (codec.ts), and later its evaluation.
  */
 import {
-  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, PARAGRAPH_MARK, VALUE_BRACES, VALUE_IN_TEXT, isComment, lit, readNoted, regex, SPACES, src,
-  type NotedLine,
+  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, COMMENT_START, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, PARAGRAPH_MARK, VALUE_BRACES, VALUE_IN_TEXT, isComment, lit, readNoted, regex, SPACES, src,
+  type NotedLine, type SplitLine,
 } from '../syntax.ts'
 import { CONTENT, contextInfo, syntaxesIn, type Body, type Content } from './grammar.ts'
 import { HEADING_MARKS } from './core.ts'
-import { closesBracket, isTokenOf, lexExpression, node, openBrackets, opensBracket, readAfter } from './lexer.ts'
+import { closesBracket, isTokenOf, lexExpression, node, openBrackets, opensBracket, partText, readAfter } from './lexer.ts'
 import { lexLine, lineShape } from './shapes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
+import { isLayout } from './tokens.ts'
 
 /** A line, and what ends it: `\n`, `\r\n`, `\r`, or '' (the last line, if the text doesn't end with one). */
 export interface SourceLine {
@@ -154,11 +155,29 @@ function rawOpenerTokens(content: string, into: Part[]): void {
   spaced(TOKEN_KIND.text, rest.slice(at + BLOCK_OPEN.length), into)
 }
 
-/** What each line read as a noted line says (its body and note), by its node, so a reader needn't read them again. */
-const notedLines = new WeakMap<SyntaxNode, NotedLine>()
+/** What each line says, read from its tokens once, by its node (nodes are frozen and shared). */
+const notedLines = new WeakMap<SyntaxNode, SplitLine>()
 
-/** What a line read as a noted line says: its body and note (undefined for a line read another way). */
-export const notedOf = (node: SyntaxNode): NotedLine | undefined => notedLines.get(node)
+/**
+ * What a line says, from its tokens: its body, what it says between its layout
+ * (`m = 2.0 kg`; '' for a comment or a blank line), and its note, its `note`
+ * token's text after the `//` (`mass`), if it has one. A line read another way
+ * has its `//` in its text, a heading's or LaTeX's, and no note. `leaving`: a
+ * part of it left out (a trailing `,` before a `)` on the line after).
+ */
+export function notedOf(node: SyntaxNode, leaving = -1): SplitLine {
+  const kept = leaving < 0 ? notedLines.get(node) : undefined
+  if (kept) return kept
+  const parts = node.parts.filter((_, i) => i !== leaving)
+  const first = parts.findIndex((p) => !isLayout(p))
+  const last = parts.findLastIndex((p) => !isLayout(p))
+  const body = first < 0 ? '' : parts.slice(first, last + 1).map(partText).join('').trim()
+  const noteToken = parts.find((p) => isTokenOf(p, TOKEN_KIND.note))
+  const note = noteToken ? partText(noteToken).slice(COMMENT_START.length).trim() || undefined : undefined
+  const noted = Object.freeze({ body, note })
+  if (leaving < 0 && Object.isFrozen(node)) notedLines.set(node, noted)
+  return noted
+}
 
 /**
  * The lines an entry and its statement were built from (codec.ts): each line as
@@ -402,8 +421,6 @@ function parseLine(line: SourceLine, context: string, carried?: readonly Part[])
   if (trailing) parts.push(token(TOKEN_KIND.space, trailing))
   if (line.eol) parts.push(token(TOKEN_KIND.eol, line.eol))
   const read = Object.freeze({ node: Object.freeze({ kind, parts: Object.freeze(parts) }), body, brackets })
-  // (What the line says read as a noted line, its content whole, as its reader reads it: see reading/reader.ts Line.)
-  if (noted) notedLines.set(read.node, noted)
   return read
 }
 
@@ -534,9 +551,7 @@ function closerLine(line: SourceLine): ReadLine {
   notedTokens(content, parts, (text, into) => spaced(TOKEN_KIND.blockClose, text, into), noted)
   if (trailing) parts.push(token(TOKEN_KIND.space, trailing))
   if (line.eol) parts.push(token(TOKEN_KIND.eol, line.eol))
-  const read = Object.freeze({ node: Object.freeze({ kind: NODE_KIND.blockCloser, parts: Object.freeze(parts) }) })
-  notedLines.set(read.node, noted)
-  return read
+  return Object.freeze({ node: Object.freeze({ kind: NODE_KIND.blockCloser, parts: Object.freeze(parts) }) })
 }
 
 /** Forget every line read (for tests). */

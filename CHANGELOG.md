@@ -241,6 +241,35 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4a-ii. What still read a line's text after 4a** (2026-12-10, from
+      `TOKENS.md`, step 4): What still reads a line's text: the matchers that decide how a line is scanned (a
+      heading's `#`s, a paragraph's `>`, `@latex {`, an opener's `{`,
+      `readTitled`, `LAYOUT_SYNTAX`, `STEPS_SYNTAX`, `CONSTANTS_OPENER`,
+      modules'), since a line's kind decides its scanning mode, so they
+      can't read tokens that mode makes; a line's note (`Line.parts`,
+      `splitNote`) where the entry's `note` token holds it; the readers'
+      `readTitled` (the opener's `blockName` and `title`); and declarations'
+      `splitNote` over every line's text before reading. Decide whether a
+      first scan, before the kind, reads the marks a kind is told by.
+  Resolved: a line's body and note come from its tokens (`notedOf` in
+  lines.ts: what's said between its layout, and its `note` token), not a
+  copy of the scanner's split kept beside each node; so a tree through JSON
+  has them too, a continued line's trailing comma is left out as a part
+  (`notedOf(line, comma)`), not by splitting its text again, and
+  `Statement.noted` is always there. The readers read a titled opener,
+  `@scope(## Box) {` or `@text {`, from its tokens (`titledIn`: its
+  `blockName`, and its title between its brackets), not `readTitled` on the
+  text. The matchers keep reading the line's text, scanned once: decided
+  with Emily in "A line's kind is told from its text, scanned once", with
+  a test that the kind and the tokens agree (`tree/lineKinds.test.ts`; a
+  matcher changed to take a line its kind's reading doesn't make fails it),
+  and a first scan of leading tokens planned in step 6c. Declarations' and
+  layouts' members go with step 5 (they're settings). Side by side first:
+  every corpus sheet, 6 cut-short copies of each, and sheets of edge cases
+  (titled openers with and without titles or spaces, `@scope(x) y {`,
+  notes on headings and paragraphs, continued lines with notes, a comment
+  and a trailing comma) read to the same blocks as at the last commit.
+
 - [x] **3. The lexer split into scanner and parser** (2026-12-10, from
       `TOKENS.md`; the schema's version goes up, with no migration), in
       parts: 3a, calls and open calls made by the parser; 3b, units as

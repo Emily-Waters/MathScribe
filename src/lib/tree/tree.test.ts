@@ -309,15 +309,16 @@ describe('the kinds of line, and the blocks they open', () => {
     expect(splitNote('@import("http://example.com/a.csv")  // run 1')).toEqual({ body: '@import("http://example.com/a.csv")', note: 'run 1' })
   })
 
-  it('gives a line’s reader its note as the tree read it, so it isn’t read again', () => {
+  it('gives a line’s reader its note from its tokens, a tree through JSON too', () => {
     const tree = encode('m = 2.0 kg  // mass')
     // (The line the entry was made from, as it was read.)
     const [line] = statementOf(tree.body[0]).lines
-    expect(notedOf(line)).toMatchObject({ body: 'm = 2.0 kg', note: 'mass' })
-    expect(statementOf(tree.body[0]).noted).toMatchObject({ body: 'm = 2.0 kg', note: 'mass' })
+    expect(notedOf(line)).toEqual({ body: 'm = 2.0 kg', note: 'mass' })
+    expect(statementOf(tree.body[0]).noted).toEqual({ body: 'm = 2.0 kg', note: 'mass' })
+    const copied = JSON.parse(JSON.stringify(tree)) as typeof tree
+    expect(statementOf(copied.body[0]).noted).toEqual({ body: 'm = 2.0 kg', note: 'mass' })
     // (The same as reading it from the text: the one reader, syntax/notes.ts.)
-    const { pieces: _pieces, ...said } = notedOf(line)!
-    expect(said).toEqual(splitNote('m = 2.0 kg  // mass'))
+    expect(notedOf(line)).toEqual(splitNote('m = 2.0 kg  // mass'))
   })
 
   it('makes a block of its head, its body and its closer: the opener’s and closer’s entries, and a node of what’s between', () => {

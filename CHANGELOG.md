@@ -193,6 +193,40 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   Left for 3e-ii (`TOKENS.md`): a line scanned alone, with three decisions
   first.
 
+- [x] **3e-ii. A line scanned alone** (2026-12-10, from `TOKENS.md`, step
+      3): `lexTail` and `carriedContext` go, and a continued statement's
+      lines are parsed together, from their atoms. Decided with Emily first:
+      a `"`, a species' `{` and a vector's `<` are each written on one line;
+      each line is read from what's before it only, the parser's state
+      carried, not text; vectors' `<…>` are still read from the text.
+  Resolved: a line carrying on a continued line is scanned alone
+  (`readAtoms`: its tokens don't depend on the lines before it; a `)` that
+  closes a call opened on a line before ends that call's arguments for the
+  rules, as on one line), then parsed after what's carried (`readAfter`,
+  `parsedAfter`), and the parts that fall on it kept. What's carried is
+  parts, not text (`carriedParts`, `Frame.carried`): each open call's head,
+  and what's said since the innermost one's last `,` or `;` (after an `=`
+  where the name being assigned is over), so a unit on the next line
+  (`m = 2.0` then `kg`), a table's settings over lines and a unit after a
+  name's `:` in an unpacking carried on read as before. `LexRule.pending`
+  and `stillClosable` are gone (with chemistry's and vectors' `pending`,
+  `vectorPending`): a quote, species or vector a line leaves open is
+  stray, and no later line closes it. The calls rule is given a span's parts
+  only (`ParseRule.spanOnly`), so parsing carried parts that hold calls
+  again doesn't make them twice. Side by side first: every corpus sheet, and
+  60 cut-short copies of each, read to the same tree as at the last commit;
+  the whole suite and the golden tests pass unchanged. stream.test.ts reads
+  each case after what's carried as the lines joined read, and shows an
+  opener left open stays stray.
+
+- [x] **3. The lexer split into scanner and parser** (2026-12-10, from
+      `TOKENS.md`; the schema's version goes up, with no migration), in
+      parts: 3a, calls and open calls made by the parser; 3b, units as
+      nodes; 3b-ii, names as `word` tokens; 3c, `@` names as nodes; 3d,
+      modules' parse rules; 3e-i, units by a parse rule; 3e-ii, a line
+      scanned alone.
+  Resolved: in those parts, each above.
+
 - [x] **The syntax tree and semantic layer** (2026-11-28, Emily;
       design: [MathScribe syntax tree and semantic layer: design](https://claude.ai/artifact/FxC4jsLp46kbxZdk9j5mE8)).
       The whole sheet as one lossless tree (text → tree → text exact, half-typed

@@ -19,7 +19,7 @@
  * with its line.
  */
 import {
-  ASSIGN, CARRIED_JOIN, CONSTANT_PRECISION, DOTTED_NAME, MATHJS_DELIMITERS, MATHJS_NAMED_DELIMITERS, NAME, NAME_CHAR, NAME_CHAR_RE, NUMBER, QUOTE, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR,
+  ASSIGN, CARRIED_JOIN, CONSTANT_PRECISION, DOTTED_NAME, MATHJS_DELIMITERS, MATHJS_NAMED_DELIMITERS, NAME, NAME_CHAR, NAME_CHAR_RE, NUMBER, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR,
   SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, UNCERTAINTY_WORDS, regex, scan, src, stringAt,
 } from '../syntax.ts'
 import { FIRST_UNIT, POWER, UNIT_WORD, isUnitName, nextUnit, unitGroupAt } from '../engine/core/literals.ts'
@@ -91,15 +91,6 @@ export interface LexRule {
   /** What it reads, for the schema's listing: `a unit after a number`. */
   readonly describes: string
   read(pos: number, state: LexState, span: ReadSpan): Lexed | undefined
-  /**
-   * Whether what's at `pos` in `text` isn't this rule's yet but could be once
-   * more text follows it: an opener whose closer hasn't come (a label's `"`, a
-   * `{species}`'s `{`, a vector's `<`). A line carrying on a continued line can
-   * close it, making one part of what's between; so a continued line is read
-   * after a context that keeps such an opener (carriedContext). A rule that
-   * never reads past what's there to read leaves it out.
-   */
-  pending?(text: string, pos: number): boolean
 }
 
 /** The rules declared, in the order they're tried, by who declared them (the core's last). */
@@ -113,6 +104,7 @@ export function declareLexRules(owner: string, declared: readonly LexRule[]): vo
   const at = owner === LEXER_CORE ? rules.length : rules.findIndex((r) => r.owner === LEXER_CORE)
   rules.splice(at < 0 ? rules.length : at, 0, ...declared.map((rule) => ({ owner, rule })))
   lexed.clear()
+  parsedAfterCache.clear()
 }
 
 /** Every rule declared, with its owner, in the order they're tried (for the schema's listing). */
@@ -130,6 +122,8 @@ export interface ParseRule {
   /** What it makes, for the schema's listing: `a call: what's called, its brackets and its arguments`. */
   readonly describes: string
   parse(parts: readonly Part[], context: ParseContext): readonly Part[]
+  /** Given a span's parts only, not each call's in it: the calls rule's (a call's parts are its own already, made by it). */
+  readonly spanOnly?: boolean
 }
 
 /** What a parse rule knows of the span it's given: whether it starts as the name being assigned (a line's, `@tuple(r:3, theta:deg) = …`). */
@@ -145,6 +139,7 @@ export function declareParseRules(owner: string, declared: readonly ParseRule[])
   const at = owner === LEXER_CORE ? parseRules.findIndex((r) => r.owner !== LEXER_CORE) : -1
   parseRules.splice(at < 0 ? parseRules.length : at, 0, ...declared.map((rule) => ({ owner, rule })))
   lexed.clear()
+  parsedAfterCache.clear()
 }
 
 /** Every parse rule declared, with its owner, in the order they're applied (for the schema's listing). */
@@ -159,6 +154,7 @@ function parsed(parts: readonly Part[], context: ParseContext): Part[] {
 
 /** Parts with one parse rule applied: to each call's in them first, then to them. */
 function parsedBy(rule: ParseRule, parts: readonly Part[], context: ParseContext): readonly Part[] {
+  if (rule.spanOnly) return rule.parse(parts, context)
   // (A call's parts are given to a rule after the call's made, so whether they're the name being assigned is its own concern.)
   const inner = parts.map((p) => (isToken(p) || !isCallKind(p.kind) ? p : node(p.kind, parsedBy(rule, p.parts, NOT_LHS))))
   return rule.parse(inner, context)
@@ -230,15 +226,24 @@ function calleeBefore(parts: readonly Part[], open: number): number {
 }
 
 /**
- * A span read: its tokens, by the rules, then its nodes made, by the parse
- * rules (its units, then its calls, withCalls, then the modules'). While a
- * call's arguments are read, the rules are told that they end at its `)`
- * (`LexState.end`); the call is made a node afterwards, from its tokens.
+ * A span read: its tokens, by the rules (readAtoms), then its nodes made, by
+ * the parse rules (its units, then its calls, withCalls, then the modules').
  * `lhs`: whether the span starts as the name being assigned (a line's).
  */
 function readSpan(text: string, start: number, end: number, lhs: boolean, span: ReadSpan): Part[] {
+  return parsed(readAtoms(text, start, end, [], span), { lhs })
+}
+
+/**
+ * A span's tokens, by the rules, before the parse rules make its nodes. While a
+ * call's arguments are read, the rules are told that they end at its `)`
+ * (`LexState.end`); the call is made a node afterwards, from its tokens.
+ * `carried`: the calls a line carries on, opened on a line before it,
+ * outermost first, each with where it ends on this line (readAfter).
+ */
+function readAtoms(text: string, start: number, end: number, carried: readonly OpenCall[], span: ReadSpan): Part[] {
   const parts: Part[] = []
-  const calls: OpenCall[] = []
+  const calls: OpenCall[] = [...carried]
   for (let pos = start; ;) {
     const inCall = calls.at(-1)
     const spanEnd = inCall?.end ?? end
@@ -265,7 +270,7 @@ function readSpan(text: string, start: number, end: number, lhs: boolean, span: 
       calls.push({ end: close < 0 ? spanEnd : close, closed: close >= 0 })
     }
   }
-  return parsed(parts, { lhs })
+  return parts
 }
 
 /**
@@ -295,16 +300,54 @@ function withCalls(parts: readonly Part[]): Part[] {
 
 /**
  * What's said on a line carrying on a continued line, `text`, read as the rest
- * of it: the line so far (`said`, its lines' bodies joined) and it, read as one
- * expression, and the parts that fall on this line. So a continuation line's
- * tokens are the ones it has when the lines are joined, as the engine works
- * them out: in `@table(` then `x;` then `rows 2-3`, `rows 2-3` is the table's
- * settings, and `x` one of its arguments.
+ * of it: scanned alone (its tokens don't depend on the lines before it), then
+ * parsed after what the lines before it carry (carriedParts), and the parts
+ * that fall on this line. So a continuation line's nodes are the ones it has
+ * when the lines are joined, as the engine works them out: in `@table(` then
+ * `x;` then `rows 2-3`, `rows 2-3` is the table's settings, and `x` one of its
+ * arguments; in `m = 2.0` then `kg`, `kg` is a unit. What a line leaves open
+ * (a `"`, a species' `{`, a vector's `<`) a later line doesn't close: each is
+ * written on one line.
  */
-export function lexTail(said: string, text: string): readonly Part[] {
-  const before = said + CARRIED_JOIN
-  return partsFrom(lexExpression(before + text), before.length)
+export function readAfter(carried: readonly Part[], text: string): readonly Part[] {
+  return partsFrom(parsedAfter(carried, text), carried.map(partText).join('').length + CARRIED_JOIN.length)
 }
+
+/**
+ * What the lines a line carries on carry, and the line, parsed as one (with
+ * a space between them, as a statement's lines are joined): the line's
+ * tokens read alone, its `)`s that close a call the carried parts left open
+ * ending that call's arguments for the rules, as on one line.
+ */
+export function parsedAfter(carried: readonly Part[], text: string): readonly Part[] {
+  const key = JSON.stringify(carried) + KEY_JOIN + text
+  const cached = parsedAfterCache.get(key)
+  if (cached) return cached
+  // The round brackets the carried parts leave open, innermost last, each closed by this line's next unmatched `)`.
+  const open: boolean[] = []
+  for (const [i, p] of carried.entries()) {
+    if (isTokenOf(p, TOKEN_KIND.delimiter, OPEN)) open.push(calleeBefore(carried, i) >= 0)
+    else if (isTokenOf(p, TOKEN_KIND.delimiter, CLOSE)) open.pop()
+  }
+  const scanned = scan(text)
+  const closes: number[] = []
+  for (let i = text.indexOf(CLOSE); i >= 0; i = text.indexOf(CLOSE, i + 1)) if (!scanned.inString(i) && scanned.opening(i) < 0) closes.push(i)
+  const calls: OpenCall[] = open
+    .map((call, depth) => ({ call, close: closes[open.length - 1 - depth] }))
+    .flatMap(({ call, close }) => (call ? [{ end: close ?? text.length, closed: close !== undefined }] : []))
+  const span: ReadSpan = (start, end) => readSpan(text, start, end, false, span)
+  const atoms = readAtoms(text, 0, text.length, calls, span)
+  const parts = Object.freeze(parsed([...carried, token(TOKEN_KIND.space, CARRIED_JOIN), ...atoms], { lhs: true }))
+  if (parsedAfterCache.size >= LEXED_CACHE_SIZE) parsedAfterCache.delete(parsedAfterCache.keys().next().value!)
+  parsedAfterCache.set(key, parts)
+  return parts
+}
+
+/** Lines parsed after what's carried (parsedAfter), by both: a line is read more than once. Emptied when a rule is declared. */
+const parsedAfterCache = new Map<string, readonly Part[]>()
+
+/** Between what's carried and a line, in parsedAfter's key: a character neither can have. */
+const KEY_JOIN = '\u0000'
 
 /**
  * Where reading can start again within a span, the same as before: at a `,` or
@@ -315,81 +358,57 @@ export function lexTail(said: string, text: string): readonly Part[] {
 const RESTARTS: ReadonlySet<string> = new Set([SEPARATOR, ROW_SEPARATOR])
 
 /**
- * Where reading has to start again from, at the latest, for an opener a later
- * line could still close (LexRule.pending: a `"`, a `{species}`'s `{`, a
- * vector's `<`): the part before the first one (whether it's read as an opener
- * can depend on what's just before it: a `<` opens a vector only after `=`, `(`, …),
- * or -1 if there's none. (Only ever over what's carried, which is short.)
- */
-function stillClosable(parts: readonly Part[]): number {
-  const text = parts.map(partText).join('')
-  let at = 0
-  let before = 0
-  for (const [i, p] of parts.entries()) {
-    const start = at
-    at += partText(p).length
-    if (isToken(p) && p.t === TOKEN_KIND.space) continue
-    if (isToken(p) && rules.some((r) => r.rule.pending?.(text, start))) return before
-    before = i
-  }
-  return -1
-}
-
-/**
- * A short text that leaves the lexer where `text` does, for reading what comes
- * after it (lexTail): so a line carrying on a continued line is read after
- * this, not after everything the lines before it said, which made reading a
- * long continued line (a series of 800 values, one a line) take time growing
- * with the square of its length.
+ * The few parts that leave the parser where `parts` (a continued line's, read
+ * so far) does, for parsing the line after it (parsedAfter): so a line
+ * carrying on a continued line is parsed after these, not after everything
+ * the lines before it said, which made reading a long continued line (a
+ * series of 800 values, one a line) take time growing with the square of its
+ * length. The parser's state, carried as parts: not text read again.
  *
- * What reading the next part depends on is the span it's in (each call still
+ * What parsing the next line depends on is the span it's in (each call still
  * open, by its callee: a parse rule reads what's in a call by what it calls,
  * the series' settings), whether it's still the name being assigned (before the
- * `=`: ParseContext.lhs, for a unit after a name's `:`), and what was read last. So it's each open call's head
- * (`@plot(`), then, in the innermost span, what's said since its last `,` or
- * `;` (with it); each after `= ` where an `=` had been read before it in its
- * span. lexTail(carriedContext(said), text) reads as lexTail(said, text) does.
+ * `=`: ParseContext.lhs, for a unit after a name's `:`), and what was read
+ * last (a value a unit on the next line goes with). So it's each open call's
+ * head (`@plot(`), then, in the innermost span, what's said since its last `,`
+ * or `;` (with it); each after an `=` where one had been read before it in
+ * its span. readAfter(carriedParts(said), text) reads as the lines joined do.
  */
-export function carriedContext(text: string): string {
-  const pieces: string[] = []
-  let parts = lexExpression(text)
+export function carriedParts(parts: readonly Part[]): readonly Part[] {
+  const pieces: Part[] = []
+  let level = parts
   let lhsAtStart = true
+  const assigned = [token(TOKEN_KIND.delimiter, ASSIGN), token(TOKEN_KIND.space, CARRIED_JOIN)]
   for (;;) {
     // This span's parts, with whether it's still the name being assigned before each.
     let lhs = lhsAtStart
     const lhsBefore: boolean[] = []
     let last = -1
-    for (const [i, p] of parts.entries()) {
+    for (const [i, p] of level.entries()) {
       lhsBefore.push(lhs)
-      if (isToken(p) && p.t === TOKEN_KIND.space) continue
+      if (isTokenOf(p, TOKEN_KIND.space)) continue
       last = i
       if (isTokenOf(p, TOKEN_KIND.delimiter, ASSIGN)) lhs = false
     }
-    const flipped = (at: number) => (lhsAtStart && !lhsBefore[at] ? `${ASSIGN} ` : '')
-    const rest = (at: number) => [...pieces, flipped(at), parts.slice(at).map(partText).join('')].join('')
-    // A quote (or brace, or `<`) not closed yet: a later line's can close it,
-    // making one part of what's after it (its commas, a call), so reading starts again no later.
-    const quote = stillClosable(parts)
-    const final = parts[last]
-    if (quote >= 0 && quote < last) return rest(quote)
+    const flipped = (at: number) => (lhsAtStart && !lhsBefore[at] ? assigned : [])
+    const final = level[last]
     // Still in a call that's open: its head, then on into its arguments.
     if (final && !isToken(final) && final.kind === NODE_KIND.openCall) {
       const open = final.parts.findIndex((p) => isTokenOf(p, TOKEN_KIND.delimiter, OPEN))
-      pieces.push(flipped(last), final.parts.slice(0, open + 1).map(partText).join(''))
-      parts = final.parts.slice(open + 1)
+      pieces.push(...flipped(last), ...final.parts.slice(0, open + 1))
+      level = final.parts.slice(open + 1)
       lhsAtStart = lhsBefore[last]
       continue
     }
     // The innermost span: what's said since its last `,` or `;`, with it.
     let from = 0
-    for (let i = parts.length - 1; i >= 0; i--) {
-      const p = parts[i]
-      if (isToken(p) && p.t === TOKEN_KIND.delimiter && RESTARTS.has(p.text)) {
+    for (let i = level.length - 1; i >= 0; i--) {
+      if (RESTARTS.has((level[i] as Token).text) && isTokenOf(level[i], TOKEN_KIND.delimiter)) {
         from = i
         break
       }
     }
-    return from < parts.length ? rest(quote >= 0 ? Math.min(from, quote) : from) : pieces.join('')
+    return Object.freeze(from < level.length ? [...pieces, ...flipped(from), ...level.slice(from)] : pieces)
   }
 }
 
@@ -591,8 +610,6 @@ const CORE_RULES: LexRule[] = [
       const length = stringAt(text, pos)
       return length ? one(token(TOKEN_KIND.string, text.slice(pos, pos + length)), length) : undefined
     },
-    // (A quote with none after it to close it: a later line's can.)
-    pending: (text, pos) => text[pos] === QUOTE && !stringAt(text, pos),
   },
   {
     describes: 'a number, as mathjs reads one (with a unit after it, the parse rules make a quantity: 5.00 g)',
@@ -641,7 +658,7 @@ declareLexRules(LEXER_CORE, CORE_RULES)
 /** The core's parse rules, in the order they're applied: calls, first. */
 const CORE_PARSE_RULES: ParseRule[] = [
   { describes: 'a unit: after a value (a quantity: 5.00 g, <3.0, 4.0> N), after `to`, or after a `:` on the name being assigned (phi:3:deg)', parse: (parts, { lhs }) => withUnits(parts, lhs) },
-  { describes: 'a call: what’s called, its brackets and its arguments (an open call, if nothing closes it)', parse: withCalls },
+  { describes: 'a call: what’s called, its brackets and its arguments (an open call, if nothing closes it)', parse: withCalls, spanOnly: true },
 ]
 
 /** Parts' text, and where each starts in it (and where the last ends). */

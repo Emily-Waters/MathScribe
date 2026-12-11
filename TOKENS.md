@@ -401,7 +401,13 @@ does with a formula works from one reading of it.
 - **A `"` that nothing closes is a stray character** (2026-12-10, step 2),
   for every reader, as the lexer already read it: not a string running to
   the line's end. So `x = "a  // b` has a note, `b`, and brackets after it
-  still pair. (A later line's `"` can still close it: `LexRule.pending`.)
+  still pair. A later line's `"` doesn't close it either (3e-ii).
+- **A line is read alone** (2026-12-10, step 3e-ii): a string, a species
+  and a vector are each written on one line (one a line leaves open is a
+  stray character, a later line doesn't close it); a continued line is read
+  from what's before it only, the parser's state carried as a few parts
+  (`carriedParts`), not text; whether `<` opens a vector is still read from
+  the text around it (`vectorEnd`), so `<<` and `>>` stay atoms of their own.
 - **A module declares its parts as classes** (2026-12-10): every kind of part
   (token, node, line, member, block, setting, unit, …) is a class, and a module
   lists instances of them in `parts()` (Declaring a module's parts). Tokens
@@ -440,38 +446,10 @@ Each step is behaviour-neutral unless it says otherwise: the golden tests prove
 outputs unchanged, a step that swaps one way of reading for another runs both
 side by side over the whole suite first, and we check in between steps.
 
-Steps 1 (token properties, one traversal, owners' prefixes) and 2 (one
-scanner for quotes, comments and brackets) are done: see `CHANGELOG.md`,
-"Tokens and the tree".
+Steps 1 (token properties, one traversal, owners' prefixes), 2 (one
+scanner for quotes, comments and brackets) and 3 (the lexer split into
+scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
 
-- [ ] `[high]` **3. The lexer split into scanner and parser** (the schema's
-      version goes up, with no migration), in parts (3a, calls and open calls
-      made by the parser, 3b, units as nodes, 3b-ii, names as `word`
-      tokens, 3c, `@` names as nodes, 3d, modules' parse rules, and 3e-i,
-      units by a parse rule, are done: see `CHANGELOG.md`):
-      - 3e-ii. A line scanned alone: `lexTail` and `carriedContext` go, and
-        a continued statement's lines are parsed together, from their atoms.
-        (What a line carried on reads still depends on the open call, by its
-        callee, for the series' settings: moved from 3b.) To decide first,
-        with Emily:
-        - **Openers over lines.** A `"`, a species' `{` and a vector's `<`
-          can be closed on a later line now (`LexRule.pending`). Scanned
-          alone, a line can't hold the start of a string: keep that (a
-          string or species made by a parse rule over atoms on several
-          lines), or say a label, a species and a vector are each written
-          on one line (an unclosed one a stray character, as step 2 decided
-          for a line on its own)?
-        - **Earlier lines from later ones.** Parsed together, a line's parts
-          can depend on the lines after it (`m = 2.0` then `kg`: a quantity
-          over two lines), while the editor reads a line at a time, after
-          what's before it. Keep each line read from what's before it only
-          (the parser's state carried, not text), or read a statement's
-          lines again once it's whole?
-        - **Vectors' `<…>`.** Whether `<` opens a vector is read from the
-          text before it, and its `>` from the text after it
-          (`vectorEnd`), so `<<` and `>>` (atoms of their own) still pair:
-          keep reading it from the text, or a parse rule over `<` and `>`
-          atoms (splitting `<<` and `>>` where a vector needs it)?
 - [ ] `[low]` **Decide after step 3: one walker over nodes and tokens.** Seven
       walkers over the tree carry something down or count positions their own
       way: `format.ts`'s spacing (`inValue`), the editor's `piecesOf` (`call`,

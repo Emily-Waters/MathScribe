@@ -8,7 +8,7 @@
  * - **A string** is quoted text, `"Mass of \"A\""`: from a `"` to the next `"`
  *   not escaped (STRING_ESCAPE takes the character after it as it is). A `"`
  *   that nothing closes isn't one: it's a stray character, as the lexer reads
- *   it (until a later line's `"` closes it: LexRule.pending).
+ *   it (a later line's `"` doesn't close it: a line is read alone).
  * - **The note** starts at the first `//` outside a string.
  * - **Brackets** pair outside strings, each kind with its own (a `(` with a
  *   `)`, counting only round ones in between), so a stray bracket of another

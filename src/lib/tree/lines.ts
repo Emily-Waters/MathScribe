@@ -15,7 +15,7 @@ import {
 } from '../syntax.ts'
 import { CONTENT, contextInfo, syntaxesIn, type Body, type Content } from './grammar.ts'
 import { HEADING_MARKS } from './core.ts'
-import { closesBracket, isTokenOf, lexExpression, lexTail, node, openBrackets, opensBracket } from './lexer.ts'
+import { closesBracket, isTokenOf, lexExpression, node, openBrackets, opensBracket, readAfter } from './lexer.ts'
 import { lexLine, lineShape } from './shapes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 
@@ -79,8 +79,8 @@ const expressionBody: BodyReader = (text, into) => spaced(TOKEN_KIND.body, text,
 /** A body carrying on an expression: its tokens as they are (lexer.ts), not read for what it assigns. */
 const continuationBody: BodyReader = (text, into) => spaced(TOKEN_KIND.body, text, into, lexExpression)
 
-/** A body carrying on an expression, with what it's said so far: its tokens as the rest of it (lexTail). */
-const tailBody = (said: string): BodyReader => (text, into) => spaced(TOKEN_KIND.body, text, into, (t) => lexTail(said, t))
+/** A body carrying on an expression, after what the lines before it carry: its tokens as the rest of it (readAfter). */
+const tailBody = (carried: readonly Part[]): BodyReader => (text, into) => spaced(TOKEN_KIND.body, text, into, (t) => readAfter(carried, t))
 
 /** A block's `{`, and any spaces after it, at the end of its opener. */
 const OPENING_BRACE = regex(src`${lit(BLOCK_OPEN)}${SPACES}$`)
@@ -182,10 +182,10 @@ export const statementLinesOf = (node: SyntaxNode): KeptLines | undefined => sta
 
 /**
  * A line's content as tokens, read as its kind reads it (`noted`: its content
- * read as a noted line, if it was already; `said`: for a continuation line,
- * what the line it carries on has said so far).
+ * read as a noted line, if it was already; `carried`: for a continuation line,
+ * what the lines it carries on carry, lexer.ts carriedParts).
  */
-function contentTokens(content: string, style: Content, into: Part[], noted?: NotedLine, bodyToken?: string, said?: string): void {
+function contentTokens(content: string, style: Content, into: Part[], noted?: NotedLine, bodyToken?: string, carried?: readonly Part[]): void {
   if (style === CONTENT.whole) {
     into.push(token(TOKEN_KIND.text, content))
     return
@@ -209,7 +209,7 @@ function contentTokens(content: string, style: Content, into: Part[], noted?: No
   if (isNoted(style)) {
     // (A line whose body is a token of its own kind, a reaction's formula, has it as that.)
     const body: BodyReader = bodyToken && style === CONTENT.noted ? (text, parts) => spaced(bodyToken, text, parts)
-      : said !== undefined && style === CONTENT.continuation ? tailBody(said)
+      : carried !== undefined && style === CONTENT.continuation ? tailBody(carried)
         : BODY_READER[style]
     notedTokens(content, into, body, noted)
     return
@@ -373,8 +373,8 @@ export interface ReadLine {
   readonly brackets?: number
 }
 
-/** A line read into a node, in a context, after what's been said before it if it carries a line on (not cached: see readLine). */
-function parseLine(line: SourceLine, context: string, said?: string): ReadLine {
+/** A line read into a node, in a context, after what the lines before it carry if it carries a line on (not cached: see readLine). */
+function parseLine(line: SourceLine, context: string, carried?: readonly Part[]): ReadLine {
   const [, indent, content, trailing] = EDGES.exec(line.text)!
   const parts: Part[] = []
   if (indent) parts.push(token(TOKEN_KIND.indent, indent))
@@ -396,7 +396,7 @@ function parseLine(line: SourceLine, context: string, said?: string): ReadLine {
     const style = syntax?.content ?? info.content
     if (isNoted(style)) notedOnce()
     const start = parts.length
-    contentTokens(content, style, parts, noted, syntax?.bodyToken, said)
+    contentTokens(content, style, parts, noted, syntax?.bodyToken, carried)
     if (EXPRESSION_CONTENT.has(style)) brackets = openBrackets(parts.slice(start)) || undefined
   }
   if (trailing) parts.push(token(TOKEN_KIND.space, trailing))
@@ -502,22 +502,22 @@ export const LINE_CACHE_SIZE = 20_000
 /** Between the parts of a cache key, a character a line can't have. */
 const KEY_JOIN = '\u0000'
 
-/** Lines read, by context, what's been said before (a continuation line's), text and ending: least recently read first. */
+/** Lines read, by context, what's carried (a continuation line's), text and ending: least recently read first. */
 const cache = new Map<string, ReadLine>()
 
 /**
  * A line read, the cached one if this line, in this context, has been read
- * before. `said`: for a line carrying on a continued line, what it's said so
- * far, which the line is read as the rest of (lexer.ts lexTail).
+ * before. `carried`: for a line carrying on a continued line, what the lines
+ * before it carry, which the line is read as the rest of (lexer.ts readAfter).
  */
-export function readLine(line: SourceLine, context: string, said?: string): ReadLine {
-  const key = [context, said ?? '', line.eol, line.text].join(KEY_JOIN)
+export function readLine(line: SourceLine, context: string, carried?: readonly Part[]): ReadLine {
+  const key = [context, carried ? JSON.stringify(carried) : '', line.eol, line.text].join(KEY_JOIN)
   let read = cache.get(key)
   if (read) {
     // (Read again: now the most recently read.)
     cache.delete(key)
   } else {
-    read = context === CLOSER_CONTEXT ? closerLine(line) : parseLine(line, context, said)
+    read = context === CLOSER_CONTEXT ? closerLine(line) : parseLine(line, context, carried)
     if (cache.size >= LINE_CACHE_SIZE) cache.delete(cache.keys().next().value!)
   }
   cache.set(key, read)

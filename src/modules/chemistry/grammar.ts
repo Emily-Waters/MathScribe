@@ -3,7 +3,7 @@
  * line, and the context of an `@chem.species { }` block's lines.
  */
 import {
-  BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type ModuleGrammar, NODE_KIND, type ParseRule, type Part, inClass, isToken, isTokenOf, node, ownedKinds,
+  BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type ModuleGrammar, NODE_KIND, type ParseRule, type Part, isToken, isTokenOf, node, ownedKinds,
   regex, src, type TextRule, token, TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, type TokenKindSpec,
 } from '../../lib/plugin.ts'
 import { REACTION_LINE } from './chemistry.ts'
@@ -44,8 +44,6 @@ const SPECIES_RULE: LexRule = {
     const m = SPECIES_AT.exec(text)
     return m ? { parts: [token(CHEM_TOKEN.species, m[0])], length: m[0].length } : undefined
   },
-  // (A `{` with no brace after it: a later line's `}` can close it into one. One with a brace after it can't be any more.)
-  pending: (text, pos) => text[pos] === SPECIES_OPEN && text[pos + 1] !== SPECIES_OPEN && !BRACE.test(text.slice(pos + 1)),
 }
 
 /**
@@ -71,8 +69,6 @@ const SPECIES_AFTER_UNIT: ParseRule = {
 
 /** What opens a species: `{`. */
 const SPECIES_OPEN = SPECIES_BRACES.open
-/** A brace, of which a species has none inside it. */
-const BRACE = regex(src`[${inClass(SPECIES_BRACES.open, SPECIES_BRACES.close)}]`)
 
 /** A formula in text, `{Na^+}`: drawn as one, in prose and headings. */
 const FORMULA_RULE: TextRule = {

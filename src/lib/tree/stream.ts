@@ -10,9 +10,9 @@
  */
 import { BLOCK_CLOSE, CARRIED_JOIN, closesLatex, indentOf } from '../syntax.ts'
 import { BODY_END, CONTINUED, contextInfo, type Body, type BodyEnd } from './grammar.ts'
-import { LINE_CONTEXT, NODE_KIND, type SyntaxNode } from './nodes.ts'
+import { LINE_CONTEXT, NODE_KIND, type Part, type SyntaxNode } from './nodes.ts'
 import { endsExpecting, notedOf, parseCloser, readLine, standsAlone, type SourceLine } from './lines.ts'
-import { carriedContext, startsByClosing } from './lexer.ts'
+import { carriedParts, lexExpression, parsedAfter, startsByClosing } from './lexer.ts'
 
 /** A body being read: the node holding it, its context, how it ends, and the indentation of the line that opened it. */
 export interface Frame {
@@ -25,11 +25,12 @@ export interface Frame {
   /** For a continued line: what it's said so far, its lines' bodies joined (for the editor's parameter hints). */
   readonly said?: string
   /**
-   * For a continued line: what the next line is read after, as the rest of it.
-   * Not everything said (which made a long one slow to read: time growing with
-   * the square of its lines), but a short text that reads the same (carriedContext).
+   * For a continued line: what the next line is parsed after, as the rest of
+   * it. Not everything said (which made a long one slow to read: time growing
+   * with the square of its lines), but the few parts that leave the parser
+   * where it does (lexer.ts carriedParts).
    */
-  readonly carried?: string
+  readonly carried?: readonly Part[]
   /** For a continued line: whether what it's said so far ends expecting more (`[`, `1234,`). */
   readonly expects?: boolean
 }
@@ -40,10 +41,11 @@ const saying = (said: string | undefined, node: SyntaxNode): string | undefined 
   return !body ? said : said === undefined ? body : said + CARRIED_JOIN + body
 }
 
-/** What the line after a line of a continued line is read after: what's carried, with the line, made short again. */
-const carrying = (carried: string | undefined, node: SyntaxNode): string | undefined => {
-  const said = saying(carried, node)
-  return said === undefined ? undefined : carriedContext(said)
+/** What the line after a line of a continued line is parsed after: what's carried, with the line, made short again. */
+const carrying = (carried: readonly Part[] | undefined, node: SyntaxNode): readonly Part[] | undefined => {
+  const body = notedOf(node)?.body
+  if (!body) return carried
+  return carriedParts(carried === undefined ? lexExpression(body) : parsedAfter(carried, body))
 }
 
 /** The bodies a line is inside, innermost last (none: the sheet's top). */

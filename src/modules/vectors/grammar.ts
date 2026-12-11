@@ -7,7 +7,7 @@ import {
   TOKEN_KIND, ownedKinds,
 } from '../../lib/plugin.ts'
 import { ANGLE_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION } from './syntax.ts'
-import { vectorEnd, vectorPending } from './literals.ts'
+import { vectorEnd } from './literals.ts'
 
 /** The vectors module's id (EngineModule.id): its kinds are `vectors.…`. */
 export const VECTORS_ID = 'vectors'
@@ -31,8 +31,6 @@ const VECTOR_RULE: LexRule = {
     ])
     return { parts: [vector], length: end + 1 - pos }
   },
-  // (A `<` that a later line's `>` could still close into a vector.)
-  pending: (text, pos) => text[pos] === ANGLE.open && vectorPending(text, pos),
 }
 
 /** Whether parts hold a vector `<…>`, at any depth. */

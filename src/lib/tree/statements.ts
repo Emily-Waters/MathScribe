@@ -14,7 +14,7 @@
  *   ]  // the readings   what it says     its body and note, as one line's
  *
  * Each line keeps its own tokens (the editor reads a sheet a line at a time), and
- * those are the ones the line has as part of the statement (lexer.ts lexTail):
+ * those are the ones the line has as part of the statement (lexer.ts readAfter):
  * so a statement's tokens are its lines' tokens, in order.
  */
 import { CARRIED_JOIN, joinSplit, splitNote, type SplitLine } from '../syntax.ts'

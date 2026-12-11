@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "mathscribe/6",
+  "$id": "mathscribe/7",
   "title": "A MathScribe sheet",
   "description": "A sheet as a tree of nodes: every character of its text is in one token, so joining the tokens in order gives the text exactly.",
   "type": "object",
@@ -11,7 +11,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "mathscribe/6",
+      "const": "mathscribe/7",
       "description": "The schema the tree is written in, by version"
     },
     "body": {
@@ -179,6 +179,9 @@
           "$ref": "#/$defs/node.value"
         },
         {
+          "$ref": "#/$defs/node.link"
+        },
+        {
           "$ref": "#/$defs/node.cell"
         },
         {
@@ -268,6 +271,15 @@
         },
         {
           "$ref": "#/$defs/token.maths"
+        },
+        {
+          "$ref": "#/$defs/token.emphasis"
+        },
+        {
+          "$ref": "#/$defs/token.escape"
+        },
+        {
+          "$ref": "#/$defs/token.address"
         },
         {
           "$ref": "#/$defs/token.blockName"
@@ -1696,6 +1708,33 @@
         }
       }
     },
+    "node.link": {
+      "description": "A link in text: its text in [ ], then its address in ( ), [the data](https://example.com/run1) (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "link"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
     "node.cell": {
       "description": "A cell of a row of cells: its text, read as text, without the spaces around it, 12.3 g in 1 | 12.3 g | pale blue (core)",
       "type": "object",
@@ -2373,6 +2412,57 @@
       "properties": {
         "t": {
           "const": "maths"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "token.emphasis": {
+      "description": "A run of emphasis marks in text, * or ** (core)",
+      "type": "object",
+      "required": [
+        "t",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "const": "emphasis"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "token.escape": {
+      "description": "A mark in text written as itself, after a \\: \\*, \\_, \\$ (core)",
+      "type": "object",
+      "required": [
+        "t",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "const": "escape"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "token.address": {
+      "description": "A link’s address: https://example.com/run1 (core)",
+      "type": "object",
+      "required": [
+        "t",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "const": "address"
         },
         "text": {
           "type": "string"

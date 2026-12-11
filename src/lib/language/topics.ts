@@ -206,8 +206,9 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         explain: 'A line starting with > is a paragraph of text.',
         rules: [
           'Don\'t start a line with $: $…$ is inline maths, for prose.',
+          'Write \\$ for a dollar sign that\'s just a dollar sign, in any text: It costs \\$5.',
         ],
-        examples: [{ source: '> Prose, with inline maths like $E = mc^2$.' }],
+        examples: [{ source: '> Prose, with inline maths like $E = mc^2$.' }, { source: '> The kit costs \\$12, or \\$4 a part.' }],
       },
       {
         explain: '**…** makes text bold and *…* italic (***…*** both), and [text](https://…) is a link, in prose, '

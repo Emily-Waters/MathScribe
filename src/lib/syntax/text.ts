@@ -13,7 +13,7 @@ const { open: BRACE_OPEN, close: BRACE_CLOSE } = CURLY_BRACKETS
 /** A character that isn't a brace. */
 const NO_BRACES = src`[^${inClass(BRACE_OPEN, BRACE_CLOSE)}]`
 
-/** Before a mark in words that's meant as itself: `\_` a plain underscore, `\*` a plain asterisk. */
+/** Before a mark in words that's meant as itself: `\_` a plain underscore, `\*` a plain asterisk, `\$` a plain dollar. */
 export const TEXT_ESCAPE = '\\'
 
 /** Where a mark isn't meant as itself: not straight after the escape. */
@@ -88,8 +88,8 @@ const ESCAPED_EMPHASIS_MARK = regex(lit(TEXT_ESCAPE + EMPHASIS_MARK), 'g')
 export const unescapeEmphasisMarks = (text: string) => text.replace(ESCAPED_EMPHASIS_MARK, EMPHASIS_MARK)
 
 /** Around a link's text, and then its address: `[the data](https://example.com/run1)`. */
-const LINK_TEXT = SQUARE_BRACKETS
-const LINK_ADDRESS = ROUND_BRACKETS
+export const LINK_TEXT = SQUARE_BRACKETS
+export const LINK_ADDRESS = ROUND_BRACKETS
 
 /** What an address that makes a link starts with: the web's, or mail's. */
 const LINK_SCHEMES = src`(?:https?:\/\/|mailto:)`
@@ -183,10 +183,22 @@ export const MATHS_MARK = '$'
 
 /**
  * Inline maths in text, `$x^2$`, with something in it (`$$` is just text). A
- * `{{` in it is the maths's, not a value. The one definition the tree, the
- * outputs and the engine's labels all go by.
+ * `{{` in it is the maths's, not a value; `\$` isn't one of its marks, outside
+ * it or in it (`It costs \$5`, a plain dollar; `$\$5$`, LaTeX's). The one
+ * definition the tree, the outputs and the engine's labels all go by.
  */
-export const INLINE_MATHS = regex(src`${lit(MATHS_MARK)}[^${inClass(MATHS_MARK)}]+${lit(MATHS_MARK)}`)
+export const INLINE_MATHS = regex(
+  src`${NOT_ESCAPED}${lit(MATHS_MARK)}(?:[^${inClass(MATHS_MARK, TEXT_ESCAPE)}]|${lit(TEXT_ESCAPE)}[\s\S])+${lit(MATHS_MARK)}`,
+)
+
+/** `\$`, written for a plain dollar in words. */
+const ESCAPED_MATHS_MARK = regex(lit(TEXT_ESCAPE + MATHS_MARK), 'g')
+
+/** Words with each `\$` as the plain dollar it stands for. */
+export const unescapeMathsMarks = (text: string) => text.replace(ESCAPED_MATHS_MARK, MATHS_MARK)
+
+/** The marks an escape, `\`, writes as themselves in words: `\*`, `\_`, `\$`. */
+export const ESCAPED_MARKS: ReadonlySet<string> = new Set([EMPHASIS_MARK, SUBSCRIPT, MATHS_MARK])
 
 /** Text split at its inline maths, each kept as a piece (for split). */
 const AT_INLINE_MATHS = regex(src`(${INLINE_MATHS})`)

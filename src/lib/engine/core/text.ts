@@ -1,13 +1,13 @@
 /** Words in display names and text, as LaTeX. */
-import { QUOTE, SUBSCRIPT_BASE, TEXT_QUOTES, TEXT_SUBSCRIPT, outsideMaths, splitInlineMath, subscriptOf, unescapeUnderscores } from '../../syntax.ts'
+import { QUOTE, SUBSCRIPT_BASE, TEXT_QUOTES, TEXT_SUBSCRIPT, outsideMaths, splitInlineMath, subscriptOf, unescapeMathsMarks, unescapeUnderscores } from '../../syntax.ts'
 import { TEX_LIST, escapeTexChars } from '../../latex/syntax.ts'
 import { moduleSubscriptTex } from './module.ts'
 
 // (Where inline maths is in text is syntax's, the one definition: syntax/text.ts.)
 export { outsideMaths }
 
-/** Words as upright LaTeX text, `\_` as a plain underscore. */
-export const plainTextTex = (text: string) => (text ? `\\text{${escapeTexChars(unescapeUnderscores(text))}}` : '')
+/** Words as upright LaTeX text, `\_` as a plain underscore, `\$` a plain dollar. */
+export const plainTextTex = (text: string) => (text ? `\\text{${escapeTexChars(unescapeMathsMarks(unescapeUnderscores(text)))}}` : '')
 
 /** A subscript in words as LaTeX: in a module's notation if it's one (`H2O`, chemistry), else as upright text. */
 export const subscriptTex = (subscript: string) => moduleSubscriptTex(subscript) ?? plainTextTex(subscript)
@@ -53,12 +53,12 @@ function typographicQuotes(text: string): string {
 /**
  * A text value, `"KBr, solid"`, as LaTeX: its words as they are, upright,
  * without the quotes it's written in, with its `$…$` maths drawn (`"$x^2$"` is
- * x²) and a module's notation in it as maths, as a sheet's text has it
+ * x²; `\$` a plain dollar) and a module's notation in it as maths, as a sheet's text has it
  * (`"{KCl}"` is KCl drawn as a formula); `markup` puts the notation in as
  * inline maths.
  */
 export function stringTex(value: string, markup: (text: string) => string): string {
   return splitInlineMath(markup(typographicQuotes(value)))
-    .map((p) => (p.math ? `{${p.value}}` : `\\text{${escapeTexChars(p.value)}}`))
+    .map((p) => (p.math ? `{${p.value}}` : `\\text{${escapeTexChars(unescapeMathsMarks(p.value))}}`))
     .join('')
 }

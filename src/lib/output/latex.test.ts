@@ -12,6 +12,16 @@ const exportOf = (source: string, options: Partial<LatexOptions> = {}) =>
 /** The document body, between \begin{document} and \end{document}. */
 const body = (tex: string) => tex.slice(tex.indexOf('\\begin{document}'), tex.indexOf('\\end{document}'))
 
+describe('a plain dollar', () => {
+  it('is \\$ in prose, a heading and a label, set as LaTeX\'s dollar, not as maths', () => {
+    const tex = body(exportOf('## Prices in \\$\n> It costs \\$5 or \\$10.\nx = "\\$3 each"'))
+    expect(tex).toContain('Prices in \\$')
+    expect(tex).toContain('It costs \\$5 or \\$10.')
+    expect(tex).toContain('\\text{\\$3 each}')
+    expect(tex).not.toContain('textbackslash')
+  })
+})
+
 describe('lists', () => {
   it('are itemize, or enumerate labelled with their marker where it isn’t the one LaTeX would use', () => {
     expect(body(exportOf('@layout.list {\n    > one\n}'))).toContain('\\begin{itemize}\n\\item')

@@ -41,7 +41,7 @@ export const isToken = (part: Part): part is Token => 't' in part
  * are no migrations, while MathScribe is a prototype. (Share links hold a
  * sheet's text, not its tree, so they don't depend on the version.)
  */
-export const SCHEMA = { name: 'mathscribe', version: 6 } as const
+export const SCHEMA = { name: 'mathscribe', version: 7 } as const
 
 /** The schema's version as a tree carries it: `mathscribe/3`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`
@@ -81,6 +81,12 @@ export const TOKEN_KIND = {
   marker: 'marker',
   /** Inline maths in text, `$x^2$`, dollars and all. */
   maths: 'maths',
+  /** A run of emphasis marks in text, `*` or `**` (which pair, and how, is read from the text around them). */
+  emphasis: 'emphasis',
+  /** A mark in text written as itself, after a `\`: `\*`, `\_`, `\$`. */
+  escape: 'escape',
+  /** A link's address, between its brackets: `https://example.com/run1` in `[the data](https://example.com/run1)`. */
+  address: 'address',
   /** A block's `@` name, at the start of its opener: `@layout.list.multiline`, `@constants`, `@chem.species`, `@latex`. */
   blockName: 'blockName',
   /** A block's title, in its opener: `Kinematics` in `@scope(## Kinematics) {`. */
@@ -238,6 +244,8 @@ export const NODE_KIND = {
   value: 'value',
   /** A cell of a row of cells (CONTENT.cells): its text, without the spaces around it. */
   cell: 'cell',
+  /** A link in text, `[the data](https://example.com/run1)`: its text's tokens in `[ ]`, then its address in `( )`. */
+  link: 'link',
 
   // What a line assigns to, before its `=` (lexer.ts: lexLine).
   /** A name, with its settings: `v:3:km/h`, `n_Na:"Moles of {Na^+}"`. */

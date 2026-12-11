@@ -241,6 +241,29 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4b-i. Text's atoms** (2026-12-11, from `TOKENS.md`, step 4; the
+      schema's version goes up to 7): Text's atoms: a run of emphasis marks (`*`, `**`) a token;
+      an escape, `\*`, `\_`, `\$`, a token (`\$` new: a plain dollar, so
+      `\$5` isn't maths, for inline maths wherever it's read); a link,
+      `[text](https://…)`, a node of its brackets, its text's tokens and
+      its address. Readers unchanged; the schema's version goes up.
+  Resolved: text's tokens (`textTokens`, `markupAt` in lines.ts) now hold an
+  `escape` token for `\*`, `\_` and `\$` (`ESCAPED_MARKS`), an `emphasis`
+  token for each run of `*`s, and a `link` node: its `[` and `]`, its text's
+  tokens, then `(`, an `address` token and `)`. A link's text is words only
+  (text, emphasis, escapes): maths, a value or a formula in it makes no link,
+  as the outputs read one. New: `\$` is a plain dollar. `INLINE_MATHS` neither
+  starts nor ends at one (`$x\$y$` is maths with LaTeX's dollar in it), and
+  each place words are drawn shows it as `$` (`unescapeMathsMarks`: prose,
+  headings and titles in the app, LaTeX and Word, labels, display names, plot
+  words). It's in the language tree with an example, and the showcase sheet
+  has one: both exports show "$5". The readers are unchanged. In the editor,
+  a link's brackets are coloured as brackets. Side by side first: every
+  corpus sheet, cut short too, and edge cases (emphasis, escapes, links with
+  maths or a value in their text, links in headings, titles and cells, maths
+  with `\` in it) read to the same blocks and the same LaTeX document as at
+  the last commit, but for the two cases that write `\$`.
+
 - [x] **4a-ii. What still read a line's text after 4a** (2026-12-10, from
       `TOKENS.md`, step 4): What still reads a line's text: the matchers that decide how a line is scanned (a
       heading's `#`s, a paragraph's `>`, `@latex {`, an opener's `{`,

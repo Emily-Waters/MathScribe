@@ -525,6 +525,13 @@ describe('headings and titles', () => {
     expect(titleSegments('my\\_block')).toEqual([{ kind: TITLE_SEGMENT.text, value: 'my_block' }])
   })
 
+  it('show \\$ as a plain dollar, which neither starts nor ends inline maths', () => {
+    expect(titleSegments('It costs \\$5 or \\$10')).toEqual([{ kind: TITLE_SEGMENT.text, value: 'It costs $5 or $10' }])
+    expect(titleSegments('$x\\$y$ and \\$2')).toEqual([
+      { kind: TITLE_SEGMENT.math, value: 'x\\$y' }, { kind: TITLE_SEGMENT.text, value: ' and $2' },
+    ])
+  })
+
   it('show an address as typed, its underscores not subscripts', () => {
     expect(titleSegments('Data at https://example.com/run_1 and m_b')).toEqual([
       { kind: TITLE_SEGMENT.text, value: 'Data at https://example.com/run_1 and m' }, { kind: TITLE_SEGMENT.sub, value: 'b' },

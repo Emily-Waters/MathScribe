@@ -185,7 +185,7 @@ delta y.avg
     A blank line starts a new paragraph.
 
     Emphasis: **bold**, *italic*, ***both***, **bold with $v_f$ and v_0 inside**,
-    and 2 * 3 and \*stars\* left as typed.
+    and 2 * 3 and \*stars\* left as typed; a plain dollar is \$5, beside $x$.
 }
 
 @text(## Markdown) {

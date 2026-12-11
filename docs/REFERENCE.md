@@ -157,9 +157,14 @@ Headings. \# and \#\# are numbered, like LaTeX sections. In headings and block t
 A line starting with \> is a paragraph of text.
 
 - Don't start a line with \$: \$…\$ is inline maths, for prose.
+- Write \\\$ for a dollar sign that's just a dollar sign, in any text: It costs \\\$5.
 
 ```
 > Prose, with inline maths like $E = mc^2$.
+```
+
+```
+> The kit costs \$12, or \$4 a part.
 ```
 
 \*\*…\*\* makes text bold and \*…\* italic (\*\*\*…\*\*\* both), and \[text\](https://…) is a link, in prose, @text blocks, headings, block titles and notes.

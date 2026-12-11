@@ -43,8 +43,13 @@ These are what each step works towards, and what new syntax is built to.
 1. **One scanner, atoms only.** Text is cut into the smallest pieces that mean
    something on their own: spaces, a line's end, a word, a number, a string,
    one piece of punctuation, a comment. The scanner needs to know only the mode it's in (an
-   expression, prose, raw text), never what came before, so any line can be
-   scanned alone and gives the same tokens wherever it is.
+   expression, prose, raw text), never what came before its unit, so any unit
+   can be scanned alone and gives the same tokens wherever it is. A unit is a
+   line, or a `@text` paragraph, read whole: its line breaks kept as tokens
+   inside it, so the tree still gives back the text exactly. Parsing can go
+   on over lines too (a calculation carried on by its brackets), but a
+   label, a species or a vector is written on one line (Decisions: "A
+   paragraph is read whole; a label stays on one line").
 2. **Every kind of token is declared once, with its properties and its owner.**
    What a kind is (layout, a word, a literal, punctuation, text, opaque), whether
    it opens or closes a bracket and which, and who declared it. Code asks the
@@ -425,6 +430,31 @@ does with a formula works from one reading of it.
   from what's before it only, the parser's state carried as a few parts
   (`carriedParts`), not text; whether `<` opens a vector is still read from
   the text around it (`vectorEnd`), so `<<` and `>>` stay atoms of their own.
+- **A paragraph is read whole; a label stays on one line** (2026-12-11,
+  step 4b, measured). Pairs whose opener is the closer's own character (`*`,
+  `$`, `"`) can't tell from the character which end it is, and those that
+  switch the scanner's mode (`$`, `"`, `{{`) make the next line's atoms depend
+  on whether one was left open. Tried on two-line cases:
+  - A `@text` paragraph read whole, its line breaks kept as tokens, reads
+    emphasis, links, inline maths and values over its lines as today's
+    reading (its lines joined) does, in every case (emphasis over lines, bold
+    with italic inside, `2*x` then `*this*`, a stray `*`, `$a +` ⏎ `b$`, a
+    link's text over lines, emphasis around maths). Read a line at a time,
+    forward only, emphasis and links can't be told (whether a `*` opens
+    depends on a later one), so a paragraph is read whole: a few lines, read
+    again as one is edited.
+  - A label being typed, its closing `"` not yet there (the editor doesn't
+    close quotes), over the corpus's 71 lines with one: if a label carried on
+    to the next `"` or a blank line, 65 would change lines below (151 in all),
+    and in 24 a later label's `"` would close it, turning every label after it
+    inside out until it's typed; carried on only inside an open bracket, 25
+    (75 lines); closed on its line, none. Without a delimiter of its own for a
+    label over lines (JavaScript's backtick: a second way to write one), a
+    label being typed can't be told from one meant to go on, so a label stays
+    on one line, as a species and a vector do (short, and `<` is also less
+    than).
+  - `$5 and $10` read as maths, on one line as over two: so `\$` is a plain
+    dollar, as `\*` is a plain asterisk (4b-i).
 - **A module declares its parts as classes** (2026-12-10): every kind of part
   (token, node, line, member, block, setting, unit, …) is a class, and a module
   lists instances of them in `parts()` (Declaring a module's parts). Tokens
@@ -478,10 +508,26 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       clearer, though, and step 3 changes the nodes they walk. A context on
       `tokensOf` alone would serve two, too few to earn it.
 - [ ] `[high]` **4. Line kinds, prose markup and values from tokens.**
-      - 4b. Prose markup as tokens and nodes: emphasis marks, paired by the
-        parser (the nesting rules `textSegments.ts` has now); links; bullets
-        and headings in `@text`. `textSegments.ts`, `reading/markdown.ts` and
-        chemistry's `withFormulas` read them from the tree.
+      - 4b. Prose markup as tokens and nodes (Decisions: "A paragraph is read
+        whole; a label stays on one line"), in parts (4b-i, text's atoms, is
+        done: see `CHANGELOG.md`):
+        - 4b-ii. A `@text` block's lines: their leading marks as tokens
+          (`#`s, `-`, `1.`, `>`, `---`, `$$`), each a kind of line of its
+          own, and a paragraph's lines one unit, read whole, its line breaks
+          tokens inside it. `reading/markdown.ts` reads the kinds and units,
+          not patterns on the text.
+        - 4b-iii. Emphasis paired by the parser over a unit (a line, a
+          paragraph), as nodes, by the nesting rules `textSegments.ts` has
+          now; a mark nothing pairs stays text.
+        - 4b-iv. One reader: text read once, by the tree, into segments
+          (text, subscripts, maths, each with its emphasis and link), which
+          blocks carry to the outputs, so `Title`, LaTeX and Word draw them
+          and read no text; text not from a sheet's line (a note, a plot's
+          label, a module's filled-in citation) read by the same reader.
+          `textSegments.ts`'s own reading goes, and chemistry's
+          `withFormulas` reads formula tokens. Block titles' text, `@scope(**a**
+          b) {`, read as text too. A subscript in words and a bare address
+          stay in runs, read by the one reader.
       - 4c. Values by context (principle 7): `{{` switches any mode that holds
         text to the expression mode, inline maths and labels in quotes
         included; filling values in walks value nodes, and `VALUE_IN_TEXT`'s

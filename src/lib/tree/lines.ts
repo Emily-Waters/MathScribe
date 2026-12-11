@@ -10,7 +10,7 @@
  * its text (codec.ts), and later its evaluation.
  */
 import {
-  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, COMMENT_START, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, PARAGRAPH_MARK, VALUE_BRACES, VALUE_IN_TEXT, isComment, lit, readNoted, regex, SPACES, src,
+  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, COMMENT_START, EMPHASIS_MARK, ESCAPED_MARKS, LINK_ADDRESS, LINK_TEXT, TEXT_ESCAPE, TEXT_LINK, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, PARAGRAPH_MARK, VALUE_BRACES, VALUE_IN_TEXT, isComment, lit, readNoted, regex, SPACES, src,
   type NotedLine, type SplitLine,
 } from '../syntax.ts'
 import { CONTENT, contextInfo, syntaxesIn, type Body, type Content } from './grammar.ts'
@@ -285,9 +285,46 @@ const MATHS_AT = regex(INLINE_MATHS, 'y')
 /** A value at a position. */
 const VALUE_AT = regex(VALUE_IN_TEXT, 'y')
 
-/** The markup in text at a position, as tokens: inline maths, a value, or a module's (a formula); undefined if there's none. */
+/** A link at a position. */
+const LINK_AT = regex(TEXT_LINK, 'y')
+
+/** The kinds of token a link's text can be made of: words, as typed (maths or a value in it makes no link, as outputs/textSegments.ts reads one). */
+const LINK_TEXT_KINDS: ReadonlySet<string> = new Set([TOKEN_KIND.text, TOKEN_KIND.emphasis, TOKEN_KIND.escape])
+
+/** A link at a position, `[the data](https://…)`, as a node: its brackets, its text's tokens and its address; undefined if there's none. */
+function linkAt(text: string, pos: number): { parts: Part[]; length: number } | undefined {
+  LINK_AT.lastIndex = pos
+  const m = LINK_AT.exec(text)
+  if (!m) return undefined
+  const { text: linked, url } = m.groups!
+  const words: Part[] = []
+  textTokens(linked, words)
+  if (!words.every((p) => isToken(p) && LINK_TEXT_KINDS.has(p.t))) return undefined
+  const link = node(NODE_KIND.link, [
+    token(TOKEN_KIND.delimiter, LINK_TEXT.open), ...words, token(TOKEN_KIND.delimiter, LINK_TEXT.close),
+    token(TOKEN_KIND.delimiter, LINK_ADDRESS.open), token(TOKEN_KIND.address, url), token(TOKEN_KIND.delimiter, LINK_ADDRESS.close),
+  ])
+  return { parts: [link], length: m[0].length }
+}
+
+/** How long the run of emphasis marks at a position is. */
+function emphasisRunAt(text: string, pos: number): number {
+  let end = pos
+  while (text[end] === EMPHASIS_MARK) end++
+  return end - pos
+}
+
+/**
+ * The markup in text at a position, as tokens: an escaped mark (`\*`), inline
+ * maths, a value, a run of emphasis marks, a link, or a module's (a formula);
+ * undefined if there's none.
+ */
 function markupAt(text: string, pos: number): { parts: Part[]; length: number } | undefined {
   const c = text[pos]
+  if (c === TEXT_ESCAPE && ESCAPED_MARKS.has(text[pos + 1])) {
+    const escaped = text.slice(pos, pos + TEXT_ESCAPE.length + 1)
+    return { parts: [token(TOKEN_KIND.escape, escaped)], length: escaped.length }
+  }
   if (c === MATHS_MARK) {
     MATHS_AT.lastIndex = pos
     const m = MATHS_AT.exec(text)
@@ -302,6 +339,14 @@ function markupAt(text: string, pos: number): { parts: Part[]; length: number } 
       ])
       return { parts: [value], length: m[0].length }
     }
+  }
+  if (c === EMPHASIS_MARK) {
+    const length = emphasisRunAt(text, pos)
+    return { parts: [token(TOKEN_KIND.emphasis, text.slice(pos, pos + length))], length }
+  }
+  if (c === LINK_TEXT.open) {
+    const link = linkAt(text, pos)
+    if (link) return link
   }
   for (const { rule } of textRules) {
     if (!rule.starts.includes(c)) continue

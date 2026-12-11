@@ -188,6 +188,7 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.precision]: 'A constant’s precision after its name, :4 or :exact in @c:4',
   [NODE_KIND.openCall]: 'A call whose closing bracket isn’t on its line: what’s called, its (, and its arguments to the end of the line, @table(',
   [NODE_KIND.value]: 'A value in text: its braces, and the expression between them, {{V:4 to mL}}',
+  [NODE_KIND.link]: 'A link in text: its text in [ ], then its address in ( ), [the data](https://example.com/run1)',
   [NODE_KIND.cell]: 'A cell of a row of cells: its text, read as text, without the spaces around it, 12.3 g in 1 | 12.3 g | pale blue',
   [NODE_KIND.assigned]: 'The name a line assigns, with its settings, before its =: v:3:km/h',
   [NODE_KIND.functionHead]: 'A one-line function’s head, with settings for what it gives back, before its =: f(x, y):3',
@@ -204,6 +205,9 @@ declareTokenKinds(CORE_OWNER, {
   [TOKEN_KIND.marks]: { describes: 'A heading’s #s', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.marker]: { describes: 'A paragraph’s >', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.maths]: { describes: 'Inline maths in text, $x^2$, dollars and all', category: TOKEN_CATEGORY.text },
+  [TOKEN_KIND.emphasis]: { describes: 'A run of emphasis marks in text, * or **', category: TOKEN_CATEGORY.punctuation },
+  [TOKEN_KIND.escape]: { describes: 'A mark in text written as itself, after a \\: \\*, \\_, \\$', category: TOKEN_CATEGORY.text },
+  [TOKEN_KIND.address]: { describes: 'A link’s address: https://example.com/run1', category: TOKEN_CATEGORY.literal },
   [TOKEN_KIND.blockName]: {
     describes: 'A block’s @ name, at the start of its opener: @layout.list.multiline, @constants, @latex', category: TOKEN_CATEGORY.word,
   },

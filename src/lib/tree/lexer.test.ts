@@ -198,6 +198,27 @@ describe('the expression lexer', () => {
     )
   })
 
+  it('reads text\'s markup as tokens: a run of emphasis marks, an escaped mark, a link as a node', () => {
+    const line = (text: string) => shape(statementNodeOf(encode(text).body[0]).parts)
+    expect(line('> **Bold** and \\*not\\* \\_x')).toBe(
+      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.emphasis}:** ${TOKEN_KIND.text}:Bold ${TOKEN_KIND.emphasis}:** ${TOKEN_KIND.text}: and  `
+        + `${TOKEN_KIND.escape}:\\* ${TOKEN_KIND.text}:not ${TOKEN_KIND.escape}:\\* ${TOKEN_KIND.text}:  ${TOKEN_KIND.escape}:\\_ ${TOKEN_KIND.text}:x`,
+    )
+    expect(line('> See [the *data*](https://example.com/run1).')).toBe(
+      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:See  ${NODE_KIND.link}(${TOKEN_KIND.delimiter}:[ ${TOKEN_KIND.text}:the  ${TOKEN_KIND.emphasis}:* `
+        + `${TOKEN_KIND.text}:data ${TOKEN_KIND.emphasis}:* ${TOKEN_KIND.delimiter}:] ${TOKEN_KIND.delimiter}:( ${TOKEN_KIND.address}:https://example.com/run1 `
+        + `${TOKEN_KIND.delimiter}:)) ${TOKEN_KIND.text}:.`,
+    )
+    // (Only a web or mail address makes a link, and a link's text is words: maths or a value in it makes none, as the outputs read it.)
+    expect(line('> [a](b) [$x$](https://a.b)')).toBe(
+      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:[a](b) [ ${TOKEN_KIND.maths}:$x$ ${TOKEN_KIND.text}:](https://a.b)`,
+    )
+    // (`\\$` is a plain dollar: no inline maths starts or ends at one.)
+    expect(line('> It costs \\$5, $x\\$y$ is maths.')).toBe(
+      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:It costs  ${TOKEN_KIND.escape}:\\$ ${TOKEN_KIND.text}:5,  ${TOKEN_KIND.maths}:$x\\$y$ ${TOKEN_KIND.text}: is maths.`,
+    )
+  })
+
   it('loses nothing: every expression reads back to its text', () => {
     for (const text of [
       'F = m * a', '  v:km/h = d / t  ', '@tuple(r:3, theta:deg) = p', '<3.0, 4.0> N + <1, 2> N', 'M({H2O}) to g/mol',

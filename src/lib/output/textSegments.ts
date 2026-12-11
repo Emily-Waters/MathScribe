@@ -8,7 +8,7 @@
 import { moduleSubscriptTex } from '../engine/index.ts'
 import {
   EMPHASIS_MARK, EMPHASIS_MARKS, EMPHASIS_RUN, MATHS_MARK, MOST_EMPHASIS_MARKS, TEXT_ADDRESS, TEXT_LINK, TEXT_SUBSCRIPT, regex, splitInlineMath, src, subscriptOf,
-  unescapeEmphasisMarks, unescapeUnderscores, words, type WordOf,
+  unescapeEmphasisMarks, unescapeMathsMarks, unescapeUnderscores, words, type WordOf,
 } from '../syntax.ts'
 import { TEX_EMPTY_GROUP } from '../latex/syntax.ts'
 
@@ -42,7 +42,7 @@ export function titleSegments(text: string): TitleSegment[] {
   for (const piece of emphasised(text)) {
     const emphasis = emphasisOf(piece)
     const plain = (s: string) => {
-      if (s) out.push({ kind: TITLE_SEGMENT.text, value: unescapeEmphasisMarks(unescapeUnderscores(s)), ...emphasis })
+      if (s) out.push({ kind: TITLE_SEGMENT.text, value: unescapeMathsMarks(unescapeEmphasisMarks(unescapeUnderscores(s))), ...emphasis })
     }
     if (piece.math) {
       out.push({ kind: TITLE_SEGMENT.math, value: piece.value, ...emphasis })

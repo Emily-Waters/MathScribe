@@ -1285,6 +1285,8 @@ exports[`the Reference tab’s examples > Basics: // the block's mass 1`] = `"2:
 
 exports[`the Reference tab’s examples > Basics: > Prose, with inline maths like $E = mc^2$. 1`] = `""`;
 
+exports[`the Reference tab’s examples > Basics: > The kit costs \\$12, or \\$4 a part. 1`] = `""`;
+
 exports[`the Reference tab’s examples > Basics: > The slope is **twice** the *expected* value, so friction matters. 1`] = `""`;
 
 exports[`the Reference tab’s examples > Basics: @latex { \\int_0^\\infty e^{-x}\\,dx = 1 } 1`] = `""`;

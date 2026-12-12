@@ -102,11 +102,20 @@ export function gather(eqs: Equation[], share = 1): string {
   // A noted line goes through NOTE_MACRO, which drops the note under it if they
   // don't fit side by side, and then leaves more room before the next line (NOTE_SEPARATOR).
   const rows = eqs.map((e) => (e.note
-    ? `  \\${NOTE_MACRO}{${fitted(e.tex, share)}}{${NOTE_STYLE}${titleToLatex(e.note)}}`
+    ? `  \\${NOTE_MACRO}{${noteOnLastRow(fitted(e.tex, share))}}{${NOTE_STYLE}${titleToLatex(e.note)}}`
     : `  ${fitted(e.tex, share)}`))
   const separators = eqs.map((e) => (e.note ? ` \\${NOTE_SEPARATOR}\n` : ' \\\\\n'))
   return ['\\begin{gather*}', rows.map((r, i) => (i ? separators[i - 1] : '') + r).join(''), '\\end{gather*}'].join('\n')
 }
+
+/**
+ * An equation on rows (.multiline's, or broken to fit) set on its last row's
+ * baseline, `aligned[b]`, so the note beside it is on its last row, after what
+ * it says (as `@layout.align` puts it), not halfway down; one on one row as it is.
+ */
+const noteOnLastRow = (tex: string) => (tex.startsWith(ALIGNED.open) && !tex.startsWith(ALIGNED_ON_LAST_ROW)
+  ? `${ALIGNED_ON_LAST_ROW}${tex.slice(ALIGNED.open.length)}`
+  : tex)
 
 /**
  * An equation centred on the page whatever the document's equations do (as a
@@ -279,6 +288,8 @@ export interface AlignedRow {
 
 /** The environment .multiline's rows are in, as layoutEquation writes it. */
 const ALIGNED = { open: `${TEX_ENVIRONMENT.open}{aligned}`, close: `${TEX_ENVIRONMENT.close}{aligned}` } as const
+/** The same, set on its last row's baseline (where a note beside it goes). */
+const ALIGNED_ON_LAST_ROW = `${ALIGNED.open}[b]`
 
 /** LaTeX split at each top-level `mark` (not in brackets, braces or an environment). */
 function splitTopLevel(tex: string, mark: string): string[] {
@@ -342,8 +353,37 @@ export function fitted(tex: string, share = 1): string {
   const { steps, relations } = stepsOf(tex)
   if (relations.length < 2) return tex
   const rows = steps.slice(1).map((s, i) => `&${relations[i]} ${brokenRow(`${steps[0]} ${relations[i]}`, s, share)}`)
-  return `\\${FIT_MACRO}{${tex}}{\\begin{aligned}${steps[0]} ${rows.join(' \\\\ ')}\\end{aligned}}`
+  return `\\${FIT_MACRO}{${tex}}{${ALIGNED_ON_LAST_ROW}${steps[0]} ${rows.join(' \\\\ ')}${ALIGNED.close}}`
 }
+
+/**
+ * An equation too wide for its line, for an output that can't measure it as
+ * LaTeX does (Word, which wraps a long equation where it likes, not under its
+ * `=`): each step on a row of its own, lined up at its relation, as `fitted`'s
+ * are, and a row that still doesn't fit broken before a term (`+`, `−`), its
+ * terms packed onto as few rows as `fits` says fit, each after the first
+ * indented under it, as `brokenRow`'s are. Undefined if it can't be broken
+ * (one step; one already on rows).
+ */
+export function brokenToFit(tex: string, fits: (tex: string) => boolean): string | undefined {
+  if (tex.includes(ALIGNED.open)) return undefined
+  const { steps, relations } = stepsOf(tex)
+  if (relations.length < 2) return undefined
+  const rows = steps.slice(1).flatMap((step, i) => {
+    const lead = `${steps[0]} ${relations[i]}`
+    const lines: string[] = []
+    for (const term of fits(`${lead} ${step}`) ? [step] : termsOf(step)) {
+      const last = lines.at(-1)
+      if (last !== undefined && fits(`${lead} ${last} ${term}`)) lines[lines.length - 1] = `${last} ${term}`
+      else lines.push(term)
+    }
+    return lines.map((line, j) => (j ? `${TEX_ALIGN}${CONTINUED_ROW} ${line}` : `${TEX_ALIGN}${relations[i]} ${line}`))
+  })
+  return `${ALIGNED.open}${steps[0]} ${rows.join(` ${TEX_ROW_BREAK} `)}${ALIGNED.close}`
+}
+
+/** Before a row carrying on the one above it, broken between its terms: past its relation, and an em further. */
+const CONTINUED_ROW = `${texCommand('quad')}${texCommand('quad')}`
 
 /** A + or − between terms, at a position (as the engine writes them: `a+ b`, `a- b`). */
 const TERM_SIGN_AT = regex(src`[${inClass(TEX_SIGN.plus, TEX_SIGN.minus)}]`, 'y')

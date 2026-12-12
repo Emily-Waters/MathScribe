@@ -3,6 +3,7 @@ import { unzipSync, strFromU8 } from 'fflate'
 import { sheet } from '../../test/helpers.ts'
 import { docxParts, toDocx } from './docx.ts'
 import { DEFAULT_LATEX_OPTIONS, type LatexOptions } from './latex.ts'
+import { brokenToFit } from './latexKit.ts'
 import { parseXml, texToOmml } from './omml.ts'
 import { SAMPLE } from '../content/sample.ts'
 import { languageTopics } from '../engine/index.ts'
@@ -88,6 +89,17 @@ describe('the Word export', () => {
     }
     // (Every example sheet exported takes a while: about 5 s on a slower machine running the whole suite.)
   }, 30_000)
+
+  it('breaks an equation too wide for the line onto rows lined up at its =, a long row at its terms', () => {
+    const tex = 'E = a + b = 1 + 2 + 3 + 4 = 10'
+    // (As wide as `E = a + b`: each step on its row, the long one carried on, indented, at its + signs.)
+    const fits = (t: string) => t.length <= 'E = a + b'.length
+    expect(brokenToFit(tex, fits)).toBe('\\begin{aligned}E &= a + b \\\\ &= 1 + 2 \\\\ &\\quad\\quad + 3 \\\\ &\\quad\\quad + 4 \\\\ &= 10\\end{aligned}')
+    expect(brokenToFit('E = a + b', fits)).toBeUndefined()
+    // In the export: a matrix of rows (aligned), not one long line for Word to wrap.
+    const long = 'x = 2.0 m\ny = 1/2 * x^2 + 3 * x * x + 4 * x^2 + 5 * x^2 + 6 * x^2 + 7 * x^2 + 8 * x^2 + 9 * x^2 + 10 * x^2 + 11 * x^2'
+    expect(exportOf(long)['word/document.xml']).toContain('<m:mr>')
+  })
 
   it('is a zip Word can open: content types, relationships and the document', () => {
     const files = unzipSync(toDocx(sheet('F = 2.00 kg * 9.81 m/s^2').blocks, DEFAULT_LATEX_OPTIONS))

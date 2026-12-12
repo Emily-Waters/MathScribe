@@ -13,6 +13,7 @@ import { HEADING_LEVEL, type CaptionKind, type HeadingLevel } from '../sheet/blo
 export { ALIGN, type Align }
 import type { LatexOptions } from './latex.ts'
 import { texToMath, texToOmml } from './omml.ts'
+import { brokenToFit } from './latexKit.ts'
 import { EM_SPACE, ZERO_WIDTH_SPACE, xmlEscape } from './syntax.ts'
 import { words, type ListMarker, type WordOf } from '../syntax.ts'
 
@@ -101,6 +102,9 @@ export const TITLE_PAGE_SIZE_STEP = 12
 
 /** A list level's indent, in twips: the marker's hanging width, and the gap before it. */
 export const LIST_INDENT = { hanging: 360, gap: 60 }
+
+/** Where a table cell's content sits, at its bottom (Word's vAlign). */
+const ALIGN_BOTTOM = 'bottom'
 
 /** Wrapped display equations continue indented this far (an inch). */
 export const MATH_WRAP_INDENT = 1440
@@ -335,7 +339,11 @@ export function equation(ctx: Ctx, tex: string, note?: string, small = false): I
   const indent = ctx.indent + (small ? INDENT : 0)
   const spacing = { before: SPACING.equation, after: SPACING.equation }
   const jc = ctx.center || ctx.o.align === ALIGN.center ? ALIGN.center : ALIGN.left
-  const { xml: math, ems } = texToMath(tex, size)
+  // (Too wide for the line: broken onto rows lined up at its =, as LaTeX's are, not wrapped where Word likes.)
+  const twipsOf = (ems: number) => ems * (size ?? fontSizeOf(ctx.o)) * TWIPS_PER_EM_PER_HALF_POINT
+  const fits = (t: string) => twipsOf(texToMath(t, size).ems) <= ctx.width - indent
+  const rows = fits(tex) ? undefined : brokenToFit(tex, fits)
+  const { xml: math, ems } = texToMath(rows ?? tex, size)
   const display = `<m:oMathPara><m:oMathParaPr><m:jc m:val="${jc}"/></m:oMathParaPr>${math}</m:oMathPara>`
   if (!note) return { props: { ...spacing, indent: indent || undefined }, content: display }
 
@@ -352,14 +360,16 @@ export function equation(ctx: Ctx, tex: string, note?: string, small = false): I
   const mathWidth = width - noteWidth * (centered ? 2 : 1)
   // Too wide to sit beside its note (an em is the font size in half-points × 10 twips):
   // the equation gets the whole width, wrapping at its = signs, and the note goes under it.
-  if (ems * (size ?? fontSizeOf(ctx.o)) * TWIPS_PER_EM_PER_HALF_POINT > mathWidth) {
+  if (twipsOf(ems) > mathWidth) {
     return {
       xml: paraXml({ props: { before: SPACING.equation, after: 0, indent: indent || undefined, keepNext: true }, content: display })
         + paraXml({ props: { before: 0, after: SPACING.equation, jc: ALIGN.right }, content: noteRuns }),
     }
   }
+  // (Beside an equation broken onto rows, the note is on its last row, after what it says, as LaTeX's is.)
+  const vAlign = rows ? ALIGN_BOTTOM : ALIGN.center
   const cell = (w: number, content: string) =>
-    `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/><w:vAlign w:val="center"/></w:tcPr>${content}</w:tc>`
+    `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/><w:vAlign w:val="${vAlign}"/></w:tcPr>${content}</w:tc>`
   return {
     xml: `<w:tbl><w:tblPr><w:tblW w:w="${width}" w:type="dxa"/>${indent ? `<w:tblInd w:w="${indent}" w:type="dxa"/>` : ''}`
       + '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar>'

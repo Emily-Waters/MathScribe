@@ -285,6 +285,13 @@ function convert(n: XmlNode, ctx: Ctx): Piece[] {
 }
 
 /**
+ * The gap between an `aligned` matrix's columns, exactly so wide (Word's
+ * cGpRule 3, in twips), not Word's own, about an em: `H =` as LaTeX sets it,
+ * the relation's own space between them, not `H   =`.
+ */
+const COLUMN_GAP = { exactly: 3, twips: 60 } as const
+
+/**
  * `aligned` rows (.multiline) as a matrix whose columns are justified like the
  * LaTeX (right, then left), so the = signs line up.
  */
@@ -303,7 +310,7 @@ function table(n: XmlNode, ctx: Ctx): string {
     const es = Array.from({ length: cols }, (_, i) => `<m:e>${cells[i] ? render(sequence(cells[i].children, ctx), ctx) : ''}</m:e>`)
     return `<m:mr>${es.join('')}</m:mr>`
   }).join('')
-  return `<m:m><m:mPr><m:plcHide m:val="1"/><m:cGpRule m:val="0"/><m:mcs>${mcs}</m:mcs></m:mPr>${body}</m:m>`
+  return `<m:m><m:mPr><m:plcHide m:val="1"/><m:cGpRule m:val="${COLUMN_GAP.exactly}"/><m:cGp m:val="${COLUMN_GAP.twips}"/><m:mcs>${mcs}</m:mcs></m:mPr>${body}</m:m>`
 }
 
 // ---------------------------------------------------------------------------

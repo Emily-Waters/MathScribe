@@ -2,6 +2,16 @@
 
 Pipeline: sheet text → lossless tree (`src/lib/tree/`) → blocks (`src/lib/reading/`) → engine (`src/lib/engine/`) → Rendered tab (`src/components/blocks/`) and LaTeX/Word exports (`src/lib/output/constructs/`). `README.md` (Structure) maps every folder.
 
+## What the work is for
+
+Every change serves these, together with the principles below; when a choice is open, weigh it by them:
+
+- **Ease of use:** the syntax is easy to write and remember, not overly complicated, and familiar from tools users already know; the output is what they expect, and they're free to write and typeset maths as they picture it.
+- **Consistency:** one way to write each thing (Conventions), and the same thing behaves the same everywhere.
+- **Performance:** a long sheet stays quick; nothing should bog it down.
+- **Accuracy:** values are correct, and formatted as a user would expect.
+- **Robustness:** a user can express what they need, mathematically or otherwise, with as little friction as writing it by hand.
+
 ## Architecture
 
 - **Small generic core; features live in modules.** Never add a feature-specific `if` to the core: add a hook with a no-op default on `EngineModule` (`src/lib/engine/core/module.ts`), documented where it's declared, and override it in the module.

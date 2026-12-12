@@ -38,6 +38,14 @@ export type Segments = readonly TitleSegment[]
 /** Text's words: what's drawn of each of its pieces, run together (for a comment or a message, which say what's wrong with it). */
 export const segmentsText = (segments: Segments) => segments.map((s) => s.value).join('')
 
+/** Text put before segments (` — ` before a note): one piece with the first, if that's plain text too. */
+export function withTextBefore(text: string, segments: Segments): Segments {
+  const [first, ...rest] = segments
+  return first?.kind === TITLE_SEGMENT.text && sameEmphasis(first, {})
+    ? [{ ...first, value: text + first.value }, ...rest]
+    : [{ kind: TITLE_SEGMENT.text, value: text }, ...segments]
+}
+
 /** A title as it's drawn, none if there's nothing to draw. */
 export const titleOrNone = (segments: Segments): Segments | undefined => (segments.length ? segments : undefined)
 

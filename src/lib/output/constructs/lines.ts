@@ -3,9 +3,9 @@
  * and calculations.
  */
 import { BLOCK_KIND, type CalcBlock, type HeadingBlock, type LatexBlock, type RuleBlock, type SpacerBlock, type TextBlock } from '../../sheet/blocks.ts'
-import { moduleFigureKind } from '../../engine/index.ts'
-import { centredEquation, errorComment, gather, headingLine, segmentsToLatex, titleToLatex, type Equation } from '../latexKit.ts'
-import { segmentsText, type Segments } from '../../sheet/segments.ts'
+import { moduleFigureKind, type TraceLine } from '../../engine/index.ts'
+import { centredEquation, errorComment, gather, headingLine, segmentsToLatex, type Equation } from '../latexKit.ts'
+import { segmentsText, titleOrNone, titleSegments, type Segments } from '../../sheet/segments.ts'
 import { PARA_BORDER, SPACING, baseProps, equation, fontSizeOf, headingParagraph, picture, segmentRuns, type Ctx, type Item } from '../docxKit.ts'
 import { Construct, type LatexOut } from './construct.ts'
 
@@ -16,6 +16,9 @@ import { Construct, type LatexOut } from './construct.ts'
  */
 const withErrorNoted = (b: { line: number, text: Segments, error?: string }, latex: string): string =>
   b.error ? `${errorComment(b.line, segmentsText(b.text), b.error)}\n${latex}` : latex
+
+/** A line of the working inside a call, as an equation: its note (the engine's words, not a sheet's line) as it's drawn. */
+const traced = (t: TraceLine): Equation => ({ tex: t.tex, note: t.note === undefined ? undefined : titleOrNone(titleSegments(t.note)) })
 
 /** `# Title`, `## Title`, `### Title`: a section, a subsection, a bold heading. */
 export class HeadingConstruct extends Construct<HeadingBlock> {
@@ -145,7 +148,7 @@ export class CalcConstruct extends Construct<CalcBlock> {
       return [figure, b.tex ? centredEquation({ tex: b.tex, note: b.note }) : ''].filter(Boolean).join('\n')
     }
     // The working inside a function call: indented and a little smaller, above the line.
-    const working = b.trace?.length ? ['\\begin{msworking}', gather(b.trace, out.share), '\\end{msworking}'].join('\n') : ''
+    const working = b.trace?.length ? ['\\begin{msworking}', gather(b.trace.map(traced), out.share), '\\end{msworking}'].join('\n') : ''
     return [working, gather([{ tex: b.tex, note: b.note }], out.share)].filter(Boolean).join('\n')
   }
 
@@ -158,7 +161,7 @@ export class CalcConstruct extends Construct<CalcBlock> {
       return [...(image ? [picture(ctx, image)] : []), ...(b.tex ? [equation({ ...ctx, center: true }, b.tex, b.note)] : [])]
     }
     return [
-      ...(b.trace ?? []).map((t) => equation(ctx, t.tex, t.note, true)),
+      ...(b.trace ?? []).map(traced).map((t) => equation(ctx, t.tex, t.note, true)),
       equation(ctx, b.tex, b.note),
     ]
   }
@@ -169,10 +172,10 @@ export class CalcConstruct extends Construct<CalcBlock> {
 
   latexItem(b: CalcBlock, out: LatexOut): string {
     if (b.error || b.trace?.length) return this.latex(b, out)
-    return `$\\displaystyle ${b.tex}$${b.note ? ` \\hfill ${titleToLatex(b.note)}` : ''}`
+    return `$\\displaystyle ${b.tex}$${b.note ? ` \\hfill ${segmentsToLatex(b.note)}` : ''}`
   }
 
-  notes(b: CalcBlock): string[] {
-    return [b.note, ...(b.trace ?? []).map((t) => t.note)].filter((n): n is string => !!n)
+  notes(b: CalcBlock): Segments[] {
+    return [b.note, ...(b.trace ?? []).map((t) => traced(t).note)].filter((n): n is Segments => !!n)
   }
 }

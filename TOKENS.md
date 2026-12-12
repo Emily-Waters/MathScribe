@@ -401,6 +401,27 @@ does with a formula works from one reading of it.
   in `5 kg`), which can split a run then without touching anything else.
 - **Values are read by their context** (2026-12-10): `{{…}}` is an expression
   inside text wherever text is (principle 7), never a special case of prose.
+- **Builtins are written bare, wherever they go** (2026-12-12, step 4e; a
+  language change): ease of use and one way to write each thing.
+  - A builtin call in text (prose, a heading, a title, a note, a label in
+    quotes, `$…$`) is drawn where it's written, as `@cite[1]` already is:
+    `@name(L) is plotted`, `the force, @show.only.name.val { F }, is`. `{{ }}`
+    is for values alone (`{{v}}`, `{{V[1] to L}}`); `{{@name(L)}}` stops being
+    read. A call is an `@` starting a word, then a builtin's name and what it
+    takes (its brackets); any other `@` is text as typed (`a@b.org`, `@ 5 pm`).
+  - Layouts are bare, as `@text` and `@scope` are: `@center`, `@align`,
+    `@list(1)`, `@columns(3)`, `@titlepage`, and the display words
+    `@multiline`, `@hidden`, `@sci`, `@dec`, chained in any order
+    (`@align.multiline {`, `@columns(2).list {`). `@layout` goes, and `column`
+    is `columns`.
+  - `@steps` is `@show` (`@show.only.name.val { F }`, `@show.not.sub {`), and
+    its words go on a layout's chain too: `@align.sym.val {` lines equations up
+    and shows those steps, with no block of its own.
+  - A block's body can be on its opener's line, a short statement:
+    `@center { x = a + b }`.
+  - Only calls draw in text: a constant's name alone, `@g`, stays a word. Its
+    value is a value, `{{@g}}`, as a variable's is; `@name(@g)` draws its
+    symbol, g (4e-i makes `@name` take a constant, if it doesn't).
 - **A module's kind can build on another kind** (2026-12-10): its owner
   overrides what differs and inherits the rest (Ownership: Asking an owner).
 - **A `"` that nothing closes is a stray character** (2026-12-10, step 2),
@@ -514,24 +535,37 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         in text from the tree's value nodes, 4c-ii, values in inline maths
         and in labels in quotes, 4c-iii, the editor's value being typed
         from the tree, 4c-iv-a, blocks carrying their text and titles as
-        segments, and 4c-iv-b, the segments made from the text's nodes, are
-        done: see `CHANGELOG.md`):
-        - 4c-iv-c. Notes carried as segments too (a calculation's, a block's,
-          a card's entries', a trace line's, a module's block's), so the
-          outputs draw every sheet's text from segments (`titleSegments` on a
-          string stays only for text not from a sheet's line, 4b-iv-c: a
-          card's title, a reference's entry, a table's cells). Then
-          `EngineModule.markupText` (a module's notation in a display name or
-          a text value, chemistry's alone) goes for `fillTextToken`, which a
-          sheet's text asks: one way for a module to fill its tokens in text,
-          wherever the text is from (a citation in a label then cited too:
-          decide whether it should be).
+        segments, 4c-iv-b, the segments made from the text's nodes, and
+        4c-iv-c, notes carried as segments, are done: see `CHANGELOG.md`):
+        - 4c-iv-d. `EngineModule.markupText` (a module's notation in a display
+          name or a text value, chemistry's alone) goes for `fillTextToken`,
+          which a sheet's text asks: one way for a module to fill its tokens
+          in text, wherever the text is from. A citation in a label or a text
+          value is then cited too (decided: builtins are drawn wherever text
+          is, 4e).
       - 4d. The editor's hovers and suggestions from the token under the
         pointer, read from the whole line's tree, not by patterns on the text
         before it (`BUILTIN_BEFORE`, `UNIT_PLACE`, a namespace before a dot,
         `IN_BRACES`). A braced name being typed, `{dietz` (`BRACED_SO_FAR`), is
         chemistry's syntax, in prose too, so its suggestions are its kind's to
-        give (step 6).
+        give (step 6). After 4e, so it suggests bare builtins in text and the
+        words a chain can take next.
+      - 4e. Builtins written bare (Decisions, 2026-12-12; a language change,
+        so not behaviour-neutral: the language tree's topics and examples,
+        `docs/REFERENCE.md`, the showcase and the tests change with it, and the
+        schema's version goes up). After 4c-iv-d, in parts:
+        - 4e-i. A builtin call in text read by the tree as a call node (an
+          `@` starting a word, a builtin's name, its brackets), drawn by its
+          owner through the hook a citation uses (`fillTextToken`, as a node);
+          `{{@…}}` stops being read; the editor colours it in prose.
+        - 4e-ii. Layouts bare, `@layout` gone, `columns` for `column`; one
+          chain of a block's words (a layout, display words, step words),
+          read as one opener node (and with step 5, its words as nodes).
+        - 4e-iii. `@steps` as `@show`, and step words on a layout's chain.
+        - 4e-iv. A block's body on its opener's line, `@center { x = a + b }`
+          (any block: a statement and its `}` after its `{`).
+        Builtins' names are reserved: a constant can't take one (`@center`,
+        `@show`), and says so.
 - [ ] `[medium]` **5. Settings and targets as nodes.** `Target.settings`
       becomes setting nodes (sig figs, a unit, notation, a label, a template, a
       module's); `declarationOf` reads them, not strings by regex. So do a

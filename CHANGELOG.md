@@ -241,6 +241,28 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4c-iv-c. Notes carried as segments** (2026-12-12, from `TOKENS.md`,
+      step 4c-iv): Notes carried as segments too (a calculation's, a
+      block's, a card's entries', a trace line's, a module's block's), so the
+      outputs draw every sheet's text from segments (`titleSegments` on a
+      string stays only for text not from a sheet's line, 4b-iv-c: a card's
+      title, a reference's entry, a table's cells).
+
+  Resolved: a block's note (`Noted.note`: a calculation's, a `{ }` block's,
+  a layout's, a card's and its entries', an import's, a module's block's) is
+  `Segments`, made as the sheet is read from its line's note (`Line.note`,
+  `noteOf`; none if it has none), which modules' readers take too
+  (chemistry's, formula's, series' tables). The outputs draw it as they draw
+  titles (`Segments`, `segmentsToLatex`, `segmentRuns`; `SegmentsView` for a
+  module's view, through `plugin.ts` with the `Segments` type); a heading's
+  ` — ` goes before it as text of its own (`withTextBefore`). A trace line's
+  note stays the engine's words (a solved system's `solving for …`, not a
+  sheet's line), made into segments where it's drawn. LaTeX unchanged; two
+  changes in Word, both of a note with markup in it: the note column is
+  sized by what's drawn (`$x$` counts one character, not three), and a note
+  in a Word `@layout.align` row is its words (`a_1`), where it showed its
+  markup (`$a_1$`).
+
 - [x] **4c-iv-b. Segments made from the text's nodes** (2026-12-12, from
       `TOKENS.md`, step 4c-iv): The segments made from the statement's
       nodes, not from the filled string (a value node its value's maths; a

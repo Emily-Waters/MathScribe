@@ -13,6 +13,7 @@ import { flowing, isOmitted } from '../sheet/blocks.ts'
 import { alignedEquation, type Equation } from './latexKit.ts'
 import { escapeTexChars } from '../latex/syntax.ts'
 import { BLOCK_KIND, type Block } from '../sheet/blocks.ts'
+import { segmentsText, type Segments } from '../sheet/segments.ts'
 import { ALIGN } from './alignment.ts'
 import { MARGIN_CM, type LatexOptions } from './latex.ts'
 import { WORD_BULLETS, WORD_NUMBER_MARK, xmlEscape } from './syntax.ts'
@@ -43,7 +44,7 @@ function alignedBlocks(list: Block[], ctx: Ctx): Item[] {
   const out: Item[] = []
   let run: Equation[] = []
   const flush = () => {
-    if (run.length) out.push(equation(ctx, alignedEquation(run, (n) => `\\qquad\\text{${escapeTexChars(n)}}`)))
+    if (run.length) out.push(equation(ctx, alignedEquation(run, (n) => `\\qquad\\text{${escapeTexChars(segmentsText(n))}}`)))
     run = []
   }
   for (const b of flowing(list)) {
@@ -71,7 +72,7 @@ const WRITER: DocxOut = {
 const block = (b: Block, ctx: Ctx): Item[] => constructOf(b).docx(b, ctx, WRITER)
 
 /** Every note in the sheet, for sizing the note column. */
-const notesOf = (list: Block[]): string[] => list.flatMap((b) => constructOf(b).notes(b, notesOf))
+const notesOf = (list: Block[]): Segments[] => list.flatMap((b) => constructOf(b).notes(b, notesOf))
 
 // ---------------------------------------------------------------------------
 // The package
@@ -209,7 +210,7 @@ function docxPackage(sheetBlocks: Block[], o: LatexOptions, today: Date, images:
   const margin = Math.round(MARGIN_CM[o.margins] * TWIPS_PER_CM)
   const width = page.w - 2 * margin
   // About half an em per character of italic text (an em is the size in half-points × 10 twips).
-  const longest = Math.max(0, ...notesOf(sheetBlocks).map((n) => n.length))
+  const longest = Math.max(0, ...notesOf(sheetBlocks).map((n) => segmentsText(n).length))
   const noteWidth = Math.round(Math.min(width * NOTE_COLUMN.max, Math.max(width * NOTE_COLUMN.min,
     longest * NOTE_CHAR_EMS * fontSizeOf(o) * TWIPS_PER_EM_PER_HALF_POINT + NOTE_PADDING)))
   const ctx: Ctx = {

@@ -62,7 +62,7 @@ describe('{ } blocks', () => {
     expect(s.blocks.map(numbered)).toEqual(['1 Setup', '2 Kinematics {', '2.1 Energy {', '3 Results'])
     // The block scopes its variables, and takes a note after its `{`, as any does.
     expect(s.blocks[1]).toMatchObject({ section: { level: HEADING_LEVEL.section }, locals: [expect.objectContaining({ name: 'v' })] })
-    expect(s.blocks[2]).toMatchObject({ section: { level: HEADING_LEVEL.subsection }, note: 'at the top' })
+    expect(writtenBlocks(s.blocks)[2]).toMatchObject({ section: { level: HEADING_LEVEL.subsection }, note: 'at the top' })
     // A heading that isn't a block's is just a heading.
     expect(sheet('# The {Na^+} ion').blocks[0]).toMatchObject({ kind: BLOCK_KIND.heading })
   })

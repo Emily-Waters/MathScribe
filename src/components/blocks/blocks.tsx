@@ -11,7 +11,7 @@ import {
 import { DIAGNOSTIC_KIND } from '../../lib/sheet/sheetIndex.ts'
 import { DISPLAY } from '../../lib/syntax.ts'
 import { moduleBlockKind, symbolTex, unitTex } from '../../lib/engine/index.ts'
-import { BlockMessages, LineMessage, Segments, Tex, Title } from './shared.tsx'
+import { BlockMessages, LineMessage, Segments, Tex } from './shared.tsx'
 import { titleSegments, type Segments as SegmentList } from '../../lib/sheet/segments.ts'
 import { ImportFile, useLineLink } from './context.ts'
 import { RenderedBlock } from './index.tsx'
@@ -21,13 +21,13 @@ import { RenderedBlock } from './index.tsx'
  * as a heading line of its level is, numbered; otherwise plain and bold. Its
  * note beside it. Nothing if it has neither.
  */
-export function BlockTitle({ line, title, note, section }: { line: number; title?: SegmentList; note?: string; section?: SectionTitle }) {
+export function BlockTitle({ line, title, note, section }: { line: number; title?: SegmentList; note?: SegmentList; section?: SectionTitle }) {
   const link = useLineLink()
   if (!title && !note) return null
   const number = section?.number && <span className="doc__heading-number">{section.number}</span>
   // (The number and title together, at the left; the note at the right.)
   const text = <span>{number}{title && <Segments of={title} />}</span>
-  const aside = note && <span className="calc__note"><Title text={note} /></span>
+  const aside = note && <span className="calc__note"><Segments of={note} /></span>
   if (section?.level === HEADING_LEVEL.section) return <h3 className="doc__heading doc__heading--section block__heading" {...link(line)}>{text}{aside}</h3>
   if (section?.level === HEADING_LEVEL.subsection) return <h4 className="doc__heading doc__heading--subsection block__heading" {...link(line)}>{text}{aside}</h4>
   return <p className="block__title" {...link(line)}>{text}{aside}</p>
@@ -61,7 +61,7 @@ export function CardView({ block }: { block: CardBlock }) {
     <div className={`calc${e.error ? ' calc--error' : ''}`} key={e.line} {...link(e.line)}>
       <div className="calc__row">
         {e.tex ? <Tex latex={e.tex} display /> : <code className="calc__source">{e.source}</code>}
-        {e.note && <span className="calc__note"><Title text={e.note} /></span>}
+        {e.note && <span className="calc__note"><Segments of={e.note} /></span>}
       </div>
       <BlockMessages line={e.line} error={e.error} warning={e.warning} />
       {e.info && <p className="calc__msg calc__msg--info">{e.info}</p>}
@@ -97,7 +97,7 @@ export function ImportView({ block }: { block: ImportBlock }) {
         {block.name && <span className="import__rows"> as <strong>{block.name}</strong></span>}
         {loaded && <span className="import__rows"> · {block.rows} row{block.rows === 1 ? '' : 's'}</span>}
       </span>
-      {block.note && <span className="calc__note"><Title text={block.note} /></span>}
+      {block.note && <span className="calc__note"><Segments of={block.note} /></span>}
       {removeImport && (
         <span className="import__actions">
           <button className="import__choose" onClick={remove} title="Remove this import and its data from the sheet">Remove</button>

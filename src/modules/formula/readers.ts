@@ -17,11 +17,11 @@ export class FormulaReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const entries = bodyLines(item).filter((l) => l.parts.body).map(({ number, parts }): CardEntry => (
-      { line: number, source: parts.body, note: parts.note, ...sheet.calc.formulaTex(parts.body) }
+    const entries = bodyLines(item).filter((l) => l.parts.body).map(({ number, parts, note }): CardEntry => (
+      { line: number, source: parts.body, note, ...sheet.calc.formulaTex(parts.body) }
     ))
     sheet.add({
-      kind: BLOCK_KIND.card, title: FORMULA_TITLE, line: line.number, endLine: item.last + 1, note: line.parts.note, entries, defines: [],
+      kind: BLOCK_KIND.card, title: FORMULA_TITLE, line: line.number, endLine: item.last + 1, note: line.note, entries, defines: [],
       error: item.closer ? undefined : `The ${SIGIL}${FORMULA_BLOCK} block on line ${line.number} is missing its closing ${BLOCK_CLOSE}.`,
     })
   }

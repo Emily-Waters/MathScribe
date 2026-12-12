@@ -26,7 +26,7 @@
  * equation is.
  */
 import {
-  BLOCK_KIND, Construct, docxKit, latexKit, TEX_COLUMN_RULE, type CustomBlock, type DocxOut, type LatexOut,
+  BLOCK_KIND, Construct, docxKit, latexKit, TEX_COLUMN_RULE, type CustomBlock, type DocxOut, type LatexOut, type Segments,
 } from '../../lib/plugin.ts'
 import { TABLE_LINE } from './tableSettings.ts'
 import { TABLE_CAPTION, TABLE_TEX, groupColumns, isEmptyCell, spansBothRows, type TableData } from './tableData.ts'
@@ -102,7 +102,7 @@ function columnSpec({ lines, rowHeaders, header }: TableData): string {
 }
 
 /** A table written as one is by hand (see the top of this file); `float`: as a float (not in a list or a column). */
-export function tableLatex(data: TableData, note: string | undefined, float: boolean): string {
+export function tableLatex(data: TableData, note: Segments | undefined, float: boolean): string {
   const { lines, rowHeaders, text, groups, header, rows, gapBefore, title } = data
   const { indent, hline, rowEnd, cellSeparator } = TABULAR
   const grid = lines === TABLE_LINE.grid
@@ -148,7 +148,7 @@ export function tableLatex(data: TableData, note: string | undefined, float: boo
     ...(lines === TABLE_LINE.none ? [] : [`${indent}${indent}${hline}`]),
     ...body,
     `${indent}${TABULAR.end}`,
-    ...(note ? [`${indent}${TABULAR.note(latexKit.titleToLatex(note))}`] : []),
+    ...(note ? [`${indent}${TABULAR.note(latexKit.segmentsToLatex(note))}`] : []),
     around.end,
   ].join('\n')
 }
@@ -183,7 +183,7 @@ const rules = (sides: readonly Side[]) =>
  * the header bold (and repeated on each page it runs onto), and its lines as its
  * settings say; its note under it.
  */
-export function tableDocx(data: TableData, note: string | undefined, ctx: docxKit.Ctx): docxKit.Item[] {
+export function tableDocx(data: TableData, note: Segments | undefined, ctx: docxKit.Ctx): docxKit.Item[] {
   const { lines, rowHeaders, text, groups, header, rows, gapBefore, title } = data
   const { ALIGN } = docxKit
   const isRowHeader = (i: number) => rowHeaders && i === 0
@@ -244,7 +244,7 @@ export function tableDocx(data: TableData, note: string | undefined, ctx: docxKi
     ...(title === undefined ? [] : [docxKit.caption(ctx, TABLE_CAPTION, title)]),
     { xml: table },
     // Its note under it, or a gap after it (two tables in a row would otherwise merge).
-    note ? { props: { jc: ALIGN.center }, content: docxKit.titleRuns(note, { ...docxKit.NOTE, size: noteSize }) } : { props: { after: 0 }, content: '' },
+    note ? { props: { jc: ALIGN.center }, content: docxKit.segmentRuns(note, { ...docxKit.NOTE, size: noteSize }) } : { props: { after: 0 }, content: '' },
   ]
 }
 
@@ -271,7 +271,7 @@ export class TableConstruct extends Construct<CustomBlock> {
     return tableLatex(b.data as TableData, b.note, false)
   }
 
-  notes(b: CustomBlock): string[] {
+  notes(b: CustomBlock): Segments[] {
     return b.note ? [b.note] : []
   }
 }

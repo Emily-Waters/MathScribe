@@ -88,6 +88,8 @@ export { NodeReader, SheetWideReader, bodyLines, type ReadsLines, type TreeItem 
 export type { SheetReader } from './reading/sheetReader.ts'
 // (HEADING_LEVEL: a section's, a subsection's, or a bold line's, for a block's own heading in the exports, docxKit.headingParagraph.)
 export { BLOCK_KIND, HEADING_LEVEL, SYMBOL_KIND, type CaptionKind, type CardBlock, type CardEntry, type CustomBlock, type DefinedName } from './sheet/blocks.ts'
+// (Segments: text as it's drawn, a block's note, made as the sheet is read (a line's `note`); the kits draw it: latexKit.segmentsToLatex, docxKit.segmentRuns.)
+export type { Segments } from './sheet/segments.ts'
 // (VariableFields: a variable as it's kept, for ModuleHost.store, as a module keeps a value as set and puts one back.)
 export type { Contributions, VariableFields } from './sheet/values.ts'
 
@@ -127,7 +129,7 @@ export * as latexKit from './output/latexKit.ts'
 export * as docxKit from './output/docxKit.ts'
 // (texSvg: LaTeX as SVG text, for a picture's labels: a plot's display names, their maths and a module's notation.)
 export { texSvg } from './output/svgText.ts'
-export { BlockMessages, Tex, Title } from '../components/blocks/shared.tsx'
+export { BlockMessages, Segments as SegmentsView, Tex, Title } from '../components/blocks/shared.tsx'
 export { useCaptionNumber, useLineLink } from '../components/blocks/context.ts'
 // (A panel of a module's own in the Output pane's place, to edit what the sheet says another way: series' grid for a table.)
 export { outputPanel, showOutputPanel, type OutputPanel, type OutputPanelProps } from '../components/outputPanel.ts'

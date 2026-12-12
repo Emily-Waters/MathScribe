@@ -84,7 +84,7 @@ export function AlignedCalcView({ block }: { block: CalcBlock }) {
           <span className="calc__aligned-right">
             {/* (An empty group before the relation, so it's spaced as one between two things.) */}
             {r.right && <Tex latex={`{}${r.right}`} display />}
-            {i === rows.length - 1 && block.note && <span className="calc__note"><Title text={block.note} /></span>}
+            {i === rows.length - 1 && block.note && <span className="calc__note"><Segments of={block.note} /></span>}
           </span>
         </div>
       ))}
@@ -128,7 +128,7 @@ export function CalcView({ block }: { block: CalcBlock }) {
           {block.tex
             ? <Tex latex={block.tex} display />
             : <code className="calc__source">{block.source}</code>}
-          {block.note && <span className="calc__note"><Title text={block.note} /></span>}
+          {block.note && <span className="calc__note"><Segments of={block.note} /></span>}
         </div>
       )}
       <BlockMessages line={block.line} error={block.error} warning={block.warning} />

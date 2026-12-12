@@ -11,6 +11,7 @@
  */
 import { indentOf, splitNote, type Display, type Notation, type SplitLine, type StepsChain } from '../syntax.ts'
 import type { Block } from '../sheet/blocks.ts'
+import { titleOrNone, titleSegments, type Segments } from '../sheet/segments.ts'
 import { NODE_KIND, blockParts, statementNodeOf, type SyntaxNode } from '../tree/index.ts'
 import type { SheetReader } from './sheetReader.ts'
 
@@ -44,7 +45,15 @@ export class Line {
   get parts(): SplitLine {
     return (this.split ??= splitNote(this.trimmed))
   }
+
+  /** Its note, the text after `//`, as it's drawn (a block's: Noted); none if it has none. */
+  get note(): Segments | undefined {
+    return noteOf(this.parts)
+  }
 }
+
+/** A line's note (SplitLine's), as it's drawn: none if it has none. */
+export const noteOf = (parts: SplitLine): Segments | undefined => titleOrNone(titleSegments(parts.note ?? ''))
 
 /**
  * A node of the tree, where it is in the sheet: a line, or a block (its opener,

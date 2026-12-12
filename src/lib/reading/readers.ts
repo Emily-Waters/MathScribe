@@ -10,12 +10,12 @@ import {
   BLOCK_KIND, HEADING_LEVEL, SYMBOL_KIND, type Block, type CalcBlock, type CardBlock, type CardEntry, type DefinedName, type GroupBlock, type HeadingLevel,
   type SectionTitle, type ImportBlock, type LayoutBlock,
 } from '../sheet/blocks.ts'
-import { mathsSegments, titleOrNone, titleSegments } from '../sheet/segments.ts'
+import { mathsSegments, titleOrNone, titleSegments, type Segments } from '../sheet/segments.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, statementOf, textOf, type Part, type SyntaxNode } from '../tree/index.ts'
 import { importOf, lineShape, returnedOf } from '../tree/shapes.ts'
 import { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, type FunctionBody } from '../engine/index.ts'
 import { parseConstantDeclaration, readCsv } from './lineSyntax.ts'
-import { NodeReader, SheetWideReader, bodyLines, declaredIn, openerOf, type Line, type LineContext, type TreeItem } from './reader.ts'
+import { NodeReader, SheetWideReader, bodyLines, declaredIn, noteOf, openerOf, type Line, type LineContext, type TreeItem } from './reader.ts'
 import { MarkdownReader } from './markdown.ts'
 import type { SheetReader } from './sheetReader.ts'
 
@@ -74,10 +74,10 @@ class ConstantsReader extends SheetWideReader<CardBlock> {
         if (!text || text.startsWith(HEADING_MARK)) continue
         if (parseConstantDeclaration(entry.body)) {
           declarations.push(entries.length)
-          entries.push({ line: number, source: entry.body, note: entry.note, tex: '' })
+          entries.push({ line: number, source: entry.body, note: noteOf(entry), tex: '' })
           continue
         }
-        entries.push({ line: number, source: entry.body, note: entry.note, ...calc.defineConstant(entry.body) })
+        entries.push({ line: number, source: entry.body, note: noteOf(entry), ...calc.defineConstant(entry.body) })
       }
       for (const k of declarations) {
         const e = entries[k]
@@ -95,7 +95,7 @@ class ConstantsReader extends SheetWideReader<CardBlock> {
         return target?.kind === NODE_KIND.assigned ? [{ name: `${SIGIL}${target.name}`, kind: SYMBOL_KIND.constant, line: e.line, tex: e.tex }] : []
       })
       this.prepared.set(item, {
-        kind: BLOCK_KIND.card, title: CONSTANTS_TITLE, line, endLine: item.last + 1, note: opener.note, entries, defines,
+        kind: BLOCK_KIND.card, title: CONSTANTS_TITLE, line, endLine: item.last + 1, note: noteOf(opener), entries, defines,
         error: item.closer ? undefined : `The ${SIGIL}${CONSTANTS_BLOCK} block on line ${line} is missing its closing ${BLOCK_CLOSE}.`,
       })
     }
@@ -220,7 +220,7 @@ class ImportReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const { note } = line.parts
+    const { note } = line
     const imported = importOf(openerOf(item).parts)!
     // The rows are the lines straight under it, indented further (the tree's: a blank line ends them).
     const rowLines = item.body.flatMap((b) => b.rows)
@@ -272,7 +272,8 @@ class ProseLayoutReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const { body: opened, note } = line.parts
+    const { body: opened } = line.parts
+    const { note } = line
     const titled = titledIn(openerOf(item))
     const opener = titled ? undefined : LAYOUT_SYNTAX.read(opened)!
     const style = opener?.style ?? LAYOUT_STYLE.text
@@ -369,7 +370,7 @@ function layoutInProse(item: TreeItem, sheet: SheetReader): LayoutBlock {
   const { line } = item
   const opener = LAYOUT_SYNTAX.read(line.parts.body)!
   const block: LayoutBlock = {
-    kind: BLOCK_KIND.layout, line: line.number, note: line.parts.note, style: opener.style, members: opener.members, children: [],
+    kind: BLOCK_KIND.layout, line: line.number, note: line.note, style: opener.style, members: opener.members, children: [],
     indent: line.indent, display: sheet.hiddenHere, endLine: item.last + 1, error: opener.error, warning: opener.warning,
   }
   let markdown = new MarkdownReader(sheet, block.children)
@@ -401,7 +402,8 @@ class LayoutReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const { body, note } = line.parts
+    const { body } = line.parts
+    const { note } = line
     const opener = LAYOUT_SYNTAX.read(body)!
     const block: LayoutBlock = {
       kind: BLOCK_KIND.layout, line: line.number, note, style: opener.style, marker: opener.marker, members: opener.members, children: [], indent: line.indent,
@@ -427,7 +429,8 @@ class StepsReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const { body, note } = line.parts
+    const { body } = line.parts
+    const { note } = line
     const opener = STEPS_SYNTAX.read(body)!
     const block: LayoutBlock = {
       kind: BLOCK_KIND.layout, line: line.number, note, steps: opener.members, children: [], indent: line.indent,
@@ -453,7 +456,7 @@ class GroupReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const { note } = line.parts
+    const { note } = line
     const titled = titledIn(openerOf(item))
     if (titled?.name === TITLED_BLOCK.scope) {
       const heading = headingIn(openerOf(item))
@@ -485,7 +488,7 @@ function readBody(item: TreeItem, sheet: SheetReader, declared: Partial<LineCont
 }
 
 /** Open a `@scope` block from its title as written and its opener's note, titled as a section or not. */
-function openGroup(sheet: SheetReader, line: Line, written: string, note: string | undefined, section?: SectionTitle, error?: string): void {
+function openGroup(sheet: SheetReader, line: Line, written: string, note: Segments | undefined, section?: SectionTitle, error?: string): void {
   // (Values in its title are the ones from before the block.)
   const title = sheet.titleWithValues(written)
   const group: GroupBlock = {
@@ -512,7 +515,8 @@ class FunctionReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const { body: opener, note } = line.parts
+    const { body: opener } = line.parts
+    const { note } = line
     const head = opener.slice(0, -BLOCK_OPEN.length).trim()
     // Its return line ends it: what's after it is never read.
     const end = item.body.findIndex((b) => b.node.kind === NODE_KIND.functionReturn)
@@ -573,7 +577,8 @@ class Written {
       const { kind } = item.node
       if (kind === NODE_KIND.comment || kind === NODE_KIND.blank) return []
       const { line } = item
-      const { body, note } = line.parts
+      const { body } = line.parts
+      const { note } = line
       if (kind === NODE_KIND.block) {
         const written = titledIn(openerOf(item))?.title ?? ''
         return [{
@@ -625,7 +630,8 @@ class CalcReader extends NodeReader {
   readonly kinds = [NODE_KIND.calc, NODE_KIND.functionReturn]
 
   read({ node, line, last }: TreeItem, sheet: SheetReader): void {
-    const { body, note } = line.parts
+    const { body } = line.parts
+    const { note } = line
     // A `#` after what a line says isn't read (mathjs would take the rest of the line as its own comment).
     if (statementOf(node).tokens.some(({ token }) => token.t === TOKEN_KIND.unknown && token.text === HEADING_MARK)) {
       const into = sheet.open.at(-1)?.children ?? sheet.root

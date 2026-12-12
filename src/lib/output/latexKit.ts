@@ -55,8 +55,8 @@ export const LINK_COMMAND = 'href'
 export const ADDRESS_COMMAND = 'nolinkurl'
 
 /** Title and note of a block, as one heading. */
-export const heading = (title: string, note?: string) =>
-  [title, note && titleToLatex(note)].filter(Boolean).join(' --- ')
+export const heading = (title: string, note?: Segments) =>
+  [title, note && segmentsToLatex(note)].filter(Boolean).join(' --- ')
 
 /**
  * A heading line, `text` already LaTeX: a section, a subsection (numbered, or
@@ -75,12 +75,12 @@ export function headingLine(level: HeadingLevel, text: string, numbered: boolean
  * the heading line its level makes (a plain title, as a bold line), then its
  * body as it is, nothing around it ('' for neither).
  */
-export function titled(o: LatexOptions, title: Segments | undefined, note: string | undefined, body: string, level?: HeadingLevel): string {
+export function titled(o: LatexOptions, title: Segments | undefined, note: Segments | undefined, body: string, level?: HeadingLevel): string {
   return [titleLine(o, title, note, level), body].filter(Boolean).join(BETWEEN_PARAGRAPHS)
 }
 
 /** A block's title (and note) as the heading line its level makes, a plain title's a bold line ('' for neither). */
-export function titleLine(o: LatexOptions, title: Segments | undefined, note: string | undefined, level: HeadingLevel = HEADING_LEVEL.paragraph): string {
+export function titleLine(o: LatexOptions, title: Segments | undefined, note: Segments | undefined, level: HeadingLevel = HEADING_LEVEL.paragraph): string {
   const text = heading(title ? segmentsToLatex(title) : '', note)
   return text && headingLine(level, text, o.numberSections)
 }
@@ -91,7 +91,7 @@ export const BETWEEN_PARAGRAPHS = '\n\n'
 /** An equation to display, with its note (set at the right margin). */
 export interface Equation {
   tex: string
-  note?: string
+  note?: Segments
 }
 
 /**
@@ -105,7 +105,7 @@ export function gather(eqs: Equation[], share = 1): string {
   // A noted line goes through NOTE_MACRO, which drops the note under it if they
   // don't fit side by side, and then leaves more room before the next line (NOTE_SEPARATOR).
   const rows = eqs.map((e) => (e.note
-    ? `  \\${NOTE_MACRO}{${noteOnLastRow(fitted(e.tex, share))}}{${NOTE_STYLE}${titleToLatex(e.note)}}`
+    ? `  \\${NOTE_MACRO}{${noteOnLastRow(fitted(e.tex, share))}}{${NOTE_STYLE}${segmentsToLatex(e.note)}}`
     : `  ${fitted(e.tex, share)}`))
   const separators = eqs.map((e) => (e.note ? ` \\${NOTE_SEPARATOR}\n` : ' \\\\\n'))
   return ['\\begin{gather*}', rows.map((r, i) => (i ? separators[i - 1] : '') + r).join(''), '\\end{gather*}'].join('\n')
@@ -126,7 +126,7 @@ const noteOnLastRow = (tex: string) => (tex.startsWith(ALIGNED.open) && !tex.sta
  * note after it. (A `center` environment, not `gather*`, which `fleqn` sets flush left.)
  */
 export function centredEquation(e: Equation): string {
-  const note = e.note ? `\\quad{${NOTE_STYLE}${titleToLatex(e.note)}}` : ''
+  const note = e.note ? `\\quad{${NOTE_STYLE}${segmentsToLatex(e.note)}}` : ''
   return ['\\begin{center}', `$\\displaystyle ${e.tex}$${note}`, '\\end{center}'].join('\n')
 }
 
@@ -327,12 +327,12 @@ export function alignedRows(tex: string): AlignedRow[] {
 }
 
 /** Equations' rows lined up at their relations, `left & right`, each row a line of an `aligned` (or `align*`) environment. */
-export const alignedBody = (eqs: readonly Equation[], note: (note: string) => string = () => '') => eqs
+export const alignedBody = (eqs: readonly Equation[], note: (note: Segments) => string = () => '') => eqs
   .flatMap((e) => alignedRows(e.tex).map((r, i, rows) => `${r.left ? `${r.left} ` : ''}${TEX_ALIGN}${r.right}${i === rows.length - 1 && e.note ? note(e.note) : ''}`))
   .join(` ${TEX_ROW_BREAK}\n  `)
 
 /** Equations lined up at their relations as one `aligned` environment (Word's, which has no `align*`). */
-export const alignedEquation = (eqs: readonly Equation[], note?: (note: string) => string) =>
+export const alignedEquation = (eqs: readonly Equation[], note?: (note: Segments) => string) =>
   `${ALIGNED.open}${alignedBody(eqs, note)}${ALIGNED.close}`
 
 /**
@@ -341,7 +341,7 @@ export const alignedEquation = (eqs: readonly Equation[], note?: (note: string) 
  */
 export function align(eqs: Equation[]): string {
   // (The note is text in the maths: in align*, unlike gather*'s \tag*, it's in the row itself.)
-  const body = alignedBody(eqs, (n) => `\\qquad${NOTE_TEXT}${TEX_GROUP.open}${NOTE_STYLE}${titleToLatex(n)}${TEX_GROUP.close}`)
+  const body = alignedBody(eqs, (n) => `\\qquad${NOTE_TEXT}${TEX_GROUP.open}${NOTE_STYLE}${segmentsToLatex(n)}${TEX_GROUP.close}`)
   return [`${TEX_ENVIRONMENT.open}{align*}`, `  ${body}`, `${TEX_ENVIRONMENT.close}{align*}`].join('\n')
 }
 

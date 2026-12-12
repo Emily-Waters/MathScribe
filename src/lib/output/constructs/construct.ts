@@ -9,6 +9,7 @@
  * `out` it's given, so constructs don't depend on the exports.
  */
 import type { Block } from '../../sheet/blocks.ts'
+import type { Segments } from '../../sheet/segments.ts'
 import type { LatexOptions } from '../latex.ts'
 import type { Equation } from '../latexKit.ts'
 import type { Ctx, Item } from '../docxKit.ts'
@@ -66,7 +67,7 @@ export abstract class Construct<B extends Block = Block> {
   }
 
   /** Its notes, and those of the blocks inside it, for sizing the Word export's note column. */
-  notes(_b: B, _notesOf: (blocks: Block[]) => string[]): string[] {
+  notes(_b: B, _notesOf: (blocks: Block[]) => Segments[]): Segments[] {
     return []
   }
 }

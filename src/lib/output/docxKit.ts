@@ -5,7 +5,7 @@
  * of them knows about blocks, so a construct can use them without the export
  * (docx.ts) being involved.
  */
-import { TITLE_SEGMENT, titleSegments, type Segments } from '../sheet/segments.ts'
+import { TITLE_SEGMENT, titleSegments, withTextBefore, type Segments } from '../sheet/segments.ts'
 import { ALIGN, type Align } from './alignment.ts'
 import { HEADING_LEVEL, type CaptionKind, type HeadingLevel } from '../sheet/blocks.ts'
 
@@ -337,7 +337,7 @@ export const NOTE_SIZE_STEP = 2
  * list, where a row can't carry the bullet, the two share a line, held apart
  * by a tab stop.)
  */
-export function equation(ctx: Ctx, tex: string, note?: string, small = false): Item {
+export function equation(ctx: Ctx, tex: string, note?: Segments, small = false): Item {
   const size = small ? ctx.small : undefined
   const indent = ctx.indent + (small ? INDENT : 0)
   const spacing = { before: SPACING.equation, after: SPACING.equation }
@@ -351,7 +351,7 @@ export function equation(ctx: Ctx, tex: string, note?: string, small = false): I
   if (!note) return { props: { ...spacing, indent: indent || undefined }, content: display }
 
   // (A note is a comment on its line: italic, grey, and a point smaller than what it's beside.)
-  const noteRuns = titleRuns(note,{ ...NOTE, size: (size ?? fontSizeOf(ctx.o)) - NOTE_SIZE_STEP })
+  const noteRuns = segmentRuns(note, { ...NOTE, size: (size ?? fontSizeOf(ctx.o)) - NOTE_SIZE_STEP })
   if (ctx.inList) {
     return { props: { ...spacing, tabs: [{ kind: ALIGN.right, pos: ctx.width - indent }] }, content: `${math}${tab}${noteRuns}` }
   }
@@ -407,8 +407,11 @@ export function titled(ctx: Ctx, title: string, body: (inner: Ctx) => Item[], le
 /** Word's heading styles' names, before their level: Heading1. */
 const HEADING_STYLE = 'Heading'
 /** Title and note of a block, as bold runs. */
-export const heading = (title: Segments | undefined, note?: string) =>
-  [title && segmentRuns(title, { bold: true }), note && titleRuns(` — ${note}`, { bold: true })].filter(Boolean).join('')
+export const heading = (title: Segments | undefined, note?: Segments) =>
+  [title && segmentRuns(title, { bold: true }), note && segmentRuns(withTextBefore(NOTE_DASH, note), { bold: true })].filter(Boolean).join('')
+
+/** Between a block's title and its note, in its heading. */
+const NOTE_DASH = ' — '
 
 
 /** A paragraph's place here: its indent, and centred if the block it's in is. */

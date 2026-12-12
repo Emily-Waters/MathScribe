@@ -49,9 +49,9 @@ export interface BlockBase {
   line: number
 }
 
-/** A block with a note: the text after `//` on its line. */
+/** A block with a note: the text after `//` on its line, as it's drawn (none if it has none). */
 export interface Noted {
-  note?: string
+  note?: Segments
 }
 
 /** A block that can have something wrong with it. */

@@ -105,7 +105,7 @@ export class TypedTableReader extends NodeReader {
         : undefined)
     // (A value that can't be worked out is left as typed, as in prose, and said; the table is still shown.)
     sheet.add({
-      kind: BLOCK_KIND.custom, type: SERIES_BLOCK.table, line: line.number, endLine: item.last + 1, data, note: line.parts.note, error,
+      kind: BLOCK_KIND.custom, type: SERIES_BLOCK.table, line: line.number, endLine: item.last + 1, data, note: line.note, error,
       warning: valueError,
     })
   }

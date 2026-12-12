@@ -5,12 +5,13 @@
  */
 import { BLOCK_KIND, HEADING_LEVEL, listItems, type Block, type LayoutBlock } from '../../sheet/blocks.ts'
 import { columnParts } from './columns.ts'
+import type { Segments } from '../../sheet/segments.ts'
 import { LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, LIST_MARKER, type LayoutStyle, type ListMarker } from '../../syntax.ts'
 import { ALIGN } from '../alignment.ts'
 import { BETWEEN_PARAGRAPHS, errorComment, heading as latexHeading, segmentsToLatex, titleLine } from '../latexKit.ts'
 import type { LatexOptions } from '../latex.ts'
 import {
-  PAGE_BREAK, SPACING, TITLE_PAGE_SIZE_STEP, TITLE_STYLE, fontSizeOf, heading as docxHeading, headingParagraph, itemXml, segmentRuns, titleRuns,
+  PAGE_BREAK, SPACING, TITLE_PAGE_SIZE_STEP, TITLE_STYLE, fontSizeOf, heading as docxHeading, headingParagraph, itemXml, segmentRuns,
   type Ctx, type Item,
 } from '../docxKit.ts'
 import { Construct, type DocxOut, type LatexOut } from './construct.ts'
@@ -185,7 +186,7 @@ class TitlePageLayout extends Layout {
         props: { style: TITLE_STYLE, before: SPACING.titlePage },
         content: segmentRuns(b.title, { bold: true, size: fontSizeOf(ctx.o) + TITLE_PAGE_SIZE_STEP }),
       }] : []),
-      ...(b.note ? [{ props: { jc: ALIGN.center, after: SPACING.author }, content: titleRuns(b.note) }] : []),
+      ...(b.note ? [{ props: { jc: ALIGN.center, after: SPACING.author }, content: segmentRuns(b.note) }] : []),
       ...out.blocks(b.children, { ...ctx, center: true }),
       { xml: PAGE_BREAK },
     ]
@@ -282,7 +283,7 @@ export class LayoutConstruct extends Construct<LayoutBlock> {
     return arrangementOf(b).docx(b, ctx, title, out)
   }
 
-  notes(b: LayoutBlock, notesOf: (blocks: Block[]) => string[]): string[] {
+  notes(b: LayoutBlock, notesOf: (blocks: Block[]) => Segments[]): Segments[] {
     return notesOf(b.children)
   }
 }

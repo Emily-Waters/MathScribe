@@ -5,7 +5,7 @@
  */
 import { BLOCK_KIND, type Block, type CardBlock, type CustomBlock, type GroupBlock, type ImportBlock } from '../../sheet/blocks.ts'
 import { DISPLAY } from '../../syntax.ts'
-import { titleSegments } from '../../sheet/segments.ts'
+import { titleSegments, type Segments } from '../../sheet/segments.ts'
 import { errorComment, gather, titled as latexTitled, type Equation } from '../latexKit.ts'
 import { moduleBlockKind } from '../../engine/index.ts'
 import { equation, heading as docxHeading, titled as docxTitled, type Ctx, type Item } from '../docxKit.ts'
@@ -34,8 +34,8 @@ export class CardConstruct extends Construct<CardBlock> {
     return b.single ? equations(ctx) : docxTitled(ctx, docxHeading(titleSegments(b.title), b.note), equations)
   }
 
-  notes(b: CardBlock): string[] {
-    return b.entries.map((e) => e.note).filter((n): n is string => !!n)
+  notes(b: CardBlock): Segments[] {
+    return b.entries.map((e) => e.note).filter((n): n is Segments => !!n)
   }
 }
 
@@ -70,7 +70,7 @@ export class GroupConstruct extends Construct<GroupBlock> {
     return docxTitled(ctx, docxHeading(b.title, b.note), (inner) => out.blocks(b.children, inner), b.section?.level, b.section?.number)
   }
 
-  notes(b: GroupBlock, notesOf: (blocks: Block[]) => string[]): string[] {
+  notes(b: GroupBlock, notesOf: (blocks: Block[]) => Segments[]): Segments[] {
     return notesOf(b.children)
   }
 }
@@ -102,7 +102,7 @@ export class CustomConstruct extends Construct<CustomBlock> {
     return moduleBlockKind(b.type)?.construct.latexItem(b, out) ?? this.latex(b, out)
   }
 
-  override notes(b: CustomBlock, notesOf: (blocks: Block[]) => string[]): string[] {
+  override notes(b: CustomBlock, notesOf: (blocks: Block[]) => Segments[]): Segments[] {
     return moduleBlockKind(b.type)?.construct.notes(b, notesOf) ?? []
   }
 }

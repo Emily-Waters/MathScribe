@@ -120,12 +120,13 @@ export function written(segments: Segments | undefined): string {
   }).join('')
 }
 
-/** Blocks with their text and titles written back (written), what's in them too: so a test can say what they are as a sheet writes them. */
+/** Blocks with their text, titles and notes written back (written), what's in them too: so a test can say what they are as a sheet writes them. */
 export function writtenBlocks(blocks: readonly Block[]): unknown[] {
   return blocks.map((b) => ({
     ...b,
     ...((b.kind === BLOCK_KIND.text || b.kind === BLOCK_KIND.heading) && { text: written(b.text) }),
     ...(isContainer(b) && { children: writtenBlocks(b.children), ...(b.title && { title: written(b.title) }) }),
+    ...('note' in b && b.note && { note: written(b.note) }),
   }))
 }
 

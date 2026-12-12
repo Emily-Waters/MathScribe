@@ -38,6 +38,8 @@ export const REFERENCES_TOPICS: readonly PlacedTopic[] = [
           'The list goes on a page of its own at the end of the document, wherever it\'s written; a citation works '
             + 'above it too.',
           'A sheet has one @references block.',
+          'A citation works wherever text does: in prose, a heading, a title, a note, a display name or a text value '
+            + '(not inside $…$ maths).',
           '@cite[n] cites the nth reference as written in the block (the list itself is in the style\'s order, by '
             + 'author); @cite[1, 3] cites two at once.',
           'A page or pages cited go after p: @cite[1 p 23], @cite[1 p 23-25], @cite[1 p 23, 2]. Harvard writes (Smith, 2020, p. 23), '

@@ -22,6 +22,7 @@ import { declareLexRules, declareParseRules, type LexRule, type ParseRule } from
 import { declareTextRules, type TextRule } from '../../tree/lines.ts'
 import { declareFormatRules, type FormatRule } from '../../tree/format.ts'
 import type { Part } from '../../tree/nodes.ts'
+import { fillTokens } from '../../tree/text.ts'
 import type { PartWriter } from './writer.ts'
 import type { BuiltinConstant, NamespaceConstant } from '../../constants.ts'
 import type { Contributions } from '../../sheet/values.ts'
@@ -524,11 +525,6 @@ export abstract class EngineModule {
     return undefined
   }
 
-  /** Text in a display name or a text value with this module's notation as inline maths, `$…$` (`{Na^+}` as chemistry); a sheet's own text is filled token by token (fillTextToken). */
-  markupText(text: string): string {
-    return text
-  }
-
   /**
    * What a LaTeX document needs in its preamble for this module's notation, if
    * its LaTeX (`tex`, the document's body) uses any: lines of the preamble,
@@ -876,7 +872,15 @@ export const moduleSubscriptTex = (subscript: string) =>
 export const moduleNameSubscriptTex = (subscript: string, inPath = false) =>
   sharedAnswer((m) => m.nameSubscriptTex(subscript, inPath))
 
-export const markupText = (text: string) => shared().reduce((t, m) => m.markupText(t), text)
+/**
+ * Text not from a sheet's line (a display name, a text value, a table's label)
+ * with each module's token in it as the module draws it (fillTextToken), as a
+ * sheet's text has them: a formula, `{KCl}`, as inline maths, a citation as the
+ * sheet's style cites it; one a module can't draw stays as typed. `modules`: the
+ * sheet's (which keep its state), else the installed ones.
+ */
+export const withModuleTokens = (text: string, modules: readonly EngineModule[] = shared()) =>
+  fillTokens(text, (t) => firstAnswer(modules, (m) => m.fillTextToken(t.t, t.text))?.text)
 
 /** What a LaTeX document's body needs in its preamble for the modules' notation. */
 export const modulePreamble = (tex: string) => shared().flatMap((m) => m.latexPreamble(tex))

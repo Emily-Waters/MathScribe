@@ -24,13 +24,12 @@
  * the module's own constants.
  */
 import { isElement, type ElementSymbol } from './elements.ts'
-import { ExplainedError, MEMBER_DOT, fillTextTokens, oneOf, regex, SIGIL, src, TEX_GROUP } from '../../lib/plugin.ts'
+import { ExplainedError, MEMBER_DOT, oneOf, regex, SIGIL, src, TEX_GROUP } from '../../lib/plugin.ts'
 import {
   AFTER_A_NAME, BETWEEN_SPECIES, BRACE_CLOSE, BRACE_OPEN, BRACED_SPECIES, CE_COMMAND, CHARGE, CHARGE_SUFFIX, CHEM_FUNCTION, CHEM_NAMESPACE, COEFFICIENT,
   COUNT, ELECTRON, ELEMENT_COUNT, FORMULA_MARK, FORMULA_SPACE, FORMULA_SUBSCRIPT, GROUP_BRACKETS, HYDRATE_DOT, NOT_IN_A_NAME, PLAIN_FORMULA,
   REACTION_ARROW, SPECIES_BRACES, SUM_ARROW, SPECIES_DISPLAY, SPECIES_FUNCTION, STATE_SUFFIX, SYMBOL, type SpeciesDisplay,
 } from './syntax.ts'
-import { CHEM_TOKEN } from './grammar.ts'
 
 /** A formula as LaTeX, drawn by mhchem: `Ca^2+` → \ce{Ca^2+}. */
 export const formulaTex = (formula: string) => `${CE_COMMAND}${TEX_GROUP.open}${formula.trim()}${TEX_GROUP.close}`
@@ -50,14 +49,12 @@ export function isNameFormula(subscript: string): boolean {
 }
 
 /**
- * Text with each formula, `{Na^+}`, as inline maths: ${\ce{Na^+}}$. (Braced, so
- * a subscript put after it, a display name's `Count of {CuSO4}` as a series'
- * member, goes on the whole formula: LaTeX won't take one straight after the
- * subscript a formula can end in.)
+ * A formula in text, `{Na^+}`, as text to draw: inline maths, ${\ce{Na^+}}$, or
+ * a species' name shown as the word. (Braced, so a subscript put after it, a
+ * display name's `Count of {CuSO4}` as a series' member, goes on the whole
+ * formula: LaTeX won't take one straight after the subscript a formula can end
+ * in.)
  */
-export const withFormulas = (text: string) => fillTextTokens(text, CHEM_TOKEN.formula, formulaText)
-
-/** A formula in text, `{Na^+}`, as text to draw: inline maths (see withFormulas), or a species' name shown as the word. */
 export function formulaText(typed: string): string {
   const inside = typed.slice(SPECIES_BRACES.open.length, -SPECIES_BRACES.close.length)
   // A species' name on its own is shown as its declaration (or the line) says: as the word, or its formula.

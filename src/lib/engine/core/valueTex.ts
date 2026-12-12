@@ -12,7 +12,7 @@ import {
   convert, exprTex, formatValue, isQuantity, isValueMatrix, magnitude, parse, valuesOf, withFixedPrefix, type Quantity, type ValueMatrix,
 } from '../../maths/library/index.ts'
 import { isTuple } from './math.ts'
-import { firstAnswer, type EngineModule, type TupleLook } from './module.ts'
+import { firstAnswer, withModuleTokens, type EngineModule, type TupleLook } from './module.ts'
 import { AUTO_PRECISION, FIXED_UNCERTAINTY_SIG_FIGS, type CalcOptions } from './results.ts'
 import { attachUnit, numberTex, unitTex } from './tex.ts'
 import { stringTex } from './text.ts'
@@ -193,7 +193,7 @@ export class ValueTex {
     const parts = this.split(value, sf, forced)
     if (parts) return attachUnit(numberTex(parts.num), parts.unit ? unitTex(parts.unit) : '')
     if (typeof value === 'boolean') return `\\text{${value}}`
-    if (typeof value === 'string') return stringTex(value, (text) => this.host.modules().reduce((t, m) => m.markupText(t), text))
+    if (typeof value === 'string') return stringTex(value, (text) => withModuleTokens(text, this.host.modules()))
     if (isTuple(value)) return this.tupleTex(value, sf, forced)
     if (isValueMatrix(value) || Array.isArray(value)) {
       try {

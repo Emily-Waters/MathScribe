@@ -20,7 +20,7 @@ export { filledValueTex, splitInlineMath, wordsTex } from './core/text.ts'
 export { bareTuple } from './core/tuples.ts'
 export { expandNamespaceCalls } from './core/builtinCalls.ts'
 export {
-  EngineModule, LineForm, markupText, moduleBlockKind, moduleFigureKind, registerModules, sheetModules, moduleEditorExtensions, moduleLanguageTopics, modulePreamble, moduleSettingWords, moduleSubscriptTex,
+  EngineModule, LineForm, withModuleTokens, moduleBlockKind, moduleFigureKind, registerModules, sheetModules, moduleEditorExtensions, moduleLanguageTopics, modulePreamble, moduleSettingWords, moduleSubscriptTex,
   type FigurePicture, type ModuleBlockKind, type ModuleFigureKind, type ModuleHost,
 } from './core/module.ts'
 // (What the rest of MathScribe may use of a module itself is the module's own `public.ts`:

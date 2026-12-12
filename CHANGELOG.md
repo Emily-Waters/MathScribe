@@ -241,6 +241,24 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4c-iv-d. One way for a module to fill its tokens in text**
+      (2026-12-12, from `TOKENS.md`, step 4c-iv): `EngineModule.markupText`
+      (a module's notation in a display name or a text value, chemistry's
+      alone) goes for `fillTextToken`, which a sheet's text asks: one way for
+      a module to fill its tokens in text, wherever the text is from. A
+      citation in a label or a text value is then cited too (decided:
+      builtins are drawn wherever text is, 4e).
+
+  Resolved: `markupText` goes, the hook and its export; text not from a
+  sheet's line (a display name, a text value, a table's label) is filled by
+  `withModuleTokens`, each token as its module draws it (`fillTextToken`),
+  with the sheet's own modules where the calculator has them. Chemistry's
+  `withFormulas` and the tree's `fillTextTokens` go (`fillTokens` does both).
+  The one change in what's drawn, as decided: `@cite[1]` in a display name or
+  a text value is cited, `Depth from (Smith and Doe, 2020)`, where it stayed
+  as typed; the references topic says a citation works wherever text does.
+  Every other output of the corpus and the visual sheets is unchanged.
+
 - [x] **4c-iv-c. Notes carried as segments** (2026-12-12, from `TOKENS.md`,
       step 4c-iv): Notes carried as segments too (a calculation's, a
       block's, a card's entries', a trace line's, a module's block's), so the

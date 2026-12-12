@@ -227,16 +227,11 @@ export const outsideMaths = (text: string, fix: (part: string) => string): strin
   splitInlineMath(text).map((p) => (p.math ? `${MATHS_MARK}${p.value}${MATHS_MARK}` : fix(p.value))).join('')
 
 /**
- * Text with each token of a kind in it (a module's, as its text rule reads it:
- * a formula, `{Na^+}`, a citation, `@cite[1]`) as `fill` makes it; the rest as
- * it is. Only what the tree reads as that token is filled: not in inline maths,
- * a value, a subscript's braces or an address.
+ * Text with each token in it as `fill` makes it, if it makes it (a module's,
+ * as its text rule reads it: a formula, `{Na^+}`, a citation, `@cite[1]`); the
+ * rest as it is. Only what the tree reads as a token of text is filled: not in
+ * inline maths, a value, a subscript's braces or an address.
  */
-export function fillTextTokens(text: string, kind: string, fill: (typed: string) => string): string {
-  return fillTokens(text, (t) => (t.t === kind ? fill(t.text) : undefined))
-}
-
-/** Text with each token in it as `fill` makes it, if it makes it (a module's, of any kind: see fillTextTokens); the rest as it is. */
 export function fillTokens(text: string, fill: (token: Token) => string | undefined): string {
   return textParts(text).map((p) => (isToken(p) ? fill(p) ?? p.text : partText(p))).join('')
 }

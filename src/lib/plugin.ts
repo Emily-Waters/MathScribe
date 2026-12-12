@@ -39,8 +39,8 @@ export {
   type DerivedVariable, type DisplayName, type InstallableModule, type LineInProgress, type LineStage, type ModuleBlockKind, type ModuleClass, type FormLine, type LookSetting, type ModuleGrammar, type ModuleHost, type PreparedLine, type SettingPlace,
   type TupleLook, type TupleLooks, type FigurePicture, type FunctionBodyRewrite, type ModuleFigureKind, type RowFunction,
 } from './engine/core/module.ts'
-// (markupText: text not from a sheet's line, a display name's or a text value's, with every module's notation in it as inline maths: `{KCl}` a formula. A sheet's own text asks for each token: EngineModule.fillTextToken.)
-export { markupText } from './engine/core/module.ts'
+// (withModuleTokens: text not from a sheet's line, a display name's or a text value's, with every module's token in it as the module draws it, as a sheet's text has them: EngineModule.fillTextToken.)
+export { withModuleTokens } from './engine/core/module.ts'
 
 // The sheet's language: its words and patterns, and what's built in under `@`.
 export * from './syntax.ts'
@@ -120,8 +120,8 @@ export { SIDE, needsBrackets } from './engine/core/products.ts'
 export { attachUnit, isLitCall, isUnitCall, numberTex, symbolTex, unitCallText, unitTex, withSubscriptTex } from './engine/core/tex.ts'
 // (nestBrackets: an equation's grouping brackets by how deep they go, as every line's are, for LaTeX a module builds itself.)
 export { nestBrackets } from './maths/brackets.ts'
-// (Text not from a sheet's line, read as a line's text is: its inline maths, a module's tokens in it (fillTextTokens), a display name's subscripts (wordPieces).)
-export { fillTextTokens, outsideMaths, wordPieces } from './tree/text.ts'
+// (Text not from a sheet's line, read as a line's text is: its inline maths, a display name's subscripts (wordPieces).)
+export { outsideMaths, wordPieces } from './tree/text.ts'
 // A module's own kinds of block: a construct for the exports, and a view for the Rendered tab.
 // (And of figure, a drawing above a line's equation: ModuleFigureKind, from the engine.)
 export { Construct, type DocxOut, type LatexOut } from './output/constructs/construct.ts'

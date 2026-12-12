@@ -4,7 +4,8 @@ import { last, lines, readable, sheet, value, written } from '../../test/helpers
 import { BLOCK_KIND, type Block } from '../../lib/sheet/blocks.ts'
 import { DEFAULT_LATEX_OPTIONS, toLatexDocument } from '../../lib/output/latex.ts'
 import { docxParts } from '../../lib/output/docx.ts'
-import { formulaTex, withFormulas } from './chemistry.ts'
+import { formulaTex } from './chemistry.ts'
+import { withModuleTokens } from '../../lib/plugin.ts'
 import { SYMBOL_KIND, collectSymbols } from '../../lib/sheet/sheetIndex.ts'
 
 const blocksOf = <K extends Block['kind']>(source: string, kind: K) => sheet(source).blocks.filter((b): b is Extract<Block, { kind: K }> => b.kind === kind)
@@ -103,7 +104,7 @@ describe('species', () => {
 describe('formulas', () => {
   it('in braces are chemistry: {Ca^2+} → \\ce{Ca^2+}, and {{…}} is still a value', () => {
     expect(formulaTex(' Ca^2+ ')).toBe('\\ce{Ca^2+}')
-    expect(withFormulas('The {Na^+} and {{x}} and $a_{b}$')).toBe('The ${\\ce{Na^+}}$ and {{x}} and $a_{b}$')
+    expect(withModuleTokens('The {Na^+} and {{x}} and $a_{b}$')).toBe('The ${\\ce{Na^+}}$ and {{x}} and $a_{b}$')
   })
 
   it('work in text and headings, beside values', () => {

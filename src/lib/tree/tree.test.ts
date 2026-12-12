@@ -6,7 +6,7 @@ import { LIBRARY } from '../content/library.ts'
 import {
   CORE_OWNER, NODE_KIND, SCHEMA, TOKEN_KIND, declareNodeKinds, ownedKinds, ownerOf, isBlockKind, declaredNodeKinds, decode, encode, isCallKind, isSheetTree, isToken, schemaId, splitLines,
   blockParts, statementNodeOf, statementOf, textOf, treeProblems, type Part, type SheetTree, type SyntaxNode,
-  fillTextTokens, fillValues, outsideMaths, splitInlineMath, wordPieces,
+  fillTokens, fillValues, outsideMaths, splitInlineMath, wordPieces,
 } from './index.ts'
 import { SERIES_TOKEN } from '../../modules/series/grammar.ts'
 import { clearLineCache, notedOf } from './lines.ts'
@@ -586,6 +586,6 @@ describe('text not from a sheet’s line, read as a line’s text is', () => {
   })
 
   it('fills in a module’s tokens, only where the tree reads them', () => {
-    expect(fillTextTokens('{Na^+} and $\\{x\\}$, m_{H2O}', CHEM_TOKEN.formula, (typed) => `<${typed}>`)).toBe('<{Na^+}> and $\\{x\\}$, m_{H2O}')
+    expect(fillTokens('{Na^+} and $\\{x\\}$, m_{H2O}', (t) => (t.t === CHEM_TOKEN.formula ? `<${t.text}>` : undefined))).toBe('<{Na^+}> and $\\{x\\}$, m_{H2O}')
   })
 })

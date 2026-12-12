@@ -17,8 +17,8 @@ const EDGE_SPACES = regex(src`^(\s*)([\s\S]*?)(\s*)$`)
 export interface DisplayNamesHost {
   /** A value for text, `{{V}}`, as LaTeX, or what's wrong with it. */
   inlineValue(source: string): { tex?: string; error?: string }
-  /** Text with the modules' notation (chemistry's `{Na^+}`) as inline maths. */
-  markupText(text: string): string
+  /** Text with the sheet's modules' tokens in it as they draw them (chemistry's `{Na^+}` as inline maths): see withModuleTokens. */
+  withModuleTokens(text: string): string
 }
 
 /** A display-name template: its parameters, and its words with `{{x}}` where each goes. */
@@ -55,7 +55,7 @@ export class DisplayNames {
       const space = (s: string) => (s ? '\\ ' : '')
       return `${space(before)}${inner ? wordsTex(inner) : ''}${space(after)}`
     }
-    const tex = splitInlineMath(this.host.markupText(withValuesIn))
+    const tex = splitInlineMath(this.host.withModuleTokens(withValuesIn))
       .map((part) => (part.math ? part.value : words(part.value)))
       .join('')
     return { tex, error }

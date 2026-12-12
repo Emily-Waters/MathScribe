@@ -30,7 +30,7 @@ import type { CsvColumn } from '../../data/csv.ts'
 
 import { isTuple } from './math.ts'
 import {
-  EngineModule, LINE_STAGE, LINE_STAGES, LineStep, firstAnswer, inDependencyOrder, installModule, moduleExplainedMessage, moduleReadableMessage,
+  EngineModule, LINE_STAGE, LINE_STAGES, LineStep, firstAnswer, inDependencyOrder, installModule, moduleExplainedMessage, moduleReadableMessage, withModuleTokens,
   type DerivedVariable, type DisplayName, type LineInProgress, type LineStage, type LookSetting, type ModuleHost, type TupleLook,
 } from './module.ts'
 import { strayLineFormCall } from './builtinCalls.ts'
@@ -159,7 +159,7 @@ export class Calculator {
   /** Display names: a name's own words in place of its symbol, and the templates that make them (displayNames.ts). */
   private readonly displayNames = new DisplayNames({
     inlineValue: (source) => this.inlineValue(source),
-    markupText: (text) => this.modules.reduce((t, m) => m.markupText(t), text),
+    withModuleTokens: (text) => withModuleTokens(text, this.modules),
   })
   /** Uncertainties: combining, propagating, `delta F`, and its working (propagation.ts). */
   /** How values go into the working of uncertainties and aggregates, as both need it (before them: each takes these as it's made). */

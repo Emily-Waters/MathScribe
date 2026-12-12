@@ -9,7 +9,7 @@
  * worked out here is its cells, and the block writes them to each export.
  */
 import {
-  attachUnit, convert, EXACT, type FormLine, isQuantity, LineForm, type LineResult, markupText, type ModuleHost, nestBrackets, numberTex, SIGIL, unitTex,
+  attachUnit, convert, EXACT, type FormLine, isQuantity, LineForm, type LineResult, withModuleTokens, type ModuleHost, nestBrackets, numberTex, SIGIL, unitTex,
 } from '../../lib/plugin.ts'
 import { parseTableSettings, readCall } from './tableSettings.ts'
 import { rowErrors, seriesColumns } from './columns.ts'
@@ -69,7 +69,7 @@ export function sharedUnitCells(host: ModuleHost, names: readonly string[], unce
 function labelText(host: ModuleHost, name: string | undefined): string {
   if (name === undefined) return ''
   const value = host.value(name)
-  if (typeof value === 'string') return markupText(value)
+  if (typeof value === 'string') return withModuleTokens(value)
   const { num, unit } = cellParts(host, name)
   return `$${unit ? attachUnit(num, unitTex(unit)) : num}$`
 }

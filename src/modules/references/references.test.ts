@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BLOCK_KIND, type CustomBlock } from '../../lib/plugin.ts'
 import type { Block, TextBlock } from '../../lib/sheet/blocks.ts'
-import { sheet, written } from '../../test/helpers.ts'
+import { lines, sheet, written } from '../../test/helpers.ts'
 import { REFERENCES_TYPE, referencesLatex, type ReferencesData } from './block.ts'
 import { REFERENCE_SETTINGS, type Reference } from './entries.ts'
 import { CITATION_STYLES_BY_NAME } from './styles.ts'
@@ -53,6 +53,12 @@ describe('@cite in text', () => {
     expect(missing.text).toBe('See @cite[3].')
     expect(missing.error).toMatch(/no reference 3: the @references block lists one/)
     expect(firstText(sheet('> See @cite[1].').blocks).error).toMatch(/no @references block/)
+  })
+
+  it('cites in a display name and a text value too, as in the sheet’s text', () => {
+    const blocks = sheet(`d:"Depth from @cite[1]" = 2 m\ns = "as in @cite[1]"\n> {{d}} and {{s}}\n${list([BOOK])}`).blocks
+    expect(firstText(blocks).text).toBe('$2\\,\\mathrm{m}$ and $\\text{as in (Smith and Doe, 2020)}$')
+    expect(lines(`d:"Depth from @cite[1]" = 2 m\n${list([BOOK])}`)[0].tex).toContain('\\text{Depth from (Smith and Doe, 2020)}')
   })
 
   it('leaves a citation in maths alone', () => {

@@ -535,14 +535,9 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         in text from the tree's value nodes, 4c-ii, values in inline maths
         and in labels in quotes, 4c-iii, the editor's value being typed
         from the tree, 4c-iv-a, blocks carrying their text and titles as
-        segments, 4c-iv-b, the segments made from the text's nodes, and
-        4c-iv-c, notes carried as segments, are done: see `CHANGELOG.md`):
-        - 4c-iv-d. `EngineModule.markupText` (a module's notation in a display
-          name or a text value, chemistry's alone) goes for `fillTextToken`,
-          which a sheet's text asks: one way for a module to fill its tokens
-          in text, wherever the text is from. A citation in a label or a text
-          value is then cited too (decided: builtins are drawn wherever text
-          is, 4e).
+        segments, 4c-iv-b, the segments made from the text's nodes, 4c-iv-c,
+        notes carried as segments, and 4c-iv-d, one way for a module to fill
+        its tokens in text, are done: see `CHANGELOG.md`).
       - 4d. The editor's hovers and suggestions from the token under the
         pointer, read from the whole line's tree, not by patterns on the text
         before it (`BUILTIN_BEFORE`, `UNIT_PLACE`, a namespace before a dot,
@@ -553,7 +548,7 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       - 4e. Builtins written bare (Decisions, 2026-12-12; a language change,
         so not behaviour-neutral: the language tree's topics and examples,
         `docs/REFERENCE.md`, the showcase and the tests change with it, and the
-        schema's version goes up). After 4c-iv-d, in parts:
+        schema's version goes up). In parts:
         - 4e-i. A builtin call in text read by the tree as a call node (an
           `@` starting a word, a builtin's name, its brackets), drawn by its
           owner through the hook a citation uses (`fillTextToken`, as a node);

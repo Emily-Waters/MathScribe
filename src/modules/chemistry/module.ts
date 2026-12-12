@@ -11,7 +11,7 @@ import {
 
 import { CHEM_WRITERS } from './writers.ts'
 
-import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, isSpeciesUnit, readableSpecies, setSpeciesNames, showSpeciesOnLine, speciesOf, speciesTex, usesFormulas, withFormulas, formulaText } from './chemistry.ts'
+import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, isSpeciesUnit, readableSpecies, setSpeciesNames, showSpeciesOnLine, speciesOf, speciesTex, usesFormulas, formulaText } from './chemistry.ts'
 import { SPECIES_RATIO_UNIT, isOneMole, isSpeciesCount, speciesOfConstant, speciesProblem, withSpecies, withoutSpecies, withoutSpeciesUnits } from './species.ts'
 import { chemNamespace } from './namespace.ts'
 import { isElement } from './elements.ts'
@@ -115,10 +115,6 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
    */
   override nameSubscriptTex(subscript: string, inPath: boolean): string | undefined {
     return isNameFormula(subscript) || (inPath && isElement(subscript)) ? formulaTex(subscript) : undefined
-  }
-
-  override markupText(text: string): string {
-    return withFormulas(text)
   }
 
   /** A formula in a sheet's text, `{Na^+}`, as inline maths (or a species' name as the word). */

@@ -62,9 +62,6 @@ export const LABEL_QUOTE = QUOTE
  */
 export const LABEL_WORDS = regex(src`^${LABEL_QUOTE}${named('words', UNQUOTED)}${LABEL_QUOTE}$`)
 
-/** A display name made with a template, as a setting: `massName(H2O)` (its groups: template, and its arguments). */
-export const TEMPLATE_USE = regex(src`^${named('template', NAME)}${lit(OPEN)}${named('arguments', NO_BRACKETS)}${lit(CLOSE)}$`)
-
 // ---------------------------------------------------------------------------
 // Names made from a name
 // ---------------------------------------------------------------------------

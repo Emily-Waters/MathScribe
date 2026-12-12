@@ -1,7 +1,7 @@
 /** A line's shape: what it assigns to, before its `=`, as a node of its kind, and read. */
 import { describe, expect, it } from 'vitest'
 import { NODE_KIND, isToken } from './nodes.ts'
-import { assignedOf, lexLine, lineShape, soleCall } from './shapes.ts'
+import { SETTING_SHAPE, assignedOf, lexLine, lineShape, soleCall } from './shapes.ts'
 import { textOf } from './codec.ts'
 // (Installs the modules, whose rules the lexer reads by.)
 import '../engine/index.ts'
@@ -18,14 +18,26 @@ describe('a line’s shape', () => {
   it('reads a name with its settings', () => {
     expect(targetOf('v:3:km/h = d / t')).toBe(`${NODE_KIND.assigned}:v:3:km/h`)
     expect(lineShape('n_Na:"Moles of {Na^+}" = 2.0 mol')).toMatchObject({
-      target: { kind: NODE_KIND.assigned, name: 'n_Na', settings: ['"Moles of {Na^+}"'] }, head: 'n_Na:"Moles of {Na^+}" =', value: '2.0 mol',
+      target: { kind: NODE_KIND.assigned, name: 'n_Na', settings: [{ shape: SETTING_SHAPE.label, text: '"Moles of {Na^+}"', words: 'Moles of {Na^+}' }] },
+      head: 'n_Na:"Moles of {Na^+}" =', value: '2.0 mol',
     })
-    expect(lineShape('m_w:massName(H2O) = 2.0 g').target?.settings).toEqual(['massName(H2O)'])
+    expect(lineShape('m_w:massName(H2O, l) = 2.0 g').target?.settings).toEqual([
+      { shape: SETTING_SHAPE.template, text: 'massName(H2O, l)', template: 'massName', args: ['H2O', 'l'] },
+    ])
+  })
+
+  it('reads each setting by its shape: a label, a template, sig figs, or anything else by its text', () => {
+    const shapes = (text: string) => lineShape(text).target?.settings.map((s) => s.shape)
+    expect(shapes('v:3:km/h:sci:exact:ijk:"v" = 1')).toEqual([
+      SETTING_SHAPE.figures, SETTING_SHAPE.written, SETTING_SHAPE.written, SETTING_SHAPE.written, SETTING_SHAPE.written, SETTING_SHAPE.label,
+    ])
+    // (Only digits are sig figs; a template's arguments have no brackets in them, and what's called is a name.)
+    expect(shapes('v:3.5:1e3:f(g(x)):@c(x) = 1')).toEqual([SETTING_SHAPE.written, SETTING_SHAPE.written, SETTING_SHAPE.written, SETTING_SHAPE.written])
   })
 
   it('reads a one-line function’s head, with settings for what it gives back', () => {
     expect(lineShape('f(x, y):3:deg = x + y')).toMatchObject({
-      target: { kind: NODE_KIND.functionHead, name: 'f', settings: ['3', 'deg'], entries: ['x', 'y'] }, value: 'x + y',
+      target: { kind: NODE_KIND.functionHead, name: 'f', settings: [{ text: '3' }, { text: 'deg' }], entries: ['x', 'y'] }, value: 'x + y',
     })
     // (No parameters: one entry, empty.)
     expect(lineShape('h() = 3').target?.entries).toEqual([''])
@@ -44,7 +56,7 @@ describe('a line’s shape', () => {
   })
 
   it('reads one name with its settings, alone (an unpacked name)', () => {
-    expect(assignedOf('theta:3:deg')).toMatchObject({ name: 'theta', settings: ['3', 'deg'] })
+    expect(assignedOf('theta:3:deg')).toMatchObject({ name: 'theta', settings: [{ shape: SETTING_SHAPE.figures, text: '3' }, { shape: SETTING_SHAPE.written, text: 'deg' }] })
     expect(assignedOf('2x')).toBeUndefined()
   })
 

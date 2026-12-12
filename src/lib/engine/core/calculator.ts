@@ -42,7 +42,7 @@ import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
 import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isToken, type Part } from '../../tree/nodes.ts'
 import { lexExpression } from '../../tree/lexer.ts'
 import { NOT_NAMES, isLayout, tokensIn } from '../../tree/tokens.ts'
-import { assignedOf, lexLine, lineShape, soleCall, type LineShape } from '../../tree/shapes.ts'
+import { assignedOf, lexLine, lineShape, soleCall, type LineShape, type TargetSetting } from '../../tree/shapes.ts'
 import { readStatement } from '../../tree/expressions.ts'
 import { explainedSyntaxError } from './syntaxErrors.ts'
 import { textOf } from '../../tree/codec.ts'
@@ -567,7 +567,7 @@ export class Calculator {
     this.lhsOverride = frame.title
     try {
       // (With the settings on the function's head, `f(x):dec:km`, as a variable's line has its own: shown as every call's result is.)
-      const settings = frame.def.returnSettings.map((s) => `${SETTING_MARK}${s}`).join('')
+      const settings = frame.def.returnSettings.map((s) => `${SETTING_MARK}${s.text}`).join('')
       const result = this.evaluate(`${RETURNED_NAME}${settings} ${ASSIGN} ${expression}`, steps, multiline, notation)
       const returned = this.vars.get(RETURNED_NAME)
       if (result.error || !returned) frame.failed = result.error ?? RETURN_WITHOUT_VALUE
@@ -1242,7 +1242,7 @@ export class Calculator {
   }
 
   /** `t:"Time" = [...]`: the series' display name kept (see ModuleHost.nameSeries), and its other settings given back. */
-  private nameSeries(base: string, settings: readonly string[]): { settings: string[] } | { error: string } {
+  private nameSeries(base: string, settings: readonly TargetSetting[]): { settings: TargetSetting[] } | { error: string } {
     const declaration = declarationOf(base, settings.filter(isDisplayNameSetting))
     const named = 'error' in declaration ? declaration : this.displayNameOf(declaration)
     if ('error' in named) return named

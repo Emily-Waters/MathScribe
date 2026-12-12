@@ -3,6 +3,7 @@ import { type Contributions } from '../../sheet/values.ts'
 import { KEYWORD, type Notation, type StepsChain } from '../../syntax.ts'
 import type { TupleLook } from './module.ts'
 import type { ParameterDelta } from './propagation.ts'
+import type { TargetSetting } from '../../tree/shapes.ts'
 import { type Variables } from './scope.ts'
 
 /** What's kept about a function the sheet defines, `f(x) = …`, to show its working. */
@@ -41,8 +42,8 @@ export interface UserFunction {
   returnLook?: TupleLook
   /** Unit declared for the result (`f(x):mol/L = …`), which every call's result is shown in. */
   returnUnit?: string
-  /** The settings on its head, as typed, each without its `:` (`f(x):dec:km` → dec, km): a function's block's return line has them. */
-  returnSettings: readonly string[]
+  /** The settings on its head but its display name (`f(x):dec:km` → dec, km): a function's block's return line has them. */
+  returnSettings: readonly TargetSetting[]
   /** Its parameters' uncertainties its body uses (`delta A`), which a call is given after its arguments. */
   deltas: readonly ParameterDelta[]
 }

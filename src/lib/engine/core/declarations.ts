@@ -1,7 +1,7 @@
 /** Settings on an assigned name (`m:3:deg`, display names), and names being unpacked. */
-import { EXACT_SETTING, IS_DIGITS, NOTATION, SEPARATOR, PERCENT, LABEL_QUOTE, TEMPLATE_USE, type Notation, type Precision } from '../../syntax.ts'
+import { EXACT_SETTING, NOTATION, PERCENT, type Notation, type Precision } from '../../syntax.ts'
 import { NODE_KIND } from '../../tree/nodes.ts'
-import { assignedOf, lineShape } from '../../tree/shapes.ts'
+import { SETTING_SHAPE, assignedOf, lineShape, type TargetSetting } from '../../tree/shapes.ts'
 import {
   UNIT, convert, formatValue, isQuantity, isValueMatrix, mapValues, quantity, sameDimension, type Value,
 } from '../../maths/library/index.ts'
@@ -98,26 +98,27 @@ export function parseDeclaration(line: string): Declaration | { error: string } 
   return declarationOf(target.name, target.settings)
 }
 
-/** Whether a setting (as typed, without its `:`) is a display name: `"Moles of {Na^+}"`, or a template's, `massName(H2O)`. */
-export const isDisplayNameSetting = (spec: string) => spec.startsWith(LABEL_QUOTE) || TEMPLATE_USE.test(spec)
+/** Whether a setting is a display name: `"Moles of {Na^+}"`, or a template's, `massName(H2O)`. */
+export const isDisplayNameSetting = (setting: TargetSetting) => setting.shape === SETTING_SHAPE.label || setting.shape === SETTING_SHAPE.template
 
-/** A name's display settings (each as typed, without its `:`), read, or an error if one isn't understood. */
-export function declarationOf(name: string, specs: readonly string[]): Declaration | { error: string } {
+/** A name's display settings, read by their shapes, or an error if one isn't understood. */
+export function declarationOf(name: string, settings: readonly TargetSetting[]): Declaration | { error: string } {
   const out: Declaration = { name }
-  for (const spec of specs) {
-    const template = TEMPLATE_USE.exec(spec)?.groups
-    if (spec.startsWith(LABEL_QUOTE)) out.label = spec.slice(1, -1)
-    else if (template) out.template = { name: template.template, args: template.arguments.split(SEPARATOR).map((a) => a.trim()) }
-    else if (isModuleLineSetting(spec)) (out.moduleSettings ??= []).push(spec)
+  for (const setting of settings) {
+    const spec = setting.text
+    if (setting.shape === SETTING_SHAPE.label) out.label = setting.words
+    else if (setting.shape === SETTING_SHAPE.template) out.template = { name: setting.template, args: [...setting.args] }
+    else if (setting.shape === SETTING_SHAPE.figures) {
+      if (Number(spec) === 0) return { error: `${name}:0 isn't valid; use at least 1 sig fig, or :exact.` }
+      out.sf = Number(spec)
+    } else if (isModuleLineSetting(spec)) (out.moduleSettings ??= []).push(spec)
     else if (spec === EXACT_SETTING) out.sf = EXACT_SETTING
     else if (isNotation(spec)) {
       if (out.notation && out.notation !== spec) return { error: `${name} can't be both :${NOTATION.sci} and :${NOTATION.dec}.` }
       out.notation = spec
-    } else if (IS_DIGITS.test(spec)) {
-      if (Number(spec) === 0) return { error: `${name}:0 isn't valid; use at least 1 sig fig, or :exact.` }
-      out.sf = Number(spec)
     } else if (spec === PERCENT || isValidUnit(spec)) out.unit = spec
     else return { error: `In ${name}:${spec}, "${spec}" isn't a number of sig figs, a unit, or a setting like sci or ijk.` }
   }
   return out
 }
+

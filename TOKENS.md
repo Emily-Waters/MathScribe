@@ -552,14 +552,9 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       every line's text with `splitNote` before the sheet is read), and a
       layout's and steps' openers' members (`LAYOUT_SYNTAX`, `STEPS_SYNTAX` on
       the opener's text: its `blockName` is one token, `@list(1).sci`). In
-      parts (5a, a target's settings as setting nodes in the tree, is done:
-      see `CHANGELOG.md`):
-      - 5b. `declarationOf` reads a setting node by its shape (a number, a
-        word, a unit node, a string, a call), not its text by regex
-        (`TEMPLATE_USE`, `IS_DIGITS`, a label's quotes): `Target` carries
-        its setting nodes, and so do what's kept of them (a function's
-        `returnSettings`, `nameSeries`'s). Side by side over the corpus and
-        the suite first: the same declaration from both, for every target.
+      parts (5a, a target's settings as setting nodes in the tree, and 5b,
+      `declarationOf` reading them by their shape, are done: see
+      `CHANGELOG.md`):
       - 5c. An unpacking's names as targets of their own in the tree
         (`@tuple(r:3, theta:deg)`: each an assigned node with its settings),
         so `parseTupleName` reads nodes, not each name's text lexed again

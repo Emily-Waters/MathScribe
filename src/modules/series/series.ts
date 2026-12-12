@@ -27,7 +27,7 @@ import {
   ASSIGN, type Definition, layoutEquation, SHOWN_STEPS, type ShownSteps, STEP_KIND, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
   SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, isCoreKind, inUnit, lexExpression, lineShape, magnitude, tokensIn, tokensOf, unitsIn,
   quantity, parseSliceName, regex, sliceBounds, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
-  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, JOIN, OPERATOR, describeName, closingIndex, heldName, soleCall, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, IS_DIGITS, LEADING_MINUS, WHOLE_ENDING_IN_ZERO,
+  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, JOIN, OPERATOR, describeName, closingIndex, heldName, soleCall, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, LEADING_MINUS, SETTING_SHAPE, WHOLE_ENDING_IN_ZERO,
   KEYWORD, splitPm, textOf as textOfPart,
 } from '../../lib/plugin.ts'
 import { rowErrors, seriesUsedIn, sharedRows, withRowValues } from './columns.ts'
@@ -83,10 +83,6 @@ const WRITTEN = {
   /** A function that works row by row. */
   ruleFunction: 'G(L, T) = [4 * pi^2 * L / T^2]',
 } as const
-
-/** A setting that's a number of sig figs: `m:3`. */
-const WHOLE = IS_DIGITS
-
 
 /**
  * A series' values, spread in place of `...x` (or `...x[2:]`): their names, and
@@ -447,8 +443,8 @@ export class SeriesForm extends LineForm {
     // Each value is assigned as the name would be, with its settings: m[3]:3 = ….
     // (And a range's whole numbers' sig figs, figures[n - 1], unless the name's settings say how many.)
     let figures: (number | undefined)[] = []
-    const ownFigures = nameSettings.some((s) => WHOLE.test(s))
-    const assigned = (n: number) => `${seriesMemberName(name, n)}${[...nameSettings, ...(figures[n - 1] && !ownFigures ? [String(figures[n - 1])] : [])]
+    const ownFigures = nameSettings.some((s) => s.shape === SETTING_SHAPE.figures)
+    const assigned = (n: number) => `${seriesMemberName(name, n)}${[...nameSettings.map((s) => s.text), ...(figures[n - 1] && !ownFigures ? [String(figures[n - 1])] : [])]
       .map((s) => `${SETTING_MARK}${s}`).join('')}`
     if (piecesAt(inner!, MATRIX_ROWS).length > 1) {
       return { tex: '', error: `Square brackets make a series, a list of values: ${WRITTEN.listed}. A ; between rows (a matrix) isn't one.` }

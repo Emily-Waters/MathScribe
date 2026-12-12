@@ -10,9 +10,9 @@
  * A line whose left side is none of these (`x + 1 = 2`, `delta F =`) keeps its
  * tokens as they are. Like the lexer, it depends on the text alone.
  */
-import { APOSTROPHE, ASSIGN, CALL, IS_NAME, KEYWORD, QUOTE, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL } from '../syntax.ts'
+import { APOSTROPHE, ASSIGN, CALL, IS_NAME, KEYWORD, NOT_JUST_DIGITS, QUOTE, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL } from '../syntax.ts'
 import { lexExpression, isTokenOf, node, partText as textOf } from './lexer.ts'
-import { NODE_KIND, TOKEN_KIND, builtinName, builtinPrecision, isBuiltinPart, isToken, type Part, type SyntaxNode } from './nodes.ts'
+import { NODE_KIND, TOKEN_KIND, builtinName, builtinPrecision, isBuiltinPart, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { matchesDelimiter, splitParts } from './topLevel.ts'
 
 /** `@tuple`, as typed. */
@@ -95,12 +95,34 @@ function targetNode(kind: string, parts: readonly Part[]): SyntaxNode {
 // Reading a line's shape
 // ---------------------------------------------------------------------------
 
-/** What a line assigns to, read: its kind, name, settings (each without its `:`), and a head's parameters or the names unpacked into, as typed. */
+/** What a setting after a name is, by its shape: the parts after its `:`. */
+export const SETTING_SHAPE = {
+  /** A display name in quotes, a string: `"Moles of {Na^+}"`. */
+  label: 'label',
+  /** A display name a template makes, a call of a name with no brackets in its arguments: `massName(H2O)`. */
+  template: 'template',
+  /** Sig figs, a whole number: `3`. */
+  figures: 'figures',
+  /** Anything else, read by its text: a word (`exact`, `sci`, `ijk`) or a unit (`km/h`). */
+  written: 'written',
+} as const
+
+/**
+ * A setting after a name or a head, read from its setting node: its shape, and
+ * its text as typed without its `:` (`3`, `km/h`, `"Moles"`).
+ */
+export type TargetSetting = { readonly text: string } & (
+  | { readonly shape: typeof SETTING_SHAPE.label; /** What's between its quotes. */ readonly words: string }
+  | { readonly shape: typeof SETTING_SHAPE.template; readonly template: string; /** Each as typed, trimmed. */ readonly args: readonly string[] }
+  | { readonly shape: typeof SETTING_SHAPE.figures | typeof SETTING_SHAPE.written }
+)
+
+/** What a line assigns to, read: its kind, name, settings, and a head's parameters or the names unpacked into, as typed. */
 export interface Target {
   readonly kind: string
   /** The name assigned, or the function's (an unpacking has none: `@tuple`'s). */
   readonly name: string
-  readonly settings: readonly string[]
+  readonly settings: readonly TargetSetting[]
   /** A function's parameters, or the names unpacked into, each as typed (`r:3`). */
   readonly entries?: readonly string[]
 }
@@ -126,9 +148,25 @@ function splitAt(parts: readonly Part[], delimiter: string): string[] {
   return pieces
 }
 
-/** A target's setting nodes, each as typed without its `:` (`3`, `km/h`, `"Moles"`). */
-const settingsOf = (parts: readonly Part[]): string[] =>
-  parts.flatMap((p) => (!isToken(p) && p.kind === NODE_KIND.setting ? [textOf(p).slice(SETTING_MARK.length)] : []))
+/** A setting node, read by its shape (see SETTING_SHAPE). */
+function settingOf(setting: SyntaxNode): TargetSetting {
+  const parts = setting.parts.slice(1)
+  const text = parts.map(textOf).join('')
+  const only = parts.length === 1 ? parts[0] : undefined
+  if (only && !isToken(only) && only.kind === NODE_KIND.string) {
+    return { shape: SETTING_SHAPE.label, text, words: only.parts.slice(1, -1).map(textOf).join('') }
+  }
+  if (isCall(only) && isTokenOf(only.parts[0], TOKEN_KIND.word) && areParameters(only)) {
+    const args = splitAt(argumentsOf(only), SEPARATOR).map((a) => a.trim())
+    return { shape: SETTING_SHAPE.template, text, template: (only.parts[0] as Token).text, args }
+  }
+  if (isTokenOf(only, TOKEN_KIND.number) && !NOT_JUST_DIGITS.test(text)) return { shape: SETTING_SHAPE.figures, text }
+  return { shape: SETTING_SHAPE.written, text }
+}
+
+/** A target's setting nodes, read. */
+const settingsOf = (parts: readonly Part[]): TargetSetting[] =>
+  parts.flatMap((p) => (!isToken(p) && p.kind === NODE_KIND.setting ? [settingOf(p)] : []))
 
 /** A target node, read. */
 export function readTarget(target: SyntaxNode): Target {

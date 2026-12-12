@@ -22,6 +22,7 @@ import { declareLexRules, declareParseRules, type LexRule, type ParseRule } from
 import { declareTextRules, type TextRule } from '../../tree/lines.ts'
 import { declareFormatRules, type FormatRule } from '../../tree/format.ts'
 import type { Part } from '../../tree/nodes.ts'
+import type { TargetSetting } from '../../tree/shapes.ts'
 import { fillTokens } from '../../tree/text.ts'
 import type { PartWriter } from './writer.ts'
 import type { BuiltinConstant, NamespaceConstant } from '../../constants.ts'
@@ -78,7 +79,7 @@ export interface ModuleHost extends InScope {
    * worked out now as a variable's is, or none if they have none (a series made
    * again without one loses it). What's left are the other settings, for its values.
    */
-  nameSeries(base: string, settings: readonly string[]): { settings: string[] } | { error: string }
+  nameSeries(base: string, settings: readonly TargetSetting[]): { settings: TargetSetting[] } | { error: string }
   /** Series `base`'s display name, if it was given one: shown for it in place of its name. */
   seriesName(base: string): DisplayName | undefined
   /** A new source of uncertainty, uncorrelated with every other. */

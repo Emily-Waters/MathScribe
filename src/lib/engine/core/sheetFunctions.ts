@@ -21,6 +21,7 @@ import { innerValues, type InScope, type Variables } from './scope.ts'
 import type { FunctionBody, UserFunction } from './functions.ts'
 import { toDisplayUnit, declarationOf, isDisplayNameSetting, type Declaration } from './declarations.ts'
 import { parseParam, isValidUnit, castArgument } from './numbers.ts'
+import type { TargetSetting } from '../../tree/shapes.ts'
 
 /** What the sheet's functions need of the Calculator they're defined in. */
 export interface SheetFunctionsHost extends Pick<InScope, 'value' | 'store'> {
@@ -115,12 +116,12 @@ export class SheetFunctions {
    * defined in, so it can read variables from around the definition. Calls go
    * through mathjs like any other function, so units, sig figs and uncertainty
    * propagation apply. `returnSettings`: settings for the result, written after
-   * the parameters as on a variable (`f(x):3:deg`), each without its `:`: every
+   * the parameters as on a variable (`f(x):3:deg`): every
    * call's result is shown (and kept) that way. `steps`: the chains of the
    * `@show` blocks around it; its body can be in one of its own,
    * `@show.only.name { x }`, whose steps no call changes.
    */
-  define(name: string, paramSpecs: readonly string[], written: string, multiline: boolean, steps: readonly StepsChain[], returnSettings: readonly string[]): LineResult {
+  define(name: string, paramSpecs: readonly string[], written: string, multiline: boolean, steps: readonly StepsChain[], returnSettings: readonly TargetSetting[]): LineResult {
     const inline = STEPS_SYNTAX.readInline(written)
     if (inline?.error) return { tex: '', error: inline.error }
     const typed = inline ? inline.inner : written
@@ -181,7 +182,7 @@ export class SheetFunctions {
    * showing); what the definition shows is the reader's. Its result:
    * the function's signature as LaTeX, or what's wrong with its head.
    */
-  defineBlock(name: string, paramSpecs: readonly string[], body: FunctionBody, multiline: boolean, steps: readonly StepsChain[], returnSettings: readonly string[]): LineResult {
+  defineBlock(name: string, paramSpecs: readonly string[], body: FunctionBody, multiline: boolean, steps: readonly StepsChain[], returnSettings: readonly TargetSetting[]): LineResult {
     const head = this.head(name, paramSpecs, returnSettings, '')
     if ('failed' in head) return head.failed
     const definedIn = this.host.variables()
@@ -240,7 +241,7 @@ export class SheetFunctions {
    * `failed`, what's wrong with it. `written`: what it gives back, as typed,
    * which may give the tuples it returns a look.
    */
-  private head(name: string, paramSpecs: readonly string[], returnSettings: readonly string[], written: string): FunctionHead | { failed: LineResult } {
+  private head(name: string, paramSpecs: readonly string[], returnSettings: readonly TargetSetting[], written: string): FunctionHead | { failed: LineResult } {
     // `m to kg`: the argument is converted to kg on the way in.
     const parsed = paramSpecs.map(parseParam)
     const params = parsed.map((p) => p?.name ?? '')

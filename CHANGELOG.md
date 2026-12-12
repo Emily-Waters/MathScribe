@@ -241,6 +241,29 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **5b. Settings read by their shape** (2026-12-12, from `TOKENS.md`,
+      step 5): `declarationOf` reads a setting node by its shape (a number, a
+      word, a unit node, a string, a call), not its text by regex
+      (`TEMPLATE_USE`, `IS_DIGITS`, a label's quotes): `Target` carries
+      its setting nodes, and so do what's kept of them (a function's
+      `returnSettings`, `nameSeries`'s). Side by side over the corpus and
+      the suite first: the same declaration from both, for every target.
+
+  Resolved: `readTarget` reads each setting node into a `TargetSetting`
+  (shapes.ts) by its shape (`SETTING_SHAPE`): a lone string is a label (its
+  words, between its quotes), a lone call of a name with no brackets in its
+  arguments a template (its name and arguments), a lone number of digits
+  only sig figs, and anything else is read by its text (`exact`, `sci`, a
+  module's word, a unit). `declarationOf` takes these, and so do a
+  function's head and its `returnSettings`, `ModuleHost.nameSeries`, and
+  series' check for its own sig figs; `isDisplayNameSetting` asks the shape.
+  `TEMPLATE_USE` is gone, and series' `WHOLE`. Side by side first: the old
+  reading of the text and the new one of the shapes gave the same
+  declaration for every target in the sources, docs and showcase (105
+  settings and 23 unpacked names, edge cases included: `:3.5`, `:1e3`,
+  `:f(g(x))`, `:@c(x)`, `:""`) and through the whole suite. Outputs
+  unchanged.
+
 - [x] **5a. A target's settings as setting nodes** (2026-12-12, from
       `TOKENS.md`, step 5): `Target.settings` becomes setting nodes (sig
       figs, a unit, notation, a label, a template, a module's).

@@ -47,7 +47,10 @@ export function wordsTex(text: string): string {
  */
 function typographicQuotes(text: string): string {
   let open = true
-  return text.replaceAll(QUOTE, () => ((open = !open) ? TEXT_QUOTES.close : TEXT_QUOTES.open))
+  return text.replaceAll(QUOTE, () => {
+    open = !open
+    return open ? TEXT_QUOTES.close : TEXT_QUOTES.open
+  })
 }
 
 /**

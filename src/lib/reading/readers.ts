@@ -394,8 +394,9 @@ function layoutInProse(item: TreeItem, sheet: SheetReader): LayoutBlock {
 }
 
 /**
- * `@list(1) {`, `@sci.multiline {`: the lines up to its `}` are
- * laid out together, shown as its members say (and stay in scope after it).
+ * `@list(1) {`, `@sci.multiline {`, `@align.sym.val {`: the lines up to its `}`
+ * are laid out together, shown as its words say, the steps of each too (and
+ * stay in scope after it).
  */
 class LayoutReader extends NodeReader {
   readonly kinds = [NODE_KIND.layout]
@@ -416,13 +417,13 @@ class LayoutReader extends NodeReader {
     }
     sheet.add(block)
     sheet.open.push(block)
-    readBody(item, sheet, { display: opener.display, multiline: opener.multiline, notation: opener.notation })
+    readBody(item, sheet, { display: opener.display, multiline: opener.multiline, notation: opener.notation, steps: opener.steps && [opener.steps] })
   }
 }
 
 /**
- * `@steps.not.sub {`: the lines up to its `}` show the steps its chain says
- * (the language tree's `@steps`), laid out as they are (and stay in scope after it).
+ * `@show.not.sub {`: the lines up to its `}` show the steps its chain says
+ * (the language tree's `@show`), laid out as they are (and stay in scope after it).
  */
 class StepsReader extends NodeReader {
   readonly kinds = [NODE_KIND.steps]
@@ -521,7 +522,7 @@ class FunctionReader extends NodeReader {
     // Its return line ends it: what's after it is never read.
     const end = item.body.findIndex((b) => b.node.kind === NODE_KIND.functionReturn)
     const read = end < 0 ? item.body : item.body.slice(0, end + 1)
-    // (Its lines show the steps of the @steps blocks around where it's written, then around the call, then their own.)
+    // (Its lines show the steps of the @show blocks around where it's written, then around the call, then their own.)
     const defined = sheet.context.steps
     const body: FunctionBody = (title) => {
       const call: GroupBlock = {

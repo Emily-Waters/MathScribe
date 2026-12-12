@@ -59,7 +59,7 @@ describe('what the language has, each in the tree (so nothing’s left undescrib
     const missing: string[] = []
     for (const member of BUILTINS.walk()) {
       if (member.internal !== undefined || member instanceof ConstantMember || member instanceof Namespace) continue
-      // (A chained namespace's members are written after any others of it, @steps.only.name; a word that
+      // (A chained namespace's members are written after any others of it, @show.only.name; a word that
       // chains, after any others, @list(1).multiline.)
       const path = member.path
       const chain = new RegExp(String.raw`${SIGIL}${path[0]}(\.\w+(\(\d+\))?)*\.${path.at(-1)}\b`)

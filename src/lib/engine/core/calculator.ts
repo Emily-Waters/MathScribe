@@ -416,7 +416,7 @@ export class Calculator {
    * A value for text, `{{c_Na}}`, as LaTeX: its value now, with its sig figs,
    * unit and uncertainty. Settings go on the name as on any line (`V:4`,
    * `x:sci`), and `to` converts (`V to mL`); any expression works. In a
-   * `@steps` block of its own, `@steps.only.name.sym.val { F }`, it's its
+   * `@show` block of its own, `@show.only.name.sym.val { F }`, it's its
    * line with those steps, applied after `steps` (the chains around the text).
    */
   inlineValue(source: string, steps: readonly StepsChain[] = []): { tex?: string; error?: string } {
@@ -471,7 +471,7 @@ export class Calculator {
 
   /**
    * `@name(L, t)`: how names are drawn, each as a line of just its name shows it with
-   * only its name (`@steps.only.name { L }`): L, a series' t, a function's head, ḡ_exp
+   * only its name (`@show.only.name { L }`): L, a series' t, a function's head, ḡ_exp
    * for exp.g.avg, δL for delta L. Listed with commas.
    */
   private namesShown(args: readonly string[]): LineResult {
@@ -518,7 +518,7 @@ export class Calculator {
    * Define a function's block (sheetFunctions.ts defineBlock): `opener` is its
    * head and its `=` (`f(x, y) =`), `body` reads its lines at each call.
    * `multiline`: it's inside an `@multiline` block, so every line
-   * calling it is laid out that way; `steps`: the chains of the `@steps` blocks
+   * calling it is laid out that way; `steps`: the chains of the `@show` blocks
    * around it (its default steps: see UserFunction.steps). Its result: the
    * function's signature as LaTeX, or what's wrong with its head.
    */
@@ -654,7 +654,7 @@ export class Calculator {
    * the normal line evaluator, in a scope like the function's own, with each
    * parameter bound to its argument's value, sig figs and uncertainty. Returns
    * the working of the calls inside it, and the pieces of its expression. Its
-   * working shows the steps of the `@steps` blocks around where the function
+   * working shows the steps of the `@show` blocks around where the function
    * is written, then around the call, then its body's own (UserFunction.steps).
    */
   private traceCall(call: CallExpr, literals: Map<number, string>) {
@@ -680,7 +680,7 @@ export class Calculator {
         sf: this.sigFigs.of(a, literals, false),
         contributions: this.uncertainty.propagate(a),
         // f(pi) shows π inside the function's working, not 3.14159, and a variable
-        // that stays symbolic (defined in @steps.only.name.sym) stays symbolic as an argument.
+        // that stays symbolic (defined in @show.only.name.sym) stays symbolic as an argument.
         shown: isSymbol(unwrap(a))
           ? this.vars.get((unwrap(a) as SymbolExpr).name)?.shown ?? this.working.constantForm(a, literals)
           : this.working.constantForm(a, literals),
@@ -818,7 +818,7 @@ export class Calculator {
   }
 
   /**
-   * Evaluate one line. `steps`: the chains of the `@steps` blocks around it,
+   * Evaluate one line. `steps`: the chains of the `@show` blocks around it,
    * outermost first, which say the steps it shows (stepsOf). `multiline`:
    * `.multiline` on a block around it; `notation`: `.sci` or `.dec`.
    */
@@ -976,10 +976,10 @@ export class Calculator {
     return this.modules.reduce((t, m) => m.rewriteLine(t), text)
   }
 
-  /** The steps the sheet's lines show, where no `@steps` block says otherwise (and what `@steps.sheet` starts from). */
+  /** The steps the sheet's lines show, where no `@show` block says otherwise (and what `@show.sheet` starts from). */
   private readonly sheetSteps: ShownSteps
 
-  /** The chains of the `@steps` blocks around the line being evaluated (a call in a function's working: around the call, after its definition's). */
+  /** The chains of the `@show` blocks around the line being evaluated (a call in a function's working: around the call, after its definition's). */
   private lineSteps: readonly StepsChain[] = []
 
   /** `.multiline` on a block around the line being evaluated: each `=` (and in a call's working too) on its own row. */
@@ -1330,7 +1330,7 @@ export class Calculator {
   /**
    * Variables a line's settings (a module's) make from the one it assigns, as
    * `F:xyz = …` makes each component of the vector F (F_x, F_y, F_z): stored at
-   * its sig figs and notation, and shown under its line (except in @steps.only.name.sym,
+   * its sig figs and notation, and shown under its line (except in @show.only.name.sym,
    * which shows only the equation).
    */
   private withDerived(name: string, result: LineResult, shown: ShownSteps, settings: readonly string[]): LineResult {
@@ -1412,7 +1412,7 @@ export class Calculator {
     let wholeLineTraced = false
     /** For a line that's just a function call: the sig figs of what it returns. */
     let returnSf: number | undefined
-    // (Worked out in @steps.only.name.val too: each call's result has the sig figs of its return
+    // (Worked out in @show.only.name.val too: each call's result has the sig figs of its return
     // line, which sigFigsOf needs when the call is part of a bigger expression.)
     /** Each call given a series, by its text, and the hidden name of what it came to (its body's, worked out in traceCall). */
     const seriesCalls = new Map<string, string>()
@@ -1655,7 +1655,7 @@ export class Calculator {
     }
 
     if (assigned) {
-      // Defined in a block that shows no values (`@steps.only.name.sym`): later substitutions keep the
+      // Defined in a block that shows no values (`@show.only.name.sym`): later substitutions keep the
       // symbol instead of the value. Otherwise, constant-only values stay symbolic.
       const keepSymbol = !ctx.shown.has(STEP_KIND.val) && explicit
       this.store(assigned, {

@@ -115,7 +115,7 @@ const pathOf = (dotted: string) => dotted.replace(MEMBER_BRACKETS, '').split(MEM
 /**
  * The namespace whose members come after a path: chem, mm → @chem.mm. In a
  * chained namespace, the members already chosen are part of the path:
- * steps, val → @steps. Undefined if the path doesn't lead to one.
+ * show, val → @show. Undefined if the path doesn't lead to one.
  */
 function namespaceAt(path: readonly string[]): BuiltinNamespace | undefined {
   let ns = BUILTINS
@@ -351,11 +351,12 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
         return options.length ? { from, options, validFor: WORD_SO_FAR } : null
       }
       if (call?.members.length) return null
-      // `@sci.`: the words that chain with those chosen (a layout block's), not chosen yet.
-      if (path.length && path.every((p) => BUILTINS.member(p)?.chains)) {
+      // `@sci.`: the words that chain with the first (a layout block's, and step words), not chosen yet.
+      const first = path.length ? BUILTINS.member(path[0]) : undefined
+      if (first?.chains && BUILTINS.resolve(path)) {
         if (!lineStart) return null
         const chosen = new Set(path)
-        const options = BUILTINS.members.filter((m) => m.chains && !chosen.has(m.name)).flatMap((m) => memberOptions(m, ''))
+        const options = first.chainable.filter((m) => !chosen.has(m.name)).flatMap((m) => memberOptions(m, ''))
         return { from, options, validFor: WORD_CHARS_SO_FAR }
       }
       const ns = namespaceAt(path)

@@ -186,19 +186,19 @@ export interface SectionTitle {
 
 /**
  * `@list(1) { … }`: a block that only arranges its lines (centered,
- * as a list, as prose, as a title page) or sets how they're shown (`@steps.only.name.val`,
+ * as a list, as prose, as a title page) or sets how they're shown (`@show.only.name.val`,
  * `@hidden`). Unlike `@scope` blocks, it doesn't scope variables. Indenting
  * further inside a list makes a sub-list.
  */
 export interface LayoutBlock extends ContainerBlock {
   kind: typeof BLOCK_KIND.layout
-  /** No style: the lines as they are, with only display settings (`@multiline {`, a `@steps` block). */
+  /** No style: the lines as they are, with only display settings (`@multiline {`, a `@show` block). */
   style?: LayoutStyle
   /** A list's marker, `@list(a)` (a sub-list's, from the list it's in); none: bulleted. */
   marker?: ListMarker
   /** Its members as written, `sci`, `multiline` in `@sci.multiline` (for messages). */
   members?: readonly string[]
-  /** A `@steps` block's words as written, `not`, `sub` in `@steps.not.sub` (for messages; its lines are as they are). */
+  /** A `@show` block's words as written, `not`, `sub` in `@show.not.sub` (for messages; its lines are as they are). */
   steps?: readonly string[]
   /** Members that clash, such as .sci with .dec. */
   warning?: string
@@ -346,7 +346,7 @@ export function isOmitted(b: Block): boolean {
 }
 
 /**
- * Whether a block only sets how its lines are shown, `@steps.only.name.val { … }`: an
+ * Whether a block only sets how its lines are shown, `@show.only.name.val { … }`: an
  * layout block with no layout, columns, title or note, nothing wrong, and
  * not hidden. Its lines flow on with the lines around it, as if written there.
  */

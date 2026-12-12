@@ -18,7 +18,7 @@
  *   notes.ts      the note after a line, `// weight`
  *   scan.ts       a line scanned once: its strings, its note, which bracket closes which
  *   layout.ts     layout blocks: their members (how lines are shown), and LayoutSyntax for their openers
- *   steps.ts      the kinds of step a line's working is made of (`@steps`' words)
+ *   steps.ts      the kinds of step a line's working is made of (`@show`' words)
  */
 export * from './syntax/patterns.ts'
 export * from './syntax/punctuation.ts'

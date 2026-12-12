@@ -181,7 +181,7 @@ function valuesWithCount(host: ModuleHost, members: string[]): string {
 }
 
 /**
- * A series' line, showing what its steps (`@steps`) say, as any line does: its
+ * A series' line, showing what its steps (`@show`) say, as any line does: its
  * name (`name`), what it's made from (`sym`: a rule, v_i = d_i / t_i, or the
  * series it's a slice of; for one listed, its values are what it's made from),
  * and its values with their count (`val`).

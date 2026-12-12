@@ -24,8 +24,8 @@ export interface CalcOptions {
   /** AUTO_PRECISION, or a number: show every result to that many sig figs. */
   precision: number | typeof AUTO_PRECISION
   /**
-   * The steps each line shows where no `@steps` block says otherwise, and what
-   * `@steps.sheet` starts from (SHOWN_STEPS.sheet if not given).
+   * The steps each line shows where no `@show` block says otherwise, and what
+   * `@show.sheet` starts from (SHOWN_STEPS.sheet if not given).
    */
   steps?: readonly StepWord[]
   /**
@@ -79,7 +79,7 @@ export interface EquationParts {
 }
 
 /**
- * What a line shows (`@steps`): the kinds of step (STEP_KIND), and `unc` if
+ * What a line shows (`@show`): the kinds of step (STEP_KIND), and `unc` if
  * its values carry their ± (UNCERTAINTY_SHOWN).
  */
 export type ShownSteps = ReadonlySet<StepWord>
@@ -110,7 +110,7 @@ export function stepsAfter(context: ShownSteps, chain: StepsChain, sheet: ShownS
 }
 
 /**
- * The steps a line shows, from the chains of the `@steps` blocks around it,
+ * The steps a line shows, from the chains of the `@show` blocks around it,
  * outermost first, applied to the sheet's (so the nearest `full`, `only` or
  * `sheet` sets them, and the chains inside it change them).
  */
@@ -284,7 +284,7 @@ export interface ParsedLine {
   percent: boolean
   literals: Map<number, string>
   warnings: string[]
-  /** What the line shows (`@steps`). */
+  /** What the line shows (`@show`). */
   shown: ShownSteps
   explicit: boolean
   /** Left-hand side to show when the line isn't an assignment (`@solve(…, d)` shows `d = …`). */

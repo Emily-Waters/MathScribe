@@ -170,7 +170,7 @@ export interface LineInProgress {
    * for, again only if a step has changed the text.
    */
   readonly parts: readonly Part[]
-  /** What it shows (`@steps`). */
+  /** What it shows (`@show`). */
   shown: ShownSteps
   /** Whether what it shows was asked for (by a block around it). */
   explicit: boolean
@@ -210,7 +210,7 @@ export interface FormLine {
   text: string
   /** What it says, read, as its text stands at the form's stage (see LineInProgress.parts). */
   readonly parts: readonly Part[]
-  /** What it shows (`@steps`). */
+  /** What it shows (`@show`). */
   shown: ShownSteps
   /** Whether what it shows was asked for (by a block around it). */
   explicit: boolean

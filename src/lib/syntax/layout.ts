@@ -4,12 +4,12 @@
  * chained, and LayoutSyntax, which reads and writes their openers.
  */
 import type { BlockSettings, Columns, LayoutBlock } from '../sheet/blocks.ts'
-import { MEMBER_DOT, NAME, NAME_CHAR, SIGIL } from './lexical.ts'
+import { MEMBER_DOT, NAME, NAME_CHAR, NAMESPACE, SIGIL } from './lexical.ts'
 import { NOTATION, type Notation } from './settings.ts'
 import { BLOCK_OPEN, TITLED_BLOCK, titledOpenerText } from './blocks.ts'
 import { inClass, lit, named, oneOf, optional, regex, src, words, type WordOf } from './patterns.ts'
 import { ROUND_BRACKETS } from './punctuation.ts'
-import { DISPLAY, STEPS_SYNTAX } from './steps.ts'
+import { DISPLAY, STEPS_SYNTAX, isStepsChainWord, type StepsChain } from './steps.ts'
 
 const { open: OPEN, close: CLOSE } = ROUND_BRACKETS
 
@@ -123,7 +123,9 @@ export interface LayoutOpener extends BlockSettings {
   columns?: Columns
   /** `list(1)`, `list(a)`: a numbered list's marker (a list without one is bulleted). */
   marker?: ListMarker
-  /** A word that isn't a layout block's. */
+  /** Step words on the chain, `@align.sym.val`: the steps its lines show (a `@show` chain's, in the order written). */
+  steps?: StepsChain
+  /** A word that isn't a layout block's or a step. */
   error?: string
   /** Members that clash, such as .sci with .dec: the block still works, as described. */
   warning?: string
@@ -171,7 +173,7 @@ export class LayoutSyntax {
     return `${this.name(...members)} ${BLOCK_OPEN}`
   }
 
-  /** A block's opener as written, for messages: `@list {` (a `@steps` block's, `@steps.not.sub {`; a text block's, `@text(Discussion) {`). */
+  /** A block's opener as written, for messages: `@list {` (a `@show` block's, `@show.not.sub {`; a text block's, `@text(Discussion) {`). */
   openerOf(b: LayoutBlock): string {
     if (b.steps) return STEPS_SYNTAX.openerText(b.steps)
     // (A text block's title as its words: what's drawn of each of its pieces.)
@@ -193,9 +195,16 @@ export class LayoutSyntax {
       const around = others.length ? `, inside ${this.openerText(others)}` : ''
       return { ...opener, style: LAYOUT_STYLE.text, error: `Prose is a ${SIGIL}${TITLED_BLOCK.text} block of its own: ${titledOpenerText(TITLED_BLOCK.text, groups.title ?? '')}${around}.` }
     }
-    const unknown = names.find((x) => !isLayoutMember(x))
+    const unknown = names.find((x) => !isLayoutMember(x) && !isStepsChainWord(x))
     if (unknown) {
-      return { ...opener, error: `${this.name(...members)}: ${unknown} isn't a layout's word; they are ${LAYOUT_MEMBERS.join(', ')}.` }
+      return { ...opener, error: `${this.name(...members)}: ${unknown} isn't a layout's word or a step; a layout's are ${LAYOUT_MEMBERS.join(', ')}, and the steps are ${SIGIL}${NAMESPACE.show}'s.` }
+    }
+    // (Step words choose the steps its lines show, as a `@show` chain does.)
+    const stepWords = names.filter((x) => !isLayoutMember(x))
+    if (stepWords.length) {
+      const read = STEPS_SYNTAX.wordsOf(stepWords, this.name(...members))
+      if (read.error) return { ...opener, error: read.error }
+      opener.steps = read.chain
     }
     if (groups.title) {
       return { ...opener, error: `${this.name(...members)} takes no title: put it on a block around it, ${titledOpenerText(TITLED_BLOCK.scope, groups.title)} (or ${titledOpenerText(TITLED_BLOCK.text, groups.title)} for prose).` }
@@ -219,12 +228,12 @@ export class LayoutSyntax {
     opener.multiline = modifiers.includes(LAYOUT_MODIFIER.multiline) || undefined
     opener.notation = notations.at(-1)
     const name = this.name(...members)
-    const shown = modifiers.filter((x) => x !== LAYOUT_MODIFIER.hidden)
+    const shown = [...modifiers.filter((x) => x !== LAYOUT_MODIFIER.hidden).map(asMember), ...stepWords.map((w) => `${MEMBER_DOT}${w}`)]
     const warnings = [
       styles.length > 1 && `${name} has more than one layout; it's laid out as ${asMember(styles[0])}.`,
       notations.length > 1 && `${name} has both ${NOTATION.words.map(asMember).join(' and ')}; the last, ${asMember(notations.at(-1)!)}, is used.`,
       opener.style && PROSE_LAYOUTS.has(opener.style) && shown.length > 0
-        && `Nothing in ${this.name(opener.style)} is worked out, so ${shown.map(asMember).join(', ')} does nothing there.`,
+        && `Nothing in ${this.name(opener.style)} is worked out, so ${shown.join(', ')} does nothing there.`,
       counted.warning,
     ].filter((w): w is string => !!w)
     if (warnings.length) opener.warning = warnings.join(' ')

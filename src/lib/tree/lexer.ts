@@ -203,7 +203,7 @@ const CALL_AT = regex(CALL_IN_TEXT, 'y')
 
 /**
  * A builtin called in text at a position, written bare (`@name(L)`,
- * `@steps.only.name.val { F }`), as an inlineCall node of its expression's
+ * `@show.only.name.val { F }`), as an inlineCall node of its expression's
  * tokens, if there's one: an `@` starting a word (not after a letter, a digit
  * or `_`: `a@b.org` is words), its name and path, then its bracket, to where
  * that closes (none if it never does: it's words as typed).

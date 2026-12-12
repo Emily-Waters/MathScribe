@@ -101,7 +101,7 @@ remembered in the browser.
   | Setting | Does |
   | --- | --- |
   | Sig figs | **Auto** works out each result's sig figs from its inputs; a number shows every result to that many |
-  | Steps shown | The steps each line shows where no `@steps` block says otherwise (`name sym sub sim raw val unc`), and what `@steps.sheet` starts from; at first, every one but `raw` |
+  | Steps shown | The steps each line shows where no `@show` block says otherwise (`name sym sub sim raw val unc`), and what `@show.sheet` starts from; at first, every one but `raw` |
   | Uncertainty working | How `delta F` is worked out on the page (the result is the same): **Partial derivatives**, δY = √((∂Y/∂A · δA)² + …), or **Relative**: products and quotients as δY = Y√((δA/A)² + (n δB/B)² + …), sums and differences as δY = √(δA² + δB²), anything else by derivatives |
   | Use ≈ for every rounded result | Off: ≈ only when every input is exact (`1/3 ≈ 0.333`); on: before any rounded result |
   | Show · in every product | Off: products as in a textbook, ½mv²; on: ½·m·v² |
@@ -275,7 +275,7 @@ A sheet is lines, worked out from top to bottom: calculations (`F = m * a`),
 headings (`# Title`), prose (`> Some text`, with `{{name}}` for a value), comments
 (`// …`), and blocks: `@scope(Title) {` … `}` keeps its variables to itself, `@text(Title) {`
 holds prose. A layout block (`@list`, `@multiline`) arranges the lines in it, and a
-`@steps` block (`@steps.only.name.val`) says which steps of them to show; a note goes after `//`. Values carry units, significant figures
+`@show` block (`@show.only.name.val`) says which steps of them to show; a note goes after `//`. Values carry units, significant figures
 and uncertainties through every calculation by themselves.
 
 The reference has every part, with the rules for writing it and examples:

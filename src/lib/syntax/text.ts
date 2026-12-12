@@ -179,7 +179,7 @@ export const TEXT_LEADING_MARK = {
   displayMaths: regex(src`^${lit(DISPLAY_MATHS_MARK)}`),
 } as const
 
-/** What a value's expression goes on with after its first character: no braces, or a pair one deep (a `@steps` block's). */
+/** What a value's expression goes on with after its first character: no braces, or a pair one deep (a `@show` block's). */
 const VALUE_GOES_ON = src`(?:${NO_BRACES}|${lit(BRACE_OPEN)}${NO_BRACES}*${lit(BRACE_CLOSE)})*`
 
 /** A value in text's braces, as typed: `{{c_Na}}`. */
@@ -188,7 +188,7 @@ export const VALUE_BRACES = { open: BRACE_OPEN.repeat(2), close: BRACE_CLOSE.rep
 /**
  * A value in text, `{{c_Na}}`, `{{V:4 to mL}}`, `{{@name(L)}}`
  * (its group: value, what's between the braces, which can hold braces of its
- * own one deep after its start: a `@steps` block. A brace first is a formula's
+ * own one deep after its start: a `@show` block. A brace first is a formula's
  * around the value, `{{{ion}}}`, not the value's.)
  */
 export const VALUE_IN_TEXT = regex(src`${lit(VALUE_BRACES.open)}${named('value', src`${NO_BRACES}${VALUE_GOES_ON}`)}${lit(VALUE_BRACES.close)}`, 'g')
@@ -240,7 +240,7 @@ export const unescapeSigils = (text: string) => text.replace(ESCAPED_SIGIL, SIGI
 export const ESCAPED_MARKS: ReadonlySet<string> = new Set([EMPHASIS_MARK, SUBSCRIPT, MATHS_MARK, SIGIL])
 
 /**
- * A builtin called in text, written bare (`@name(L)`, `@steps.only.name.val { F }`),
+ * A builtin called in text, written bare (`@name(L)`, `@show.only.name.val { F }`),
  * up to and with its opening bracket: its `@`, its name and path, then a `(` or
  * `[` straight after, or a `{` after any spaces. It starts a word, and ends
  * where that bracket closes (tree/lexer.ts callAt).

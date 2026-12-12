@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Steps of a line's working, and `@steps` blocks, which choose them
+// Steps of a line's working, and `@show` blocks, which choose them
 // ---------------------------------------------------------------------------
 import { MEMBER_DOT, NAME, NAME_CHAR, NAMESPACE, SIGIL } from './lexical.ts'
 import { lit, named, regex, src, words, type WordOf } from './patterns.ts'
@@ -7,14 +7,14 @@ import { BLOCK_CLOSE, BLOCK_OPEN } from './blocks.ts'
 
 /**
  * How a block shows the lines in it (its `display`, from its words, `@hidden`):
- * hidden, or as they are. (Which steps of each: `@steps`, below.)
+ * hidden, or as they are. (Which steps of each: `@show`, below.)
  */
 export const DISPLAY = words({ hidden: 'hidden' })
 export type Display = WordOf<typeof DISPLAY>
 
 /**
  * The kinds of step a line's working is made of, in the order they're shown;
- * `@steps` chooses which a line shows by these words. For `F = m * a`, with
+ * `@show` chooses which a line shows by these words. For `F = m * a`, with
  * `m = 2.0 kg`, `a = 3.0 m/s^2`:
  *
  *   name  the name being assigned            F
@@ -48,7 +48,7 @@ export const STEP_WORDS: readonly StepWord[] = [...STEP_KIND.words, UNCERTAINTY_
 export const isStepWord = (word: string): word is StepWord => (STEP_WORDS as readonly string[]).includes(word)
 
 /**
- * Where a `@steps` chain starts, written first: `full`, every step; `only`,
+ * Where a `@show` chain starts, written first: `full`, every step; `only`,
  * none but the words after it; `sheet`, the sheet's `steps` setting. Without
  * one, a chain starts from the steps of the context it's written in.
  */
@@ -58,14 +58,17 @@ export type StepsStart = WordOf<typeof STEPS_START>
 /** `.not`: the words after it are left out. */
 export const STEPS_NOT = 'not'
 
-/** A `@steps` chain, read: where it starts (none: its context), and the words it adds and leaves out. */
+/** Whether a word is one of a steps chain's: a step, `unc`, a start, or `not`. */
+export const isStepsChainWord = (word: string): boolean => isStepWord(word) || STEPS_START.has(word) || word === STEPS_NOT
+
+/** A `@show` chain, read: where it starts (none: its context), and the words it adds and leaves out. */
 export interface StepsChain {
   start?: StepsStart
   add: readonly StepWord[]
   remove: readonly StepWord[]
 }
 
-/** A `@steps` block's opener, read: its words as written, and its chain, or what's wrong with it. */
+/** A `@show` block's opener, read: its words as written, and its chain, or what's wrong with it. */
 export interface StepsOpener {
   members: string[]
   chain?: StepsChain
@@ -76,40 +79,40 @@ export interface StepsOpener {
 const asWord = (word: string) => `${MEMBER_DOT}${word}`
 
 /**
- * How `@steps` blocks' openers are written and read: `@steps.full.not.sub {`.
+ * How `@show` blocks' openers are written and read: `@show.full.not.sub {`.
  * Read left to right: a start word first if there is one, step words that add
  * their step, then `.not` and the step words it leaves out. (Its words: the
- * language tree's `@steps`, builtins.ts.)
+ * language tree's `@show`, builtins.ts.)
  */
 export class StepsSyntax {
   /** A chain's words, each after its dot (its group: members). */
   private static readonly MEMBERS = named('members', src`(?:${lit(MEMBER_DOT)}${NAME})*`)
 
-  /** The opener: `@steps.not.sub {` (its group: members, each after its dot). Any name is read as a word, so one that isn't gets a message. */
-  private static readonly OPENER = regex(src`^${SIGIL}${NAMESPACE.steps}${StepsSyntax.MEMBERS}(?!${NAME_CHAR})\s*${lit(BLOCK_OPEN)}$`)
+  /** The opener: `@show.not.sub {` (its group: members, each after its dot). Any name is read as a word, so one that isn't gets a message. */
+  private static readonly OPENER = regex(src`^${SIGIL}${NAMESPACE.show}${StepsSyntax.MEMBERS}(?!${NAME_CHAR})\s*${lit(BLOCK_OPEN)}$`)
 
-  /** A body in a block of its own on one line, `@steps.only.name { x }` (its groups: members, inner). */
-  private static readonly INLINE = regex(src`^${SIGIL}${NAMESPACE.steps}${StepsSyntax.MEMBERS}(?!${NAME_CHAR})\s*${lit(BLOCK_OPEN)}${named('inner', '.*')}${lit(BLOCK_CLOSE)}$`)
+  /** A body in a block of its own on one line, `@show.only.name { x }` (its groups: members, inner). */
+  private static readonly INLINE = regex(src`^${SIGIL}${NAMESPACE.show}${StepsSyntax.MEMBERS}(?!${NAME_CHAR})\s*${lit(BLOCK_OPEN)}${named('inner', '.*')}${lit(BLOCK_CLOSE)}$`)
 
-  /** The block's name as written, from its words: `@steps.not.sub`. */
+  /** The block's name as written, from its words: `@show.not.sub`. */
   name(...members: readonly string[]): string {
-    return [`${SIGIL}${NAMESPACE.steps}`, ...members].join(MEMBER_DOT)
+    return [`${SIGIL}${NAMESPACE.show}`, ...members].join(MEMBER_DOT)
   }
 
-  /** The opener as written: `@steps.not.sub {`. */
+  /** The opener as written: `@show.not.sub {`. */
   openerText(members: readonly string[]): string {
     return `${this.name(...members)} ${BLOCK_OPEN}`
   }
 
-  /** An opener, `@steps.only.name.val {`, read; null if the line isn't one. */
+  /** An opener, `@show.only.name.val {`, read; null if the line isn't one. */
   read(body: string): StepsOpener | null {
     const groups = StepsSyntax.OPENER.exec(body)?.groups
     return groups ? this.opener(groups.members) : null
   }
 
   /**
-   * A one-line function's body in a `@steps` block of its own,
-   * `@steps.only.name { x }`: its chain, and the expression inside; null if
+   * A one-line function's body in a `@show` block of its own,
+   * `@show.only.name { x }`: its chain, and the expression inside; null if
    * it isn't one. (The steps its working shows, which no call changes.)
    */
   readInline(expression: string): (StepsOpener & { inner: string }) | null {
@@ -117,20 +120,29 @@ export class StepsSyntax {
     return groups ? { ...this.opener(groups.members), inner: groups.inner.trim() } : null
   }
 
-  /** A chain's words as written after `@steps`, `.not.sub`, read. */
+  /** A chain's words as written after `@show`, `.not.sub`, read. */
   private opener(written: string): StepsOpener {
     const members = written.split(MEMBER_DOT).slice(1)
     const error = this.problem(members)
     return error ? { members, error } : { members, chain: this.chain(members) }
   }
 
-  /** What's wrong with a chain's words, if anything. */
-  private problem(members: readonly string[]): string | undefined {
-    const name = this.name(...members)
+  /**
+   * The step words of a layout's chain, `only`, `name`, `val` of
+   * `@align.only.name.val {`, read as a chain of their own, in the order
+   * written; `written` is the whole opener's name, for messages.
+   */
+  wordsOf(members: readonly string[], written: string): { chain?: StepsChain; error?: string } {
+    const error = this.problem(members, written)
+    return error ? { error } : { chain: this.chain(members) }
+  }
+
+  /** What's wrong with a chain's words, if anything (`name`: the chain as written, for messages). */
+  private problem(members: readonly string[], name = this.name(...members)): string | undefined {
     const words = [...STEP_WORDS, ...STEPS_START.words, STEPS_NOT].map(asWord).join(', ')
     if (!members.length) return `${name} says nothing: give it the steps to show, as ${this.name(STEP_KIND.name, STEP_KIND.val)}, or ${this.name(STEPS_START.full, STEPS_NOT, STEP_KIND.sub)}. Its words are ${words}.`
-    const unknown = members.find((m) => !isStepWord(m) && !STEPS_START.has(m) && m !== STEPS_NOT)
-    if (unknown) return `${name}: ${asWord(unknown)} isn't a step. ${this.name()}'s words are ${words}; how lines are laid out is a layout's, as ${SIGIL}${DISPLAY.hidden} is.`
+    const unknown = members.find((m) => !isStepsChainWord(m))
+    if (unknown) return `${name}: ${asWord(unknown)} isn't a step. ${this.name()}'s words are ${words}; how lines are laid out is a layout's, as ${SIGIL}${DISPLAY.hidden} is, and a layout's chain takes these words too.`
     const nots = members.filter((m) => m === STEPS_NOT).length
     if (nots > 1) return `${name} has ${asWord(STEPS_NOT)} twice: the words after the first are all left out.`
     const notAt = members.indexOf(STEPS_NOT)
@@ -165,5 +177,5 @@ export class StepsSyntax {
   }
 }
 
-/** `@steps` blocks' openers, read and written. */
+/** `@show` blocks' openers, read and written. */
 export const STEPS_SYNTAX = new StepsSyntax()

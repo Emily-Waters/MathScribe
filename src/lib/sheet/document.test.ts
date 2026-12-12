@@ -159,7 +159,7 @@ describe('layout blocks', () => {
   })
 
   it('make each line of a block that only sets how they’re shown an item of their own', () => {
-    const s = sheet('@list(1) {\n    a = 1\n    @steps.only.name.val {\n        b = 2 * 3\n        c = 4 * 5\n    }\n}')
+    const s = sheet('@list(1) {\n    a = 1\n    @show.only.name.val {\n        b = 2 * 3\n        c = 4 * 5\n    }\n}')
     expect(toLatexDocument(s.blocks).match(/\\item/g)).toHaveLength(3)
   })
 })
@@ -234,7 +234,7 @@ describe('a layout’s words', () => {
 
   it('name a word after the first that isn’t one', () => {
     expect(sheet('@center.bold {\n    x = 1\n}').blocks[0]).toMatchObject({
-      kind: BLOCK_KIND.layout, error: expect.stringMatching(/^@center\.bold: bold isn't a layout's word; they are list, center, .*columns, hidden, multiline, sci, dec/),
+      kind: BLOCK_KIND.layout, error: expect.stringMatching(/^@center\.bold: bold isn't a layout's word or a step; a layout's are list, center, .*columns, hidden, multiline, sci, dec, and the steps are @show's/),
     })
   })
 })
@@ -257,8 +257,12 @@ describe('display settings', () => {
     expect(layoutOf('@hidden.multiline {\n    x = 1\n}')).toMatchObject({ display: 'hidden' })
   })
 
-  it('no longer choose the steps a line shows: that’s @steps’', () => {
-    expect(layoutOf('@hidden.val {\n    x = 1\n}').error).toMatch(/val isn't a layout's word/)
+  it('take step words after their own, which choose the steps as a @show block inside would', () => {
+    const lines = 'm = 2.0 kg\na = 3.0 m/s^2\n'
+    expect(readable(lineAt(`${lines}@align.only.name.val {\n    F = m * a\n}`, 4).tex)).toBe('F = 6.0 N')
+    expect(lineAt(`${lines}@list.not.sub {\n    F = m * a\n}`, 4).tex).toBe(lineAt(`${lines}@list {\n    @show.not.sub {\n        F = m * a\n    }\n}`, 5).tex)
+    expect(layoutOf('@center.only {\n    x = 1\n}').error).toMatch(/^@center\.only shows nothing/)
+    expect(layoutOf('@titlepage.sym {\n    Lab 3\n}').warning).toBe('Nothing in @titlepage is worked out, so .sym does nothing there.')
   })
 
   it('number a list as its brackets say, its sub-lists 1, a, i in turn; or say what’s wrong with them', () => {
@@ -274,7 +278,7 @@ describe('display settings', () => {
   })
 
   it('reach the @scope blocks inside them, which keep their own variables', () => {
-    const src = 'x = 1\n@steps.only.name.val {\n    @scope(Inner) {\n        x = 2 * 3\n    }\n}\ny = x'
+    const src = 'x = 1\n@show.only.name.val {\n    @scope(Inner) {\n        x = 2 * 3\n    }\n}\ny = x'
     expect(readable(lineAt(src, 4).tex)).toBe('x = 6')
     expect(value(src)).toBe('1')
   })
@@ -300,21 +304,21 @@ describe('display settings', () => {
   })
 })
 
-describe('@steps blocks', () => {
-  /** The first `@steps` block of a sheet. */
+describe('@show blocks', () => {
+  /** The first `@show` block of a sheet. */
   const stepsOf = (src: string) => sheet(src).blocks.find((b) => b.kind === BLOCK_KIND.layout) as LayoutBlock
   /** How many steps a line's equation shows. */
   const shownSteps = (tex: string) => tex.split('=').length
   const F = 'm = 2.00 kg\na = 3.00 m/s^2\n'
 
   it('add and leave out steps, relative to the block they’re in', () => {
-    expect(readable(lineAt(`${F}@steps.not.sub {\n    F = m * a\n}`, 4).tex)).toBe('F = m a = 6.00 N')
-    expect(readable(lineAt(`${F}@steps.not.sym.sub {\n    F = m * a\n}`, 4).tex)).toBe('F = 6.00 N')
-    expect(readable(lineAt(`${F}@steps.not.val {\n    F = m * a\n}`, 4).tex)).toBe('F = m a = 2.00 kg\\times 3.00 m/s^2')
+    expect(readable(lineAt(`${F}@show.not.sub {\n    F = m * a\n}`, 4).tex)).toBe('F = m a = 6.00 N')
+    expect(readable(lineAt(`${F}@show.not.sym.sub {\n    F = m * a\n}`, 4).tex)).toBe('F = 6.00 N')
+    expect(readable(lineAt(`${F}@show.not.val {\n    F = m * a\n}`, 4).tex)).toBe('F = m a = 2.00 kg\\times 3.00 m/s^2')
   })
 
   it('start from every step, none, or the sheet’s, whatever the blocks around say', () => {
-    const inside = (outer: string, inner: string) => `${F}@steps.${outer} {\n    @steps.${inner} {\n        F = m * a\n    }\n}`
+    const inside = (outer: string, inner: string) => `${F}@show.${outer} {\n    @show.${inner} {\n        F = m * a\n    }\n}`
     expect(readable(lineAt(inside('only.name.val', 'full'), 5).tex)).toBe('F = m a = 2.00 kg\\times 3.00 m/s^2 = 6.00 N')
     expect(readable(lineAt(inside('full', 'only.name.sym'), 5).tex)).toBe('F = m a')
     expect(readable(lineAt(inside('only.name.val', 'sheet.not.sym'), 5).tex)).toBe('F = 2.00 kg\\times 3.00 m/s^2 = 6.00 N')
@@ -327,26 +331,26 @@ describe('@steps blocks', () => {
     const plain = `${F}F = m * a`
     expect(readable(lineAt(plain, 3, { steps: ['name', 'val'] }).tex)).toBe('F = 6.00 N')
     expect(readable(lineAt(plain, 3, { steps: ['name', 'sym', 'val'] }).tex)).toBe('F = m a = 6.00 N')
-    expect(readable(lineAt(`${F}@steps.full {\n    @steps.sheet {\n        F = m * a\n    }\n}`, 5, { steps: ['name', 'val'] }).tex)).toBe('F = 6.00 N')
+    expect(readable(lineAt(`${F}@show.full {\n    @show.sheet {\n        F = m * a\n    }\n}`, 5, { steps: ['name', 'val'] }).tex)).toBe('F = 6.00 N')
   })
 
   it('show values with their ± only with unc, except a delta F line’s, whose value is the uncertainty', () => {
     const v = 'v = 3.00 m/s pm 0.05 m/s\n'
     expect(lineAt(`${v}p = 2.00 kg * v`, 2).tex).toMatch(/= \\left\(6\.0 \\pm 0\.1\\right\)/)
-    const without = lineAt(`${v}@steps.not.unc {\n    p = 2.00 kg * v\n}`, 3).tex
+    const without = lineAt(`${v}@show.not.unc {\n    p = 2.00 kg * v\n}`, 3).tex
     expect(without).toMatch(/= 6\.0\\,/)
     expect(without).not.toMatch(/\\pm/)
-    expect(lineAt(`${v}p = 2.00 kg * v\n@steps.only.name.val {\n    delta p\n}`, 4).tex).toMatch(/= 0\.1\\,/)
+    expect(lineAt(`${v}p = 2.00 kg * v\n@show.only.name.val {\n    delta p\n}`, 4).tex).toMatch(/= 0\.1\\,/)
   })
 
   it('lay their lines out as they are, and leave the lines outside them as the sheet says', () => {
-    expect(stepsOf(`${F}@steps.not.sub {\n    F = m * a\n}`)).toMatchObject({ steps: ['not', 'sub'] })
-    expect(shownSteps(lineAt(`${F}@steps.not.sub {\n    F = m * a\n}\nG = m * a`, 6).tex)).toBe(4)
+    expect(stepsOf(`${F}@show.not.sub {\n    F = m * a\n}`)).toMatchObject({ steps: ['not', 'sub'] })
+    expect(shownSteps(lineAt(`${F}@show.not.sub {\n    F = m * a\n}\nG = m * a`, 6).tex)).toBe(4)
   })
 
   it('say what’s wrong with a chain, and show their lines as they’d be without it', () => {
-    const errorOf = (chain: string) => stepsOf(`@steps${chain} {\n    x = 1\n}`).error
-    expect(errorOf('')).toMatch(/^@steps says nothing/)
+    const errorOf = (chain: string) => stepsOf(`@show${chain} {\n    x = 1\n}`).error
+    expect(errorOf('')).toMatch(/^@show says nothing/)
     expect(errorOf('.multiline')).toMatch(/\.multiline isn't a step.*a layout's, as @hidden is/)
     expect(errorOf('.not.sub.not.sym')).toMatch(/has \.not twice/)
     expect(errorOf('.not')).toMatch(/ends with \.not/)
@@ -357,10 +361,10 @@ describe('@steps blocks', () => {
     expect(errorOf('.sub.full')).toMatch(/each say where the steps start/)
     expect(errorOf('.not.full')).toMatch(/leaves out every step: .*@hidden/)
     expect(errorOf('.full.not.name.sym.sub.sim.raw.val')).toMatch(/leaves out every step/)
-    expect(readable(lineAt('@steps.not {\n    x = 2 * 3\n}', 2).tex)).toBe('x = 2\\times 3 = 6')
+    expect(readable(lineAt('@show.not {\n    x = 2 * 3\n}', 2).tex)).toBe('x = 2\\times 3 = 6')
   })
 
-  it('show a value in text with steps of its own, `@steps.only.name.sym.val { F }`, after those around it', () => {
+  it('show a value in text with steps of its own, `@show.only.name.sym.val { F }`, after those around it', () => {
     /** A text block's line, with its values filled in. */
     const textOf = (src: string) => {
       const block = sheet(src).blocks.find((b) => b.kind === BLOCK_KIND.layout && b.style === 'text') as LayoutBlock
@@ -368,12 +372,12 @@ describe('@steps blocks', () => {
     }
     const prose = (value: string) => `${F}F = m * a\n@text {\n    The force is ${value}.\n}`
     expect(textOf(prose('{{F}}'))).toBe('The force is $6.00\\,\\mathrm{N}$.')
-    expect(textOf(prose('@steps.only.name.val { F }'))).toBe('The force is $F = 6.00\\,\\mathrm{N}$.')
-    expect(textOf(prose('@steps.only.name{F}'))).toBe('The force is $F$.')
-    expect(textOf(prose('@steps.only.sym.val { 2 * F }'))).toBe('The force is $2 F = 12.0\\,\\mathrm{N}$.')
+    expect(textOf(prose('@show.only.name.val { F }'))).toBe('The force is $F = 6.00\\,\\mathrm{N}$.')
+    expect(textOf(prose('@show.only.name{F}'))).toBe('The force is $F$.')
+    expect(textOf(prose('@show.only.sym.val { 2 * F }'))).toBe('The force is $2 F = 12.0\\,\\mathrm{N}$.')
     // (In {{ }}, as any expression, the same.)
-    expect(textOf(prose('{{@steps.only.name.val { F }}}'))).toBe('The force is $F = 6.00\\,\\mathrm{N}$.')
-    const text = sheet(prose('@steps.not { F }')).blocks.find((b) => b.kind === BLOCK_KIND.layout) as LayoutBlock
+    expect(textOf(prose('{{@show.only.name.val { F }}}'))).toBe('The force is $F = 6.00\\,\\mathrm{N}$.')
+    const text = sheet(prose('@show.not { F }')).blocks.find((b) => b.kind === BLOCK_KIND.layout) as LayoutBlock
     expect((text.children[0] as { error?: string }).error).toMatch(/ends with \.not/)
   })
 })

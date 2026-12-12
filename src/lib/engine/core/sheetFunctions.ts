@@ -117,8 +117,8 @@ export class SheetFunctions {
    * propagation apply. `returnSettings`: settings for the result, written after
    * the parameters as on a variable (`f(x):3:deg`), each without its `:`: every
    * call's result is shown (and kept) that way. `steps`: the chains of the
-   * `@steps` blocks around it; its body can be in one of its own,
-   * `@steps.only.name { x }`, whose steps no call changes.
+   * `@show` blocks around it; its body can be in one of its own,
+   * `@show.only.name { x }`, whose steps no call changes.
    */
   define(name: string, paramSpecs: readonly string[], written: string, multiline: boolean, steps: readonly StepsChain[], returnSettings: readonly string[]): LineResult {
     const inline = STEPS_SYNTAX.readInline(written)

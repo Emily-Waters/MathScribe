@@ -241,6 +241,26 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4e-iii. `@show`, and step words on a layout's chain** (2026-12-12,
+      from `TOKENS.md`, step 4e): `@steps` as `@show`, and step words on a
+      layout's chain (one chain of a block's words: a layout, display words,
+      step words, read as one opener; with step 5, its words as nodes).
+
+  Resolved: `@steps` is `@show` (`@show.only.name.val { F }`, in text too),
+  and `@steps` is no longer read. A layout's chain takes step words after
+  its first word, in any order with its own: `@align.only.name.val {` lines
+  the equations up and shows those steps, read as a `@show` chain of the
+  step words in the order written (`StepsSyntax.wordsOf`), the same as a
+  `@show` block inside the layout would show. Its messages name the whole
+  chain (`@center.only shows nothing: …`); on a title page a step word
+  does nothing, and is warned of as a display word is. The opener is one
+  `blockName` token as before, read whole by `LayoutSyntax`; step 5 makes
+  its words nodes. Hovers resolve a step word on a layout's chain, and
+  after `@align.` the suggestions are the layout words and step words not
+  chosen yet (`Member.chainable`). The language tree, docs, showcase (an
+  `@align.only.name.sym.val` block), AI primer and tests are written the
+  new way; outputs are otherwise unchanged.
+
 - [x] **4e-ii. Layouts bare** (2026-12-12, from `TOKENS.md`, step 4e):
       layouts bare, `@layout` gone, `columns` for `column`; one chain of a
       block's words (a layout, display words, step words), read as one

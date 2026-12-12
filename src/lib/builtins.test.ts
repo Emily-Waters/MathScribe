@@ -32,27 +32,28 @@ describe('the tree', () => {
     expect(builtinAt(['list'])).toBeInstanceOf(LayoutMember)
     expect(builtinAt(['sci'])?.kind).toBe(MEMBER_KIND.modifier)
     expect(builtinAt(['sci'])).toBeInstanceOf(ModifierMember)
-    expect(builtinAt(['steps', 'sub'])).toBeInstanceOf(StepsWordMember)
+    expect(builtinAt(['show', 'sub'])).toBeInstanceOf(StepsWordMember)
   })
 
   it('reads a chained namespace’s members, and a chain of words, in any order', () => {
     expect(builtinAt(['list', 'sci'])?.name).toBe('sci')
-    expect(builtinAt(['steps', 'full', 'not', 'sub'])?.name).toBe('sub')
+    expect(builtinAt(['show', 'full', 'not', 'sub'])?.name).toBe('sub')
     expect(builtinAt(['sci', 'nope'])).toBeUndefined()
     expect(builtinAt(['sci', 'c'])).toBeUndefined()
+    expect(builtinAt(['align', 'only', 'val'])?.name).toBe('val')
   })
 
-  it('knows what’s only written at the start of a line: blocks, a layout’s words and @steps', () => {
+  it('knows what’s only written at the start of a line: blocks, a layout’s words and @show', () => {
     expect(builtinAt(['latex'])!.atLineStart).toBe(true)
     expect(builtinAt(['center'])!.atLineStart).toBe(true)
     expect(builtinAt(['sci'])!.atLineStart).toBe(true)
-    expect(builtinAt(['steps', 'sub'])!.atLineStart).toBe(true)
+    expect(builtinAt(['show', 'sub'])!.atLineStart).toBe(true)
     expect(builtinAt(['chem'])!.atLineStart).toBe(false)
     expect(builtinAt(['c'])!.atLineStart).toBe(false)
   })
 
   it('reserves the names at the top that aren’t constants', () => {
-    expect(BUILTINS.members.map((m) => m.name).filter(isReservedConstantName).sort()).toEqual(['align', 'center', 'chem', 'columns', 'constants', 'dec', 'formula', 'hidden', 'import', 'interp', 'inv', 'latex', 'list', 'multiline', 'name', 'plot', 'references', 'sci', 'scope', 'solve', 'steps', 'table', 'text', 'titlepage', 'tuple', 'vector'])
+    expect(BUILTINS.members.map((m) => m.name).filter(isReservedConstantName).sort()).toEqual(['align', 'center', 'chem', 'columns', 'constants', 'dec', 'formula', 'hidden', 'import', 'interp', 'inv', 'latex', 'list', 'multiline', 'name', 'plot', 'references', 'sci', 'scope', 'show', 'solve', 'table', 'text', 'titlepage', 'tuple', 'vector'])
     expect(isReservedConstantName('c')).toBe(false)
   })
 

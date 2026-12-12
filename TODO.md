@@ -336,7 +336,7 @@ tests, or the Create prompt:
       labels, with rules for which order and which combine. Look at keeping
       `name = expr` plain, with how it's shown said after the expression or as
       settings (e.g., `as deg`, `3 sig`).
-- [ ] `[low]` **The `raw` step, made** (2026-11-29). `@steps.raw` is read
+- [ ] `[low]` **The `raw` step, made** (2026-11-29). `@show.raw` is read
       and chosen, but no line makes a raw step yet: the value before
       rounding, `1/3 = 0.33333… ≈ 0.333`, only where it differs from the
       result. (Steps a line shows, CHANGELOG.)

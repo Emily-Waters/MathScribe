@@ -108,31 +108,31 @@ describe('a function\'s block', () => {
       return readable(firstCalc(visit(sheet(source).blocks)!.children)!)
     }
     const SQ = 'sq(x) = {\n    y = 2 * x\n    return y\n}'
-    // (Written at the top, called in @steps.only.name.sym: shown without values, as the lines around the call are.)
-    expect(callLine(`${SQ}\n@steps.only.name.sym {\n    w = sq(3)\n}`)).toBe('y = 2 x')
-    // (Written in @steps.only.name.sym, called at the top: shown as where it's written, its default.)
-    const inSym = `@steps.only.name.sym {\n${SQ}\n}\n`
+    // (Written at the top, called in @show.only.name.sym: shown without values, as the lines around the call are.)
+    expect(callLine(`${SQ}\n@show.only.name.sym {\n    w = sq(3)\n}`)).toBe('y = 2 x')
+    // (Written in @show.only.name.sym, called at the top: shown as where it's written, its default.)
+    const inSym = `@show.only.name.sym {\n${SQ}\n}\n`
     expect(callLine(`${inSym}w = sq(3)`)).toBe('y = 2 x')
-    // (A @steps block around the call starts afresh, or changes the function's default.)
-    expect(callLine(`${inSym}@steps.full {\n    w = sq(3)\n}`)).toBe('y = 2 x = 2\\times 3 = 6')
-    expect(callLine(`${inSym}@steps.val {\n    w = sq(3)\n}`)).toBe('y = 2 x = 6')
-    expect(callLine(`${inSym}@steps.not.sub {\n    w = sq(3)\n}`)).toBe('y = 2 x')
-    // (A @steps block in its body is its own: no call changes it.)
-    const own = 'sq(x) = {\n    @steps.only.name.val {\n        y = 2 * x\n    }\n    return y\n}'
-    expect(callLine(`${own}\n@steps.full {\n    w = sq(3)\n}`)).toBe('y = 6')
+    // (A @show block around the call starts afresh, or changes the function's default.)
+    expect(callLine(`${inSym}@show.full {\n    w = sq(3)\n}`)).toBe('y = 2 x = 2\\times 3 = 6')
+    expect(callLine(`${inSym}@show.val {\n    w = sq(3)\n}`)).toBe('y = 2 x = 6')
+    expect(callLine(`${inSym}@show.not.sub {\n    w = sq(3)\n}`)).toBe('y = 2 x')
+    // (A @show block in its body is its own: no call changes it.)
+    const own = 'sq(x) = {\n    @show.only.name.val {\n        y = 2 * x\n    }\n    return y\n}'
+    expect(callLine(`${own}\n@show.full {\n    w = sq(3)\n}`)).toBe('y = 6')
   })
 
-  it('shows a one-line function’s working the same way, its body in a @steps block of its own if written so', () => {
+  it('shows a one-line function’s working the same way, its body in a @show block of its own if written so', () => {
     /** The calling line's working: the line `w = sq(3)`, wherever it is. */
     const working = (source: string) => readable(lineAt(source, source.split('\n').findIndex((l) => l.includes('w =')) + 1).tex)
     const sq = 'sq(x) = 2 * x'
     expect(working(`${sq}\nw = sq(3)`)).toBe('w = sq(3) = 2\\times 3 = 6')
     // (Its default, from where it's written: the call line's own steps are its own.)
-    expect(working(`@steps.only.name.val {\n    ${sq}\n}\nw = sq(3)`)).toBe('w = sq(3) = 6')
-    expect(working(`@steps.only.name.val {\n    ${sq}\n}\n@steps.full {\n    w = sq(3)\n}`)).toBe('w = sq(3) = 2\\times 3 = 6')
+    expect(working(`@show.only.name.val {\n    ${sq}\n}\nw = sq(3)`)).toBe('w = sq(3) = 6')
+    expect(working(`@show.only.name.val {\n    ${sq}\n}\n@show.full {\n    w = sq(3)\n}`)).toBe('w = sq(3) = 2\\times 3 = 6')
     // (Its body's own steps, which no call changes.)
-    expect(working(`sq(x) = @steps.only.name.val { 2 * x }\n@steps.full {\n    w = sq(3)\n}`)).toBe('w = sq(3) = 6')
-    expect(lineAt('sq(x) = @steps.not { 2 * x }', 1).error).toMatch(/ends with \.not/)
+    expect(working(`sq(x) = @show.only.name.val { 2 * x }\n@show.full {\n    w = sq(3)\n}`)).toBe('w = sq(3) = 6')
+    expect(lineAt('sq(x) = @show.not { 2 * x }', 1).error).toMatch(/ends with \.not/)
   })
 
   it('shows words it gives back as a result shows them, in its working and on the calling line', () => {

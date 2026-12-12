@@ -77,7 +77,12 @@ export abstract class Member {
 
   /** Whether it chains with the others that do, each after a dot, in any order: a layout block's words, `@list(1).multiline`. */
   get chains(): boolean {
-    return false
+    return this.chainable.length > 0
+  }
+
+  /** What can follow it on its chain, each after a dot (none if it doesn't chain). */
+  get chainable(): readonly Member[] {
+    return []
   }
 
   /**
@@ -184,8 +189,11 @@ export abstract class LayoutWordMember extends Member {
     return true
   }
 
-  override get chains(): boolean {
-    return true
+  /** The other layout words, and `@show`'s step words: `@align.only.name.val`. */
+  override get chainable(): readonly Member[] {
+    const top = this.parent?.members ?? []
+    const show = this.parent?.member(NAMESPACE.show)
+    return [...top.filter((m) => m instanceof LayoutWordMember), ...(show instanceof Namespace ? show.members : [])]
   }
 }
 
@@ -222,7 +230,7 @@ export class ModifierMember extends LayoutWordMember {
   }
 }
 
-/** A word of a `@steps` chain: a step (`@steps.sub`), `unc`, where a chain starts (`@steps.full`), or `.not`. */
+/** A word of a `@show` chain: a step (`@show.sub`), `unc`, where a chain starts (`@show.full`), or `.not`. */
 export class StepsWordMember extends Member {
   readonly kind = MEMBER_KIND.step
 }
@@ -233,7 +241,7 @@ interface NamespaceOptions {
   call?: FunctionMember
   /** Its members are only written at the start of a line (they open blocks). */
   atLineStart?: boolean
-  /** Its members chain, each after another dot, in any order: `@steps.only.name.val`. */
+  /** Its members chain, each after another dot, in any order: `@show.only.name.val`. */
   chained?: boolean
   /** It's a module's own (see Member.internal): what to write instead, said when it's typed. */
   internal?: string
@@ -287,8 +295,8 @@ export class Namespace extends Member {
   /**
    * The member a path of names leads to: chem, mm, Na → @chem.mm.Na. In a
    * chained namespace, the members after the first are its members too
-   * (steps, only, val → @steps.val); so are those after a member that
-   * chains (center, sci → @sci).
+   * (show, only, val → @show.val); so are those after a member that
+   * chains, what it chains with (center, sci → @sci; align, val → @show's val).
    */
   resolve(path: readonly string[]): Member | undefined {
     if (!path.length) return this
@@ -296,7 +304,10 @@ export class Namespace extends Member {
     const next = this.byName.get(path[0])
     if (!next) return undefined
     if (path.length === 1) return next
-    if (next.chains) return path.every((p) => this.byName.get(p)?.chains) ? this.byName.get(path.at(-1)!) : undefined
+    if (next.chains) {
+      const words = path.slice(1).map((p) => next.chainable.find((m) => m.name === p))
+      return words.every((m) => m !== undefined) ? words.at(-1) : undefined
+    }
     return next instanceof Namespace ? next.resolve(path.slice(1)) : undefined
   }
 
@@ -393,10 +404,10 @@ const LAYOUT_MODIFIER_DESCRIPTIONS: Record<LayoutModifier, string> = {
 }
 
 // ---------------------------------------------------------------------------
-// @steps' words
+// @show's words
 // ---------------------------------------------------------------------------
 
-/** What each word of a `@steps` chain does, `@steps.full.not.sub { … }`. */
+/** What each word of a `@show` chain does, `@show.full.not.sub { … }`. */
 export const STEPS_WORD_DESCRIPTIONS: Record<StepWord | StepsStart | typeof STEPS_NOT, string> = {
   name: 'The name being assigned, F =',
   sym: 'The expression in names, m a; a call’s function’s formula; delta F’s and t.avg’s formula',
@@ -405,10 +416,10 @@ export const STEPS_WORD_DESCRIPTIONS: Record<StepWord | StepsStart | typeof STEP
   raw: 'The value before rounding, where it differs from the result',
   val: 'The result, rounded, 6.0 N',
   unc: 'Each value with its uncertainty, (6.0 ± 0.3) N (not on a delta F line, whose value is the uncertainty)',
-  full: 'Start from every step (written first): @steps.full.not.sub',
-  only: 'Start from no steps (written first): only those after it show, @steps.only.name.val',
-  sheet: 'Start from the sheet’s steps (written first), whatever the blocks around say: @steps.sheet.raw',
-  not: 'Leave out the steps after it: @steps.not.sym.sub',
+  full: 'Start from every step (written first): @show.full.not.sub',
+  only: 'Start from no steps (written first): only those after it show, @show.only.name.val',
+  sheet: 'Start from the sheet’s steps (written first), whatever the blocks around say: @show.sheet.raw',
+  not: 'Leave out the steps after it: @show.not.sym.sub',
 }
 
 // ---------------------------------------------------------------------------
@@ -430,7 +441,7 @@ export const BUILTINS = new Namespace('', 'Built in', [
   ...Object.entries(LAYOUT_DESCRIPTIONS).map(([style, description]) => new LayoutMember(style as LayoutStyle, description)),
   new ArrangementMember(LAYOUT_ARRANGEMENT.columns, COLUMNS_DESCRIPTION),
   ...LAYOUT_MODIFIER.words.map((modifier) => new ModifierMember(modifier, LAYOUT_MODIFIER_DESCRIPTIONS[modifier])),
-  new Namespace(NAMESPACE.steps, 'Blocks that choose the steps of working their lines show: @steps.not.sub { }, @steps.only.name.val { }', [
+  new Namespace(NAMESPACE.show, 'Blocks that choose the steps of working their lines show: @show.not.sub { }, @show.only.name.val { }', [
     ...Object.entries(STEPS_WORD_DESCRIPTIONS).map(([word, description]) => new StepsWordMember(word, description)),
   ], { atLineStart: true, chained: true }),
   new BlockMember(CONSTANTS_BLOCK, 'Constants usable anywhere in the sheet as @name'),

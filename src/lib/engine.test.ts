@@ -370,8 +370,8 @@ describe('functions', () => {
     expect(shown('f(x) = 2.0 m * x\nz = f(-2.0)')).toBe('z = f(-2.0) = 2.0 m\\times (-2.0) = -4.0 m')
   })
 
-  it('shows the call and its expression, without values, in @steps.only.name.sym', () => {
-    expect(shown('area(r) = pi * r^2\nr_1 = 2.0 cm\n@steps.only.name.sym {\n    A = area(r_1)\n}')).toBe('A = area(r_1) = \\pi r_1^2')
+  it('shows the call and its expression, without values, in @show.only.name.sym', () => {
+    expect(shown('area(r) = pi * r^2\nr_1 = 2.0 cm\n@show.only.name.sym {\n    A = area(r_1)\n}')).toBe('A = area(r_1) = \\pi r_1^2')
   })
 
   it('shows the call even when its body is only a parameter', () => {
@@ -382,7 +382,7 @@ describe('functions', () => {
   it('give a call inside a bigger expression the sig figs of its measured numbers', () => {
     const src = 'hyd(n) = -13.6 eV / n^2\ndE = hyd(3) - hyd(2)'
     expect(value(src)).toBe('1.89 eV')
-    expect(value(`@steps.only.name.val.unc {\n${src}\n}`)).toBe('1.89 eV')
+    expect(value(`@show.only.name.val.unc {\n${src}\n}`)).toBe('1.89 eV')
   })
 
   describe('settings for the result', () => {
@@ -459,8 +459,8 @@ describe('functions', () => {
   })
 
   it('show just their head on a line of their name without the step in names or the value', () => {
-    expect(last('f(x) = x^2 + x\n@steps.only.name {\n    f\n}').tex).toBe('f\\left(x\\right)')
-    expect(last('f(x):"$T^2$" = x^2\n@steps.only.name {\n    f\n}').tex).toBe('T^2')
+    expect(last('f(x) = x^2 + x\n@show.only.name {\n    f\n}').tex).toBe('f\\left(x\\right)')
+    expect(last('f(x):"$T^2$" = x^2\n@show.only.name {\n    f\n}').tex).toBe('T^2')
   })
 
   it('are written out as their formula in a variable’s uncertainty working, so it can be differentiated', () => {
@@ -719,8 +719,8 @@ describe('vectors', () => {
     // Combined with :ijk, on a name with a subscript already.
     expect(readable(last('F_net:ijk:xyz = <3.0, 4.0, 1.5> N').tex))
       .toBe('F⃗_net = (3.0 î + 4.0 ĵ + 1.5 k̂) N F_net,x = 3.0 N F_net,y = 4.0 N F_net,z = 1.5 N')
-    // In @steps.only.name.sym, only the equation is shown (the components are still made).
-    expect(shown('@steps.only.name.sym {\n    v:xyz = <1.0, 2.0> m\n}\nw = v_y')).toBe('w = v_y = 2.0 m')
+    // In @show.only.name.sym, only the equation is shown (the components are still made).
+    expect(shown('@show.only.name.sym {\n    v:xyz = <1.0, 2.0> m\n}\nw = v_y')).toBe('w = v_y = 2.0 m')
   })
 
   it('add the components as rows under a line in @multiline', () => {
@@ -835,8 +835,8 @@ describe('display settings on a block', () => {
   const src = [
     'm = 2.00 kg',
     '@multiline {', '    F = m * 9.81 m/s^2', '}',
-    '@steps.only.name.val.unc {', '    G = m * 9.81 m/s^2', '}',
-    '@steps.only.name.sym {', '    H = m * 9.81 m/s^2', '}',
+    '@show.only.name.val.unc {', '    G = m * 9.81 m/s^2', '}',
+    '@show.only.name.sym {', '    H = m * 9.81 m/s^2', '}',
   ].join('\n')
 
   it('shows the right parts', () => {
@@ -847,7 +847,7 @@ describe('display settings on a block', () => {
 
   it('shows a variable on a line of its name with its values put in, while they’re still the ones it was worked out from', () => {
     const src = 'n = 15\nt = 16.97701 s pm 0.0004 s\nT_1 = t / n\n'
-    expect(readable(last(`${src}@steps.full {\n    T_1\n}`).tex)).toBe('T_1 = \\fractn = \\frac16.9770 s15 = (1.13180 ± 0.00003) s')
+    expect(readable(last(`${src}@show.full {\n    T_1\n}`).tex)).toBe('T_1 = \\fractn = \\frac16.9770 s15 = (1.13180 ± 0.00003) s')
     expect(last('x = 2\ny = 3\nT = x + y\nx = 5\nT').tex).toBe('T = x+ y = 5')
   })
 
@@ -857,15 +857,15 @@ describe('display settings on a block', () => {
     expect(last(`${src}delta T_1`).tex).toContain('4 \\times 10^{-4}')
   })
 
-  it('shows a value as typed as its value: just its name in @steps.only.name', () => {
-    const typed = (chain: string) => readable(last(`@steps.${chain} {\n    m = 2.0 kg\n}`).tex)
+  it('shows a value as typed as its value: just its name in @show.only.name', () => {
+    const typed = (chain: string) => readable(last(`@show.${chain} {\n    m = 2.0 kg\n}`).tex)
     expect(typed('only.name')).toBe('m')
     expect(typed('only.val')).toBe('2.0 kg')
     expect(typed('only.name.sym')).toBe('m = 2.0 kg')
   })
 
   it('shows a system solved as its steps say: the unknowns, their values, the equations as its step in names', () => {
-    const system = (chain: string) => last(`@steps.${chain} {\n    @tuple(x, y) = @solve(x + y = 3, x - y = 1)\n}`)
+    const system = (chain: string) => last(`@show.${chain} {\n    @tuple(x, y) = @solve(x + y = 3, x - y = 1)\n}`)
     expect(system('only.name').tex).toBe('\\left(x, y\\right)')
     expect(system('only.val').tex).toBe('\\left(2,\\ 1\\right)')
     // (Its equations shown only with the step in names: two of them, before each unknown's working.)
@@ -970,7 +970,7 @@ describe("a function's display name", () => {
     })
 
     it('as many of its steps as are shown', () => {
-      expect(last(`${T}@steps.only.name.val {\n    S = T(t_total, N)\n}`).tex).toBe('S = 2.00\\,\\mathrm{s}')
+      expect(last(`${T}@show.only.name.val {\n    S = T(t_total, N)\n}`).tex).toBe('S = 2.00\\,\\mathrm{s}')
     })
   })
 

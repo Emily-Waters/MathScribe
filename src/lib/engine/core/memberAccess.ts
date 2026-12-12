@@ -159,8 +159,8 @@ export function expandDots(text: string): string {
     if (t.t === TOKEN_KIND.sigil && builtin && isBuiltinPart(builtin)) {
       // An `@` name, whole: its path's dots read as members (`@chem.mm.Na` → `@chem__mm__Na`), its precision kept.
       const [namespace, ...members] = builtinPath(builtin)
-      // (A `@steps` chain isn't a value: its words stay as written, for what reads it, `@steps.only.name { x }`.)
-      out += !members.length || namespace === NAMESPACE.steps ? partText(builtin) : `${SIGIL}${insideName(namespace, members)}${builtinPrecision(builtin)}`
+      // (A `@show` chain isn't a value: its words stay as written, for what reads it, `@show.only.name { x }`.)
+      out += !members.length || namespace === NAMESPACE.show ? partText(builtin) : `${SIGIL}${insideName(namespace, members)}${builtinPrecision(builtin)}`
       i += tokensOf(builtin.parts).length - 1
       continue
     }

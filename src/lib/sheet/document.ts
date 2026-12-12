@@ -22,7 +22,7 @@ export type { Sheet }
  *   }
  *   @titlepage {  → a title page: the first line the title, the lines after it centered under it
  * They also set how the lines inside are shown, the blocks inside them too
- * (which steps of each, `@steps` blocks do):
+ * (which steps of each, `@show` blocks do):
  *   .hidden  worked out, but not shown
  *   .multiline  each = on its own row, lined up
  *   .sci, .dec  results in scientific notation, or plain digits

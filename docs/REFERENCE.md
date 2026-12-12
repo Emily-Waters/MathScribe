@@ -184,7 +184,7 @@ A line starting with \> is a paragraph of text.
 - Any expression works: \{\{2 \* m\}\}, \{\{delta F\}\}, \{\{t\[1\]\}\}, \{\{t.avg\}\}; and settings (\{\{x:3\}\}, \{\{x:sci\}\}) and to.
 - A value is worked out where the text is, so it must be defined above it: one that isn't is marked as an error, and left as typed.
 - Inside \$…\$ it goes into the maths, as its LaTeX: \$v\_f = \{\{v\}\}\$. In the exports, each value is inline maths.
-- A builtin is written bare in text, as on a line of its own: @steps.only.name.sym \{ v \} works it out as a line of the sheet there would be, showing those steps (after the @steps blocks around the text): v = d/t. Write \\@ for an @ that isn't a call.
+- A builtin is written bare in text, as on a line of its own: @show.only.name.sym \{ v \} works it out as a line of the sheet there would be, showing those steps (after the @show blocks around the text): v = d/t. Write \\@ for an @ that isn't a call.
 - @name(v) is how a name is drawn, with its display name: v, T² for squared.T:"\$T^2\$", t̄ for t.avg, a function's head. Several, @name(L, t), are listed with commas; on a line of its own it shows them too. Each must be defined above it. As any expression, it can go in \{\{ \}\} too: \{\{@name(v)\}\} is the same.
 - A constant alone, @g, stays a word; its value is \{\{@g\}\}, and @name(@g) its symbol.
 
@@ -202,7 +202,7 @@ v = 2.0 m/s
 d = 2.00 m
 t = 0.50 s
 v = d / t
-> The speed, @steps.only.name.sym.val { v }, is steady.
+> The speed, @show.only.name.sym.val { v }, is steady.
 ```
 
 ```
@@ -666,7 +666,7 @@ Square brackets make a series: its values listed, F = \[2.00, 3.00\] N, or a rul
 - In a rule, a series' name is that row's value, and any other name is used as it is (its uncertainty from one source).
 - It keeps the rows of the series it's from, so @table(d, t, v) lines up; if they have different rows, a warning says so: slice them to choose, \[d\[1:3\] / t\[1:3\]\].
 - Square brackets are only for series (and their members): there are no matrices.
-- Making a series again replaces it. Its line shows the values (the first three and last two of a long one); in @steps.only.name.sym the rule, in @steps.only.name.val the values.
+- Making a series again replaces it. Its line shows the values (the first three and last two of a long one); in @show.only.name.sym the rule, in @show.only.name.val the values.
 
 ```
 F = [2.00, 3.00, 10.0] N
@@ -1049,7 +1049,7 @@ A one-line function, written as in maths.
 - A function reads variables from where it's defined, as they are when it's called: g = 1.62 m/s^2 after h(t) = g \* t^2 / 2 is the g h(2 s) uses. One defined in a @scope block is only seen in that block.
 - Units, sig figs and uncertainties carry through a call. A variable the body reads from outside gives its value but not its uncertainty: pass it as a parameter if that matters.
 - Your function wins over a built-in of the same name: sum(a, b) = ….
-- Its name on its own, f, shows its definition, f(x) = 2x² + 1, without working anything out; so does \{\{f\}\} in text. A function's block shows its head, f(x, y); so does @steps.only.name (f(x), or its display name).
+- Its name on its own, f, shows its definition, f(x) = 2x² + 1, without working anything out; so does \{\{f\}\} in text. A function's block shows its head, f(x, y); so does @show.only.name (f(x), or its display name).
 
 ```
 f(x) = 2 * x^2 + 1
@@ -1114,7 +1114,7 @@ F_f = friction(-1.5 m/s, 6.0 N)
 The working shows the variables you passed in (r₁), not the parameter names.
 
 - When the right-hand side is just the call, the line reads K = KE(m, v) = ½mv² = …: the call, then the function's expression; a call in a bigger expression is shown as usual.
-- In @steps.only.name.sym \{ \} the calling line shows the call and the function's expression, without values; in @steps.only.name.val \{ \}, just the result.
+- In @show.only.name.sym \{ \} the calling line shows the call and the function's expression, without values; in @show.only.name.val \{ \}, just the result.
 
 ```
 area(r) = pi * r^2
@@ -1227,7 +1227,7 @@ w = 2 * v
 
 name:xyz also makes each component a variable of its own, a\_x, a\_y (and a\_z), shown under the vector.
 
-- It combines with the other settings (F\_net:3:ijk:xyz) and works in function bodies. In @steps.only.name.sym, the components are made but not shown.
+- It combines with the other settings (F\_net:3:ijk:xyz) and works in function bodies. In @show.only.name.sym, the components are made but not shown.
 
 ```
 a:xyz = <0.50, -9.81> m/s^2
@@ -1496,48 +1496,49 @@ m_s:massName(NaCl) = 5.85 g
 
 ## How lines are shown
 
-A line's working is made of steps: its name, the expression in names (sym), the values put in (sub), the working in between (sim), the value before rounding (raw) and the result (val), each value with its uncertainty (unc). A @steps block chooses which the lines up to its \} show: step words add steps, and those after .not leave them out.
+A line's working is made of steps: its name, the expression in names (sym), the values put in (sub), the working in between (sim), the value before rounding (raw) and the result (val), each value with its uncertainty (unc). A @show block chooses which the lines up to its \} show: step words add steps, and those after .not leave them out.
 
-- Without a @steps block around them, lines show the sheet's steps, chosen under Steps shown in the Output options: at first, every one but raw.
+- Without a @show block around them, lines show the sheet's steps, chosen under Steps shown in the Output options: at first, every one but raw.
 - Without unc, a value is shown as its uncertainty rounds it, without its ±: 9.0 J, not (9.0 ± 0.3) J. A delta F line ignores it, since its value is the uncertainty.
-- A chain starts from the steps of the block it's in, or from where its first word says: .full, every step (@steps.full.not.sub); .only, none but those after it (@steps.only.name.val); .sheet, the sheet's (@steps.sheet.raw).
+- A chain starts from the steps of the block it's in, or from where its first word says: .full, every step (@show.full.not.sub); .only, none but those after it (@show.only.name.val); .sheet, the sheet's (@show.sheet.raw).
 - Blocks inside each other build from the outside in: the nearest .full, .only or .sheet sets the steps, and the chains inside it change them.
 - Steps appear in their order, whatever order they're written in. A line with an error shows every step.
 - On a line that's just a name, sym is how it's worked out: a variable's definition (T = x + y), delta F's formula (δF = √(…)), t.avg's (t̄ = (1/n)Σ tᵢ); and sub, its values put in, if they're still the ones it was worked out from (not after x = 5, a value it used, changed).
-- Every line has them, whatever it makes: a value typed as it is (m = 2.0 kg) is its val, so @steps.only.name shows m; a series' values and their count are its val, and its rule (v\_i = 2 t\_i) or the series it's a slice of its sym; @tuple(x, y) = @solve(…) shows its equations as its sym.
-- A one-line function's body can be in a @steps block of its own, f(x) = @steps.only.name.val \{ 2 \* x \}: its working shows those steps whatever a call's block says. Otherwise a function's working shows the steps of the @steps blocks around where it's written, then around the call, then any in its body.
-- Which steps show is only ever set by a @steps block: a single line takes its own by sitting in one.
+- Every line has them, whatever it makes: a value typed as it is (m = 2.0 kg) is its val, so @show.only.name shows m; a series' values and their count are its val, and its rule (v\_i = 2 t\_i) or the series it's a slice of its sym; @tuple(x, y) = @solve(…) shows its equations as its sym.
+- A one-line function's body can be in a @show block of its own, f(x) = @show.only.name.val \{ 2 \* x \}: its working shows those steps whatever a call's block says. Otherwise a function's working shows the steps of the @show blocks around where it's written, then around the call, then any in its body.
+- A layout's chain takes the same words after its own: @align.only.name.val \{ \} lines the equations up and shows those steps, as a @show block inside an @align block would.
+- Which steps show is only ever set by a @show block or a layout's chain: a single line takes its own by sitting in one.
 - An error, each explained: .not twice; .not or .only with nothing after it; a step both shown and left out; .not after .only; more than one of .full, .only and .sheet, or one not first; a word that isn't a step; every step left out (for that, @hidden).
 
 ```
 m = 2.00 kg
-@steps.not.sub {
+@show.not.sub {
     F = m * 9.81 m/s^2
 }
-@steps.only.name.val {
+@show.only.name.val {
     p = m * 3.00 m/s
 }
 ```
 
 ```
 v = 3.00 m/s pm 0.05 m/s
-@steps.full.not.sim {
+@show.full.not.sim {
     p = 2.00 kg * v
-    @steps.sheet.not.unc {
+    @show.sheet.not.unc {
         E = 1/2 * 2.00 kg * v^2
     }
 }
-@steps.only.name.raw.val {
+@show.only.name.raw.val {
     r = 1/3 * v
 }
 ```
 
-A variable defined in a @steps block that doesn't show its value stays a symbol in later lines' substitution steps (F = k·x = k · 0.150 m), though its value is used in every calculation; in a function's working too.
+A variable defined in a @show block that doesn't show its value stays a symbol in later lines' substitution steps (F = k·x = k · 0.150 m), though its value is used in every calculation; in a function's working too.
 
 - Defining it again where its value shows brings its value back into substitutions.
 
 ```
-@steps.not.val {
+@show.not.val {
     k = 4.0 N/m * 2
 }
 x = 0.150 m
@@ -1584,24 +1585,22 @@ r_1 = 2.0 cm
 A = area(r_1)
 ```
 
-Settings apply to the blocks inside too, and a @steps block inside another builds on it. A layout's words combine (@sci.multiline), and with a layout (@list(1).multiline); for steps as well, put a @steps block inside.
+Settings apply to the blocks inside too, and a @show block inside another builds on it. A layout's words combine (@sci.multiline), with a layout (@list(1).multiline), and with step words (@align.only.name.val).
 
 - Some words can't both apply, and are warned of: of two layouts the first is used; of sci and dec the last; on prose only hidden does anything.
-- A layout or @steps block doesn't scope its variables: for that, put a @scope block inside it, which takes its settings.
+- A layout or @show block doesn't scope its variables: for that, put a @scope block inside it, which takes its settings.
 
 ```
-@multiline {
-    @steps.only.name.val {
-        F = 2.00 kg * 9.81 m/s^2
-        @steps.sym {
-            p = 2.00 kg * 3.00 m/s
-        }
+@multiline.only.name.val {
+    F = 2.00 kg * 9.81 m/s^2
+    @show.sym {
+        p = 2.00 kg * 3.00 m/s
     }
 }
 ```
 
 ```
-@steps.only.name.val {
+@show.only.name.val {
     @scope(Energy) {
         E = 1/2 * 2.00 kg * (3.00 m/s)^2
     }
@@ -1697,7 +1696,7 @@ m = 2.00 kg
 }
 ```
 
-Besides its layout, a layout block can set how every line inside is shown: @multiline, @sci, @dec and @hidden (see How lines are shown; which steps they show is @steps').
+Besides its layout, a layout block can set how every line inside is shown: @multiline, @sci, @dec and @hidden (see How lines are shown), and which steps they show, by @show's words after its own: @align.sym.val.
 
 - A layout of a single line is a block of one line: @center \{, the line, \}.
 
@@ -1838,9 +1837,9 @@ theta = 30.0 deg
 
 @solve(equation, unknown) rearranges for the unknown and evaluates it.
 
-- The line shows the equation, then what follows from it: F = m a ⇒ a = F/m = … (the equation goes with the name, so @steps.not.name leaves both out).
+- The line shows the equation, then what follows from it: F = m a ⇒ a = F/m = … (the equation goes with the name, so @show.not.name leaves both out).
 - Give a guess for a hard one: @solve(x = cos(x), x, 0.5).
-- The result is an ordinary formula: units, sig figs, uncertainty, @steps.only.name.sym and @steps.only.name.val work.
+- The result is an ordinary formula: units, sig figs, uncertainty, @show.only.name.sym and @show.only.name.val work.
 - @solve(…) is the whole right-hand side, with to after it if wanted: theta = @solve(…, theta) to deg. On a line of its own, without =, it shows the answer without keeping it.
 - The unknown is solved for even if it has a value; assigning the result replaces it.
 - It rearranges when the unknown appears once, collects terms when it's linear, uses the quadratic formula when quadratic, and otherwise works numerically from a guess (which sets the units too: @solve(…, T, 300 K)).

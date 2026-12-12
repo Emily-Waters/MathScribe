@@ -677,7 +677,7 @@
       }
     },
     "node.stepsOpener": {
-      "description": "A @steps block’s opener, choosing the steps its lines show: @steps.not.sub { (core)",
+      "description": "A @show block’s opener, choosing the steps its lines show: @show.not.sub { (core)",
       "type": "object",
       "required": [
         "kind",
@@ -704,7 +704,7 @@
       }
     },
     "node.steps": {
-      "description": "A @steps block: its opener, its lines, and its } (core)",
+      "description": "A @show block: its opener, its lines, and its } (core)",
       "type": "object",
       "required": [
         "kind",
@@ -1973,7 +1973,7 @@
       }
     },
     "node.inlineCall": {
-      "description": "A builtin called in text, written bare: its expression, @name(L), @steps.only.name.val { F } (core)",
+      "description": "A builtin called in text, written bare: its expression, @name(L), @show.only.name.val { F } (core)",
       "type": "object",
       "required": [
         "kind",

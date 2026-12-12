@@ -154,8 +154,8 @@ describe('a series in square brackets', () => {
     expect(value(`${source}w = t[1]`)).toBe('5.0 s')
   })
 
-  it('shows just the rule in @steps.only.name.sym, and just the values in @steps.only.name.val.unc', () => {
-    const inSteps = (chain: string) => `${FORCES}@steps.${chain} {\n    m = [F / 2]\n}`
+  it('shows just the rule in @show.only.name.sym, and just the values in @show.only.name.val.unc', () => {
+    const inSteps = (chain: string) => `${FORCES}@show.${chain} {\n    m = [F / 2]\n}`
     expect(shown(inSteps('only.name.sym'))).not.toMatch(/kg/)
     expect(shown(inSteps('only.name.val.unc'))).toMatch(/^m = \(1\.00, 1\.50, 5\.00\) N\s+3 values$/)
   })
@@ -216,9 +216,9 @@ describe('a series in square brackets', () => {
     })
   })
 
-  it('shows what @steps says on every series line: listed, a rule, a slice, on its own, taken apart', () => {
+  it('shows what @show says on every series line: listed, a rule, a slice, on its own, taken apart', () => {
     const body = ['t = [1.21 s, 1.17 s, 1.24 s]', 'v = [2 * t]', 'z = t[2:3]', 't', '[a, ...rest] = t']
-    const texOf = (chain: string) => lines(`@steps.${chain} {\n${body.map((b) => `    ${b}`).join('\n')}\n}`)
+    const texOf = (chain: string) => lines(`@show.${chain} {\n${body.map((b) => `    ${b}`).join('\n')}\n}`)
       .filter((l) => body.includes(l.source.trim())).map((l) => l.tex)
     expect(texOf('only.name')).toEqual(['t', 'v', 'z', 't', 'a,\\qquad \\mathrm{rest}'])
     const values = texOf('only.val')

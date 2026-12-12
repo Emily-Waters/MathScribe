@@ -95,9 +95,9 @@ describe('suggestions', () => {
     expect(suggestions(13)).toEqual(['@h', '@hbar'])
   })
 
-  it('offer a layout’s words at the start of a line, and after one and a dot the others not chosen yet', () => {
+  it('offer a layout’s words at the start of a line, and after one and a dot the others and the step words, not chosen yet', () => {
     expect(suggestions(23)).toEqual(['@titlepage'])
-    expect(suggestions(33)).toEqual(['list', 'center', 'align', 'titlepage', 'columns', 'hidden', 'multiline', 'dec'])
+    expect(suggestions(33)).toEqual(['list', 'center', 'align', 'titlepage', 'columns', 'hidden', 'multiline', 'dec', 'name', 'sym', 'sub', 'sim', 'raw', 'val', 'unc', 'full', 'only', 'sheet', 'not'])
     expect(suggestions(32)).toEqual(['@N_A', '@name'])
   })
 

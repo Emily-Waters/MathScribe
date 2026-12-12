@@ -77,7 +77,7 @@ export interface TreeItem {
 /**
  * How the lines being read are shown, from the blocks they're read in (the
  * design doc's context chain): each block's opener adds what it declares
- * (`@multiline {`, `@steps.not.sub {`) to its parent's, and a function's
+ * (`@multiline {`, `@show.not.sub {`) to its parent's, and a function's
  * block, read at a call, is read in the context of the line that calls it (drawn
  * where it's called).
  */
@@ -88,7 +88,7 @@ export interface LineContext {
   readonly multiline: boolean
   /** The notation its lines are shown in: the nearest block's that says. */
   readonly notation?: Notation
-  /** The chains of the `@steps` blocks around it, outermost first (the engine works out the steps they show: stepsOf). */
+  /** The chains of the `@show` blocks around it, outermost first (the engine works out the steps they show: stepsOf). */
   readonly steps: readonly StepsChain[]
 }
 

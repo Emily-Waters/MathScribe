@@ -146,9 +146,9 @@ export const NODE_KIND = {
   layoutOpener: 'layoutOpener',
   /** A layout block: its opener, its lines, and its `}`. */
   layout: 'layout',
-  /** `@steps.not.sub {`. */
+  /** `@show.not.sub {`. */
   stepsOpener: 'stepsOpener',
-  /** A `@steps` block: its opener, its lines, and its `}`. */
+  /** A `@show` block: its opener, its lines, and its `}`. */
   steps: 'steps',
   /** `@text(Title) {`, `@titlepage {`: prose up to its `}`. */
   proseOpener: 'proseOpener',
@@ -266,7 +266,7 @@ export const NODE_KIND = {
   openValue: 'openValue',
   /**
    * A builtin called in text, written bare, as a value is: its expression's
-   * tokens, `@name(L)`, `@steps.only.name.val { F }` (`{{ }}` is for any other value).
+   * tokens, `@name(L)`, `@show.only.name.val { F }` (`{{ }}` is for any other value).
    */
   inlineCall: 'inlineCall',
   /** A label in quotes not closed, running to the end of the line (`"Moles in {{V`, half typed): its `"`, and its words and values so far. */

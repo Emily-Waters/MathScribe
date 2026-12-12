@@ -66,8 +66,8 @@ export const CALL = words({ import: 'import', tuple: 'tuple', inv: 'inv', name: 
 /** The logarithms as a sheet writes them: `ln(x)` the natural log, `log(x)` base 10, `log(x, b)` base b. */
 export const LOGARITHM = words({ natural: 'ln', common: 'log' })
 
-/** MathScribe's namespaces under @, whose members are written with a dot: `@steps.not.sub`. (An engine module adds its own: `@chem`.) */
-export const NAMESPACE = words({ steps: 'steps' })
+/** MathScribe's namespaces under @, whose members are written with a dot: `@show.not.sub`. (An engine module adds its own: `@chem`.) */
+export const NAMESPACE = words({ show: 'show' })
 
 /** A call by name, up to its opening bracket: `import (`. */
 const opening = (call: string) => src`${call}\s*${lit(ROUND_BRACKETS.open)}`

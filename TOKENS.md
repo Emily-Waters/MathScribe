@@ -550,9 +550,6 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         so not behaviour-neutral: the language tree's topics and examples,
         `docs/REFERENCE.md`, the showcase and the tests change with it, and the
         schema's version goes up). In parts:
-        - 4e-iii. `@steps` as `@show`, and step words on a layout's chain
-          (one chain of a block's words: a layout, display words, step
-          words, read as one opener; with step 5, its words as nodes).
         - 4e-iv. A block's body on its opener's line, `@center { x = a + b }`
           (any block: a statement and its `}` after its `{`).
         Builtins' names are reserved: a constant can't take one (`@center`,

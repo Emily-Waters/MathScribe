@@ -54,7 +54,7 @@ export function OptionsMenu({ options, onChange }: OptionsMenuProps) {
           <option value={UNCERTAINTY_WORKING.relative}>Relative</option>
         </select>
       </label>
-      <div className="options__steps" title="The steps each line shows where no @steps block says otherwise (and what @steps.sheet starts from).">
+      <div className="options__steps" title="The steps each line shows where no @show block says otherwise (and what @show.sheet starts from).">
         <span>Steps shown</span>
         <div className="options__step-words">
           {STEP_WORDS.map((word) => (

@@ -1030,7 +1030,7 @@ The \\textit{spring constant} was $24.5\\,\\mathrm{N}/\\mathrm{m}$, and \\textbf
 
 % Line 403: A value in text that can't be worked out, {{t_none}}, stays as typed, its error shown (and in the export, a comment).
 % Error: {{t_none}}: Undefined symbol t_none
-A value in text that can't be worked out, \\{\\{t\\textsubscript{none}\\}\\}, stays as typed, its error shown (and in the export, a comment).
+A value in text that can't be worked out, \\{\\{t\\_none\\}\\}, stays as typed, its error shown (and in the export, a comment).
 
 % Line 404: imag = sqrt(-4)
 % Error: This has no real value: a square root or logarithm of a negative number, or the like, gives an imaginary one.

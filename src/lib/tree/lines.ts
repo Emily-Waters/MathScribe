@@ -10,7 +10,7 @@
  * its text (codec.ts), and later its evaluation.
  */
 import {
-  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, COMMENT_START, EMPHASIS_MARK, ESCAPED_MARKS, LINK_ADDRESS, LINK_TEXT, TEXT_ESCAPE, TEXT_LINK, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, VALUE_BRACES, VALUE_IN_TEXT, isComment, lit, readNoted, regex, SPACES, src,
+  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, COMMENT_START, EMPHASIS_MARK, ESCAPED_MARKS, LINK_ADDRESS, LINK_TEXT, TEXT_ESCAPE, TEXT_LINK, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, VALUE_BRACES, VALUE_IN_TEXT, SUBSCRIPT, SUBSCRIPT_IN_WORDS, TEXT_ADDRESS, ADDRESS_STARTS, isSubscriptBase, isComment, lit, readNoted, regex, SPACES, src,
   type NotedLine, type SplitLine,
 } from '../syntax.ts'
 import { CONTENT, contextInfo, syntaxesIn, type Body, type Content, type LineSyntax } from './grammar.ts'
@@ -291,7 +291,19 @@ const VALUE_AT = regex(VALUE_IN_TEXT, 'y')
 const LINK_AT = regex(TEXT_LINK, 'y')
 
 /** The kinds of token a link's text can be made of: words, as typed (maths or a value in it makes no link, as outputs/textSegments.ts reads one). */
-const LINK_TEXT_KINDS: ReadonlySet<string> = new Set([TOKEN_KIND.text, TOKEN_KIND.emphasis, TOKEN_KIND.escape])
+const LINK_TEXT_KINDS: ReadonlySet<string> = new Set([TOKEN_KIND.text, TOKEN_KIND.emphasis, TOKEN_KIND.escape, TOKEN_KIND.subscript, TOKEN_KIND.address])
+
+/** An address in words at a position. */
+const ADDRESS_AT = regex(TEXT_ADDRESS, 'y')
+/** A subscript in words at a position (its `_`). */
+const SUBSCRIPT_AT = regex(SUBSCRIPT_IN_WORDS, 'y')
+
+/** Markup at a position that matches a pattern there: its text as one token of a kind. */
+function tokenAt(pattern: RegExp, t: string, text: string, pos: number): { parts: Part[]; length: number } | undefined {
+  pattern.lastIndex = pos
+  const m = pattern.exec(text)
+  return m ? { parts: [token(t, m[0])], length: m[0].length } : undefined
+}
 
 /** A link at a position, `[the data](https://…)`, as a node: its brackets, its text's tokens and its address; undefined if there's none. */
 function linkAt(text: string, pos: number): { parts: Part[]; length: number } | undefined {
@@ -318,8 +330,8 @@ function emphasisRunAt(text: string, pos: number): number {
 
 /**
  * The markup in text at a position, as tokens: an escaped mark (`\*`), inline
- * maths, a value, a run of emphasis marks, a link, or a module's (a formula);
- * undefined if there's none.
+ * maths, a value, a run of emphasis marks, a link, a subscript in words, an
+ * address, or a module's (a formula); undefined if there's none.
  */
 function markupAt(text: string, pos: number): { parts: Part[]; length: number } | undefined {
   const c = text[pos]
@@ -349,6 +361,15 @@ function markupAt(text: string, pos: number): { parts: Part[]; length: number } 
   if (c === LINK_TEXT.open) {
     const link = linkAt(text, pos)
     if (link) return link
+  }
+  // (A subscript in words, `2p_z`: after a letter or digit.)
+  if (c === SUBSCRIPT && isSubscriptBase(text[pos - 1])) {
+    const sub = tokenAt(SUBSCRIPT_AT, TOKEN_KIND.subscript, text, pos)
+    if (sub) return sub
+  }
+  if (ADDRESS_STARTS.has(c)) {
+    const address = tokenAt(ADDRESS_AT, TOKEN_KIND.address, text, pos)
+    if (address) return address
   }
   for (const { rule } of textRules) {
     if (!rule.starts.includes(c)) continue

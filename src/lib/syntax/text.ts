@@ -5,7 +5,7 @@
  * Markdown a `@text` block reads (headings, lists, quotes, rules, `$$…$$`).
  */
 import { SUBSCRIPT } from './lexical.ts'
-import { inClass, lit, named, regex, src } from './patterns.ts'
+import { inClass, lit, named, oneOf, regex, src } from './patterns.ts'
 import { CURLY_BRACKETS, ROUND_BRACKETS, SQUARE_BRACKETS } from './punctuation.ts'
 
 const { open: BRACE_OPEN, close: BRACE_CLOSE } = CURLY_BRACKETS
@@ -21,6 +21,9 @@ const NOT_ESCAPED = src`(?<!${lit(TEXT_ESCAPE)})`
 
 /** A letter or digit, which a subscript in words is attached to. */
 const LETTER_OR_DIGIT = src`[A-Za-z0-9]`
+
+/** A subscript in words as typed after its `_`: `{max}`, braces and all, or `max`. */
+const SUBSCRIPT_TYPED = src`${lit(BRACE_OPEN)}${NO_BRACES}*${lit(BRACE_CLOSE)}|${LETTER_OR_DIGIT}+`
 
 /** A comment line starts with this: `// check the units`. It's never shown or worked out. */
 export const COMMENT_START = '//'
@@ -45,9 +48,18 @@ export const isComment = (line: string) => line.trimStart().startsWith(COMMENT_S
  * names: `2p_z`, `m_ball`, `x_{max}`, after a letter or digit. `\_` is a plain
  * underscore. (Its group: subscript, braces and all.)
  */
-export const TEXT_SUBSCRIPT = regex(
-  src`(?<=${LETTER_OR_DIGIT})${NOT_ESCAPED}${lit(SUBSCRIPT)}${named('subscript', src`${lit(BRACE_OPEN)}${NO_BRACES}*${lit(BRACE_CLOSE)}|${LETTER_OR_DIGIT}+`)}`, 'g',
-)
+export const TEXT_SUBSCRIPT = regex(src`(?<=${LETTER_OR_DIGIT})${NOT_ESCAPED}${lit(SUBSCRIPT)}${named('subscript', SUBSCRIPT_TYPED)}`, 'g')
+
+/**
+ * A subscript in words where it starts, its `_` and what's typed after it, as
+ * the tree reads it, a token of its own (`_z` of `2p_z`, `_{max}`): after a
+ * letter or digit (isSubscriptBase). (Its group: subscript, braces and all.)
+ */
+export const SUBSCRIPT_IN_WORDS = regex(src`${lit(SUBSCRIPT)}${named('subscript', SUBSCRIPT_TYPED)}`)
+
+/** Whether a character is one a subscript in words is attached to: a letter or digit. */
+export const isSubscriptBase = (c: string | undefined) => c !== undefined && ONE_LETTER_OR_DIGIT.test(c)
+const ONE_LETTER_OR_DIGIT = regex(src`^${LETTER_OR_DIGIT}$`)
 
 /** The letters or digits a subscript in words is attached to, at the end of the text before it: the `m` of `Mass of m_ball`. */
 export const SUBSCRIPT_BASE = regex(src`${LETTER_OR_DIGIT}+$`)
@@ -89,13 +101,18 @@ export const LINK_TEXT = SQUARE_BRACKETS
 export const LINK_ADDRESS = ROUND_BRACKETS
 
 /** What an address that makes a link starts with: the web's, or mail's. */
-const LINK_SCHEMES = src`(?:https?:\/\/|mailto:)`
+const SCHEMES = ['https://', 'http://', 'mailto:'] as const
+const LINK_SCHEMES = oneOf(SCHEMES.map(lit))
+
+/** The characters an address can start with (where the tree looks for one in words). */
+export const ADDRESS_STARTS: ReadonlySet<string> = new Set(SCHEMES.map((scheme) => scheme[0]))
 
 /**
- * An address in text, `https://example.com/run_1`, to the next space: shown
- * as it's typed, so its underscores are never subscripts.
+ * An address in text, `https://example.com/run_1`, to the next space, a token
+ * of its own: shown as it's typed, so its underscores are never subscripts. The
+ * emphasis marks it ends with aren't its (`**https://…**` is a bold address).
  */
-export const TEXT_ADDRESS = regex(src`${LINK_SCHEMES}\S+`, 'g')
+export const TEXT_ADDRESS = regex(src`${LINK_SCHEMES}\S*[^\s${inClass(EMPHASIS_MARK)}]`)
 
 /** Whether some text is an address and nothing else: a link's text that's its address, `[https://…](https://…)`. */
 export const IS_ADDRESS = regex(src`^${LINK_SCHEMES}\S+$`)

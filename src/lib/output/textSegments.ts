@@ -7,7 +7,7 @@
  */
 import { moduleSubscriptTex } from '../engine/index.ts'
 import {
-  MATHS_MARK, TEXT_ADDRESS, TEXT_SUBSCRIPT, subscriptOf, unescapeEmphasisMarks, unescapeMathsMarks, unescapeUnderscores, words, type WordOf,
+  MATHS_MARK, SUBSCRIPT, subscriptOf, unescapeEmphasisMarks, unescapeMathsMarks, unescapeUnderscores, words, type WordOf,
 } from '../syntax.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, readTextParts, textOf, type Part, type SyntaxNode } from '../tree/index.ts'
 import { TEX_EMPTY_GROUP } from '../latex/syntax.ts'
@@ -33,84 +33,53 @@ export interface TitleSegment extends Emphasis {
 const EMPTY_BASE = TEX_EMPTY_GROUP
 
 /**
- * Headings, block titles, notes and prose: `2p_z` shows its subscript (as
- * variable names do), `m_{H2O}` a formula as its subscript, `$…$` is inline
- * maths, `**…**` and `*…*` are bold and italic, and `[text](https://…)` a link.
+ * Headings, block titles, notes and prose, as the tree reads text
+ * (tree/text.ts readTextParts): `2p_z` shows its subscript (as variable names
+ * do), `m_{H2O}` a formula as its subscript, `$…$` is inline maths, `**…**`
+ * and `*…*` are bold and italic, `[text](https://…)` a link, and an address
+ * is as typed; the rest (a value, a formula, a mark nothing pairs) is the text
+ * it is. Text next to text in the same emphasis is one piece.
  */
 export function titleSegments(text: string): TitleSegment[] {
   const out: TitleSegment[] = []
-  for (const piece of emphasised(text)) {
-    const emphasis = emphasisOf(piece)
-    const plain = (s: string) => {
-      if (s) out.push({ kind: TITLE_SEGMENT.text, value: unescapeMathsMarks(unescapeEmphasisMarks(unescapeUnderscores(s))), ...emphasis })
-    }
-    if (piece.math) {
-      out.push({ kind: TITLE_SEGMENT.math, value: piece.value, ...emphasis })
-      continue
-    }
-    // An address in the text (`https://example.com/run_1`) is as typed: no subscripts in it.
-    const addresses = [...piece.value.matchAll(TEXT_ADDRESS)].map((a) => ({ from: a.index, to: a.index + a[0].length }))
-    const inAddress = (at: number) => addresses.some((a) => at >= a.from && at < a.to)
-    let last = 0
-    for (const m of piece.value.matchAll(TEXT_SUBSCRIPT)) {
-      if (inAddress(m.index)) continue
-      plain(piece.value.slice(last, m.index))
-      const sub = subscriptOf(m.groups!.subscript)
-      // A subscript in a module's notation (`m_{H2O}`, chemistry) is drawn as it says, in maths; anything else is a subscript of text.
-      const tex = moduleSubscriptTex(sub)
-      out.push(tex !== undefined
-        ? { kind: TITLE_SEGMENT.math, value: `${EMPTY_BASE}_{${tex}}`, ...emphasis }
-        : { kind: TITLE_SEGMENT.sub, value: sub, ...emphasis })
-      last = m.index + m[0].length
-    }
-    plain(piece.value.slice(last))
+  const add = (kind: TitleSegmentKind, value: string, emphasis: Emphasis) => {
+    const prev = out.at(-1)
+    if (kind === TITLE_SEGMENT.text && prev?.kind === TITLE_SEGMENT.text && sameEmphasis(prev, emphasis)) prev.value += value
+    else out.push({ kind, value, ...emphasisOf(emphasis) })
   }
+  const walk = (parts: readonly Part[], emphasis: Emphasis) => {
+    for (const p of parts) {
+      if (!isToken(p)) {
+        if (p.kind === NODE_KIND.bold) walk(p.parts, { ...emphasis, bold: true })
+        else if (p.kind === NODE_KIND.italic) walk(p.parts, { ...emphasis, italic: true })
+        else if (p.kind === NODE_KIND.link) walk(linkWords(p), { ...emphasis, href: linkAddress(p) })
+        else add(TITLE_SEGMENT.text, textOf(p), emphasis)
+        continue
+      }
+      // (A bold or italic node's marks are its emphasis, not its text.)
+      if (p.t === TOKEN_KIND.emphasis) continue
+      if (p.t === TOKEN_KIND.maths) add(TITLE_SEGMENT.math, p.text.slice(MATHS_MARK.length, -MATHS_MARK.length), emphasis)
+      else if (p.t === TOKEN_KIND.subscript) {
+        const sub = subscriptOf(p.text.slice(SUBSCRIPT.length))
+        // A subscript in a module's notation (`m_{H2O}`, chemistry) is drawn as it says, in maths; anything else is a subscript of text.
+        const tex = moduleSubscriptTex(sub)
+        if (tex !== undefined) add(TITLE_SEGMENT.math, `${EMPTY_BASE}_{${tex}}`, emphasis)
+        else add(TITLE_SEGMENT.sub, sub, emphasis)
+      } else add(TITLE_SEGMENT.text, p.text, emphasis)
+    }
+  }
+  walk(readTextParts(text), {})
+  // (Escaped marks, `\_`, `\*`, `\$`, as the marks they stand for.)
+  for (const s of out) if (s.kind === TITLE_SEGMENT.text) s.value = unescapeMathsMarks(unescapeEmphasisMarks(unescapeUnderscores(s.value)))
   return out
 }
+
+/** Whether a piece is in an emphasis, and the same link. */
+const sameEmphasis = (a: Emphasis, b: Emphasis) => !!a.bold === !!b.bold && !!a.italic === !!b.italic && a.href === b.href
 
 /** Only the emphasis that's on, and a link if it's one (so text without any is as it always was). */
 const emphasisOf = ({ bold, italic, href }: Emphasis): Emphasis =>
   ({ ...(bold && { bold }), ...(italic && { italic }), ...(href !== undefined && { href }) })
-
-// ---------------------------------------------------------------------------
-// Emphasis
-// ---------------------------------------------------------------------------
-
-/** Text or inline maths, in its emphasis. */
-interface Emphasised extends Emphasis {
-  math: boolean
-  value: string
-}
-
-/**
- * Text split into its maths, emphasis and links, as the tree reads it
- * (tree/text.ts readTextParts): bold and italic nodes, a link's words, maths;
- * the rest (a value, a formula, a mark nothing pairs) as the text it is.
- * Text next to text in the same emphasis is one piece.
- */
-function emphasised(text: string): Emphasised[] {
-  const out: Emphasised[] = []
-  const add = (math: boolean, value: string, emphasis: Emphasis) => {
-    const prev = out.at(-1)
-    if (!math && prev && !prev.math && !!prev.bold === !!emphasis.bold && !!prev.italic === !!emphasis.italic && prev.href === emphasis.href) prev.value += value
-    else out.push({ math, value, bold: !!emphasis.bold, italic: !!emphasis.italic, href: emphasis.href })
-  }
-  const walk = (parts: readonly Part[], emphasis: Emphasis) => {
-    for (const p of parts) {
-      if (isToken(p)) {
-        // (A bold or italic node's marks are its emphasis, not its text.)
-        if (p.t === TOKEN_KIND.emphasis) continue
-        if (p.t === TOKEN_KIND.maths) add(true, p.text.slice(MATHS_MARK.length, -MATHS_MARK.length), emphasis)
-        else add(false, p.text, emphasis)
-      } else if (p.kind === NODE_KIND.bold) walk(p.parts, { ...emphasis, bold: true })
-      else if (p.kind === NODE_KIND.italic) walk(p.parts, { ...emphasis, italic: true })
-      else if (p.kind === NODE_KIND.link) walk(linkWords(p), { ...emphasis, href: linkAddress(p) })
-      else add(false, textOf(p), emphasis)
-    }
-  }
-  walk(readTextParts(text), {})
-  return out
-}
 
 /** A link's words: its parts between its `[` and its `]`. */
 function linkWords(link: SyntaxNode): readonly Part[] {

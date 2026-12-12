@@ -217,7 +217,8 @@ declareTokenKinds(CORE_OWNER, {
   [TOKEN_KIND.maths]: { describes: 'Inline maths in text, $x^2$, dollars and all', category: TOKEN_CATEGORY.text },
   [TOKEN_KIND.emphasis]: { describes: 'Emphasis marks in text, * or **: a run of them on its line; in a statement, a bold or italic node’s', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.escape]: { describes: 'A mark in text written as itself, after a \\: \\*, \\_, \\$', category: TOKEN_CATEGORY.text },
-  [TOKEN_KIND.address]: { describes: 'A link’s address: https://example.com/run1', category: TOKEN_CATEGORY.literal },
+  [TOKEN_KIND.address]: { describes: 'An address, a link’s or one in words, shown as typed: https://example.com/run1', category: TOKEN_CATEGORY.literal },
+  [TOKEN_KIND.subscript]: { describes: 'A subscript in words, after a letter or digit: _z of 2p_z, _{max}', category: TOKEN_CATEGORY.text },
   [TOKEN_KIND.blockName]: {
     describes: 'A block’s @ name, at the start of its opener: @layout.list.multiline, @constants, @latex', category: TOKEN_CATEGORY.word,
   },

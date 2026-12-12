@@ -241,6 +241,30 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4b-iv-b. Subscripts in words and addresses as the tree's tokens**
+      (2026-12-12, from `TOKENS.md`, step 4; the schema's version goes up to
+      10): Blocks carry segments, read once as the sheet is read, to the
+      outputs, so `Title`, LaTeX and Word draw them and read no text; a
+      subscript in words and a bare address read by the tree's reader too
+      (tokens of their own, staying in runs), so `titleSegments`' own patterns
+      (`TEXT_SUBSCRIPT`, `TEXT_ADDRESS`) go.
+  Resolved: text's tokens (`markupAt`, lines.ts) now hold a `subscript` token
+  for `_z`, `_{max}` after a letter or digit (`SUBSCRIPT_IN_WORDS`,
+  `isSubscriptBase`), and an `address` token for one in words (`TEXT_ADDRESS`,
+  now ending before the emphasis marks it's in, so `**https://…**` is a bold
+  address); a link's text can hold both. `titleSegments` makes its segments
+  from the tree's parts alone: a subscript token is a subscript (or a module's
+  maths), an address text, as typed. Side by side first, with the reading it
+  replaces: every string field of every block of the corpus, the edge-case
+  sheet and hand-written cases (subscripts beside emphasis, maths, escapes and
+  addresses, a bold address, an address in a link) read to the same segments
+  but one: a value that can't be worked out, `{{t_none}}`, "stays as typed",
+  as the language says, so `t_none` in it is no longer drawn with a
+  subscript (the behaviours golden's LaTeX updated: `\{\{t\_none\}\}`).
+  Blocks carrying segments moved to 4c, where they're made from the
+  statement's nodes, values included, rather than read again from a string;
+  `TEXT_SUBSCRIPT` stays for the text 4b-iv-c reads (`wordsTex`, a plot's words).
+
 - [x] **4b-iv-a. The outputs' text read by the tree's reader** (2026-12-12,
       from `TOKENS.md`, step 4, the first part of 4b-iv, "One reader: text
       read once, by the tree, into segments"): `textSegments.ts`'s own

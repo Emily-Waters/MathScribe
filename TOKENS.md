@@ -514,13 +514,10 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         whole with its emphasis as nodes, are done: see `CHANGELOG.md`):
         - 4b-iv. One reader: text read once, by the tree, into segments
           (text, subscripts, maths, each with its emphasis and link), in parts
-          (4b-iv-a, the outputs' text read by the tree's reader, is done: see
-          `CHANGELOG.md`):
-          - 4b-iv-b. Blocks carry segments, read once as the sheet is read,
-            to the outputs, so `Title`, LaTeX and Word draw them and read no
-            text; a subscript in words and a bare address read by the tree's
-            reader too (tokens of their own, staying in runs), so
-            `titleSegments`' own patterns (`TEXT_SUBSCRIPT`, `TEXT_ADDRESS`) go.
+          (4b-iv-a, the outputs' text read by the tree's reader, and 4b-iv-b,
+          subscripts in words and addresses as its tokens, are done: see
+          `CHANGELOG.md`; blocks carrying segments moved to 4c, where they're
+          made from the statement's nodes):
           - 4b-iv-c. Text not from a sheet's line read by the same reader: a
             note, an info line's maths (`splitInlineMath` in the app's
             lines), a plot's words (`plotGraph.ts`), display names and
@@ -532,7 +529,11 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         text to the expression mode, inline maths and labels in quotes
         included; filling values in walks value nodes, and `VALUE_IN_TEXT`'s
         replacing in `sheetReader.ts` and `displayNames.ts` goes, with the
-        editor's own value patterns.
+        editor's own value patterns. Blocks carry segments, made as the sheet
+        is read from the statement's nodes (a value node its value's maths),
+        to the outputs, so `Title`, LaTeX and Word draw them and read no text
+        (`titleSegments` on a string stays only for text not from a sheet's
+        line, 4b-iv-c).
       - 4d. The editor's hovers and suggestions from the token under the
         pointer, read from the whole line's tree, not by patterns on the text
         before it (`BUILTIN_BEFORE`, `UNIT_PLACE`, a namespace before a dot,

@@ -41,7 +41,7 @@ export const isToken = (part: Part): part is Token => 't' in part
  * are no migrations, while MathScribe is a prototype. (Share links hold a
  * sheet's text, not its tree, so they don't depend on the version.)
  */
-export const SCHEMA = { name: 'mathscribe', version: 9 } as const
+export const SCHEMA = { name: 'mathscribe', version: 10 } as const
 
 /** The schema's version as a tree carries it: `mathscribe/3`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`
@@ -88,8 +88,10 @@ export const TOKEN_KIND = {
   emphasis: 'emphasis',
   /** A mark in text written as itself, after a `\`: `\*`, `\_`, `\$`. */
   escape: 'escape',
-  /** A link's address, between its brackets: `https://example.com/run1` in `[the data](https://example.com/run1)`. */
+  /** An address: a link's, between its brackets (`https://example.com/run1` in `[the data](https://example.com/run1)`), or one in words, shown as typed. */
   address: 'address',
+  /** A subscript in words, after a letter or digit: `_z` of `2p_z`, `_{max}`. */
+  subscript: 'subscript',
   /** A block's `@` name, at the start of its opener: `@layout.list.multiline`, `@constants`, `@chem.species`, `@latex`. */
   blockName: 'blockName',
   /** A block's title, in its opener: `Kinematics` in `@scope(## Kinematics) {`. */

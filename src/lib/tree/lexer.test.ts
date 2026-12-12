@@ -192,7 +192,7 @@ describe('the expression lexer', () => {
     )
     // (A formula in text is a module's markup: chemistry's. `$$` is just text, and so is `x_{max}`'s brace.)
     expect(line('> Add {Na^+} to x_{max} for $$5')).toBe(
-      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:Add  ${CHEM_TOKEN.formula}:{Na^+} ${TOKEN_KIND.text}: to x_{max} for $$5`,
+      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:Add  ${CHEM_TOKEN.formula}:{Na^+} ${TOKEN_KIND.text}: to x ${TOKEN_KIND.subscript}:_{max} ${TOKEN_KIND.text}: for $$5`,
     )
     expect(line('## Run {{n}}')).toBe(
       `${TOKEN_KIND.marks}:## ${TOKEN_KIND.text}:Run  ${NODE_KIND.value}(${TOKEN_KIND.delimiter}:{{ ${TOKEN_KIND.word}:n ${TOKEN_KIND.delimiter}:}})`,
@@ -212,8 +212,14 @@ describe('the expression lexer', () => {
         + `${TOKEN_KIND.delimiter}:)) ${TOKEN_KIND.text}:.`,
     )
     // (Only a web or mail address makes a link, and a link's text is words: maths or a value in it makes none, as the outputs read it.)
+    // (An address in words is a token of its own, shown as typed; here it ends at the space, its `)` with it.)
     expect(line('> [a](b) [$x$](https://a.b)')).toBe(
-      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:[a](b) [ ${TOKEN_KIND.maths}:$x$ ${TOKEN_KIND.text}:](https://a.b)`,
+      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:[a](b) [ ${TOKEN_KIND.maths}:$x$ ${TOKEN_KIND.text}:]( ${TOKEN_KIND.address}:https://a.b)`,
+    )
+    // (A subscript in words after a letter or digit; none in an address, nor after `\\_`; a bold address's marks are its bold's.)
+    expect(line('> 2p_z, \\_x, see **https://x.y/a_b** now')).toBe(
+      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:2p ${TOKEN_KIND.subscript}:_z ${TOKEN_KIND.text}:,  ${TOKEN_KIND.escape}:\\_ ${TOKEN_KIND.text}:x, see  `
+        + `${TOKEN_KIND.emphasis}:** ${TOKEN_KIND.address}:https://x.y/a_b ${TOKEN_KIND.emphasis}:** ${TOKEN_KIND.text}: now`,
     )
     // (`\\$` is a plain dollar: no inline maths starts or ends at one.)
     expect(line('> It costs \\$5, $x\\$y$ is maths.')).toBe(

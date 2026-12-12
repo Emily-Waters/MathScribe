@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "mathscribe/9",
+  "$id": "mathscribe/10",
   "title": "A MathScribe sheet",
   "description": "A sheet as a tree of nodes: every character of its text is in one token, so joining the tokens in order gives the text exactly.",
   "type": "object",
@@ -11,7 +11,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "mathscribe/9",
+      "const": "mathscribe/10",
       "description": "The schema the tree is written in, by version"
     },
     "body": {
@@ -310,6 +310,9 @@
         },
         {
           "$ref": "#/$defs/token.address"
+        },
+        {
+          "$ref": "#/$defs/token.subscript"
         },
         {
           "$ref": "#/$defs/token.blockName"
@@ -2753,7 +2756,7 @@
       }
     },
     "token.address": {
-      "description": "A link’s address: https://example.com/run1 (core)",
+      "description": "An address, a link’s or one in words, shown as typed: https://example.com/run1 (core)",
       "type": "object",
       "required": [
         "t",
@@ -2763,6 +2766,23 @@
       "properties": {
         "t": {
           "const": "address"
+        },
+        "text": {
+          "type": "string"
+        }
+      }
+    },
+    "token.subscript": {
+      "description": "A subscript in words, after a letter or digit: _z of 2p_z, _{max} (core)",
+      "type": "object",
+      "required": [
+        "t",
+        "text"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "t": {
+          "const": "subscript"
         },
         "text": {
           "type": "string"

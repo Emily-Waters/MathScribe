@@ -384,8 +384,9 @@ renamed, change it there too.
   adapter). `writer.ts` writes an expression for the library from
   its tokens (`src/lib/tree/lexer.ts`), one writer per kind of part: the
   core's (a quantity, `(9.81 * unit("m/s^2"))`; a unit after `to`; a number
-  kept as typed), and a module's (`EngineModule.writers`: a vector, a species),
-  tried first. What's at an expression's top level (splitting at a delimiter,
+  kept as typed), and a module's kind's own (`write` on its kind,
+  `src/lib/engine/core/kinds.ts`: a vector, a species), each given how it'd be
+  written otherwise; a kind's extensions are asked first. What's at an expression's top level (splitting at a delimiter,
   where a bracket closes) is read from its tokens too, once, in
   `src/lib/tree/topLevel.ts`, rather than by scanning its text.
   The modules that extend it are in `src/modules/` (below). Each variable is one record (`Variable`: value, sig figs,
@@ -440,7 +441,8 @@ renamed, change it there too.
   and their atomic weights; `reaction.ts`: `r = @chem.reaction(…)` as a line
   form; `substance.ts`: `X = @chem.substance({…})` and its members, as a line form; `readers.ts`: its lines of a sheet (`@chem.species { }`, a reaction on
   its own); `grammar.ts`: its kinds of line and token (a species, after a
-  unit or a value); `writers.ts`: writing a species for mathjs; `module.ts`:
+  unit or a value) and the rules that make them; `kinds.ts`: those kinds, as
+  its parts; `writers.ts`: writing a species for mathjs; `module.ts`:
   `ChemistryModule`, where the engine's hooks meet them.
   `src/lib/output/katex.ts`: KaTeX with mhchem, which everything that draws maths imports
 - `src/modules/formula/`: the formula module: an `@formula { }` block (`grammar.ts`), read into a card of

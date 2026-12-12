@@ -6,16 +6,16 @@
  */
 import {
   type BuiltinConstant, type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isOp, isSymbol, isUnitCall, OP, type LineForm, type LineStep, type Member, type ModuleGrammar, type ModulePart,
-  type ModuleHost, type NamespaceConstant, type NodeReader, type PartWriter, type ReadsLines, unwrap,
+  type ModuleHost, type NamespaceConstant, type NodeReader, type ReadsLines, unwrap,
 } from '../../lib/plugin.ts'
 
-import { CHEM_WRITERS } from './writers.ts'
 
 import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, isSpeciesUnit, readableSpecies, setSpeciesNames, showSpeciesOnLine, speciesOf, speciesTex, usesFormulas, formulaText } from './chemistry.ts'
 import { SPECIES_RATIO_UNIT, isOneMole, isSpeciesCount, speciesOfConstant, speciesProblem, withSpecies, withoutSpecies, withoutSpeciesUnits } from './species.ts'
 import { chemNamespace } from './namespace.ts'
 import { isElement } from './elements.ts'
-import { CHEM_GRAMMAR, CHEM_PARTS, CHEM_ID, CHEM_TOKEN } from './grammar.ts'
+import { CHEM_GRAMMAR, CHEM_ID, CHEM_TOKEN } from './grammar.ts'
+import { CHEM_PARTS } from './kinds.ts'
 import { ReactionForm } from './reaction.ts'
 import { SpeciesAdoption } from './adopt.ts'
 import { SubstanceForm, Substances } from './substance.ts'
@@ -99,11 +99,6 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
     // A ratio of species alone: mol X / mol EDTA, or g Cl / g AgCl.
     // (A named species is shown by its name, or its formula, as its declaration or the line says: speciesTex.)
     return alone ? `\\mathrm{${SPECIES_RATIO_UNIT[species.kind]}}\\,${speciesTex(species.formula)}` : speciesTex(species.formula)
-  }
-
-  /** A species after a unit (`mol {EDTA}`, an amount; `g/mol {H2O}`, a molar mass) or a value (`n_1 {H2O}`): writers.ts. */
-  override writers(): Readonly<Record<string, PartWriter>> {
-    return CHEM_WRITERS
   }
 
   /** Giving or taking a species isn't written, only what it's given to. */

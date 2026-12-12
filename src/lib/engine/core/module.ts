@@ -18,12 +18,12 @@ import type { InScope, Values } from './scope.ts'
 import { BUILTINS, type Member } from '../../builtins.ts'
 import { CORE_OWNER } from '../../tree/registry.ts'
 import { declareContexts, declareLineSyntaxes, type ContextInfo, type LineSyntax } from '../../tree/grammar.ts'
-import { declareTreeParts, type TreePart } from '../../tree/kinds.ts'
+import { declareTreeParts } from '../../tree/kinds.ts'
+import { KindExtension, type KindPart, type NodeKind, type TokenKind } from './kinds.ts'
 import { declareFormatRules, type FormatRule } from '../../tree/format.ts'
 import type { Part } from '../../tree/nodes.ts'
 import type { TargetSetting } from '../../tree/shapes.ts'
 import { fillTokens } from '../../tree/text.ts'
-import type { PartWriter } from './writer.ts'
 import type { BuiltinConstant, NamespaceConstant } from '../../constants.ts'
 import type { Contributions } from '../../sheet/values.ts'
 import type { PlacedTopic } from '../../language/tree.ts'
@@ -334,8 +334,8 @@ export interface ModuleGrammar {
   readonly formatRules?: readonly FormatRule[]
 }
 
-/** A part a module adds (TOKENS.md, "Declaring a module's parts"): so far, a kind of token or node of its own, or its rules for another's (tree/kinds.ts). */
-export type ModulePart = TreePart
+/** A part a module adds (TOKENS.md, "Declaring a module's parts"): so far, a kind of token or node of its own, or its rules for another's (kinds.ts). */
+export type ModulePart = KindPart
 
 /** A kind of module: its class, by which another module says it needs it. */
 // (Whatever its constructor takes: a module makes its own state.)
@@ -468,16 +468,6 @@ export abstract class EngineModule {
    */
   settingProblem(_name: string, _setting: string, _place: SettingPlace): string | undefined {
     return undefined
-  }
-
-  /**
-   * How it writes parts of an expression as mathjs reads them (writer.ts), by
-   * kind of part: its own kinds (a vector, `<3.0, 4.0>` → VECTOR_FUNCTION(3.0, 4.0)),
-   * and the core's where it has an exception (a quantity of a species). Tried
-   * before the core's; a writer that returns undefined leaves the part to the next.
-   */
-  writers(): Readonly<Record<string, PartWriter>> {
-    return {}
   }
 
   /** How to write a bracketed list with commas, `(a, b)` (which isn't a value), as this module's: `for a vector, write <a, b>`. */
@@ -786,14 +776,18 @@ export function installModule(module: EngineModule): void {
   if (replacing) defineFunctions(replacing, true)
   module.install()
   for (const member of module.builtinMembers()) BUILTINS.add(member)
-  declareTreeParts(module.id, module.parts())
+  const parts = module.parts()
+  declareTreeParts(module.id, parts)
+  for (const part of parts) {
+    if (part instanceof KindExtension) extensionsByKind.set(part.kind, [...kindExtensions(part.kind), part])
+    else kindsByName.set(part.kind, part)
+  }
   const grammar = module.grammar()
   if (grammar) {
     declareContexts(grammar.contexts ?? [])
     declareLineSyntaxes(module.id, grammar.syntaxes ?? [])
     declareFormatRules(module.id, grammar.formatRules ?? [])
   }
-  writersByKind = undefined
 }
 
 const shared = (): EngineModule[] => [...installed.values()]
@@ -846,19 +840,17 @@ export const isLabelUnit = (unitName: string) => shared().some((m) => m.isLabelU
 export const labelUnitTex = (unitName: string, alone: boolean) =>
   sharedAnswer((m) => m.labelUnitTex(unitName, alone))
 
-/** The modules' writers, by kind of part (made when first asked for, and again after a module's installed). */
-let writersByKind: Map<string, PartWriter[]> | undefined
+/** The installed modules' kinds, by name: each asked what a part of it is (writer.ts). */
+const kindsByName = new Map<string, TokenKind | NodeKind>()
 
-/** The installed modules' writers for a kind of part, in the order they're tried. */
-export function moduleWriters(kind: string): readonly PartWriter[] {
-  if (!writersByKind) {
-    writersByKind = new Map()
-    for (const m of shared()) {
-      for (const [k, writer] of Object.entries(m.writers())) writersByKind.set(k, [...(writersByKind.get(k) ?? []), writer])
-    }
-  }
-  return writersByKind.get(kind) ?? []
-}
+/** The installed modules' extensions of kinds they don't own, by kind, in the order they were installed. */
+const extensionsByKind = new Map<string, KindExtension[]>()
+
+/** An installed module's kind, by its name; undefined for the core's (or a kind no module installed declares). */
+export const moduleKind = (kind: string): TokenKind | NodeKind | undefined => kindsByName.get(kind)
+
+/** The installed modules' extensions of a kind, each asked before the kind's owner, in the order they were installed. */
+export const kindExtensions = (kind: string): readonly KindExtension[] => extensionsByKind.get(kind) ?? []
 
 export const isUnwrittenFunction = (name: string) => shared().some((m) => m.unwrittenFunctions.includes(name))
 

@@ -8,11 +8,11 @@
  */
 import {
   ARGUMENT_JOIN, type DerivedVariable, EngineModule, type Expansion, FunctionMember, type Member, tupleOfValues, type Value, type CallExpr, type Expr,
-  type ModulePart, type ModuleHost, needsBrackets, type PartWriter, SETTING_PLACE, type SettingPlace, SIDE, libraryFunction,
+  type ModulePart, type ModuleHost, needsBrackets, SETTING_PLACE, type SettingPlace, SIDE, libraryFunction,
 } from '../../lib/plugin.ts'
 import { componentsOf } from './components.ts'
 import { crossProduct } from './products.ts'
-import { VECTOR_PARTS, VECTOR_WRITERS, VECTORS_ID } from './grammar.ts'
+import { VECTOR_PARTS, VECTORS_ID } from './grammar.ts'
 import { VECTOR_TUPLE_LOOKS } from './looks.ts'
 import {
   COMPONENTS_SETTING, CROSS, UNIT_VECTOR_SETTING, VECTOR_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION, VECTOR_PRODUCTS, VECTOR_SETTINGS,
@@ -68,11 +68,6 @@ export class VectorModule extends EngineModule {
 
   override builtinMembers(): Member[] {
     return [new VectorFunction()]
-  }
-
-  /** `<3.0, 4.0>` → `VECTOR_FUNCTION(3.0, 4.0)` (with a unit, it's in a quantity: the core writes that). */
-  override writers(): Readonly<Record<string, PartWriter>> {
-    return VECTOR_WRITERS
   }
 
   override bareTupleHint(bare: string): string {

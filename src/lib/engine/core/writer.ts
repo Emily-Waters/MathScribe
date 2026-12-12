@@ -7,9 +7,10 @@
  * unit, `9.81 m/s^2` → `(9.81 * unit("m/s^2"))` (a unit written after a number
  * is always a unit, even where a variable has its name); a unit after `to` as a
  * unit; a number not written as its plain value kept as typed, `lit("2.0")`. A
- * module writes its own kinds (EngineModule.writers: a vector, a species), and
- * can make an exception to the core's (a quantity of a species), tried first.
- * A part no one writes is written as it's typed; a node, as its parts.
+ * module's kind writes its own parts (kinds.ts: a vector, a species), given its
+ * base's way; a module's extension of a kind it doesn't own (a quantity of a
+ * species) is asked first, given the owner's way. A part no one writes
+ * otherwise is written as it's typed; a node, as its parts.
  */
 import { ASSIGN, CALL, KEYWORD, LOGARITHM, SIGIL, regex, src } from '../../syntax.ts'
 import { FN, source } from '../../maths/library/index.ts'
@@ -20,7 +21,8 @@ import { textOf } from '../../tree/codec.ts'
 import { argumentTexts } from '../../tree/shapes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, isUnitPart, type Part } from '../../tree/nodes.ts'
 import { MORE_TERMS, readUnit } from './literals.ts'
-import { bareTupleHints, moduleWriters } from './module.ts'
+import { bareTupleHints, kindExtensions, moduleKind } from './module.ts'
+import { isCoreKind } from '../../tree/registry.ts'
 import { bareTuple } from './tuples.ts'
 import { addLiteral } from './numbers.ts'
 
@@ -51,8 +53,8 @@ export interface Written {
   readonly from?: number
 }
 
-/** How a kind of part is written, if this writer writes it (undefined leaves it to the next). */
-export type PartWriter = (at: WriteAt) => Written | undefined
+/** How the core writes a kind of part, if it writes it (undefined: as it's typed). */
+type PartWriter = (at: WriteAt) => Written | undefined
 
 // ---------------------------------------------------------------------------
 // For writers (a module's too)
@@ -153,16 +155,31 @@ export function typedNumbers(src: string): Map<number, string> {
   return literals
 }
 
-/** Parts as mathjs reads them, each by its kind's writers: a module's, then the core's, else as typed. */
+/** A part as it's typed: a token's text, a node's parts written. */
+const asTyped = ({ part, write }: WriteAt): Written => ({ text: isToken(part) ? part.text : write(part.parts) })
+
+/**
+ * How a part is written, as a kind of part: by the modules' extensions of the
+ * kind first, each given the next's way, then by its owner, the core (its
+ * writer, else as typed) or a module's kind, given its base's way (as typed,
+ * without one).
+ */
+function writtenAs(kind: string, at: WriteAt): Written {
+  const owned = (): Written => {
+    if (isCoreKind(kind)) return CORE_WRITERS[kind]?.(at) ?? asTyped(at)
+    const own = moduleKind(kind)
+    if (!own) return asTyped(at)
+    return own.write(at, () => (own.base === undefined ? asTyped(at) : writtenAs(own.base, at)))
+  }
+  return kindExtensions(kind).reduceRight((next: () => Written, extension) => () => extension.write(at, next), owned)()
+}
+
+/** Parts as mathjs reads them, each as its kind writes it (writtenAs). */
 export function writeParts(parts: readonly Part[], notes: WriteNotes): string {
   const written: string[] = []
   const write = (inner: readonly Part[]) => writeParts(inner, notes)
   parts.forEach((part, index) => {
-    const kind = kindOf(part)
-    const at: WriteAt = { part, parts, index, written, write, notes }
-    let done: Written | undefined
-    for (const writer of moduleWriters(kind)) if ((done = writer(at))) break
-    done ??= CORE_WRITERS[kind]?.(at) ?? { text: isToken(part) ? part.text : write(part.parts) }
+    const done = writtenAs(kindOf(part), { part, parts, index, written, write, notes })
     if (done.from !== undefined) written.fill('', done.from, index)
     written[index] = done.text
   })

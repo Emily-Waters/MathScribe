@@ -44,7 +44,7 @@ describe('the numbers in an expression, as typed', () => {
   })
 })
 
-describe('the modules’ writers', () => {
+describe('the modules’ kinds, as they’re written', () => {
   it('writes <…> as a vector where a value can start, with any unit after it (vectors)', () => {
     const v = VECTOR_FUNCTION
     expect(written('F = <3.0, 4.0> N')).toBe(`F = (${v}(lit("3.0"), lit("4.0")) * unit("N"))`)
@@ -66,6 +66,12 @@ describe('the modules’ writers', () => {
 
   it('keeps a species with its unit through a bracketed uncertainty (chemistry)', () => {
     expect(value('n = (2.0 pm 0.1) mol {EDTA}')).toBe(value('n = 2.0 mol {EDTA} pm 0.1 mol {EDTA}'))
+  })
+
+  it('asks a kind’s extensions first, each passing what it doesn’t answer to its kind’s own writer (chemistry’s quantity)', () => {
+    // (Chemistry's quantity answers a quantity with a species; one without is the core's.)
+    expect(written('n = 2 mol {EDTA}')).toMatch(/^n = \(2 \* unit\("mol \w+"\)\)$/)
+    expect(written('n = 2 mol')).toBe('n = (2 * unit("mol"))')
   })
 })
 

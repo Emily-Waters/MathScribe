@@ -3,7 +3,7 @@
  * read as a node holding its values; and how that node is written for mathjs.
  */
 import {
-  builtinOpening, isToken, lexExpression, type LexRule, type ModulePart, NODE_KIND, node, NodeKind, type Part, type PartWriter, regex, token,
+  builtinOpening, isToken, lexExpression, type LexRule, type ModulePart, NODE_KIND, node, NodeKind, type Part, regex, token, type WriteAt, type Written,
   TOKEN_KIND, ownedKinds,
 } from '../../lib/plugin.ts'
 import { ANGLE_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION } from './syntax.ts'
@@ -43,13 +43,20 @@ const VECTOR_CALL_OPENING = regex(builtinOpening(VECTOR_CALL))
 /** Whether some text has a vector written `<…>` or `@vector(…)` in it. */
 export const hasVector = (src: string) => holdsVector(lexExpression(src)) || VECTOR_CALL_OPENING.test(src)
 
-/** A vector written as mathjs reads it: `<3.0, 4.0>` → VECTOR_FUNCTION(3.0, 4.0) (core/writer.ts). */
-export const VECTOR_WRITERS: Readonly<Record<string, PartWriter>> = {
-  [VECTOR_NODE.vector]: ({ part, write }) =>
-    (isToken(part) ? undefined : { text: `${VECTOR_FUNCTION}(${write(part.parts.slice(1, -1))})` }),
+/**
+ * A vector: read by its rule from `<3.0, 4.0>`, a list's values, and a value
+ * (with a unit after it, `<3.0, 4.0> N`, a quantity).
+ */
+class VectorNode extends NodeKind {
+  constructor() {
+    super({ kind: VECTOR_NODE.vector, describes: 'A vector’s values in angle brackets: <3.0, 4.0>', base: NODE_KIND.list, value: true, lexRules: [VECTOR_RULE] })
+  }
+
+  /** As mathjs reads it: `<3.0, 4.0>` → VECTOR_FUNCTION(3.0, 4.0) (core/writer.ts). */
+  override write({ part, write }: WriteAt, base: () => Written): Written {
+    return isToken(part) ? base() : { text: `${VECTOR_FUNCTION}(${write(part.parts.slice(1, -1))})` }
+  }
 }
 
-/** The vectors module's kind of node: a vector, with the rule that reads it, a list's values, and a value (with a unit after it, `<3.0, 4.0> N`, a quantity). */
-export const VECTOR_PARTS: readonly ModulePart[] = [
-  new NodeKind({ kind: VECTOR_NODE.vector, describes: 'A vector’s values in angle brackets: <3.0, 4.0>', base: NODE_KIND.list, value: true, lexRules: [VECTOR_RULE] }),
-]
+/** The vectors module's kind of node: a vector. */
+export const VECTOR_PARTS: readonly ModulePart[] = [new VectorNode()]

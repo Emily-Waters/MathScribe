@@ -1,11 +1,11 @@
 /**
- * The chemistry module's part of a sheet's tree: its kinds of node and token
- * (with the rules that make them), its kinds of line, and the context of an
- * `@chem.species { }` block's lines.
+ * The chemistry module's part of a sheet's tree: the names of its kinds of node
+ * and token and the rules that make them (the kinds themselves: kinds.ts), its
+ * kinds of line, and the context of an `@chem.species { }` block's lines.
  */
 import {
-  BODY_END, CONTENT, KindExtension, type LexRule, LINE_CONTEXT, type ModuleGrammar, type ModulePart, NODE_KIND, NodeKind, type ParseRule, type Part,
-  isToken, isTokenOf, node, ownedKinds, regex, src, type TextRule, token, TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, TokenKind,
+  BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type ModuleGrammar, NODE_KIND, type ParseRule, type Part,
+  isToken, isTokenOf, node, ownedKinds, regex, src, type TextRule, token, TOKEN_KIND,
 } from '../../lib/plugin.ts'
 import { BRACE_CLOSE, BRACE_OPEN, CHEM_NAMESPACE, FORMULA_AT, REACTION_LINE, SPECIES_BRACES, SPECIES_INSIDE, SPECIES_LINE, SPECIES_OPENER } from './syntax.ts'
 
@@ -37,7 +37,7 @@ export const CHEM_TOKEN = ownedKinds(CHEM_ID, {
 /** A formula in single braces at a position (not a value's `{{`): `{Na^+}`. */
 const SPECIES_AT = regex(src`${BRACE_OPEN}${SPECIES_INSIDE}${BRACE_CLOSE}`, 'y')
 
-const SPECIES_RULE: LexRule = {
+export const SPECIES_RULE: LexRule = {
   describes: 'a formula in braces, {H2O}: the species a value is of, or a compound',
   read: (pos, { text }) => {
     SPECIES_AT.lastIndex = pos
@@ -50,7 +50,7 @@ const SPECIES_RULE: LexRule = {
  * A species after a quantity's unit is part of the quantity: `2.0 mol {EDTA}`,
  * mol of EDTA (a space between them, or not; one after another, each).
  */
-const SPECIES_AFTER_UNIT: ParseRule = {
+export const SPECIES_AFTER_UNIT: ParseRule = {
   describes: 'a formula in braces after a quantity’s unit, part of the quantity: 2.0 mol {EDTA}, mol of EDTA',
   parse: (parts) => {
     const out: Part[] = []
@@ -71,7 +71,7 @@ const SPECIES_AFTER_UNIT: ParseRule = {
 const SPECIES_OPEN = SPECIES_BRACES.open
 
 /** A formula in text, `{Na^+}`: drawn as one, in prose and headings. */
-const FORMULA_RULE: TextRule = {
+export const FORMULA_RULE: TextRule = {
   describes: 'a formula in braces in text, {Na^+}',
   starts: SPECIES_OPEN,
   read: (pos, text) => {
@@ -83,27 +83,6 @@ const FORMULA_RULE: TextRule = {
 
 /** The context of an `@chem.species { }` block's lines. */
 export const SPECIES_CONTEXT = 'speciesNames'
-
-/** The chemistry module's kinds of node and token, each with the rules that make it, and its rule for a quantity's. */
-export const CHEM_PARTS: readonly ModulePart[] = [
-  new NodeKind({ kind: CHEM_NODE.speciesOpener, describes: 'An @chem.species block’s opener: @chem.species {' }),
-  new NodeKind({ kind: CHEM_NODE.speciesEntry, describes: 'A species’ name in an @chem.species block: dietzeite = {7Ca(IO3)2*8CaCrO4}' }),
-  new NodeKind({ kind: CHEM_NODE.species, describes: 'An @chem.species block: its opener, its names, and its }' }),
-  new NodeKind({ kind: CHEM_NODE.speciesLine, describes: 'One species named on a line of its own: @chem.species dietzeite = {…}' }),
-  new NodeKind({ kind: CHEM_NODE.reaction, describes: 'A reaction on a line of its own, drawn: {2 H2 + O2 -> 2 H2O}' }),
-  new TokenKind({
-    kind: CHEM_TOKEN.species,
-    describes: 'A formula in braces in an expression: the species a value is of (5.00 g {H2O}), or a compound (@chem.substance({H2O}))',
-    category: TOKEN_CATEGORY.opaque, role: TOKEN_ROLE.formula, lexRules: [SPECIES_RULE],
-  }),
-  new TokenKind({
-    kind: CHEM_TOKEN.formula,
-    describes: 'A formula in braces in text, {Na^+} in prose or a heading; or a reaction on a line of its own',
-    category: TOKEN_CATEGORY.opaque, role: TOKEN_ROLE.formula, textRules: [FORMULA_RULE],
-  }),
-  // (After a unit, a species is part of its quantity: `2.0 mol {EDTA}`, mol of EDTA.)
-  new KindExtension({ kind: NODE_KIND.quantity, describes: 'a species after its unit, part of it: 2.0 mol {EDTA}', parseRules: [SPECIES_AFTER_UNIT] }),
-]
 
 export const CHEM_GRAMMAR: ModuleGrammar = {
   contexts: [{ name: SPECIES_CONTEXT, lineKind: CHEM_NODE.speciesEntry, content: CONTENT.noted }],

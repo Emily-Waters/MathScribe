@@ -60,7 +60,7 @@ export {
 export { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, builtinName, builtinPath, builtinPrecision, isBuiltinPart, isCallKind, isToken, isUnitPart, type Part, type SyntaxNode } from './tree/nodes.ts'
 export { CORE_OWNER, TOKEN_CATEGORY, TOKEN_ROLE, isCoreKind, ownedKinds, ownerOf } from './tree/registry.ts'
 // A module's kinds of token and node, each with the rules that make it, and its rules for a kind it doesn't own: parts (EngineModule.parts).
-export { KindExtension, NodeKind, TokenKind } from './tree/kinds.ts'
+export { KindExtension, NodeKind, TokenKind } from './engine/core/kinds.ts'
 export { NOT_NAMES, bracketOf, inUnit, isLayout, isNameAt, isLayoutKind, saidParts, tokensIn, tokensOf, unitsIn, type Bracket, type TokenAt } from './tree/tokens.ts'
 export { BODY_END, CONTENT } from './tree/grammar.ts'
 // (opensBracket, closesBracket: whether a delimiter opens or closes a bracket, for following a call's depth over its tokens.)
@@ -113,7 +113,7 @@ export {
 } from './engine/core/results.ts'
 export { CONVERSION_TAIL, NAME_IN_LINE } from './engine/core/literals.ts'
 export {
-  isConversionUnit, isTokenOf, partBefore, preprocess, quantitySource, typedNumbers, unitCallSource, unitSource, type PartWriter,
+  isConversionUnit, isTokenOf, partBefore, preprocess, quantitySource, typedNumbers, unitCallSource, unitSource, type WriteAt, type Written,
 } from './engine/core/writer.ts'
 export { parseTupleName, type TupleName } from './engine/core/declarations.ts'
 // (splitPm: a value and its uncertainty, split at a pm the tree reads at its top level.)

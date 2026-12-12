@@ -241,6 +241,22 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **6b-i. Writing as a kind's answer** (2026-12-12, from `TOKENS.md`,
+      step 6b): answers by kind, each given `base`: writing first
+      (`writers()` and `moduleWriters` become a kind's method).
+
+  Resolved: the engine's `TokenKind`, `NodeKind` and `KindExtension`
+  (engine/core/kinds.ts) are the tree's, with the answers the engine asks of
+  a kind: for now `write(at, base)`, how a part of the kind is written as the
+  maths library reads it, given `base`, how it'd be written otherwise. A part
+  is written by its kind's extensions first, each given the next, then by its
+  kind's owner: the core's writer for a core kind, or a module's kind, whose
+  `base` is its base kind's writing (or the part as typed). Chemistry's
+  species token and its extension of the core's quantity (chemistry/kinds.ts,
+  with its other kinds) and vectors' vector answer `write`; `writers()`,
+  `moduleWriters` and `PartWriter` (now the core's own) go. The suite's
+  golden outputs are unchanged.
+
 - [x] **6a. A module's kinds as parts** (2026-12-12, from `TOKENS.md`, step
       6): `TokenKind` and `NodeKind` classes and `EngineModule.parts()`: a
       kind's name, description, category and base, with the lexer rule that

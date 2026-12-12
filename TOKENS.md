@@ -192,7 +192,7 @@ each other:
   `tokenKinds` (a spec), `tokenRoles` (a second table about the same kinds),
   and `lexRules`, `parseRules`, `textRules` and `formatRules`, none of which says
   which kind it makes or tidies.
-- **Tables keyed by kind on other methods:** `writers()` (by kind),
+- **Tables keyed by kind on other methods:** `writers()` (by kind; now a kind's `write`, 6b-i),
   `blockKinds()` and `figureKinds()` (objects of functions), `lineSettings`
   with `settingProblem` beside it.
 - **About forty hooks on `EngineModule`,** many of them answers about one kind
@@ -547,12 +547,13 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         to give: step 6.)
 - [ ] `[medium]` **6. A module's parts as classes, answering by kind**
       (Declaring a module's parts), in parts (6a, `TokenKind` and `NodeKind`
-      classes and `EngineModule.parts()`, is done: see `CHANGELOG.md`):
-      - 6b. Answers by kind, each given `base`: writing first (`writers()` and
-        `moduleWriters` become a kind's method), then typesetting, sig figs,
-        colouring and formatting (`formatRules`). A module's exception to a
-        kind it doesn't own is declared. The core's switches on a module's
-        kind go, and so does what a module repeats of its base's.
+      classes and `EngineModule.parts()`, and 6b-i, writing as a kind's
+      answer, are done: see `CHANGELOG.md`):
+      - 6b. Answers by kind, each given `base`, as writing is (6b-i):
+        typesetting, sig figs, colouring and formatting (`formatRules`). A
+        module's exception to a kind it doesn't own is declared. The core's
+        switches on a module's kind go, and so does what a module repeats of
+        its base's.
       - 6c. The other kinds of part as classes: `LineKind` (`syntaxes`,
         `contexts`), `BlockKind`, `FigureKind`, `Setting`, `Unit`,
         `MathsFunction`, `Topic`; `Member`s, `LineForm`s and `LineStep`s listed

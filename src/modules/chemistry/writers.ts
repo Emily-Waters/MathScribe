@@ -8,7 +8,7 @@
  *  - After nothing it can be given to, it's left for mathjs to explain.
  */
 import {
-  GREEK_CHARS, inClass, isConversionUnit, isToken, isTokenOf, MEMBER_DOT, regex, src, multiply, NODE_KIND, type Part, partBefore, type PartWriter, quantity, type Quantity,
+  GREEK_CHARS, inClass, isConversionUnit, isToken, isTokenOf, MEMBER_DOT, regex, src, multiply, type Part, partBefore, quantity, type Quantity, type WriteAt, type Written,
   quantitySource, ROUND_BRACKETS, textOf, TOKEN_KIND, isUnitPart, unitCallSource, unitSource, unitText, openingIndex,
 } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
@@ -46,24 +46,23 @@ function valueStart(parts: readonly Part[], last: number): number {
   return start
 }
 
-export const CHEM_WRITERS: Readonly<Record<string, PartWriter>> = {
-  /** A quantity of a species: `2.0 mol {EDTA}` → (2.0 * unit("mol molEDTA")). (Without one, the core's.) */
-  [NODE_KIND.quantity]: ({ part, write }) => {
-    if (isToken(part) || !part.parts.some((p) => isTokenOf(p, CHEM_TOKEN.species))) return undefined
-    const unit = part.parts.find(isUnitPart)!
-    const species = part.parts.filter((p) => isTokenOf(p, CHEM_TOKEN.species))
-    const source = species.reduce((u, s) => speciesUnitSource(u, formulaOf(s)), unitSource(textOf(unit)))
-    return { text: quantitySource(write([part.parts[0]]), source) }
-  },
-  /** A species after `to`'s unit, or after a value; after neither, as typed. */
-  [CHEM_TOKEN.species]: ({ part, parts, index, written }) => {
-    const before = partBefore(parts, index)
-    if (before < 0) return undefined
-    if (isUnitPart(parts[before]) && isConversionUnit(parts, before)) {
-      return { text: unitCallSource(speciesUnitSource(unitSource(textOf(parts[before])), formulaOf(part))), from: before }
-    }
-    const start = valueStart(parts, before)
-    if (start < 0) return undefined
-    return { text: `${SPECIES_FUNCTION.shown}(${written.slice(start, before + 1).join('')}, "${formulaOf(part)}")`, from: start }
-  },
+/** A quantity of a species: `2.0 mol {EDTA}` → (2.0 * unit("mol molEDTA")); undefined for one without a species. */
+export function writtenQuantity({ part, write }: WriteAt): Written | undefined {
+  if (isToken(part) || !part.parts.some((p) => isTokenOf(p, CHEM_TOKEN.species))) return undefined
+  const unit = part.parts.find(isUnitPart)!
+  const species = part.parts.filter((p) => isTokenOf(p, CHEM_TOKEN.species))
+  const source = species.reduce((u, s) => speciesUnitSource(u, formulaOf(s)), unitSource(textOf(unit)))
+  return { text: quantitySource(write([part.parts[0]]), source) }
+}
+
+/** A species after `to`'s unit, or after a value; undefined after neither. */
+export function writtenSpecies({ part, parts, index, written }: WriteAt): Written | undefined {
+  const before = partBefore(parts, index)
+  if (before < 0) return undefined
+  if (isUnitPart(parts[before]) && isConversionUnit(parts, before)) {
+    return { text: unitCallSource(speciesUnitSource(unitSource(textOf(parts[before])), formulaOf(part))), from: before }
+  }
+  const start = valueStart(parts, before)
+  if (start < 0) return undefined
+  return { text: `${SPECIES_FUNCTION.shown}(${written.slice(start, before + 1).join('')}, "${formulaOf(part)}")`, from: start }
 }

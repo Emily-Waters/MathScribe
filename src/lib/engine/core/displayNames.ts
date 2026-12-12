@@ -5,7 +5,8 @@
  * `m_w:massName(H2O) = …`).
  */
 import { VALUE_IN_TEXT, IS_NAME, regex, src } from '../../syntax.ts'
-import { outsideMaths, splitInlineMath, wordsTex } from './text.ts'
+import { splitInlineMath, wordsTex } from './text.ts'
+import { fillValues } from '../../tree/index.ts'
 import { symbolTex } from './tex.ts'
 import type { LineResult } from './results.ts'
 
@@ -42,12 +43,12 @@ export class DisplayNames {
    */
   tex(label: string): { tex: string; error?: string } {
     let error: string | undefined
-    const withValuesIn = outsideMaths(label, (part) => part.replace(VALUE_IN_TEXT, (whole, source: string) => {
+    const withValuesIn = fillValues(label, (source, whole) => {
       const v = this.host.inlineValue(source)
       if (v.tex !== undefined) return `$${v.tex}$`
       error ??= `In its display name, ${whole}: ${v.error}`
       return whole
-    }))
+    })
     // (Spaces at the ends of the words are explicit spaces, outside \text, so they survive.)
     const words = (part: string) => {
       const [, before, inner, after] = EDGE_SPACES.exec(part)!

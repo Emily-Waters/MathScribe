@@ -6,7 +6,7 @@ import { LIBRARY } from '../content/library.ts'
 import {
   CORE_OWNER, NODE_KIND, SCHEMA, TOKEN_KIND, declareNodeKinds, ownedKinds, ownerOf, isBlockKind, declaredNodeKinds, decode, encode, isCallKind, isSheetTree, isToken, schemaId, splitLines,
   blockParts, statementNodeOf, statementOf, textOf, treeProblems, type Part, type SheetTree, type SyntaxNode,
-  fillTextTokens, outsideMaths, splitInlineMath, wordPieces,
+  fillTextTokens, fillValues, outsideMaths, splitInlineMath, wordPieces,
 } from './index.ts'
 import { SERIES_TOKEN } from '../../modules/series/grammar.ts'
 import { clearLineCache, notedOf } from './lines.ts'
@@ -576,6 +576,10 @@ describe('text not from a sheet’s line, read as a line’s text is', () => {
       { sub: false, value: ' of {{t_0}} at https://x.y/a_b' },
     ])
     expect(wordPieces('m_{H2O}')).toEqual([{ sub: false, value: 'm' }, { sub: true, value: 'H2O' }])
+  })
+
+  it('fills in its values, the value nodes the tree reads (not in inline maths)', () => {
+    expect(fillValues('{{V:4 to mL}} and ${{x}}$', (source, typed) => `<${source}|${typed}>`)).toBe('<V:4 to mL|{{V:4 to mL}}> and ${{x}}$')
   })
 
   it('fills in a module’s tokens, only where the tree reads them', () => {

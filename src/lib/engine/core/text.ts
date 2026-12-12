@@ -5,7 +5,7 @@ import { splitInlineMath, wordPieces } from '../../tree/index.ts'
 import { moduleSubscriptTex } from './module.ts'
 
 // (Where inline maths is in text is the tree's, as it reads text: tree/text.ts.)
-export { outsideMaths, splitInlineMath } from '../../tree/index.ts'
+export { splitInlineMath } from '../../tree/index.ts'
 
 /** Words as upright LaTeX text, `\_` as a plain underscore, `\$` a plain dollar. */
 export const plainTextTex = (text: string) => (text ? `\\text{${escapeTexChars(unescapeMathsMarks(unescapeUnderscores(text)))}}` : '')

@@ -4,11 +4,11 @@
  * it's read: the Calculator, the blocks open around the line, the blank lines
  * before it, and the section numbers so far.
  */
-import { Calculator, markupText, outsideMaths, sheetModules, type CalcOptions, type EngineModule } from '../engine/index.ts'
+import { Calculator, markupText, sheetModules, type CalcOptions, type EngineModule } from '../engine/index.ts'
 import type { VariableSummary } from '../sheet/values.ts'
-import { BLOCK_CLOSE, CURLY_BRACKETS, EXACT_SETTING, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL, SUB_LIST_MARKER, VALUE_IN_TEXT, closesBlock } from '../syntax.ts'
+import { BLOCK_CLOSE, CURLY_BRACKETS, EXACT_SETTING, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL, SUB_LIST_MARKER, closesBlock } from '../syntax.ts'
 import { BLOCK_KIND, type Block, type Display, type GroupBlock, type LayoutBlock } from '../sheet/blocks.ts'
-import { NODE_KIND, blockParts, encode, isBlockKind, isToken, splitLines, statementNodeOf, statementOf, type SyntaxNode } from '../tree/index.ts'
+import { NODE_KIND, blockParts, encode, fillValues, isBlockKind, isToken, splitLines, statementNodeOf, statementOf, type SyntaxNode } from '../tree/index.ts'
 import { parseConstantDeclaration } from './lineSyntax.ts'
 import { Line, SHEET_CONTEXT, readsLines, type LineContext, type NodeReader, type TreeItem } from './reader.ts'
 import { lineReaders } from './readers.ts'
@@ -184,7 +184,7 @@ export class SheetReader {
   }
 
   /**
-   * Text with each `{{x}}` (outside `$…$`) as x's value at this point in the
+   * Text with each `{{x}}` (a value node, as the tree reads text: not in `$…$`) as x's value at this point in the
    * sheet, and the modules' notation (a formula, `{Na^+}`) as they draw it, in inline maths; and what's
    * wrong with the first value that can't be worked out.
    */
@@ -199,12 +199,12 @@ export class SheetReader {
     }
     // (Both a value, `{{x}}`, and a module's notation start with a curly bracket: without one, there's nothing more to fill.)
     if (!text.includes(CURLY_BRACKETS.open)) return { text, error }
-    const filled = outsideMaths(text, (part) => part.replace(VALUE_IN_TEXT, (whole, source: string) => {
+    const filled = fillValues(text, (source, whole) => {
       const v = this.calc.inlineValue(source, this.context.steps)
       if (v.tex !== undefined) return `$${v.tex}$`
       error ??= `${whole}: ${v.error}`
       return whole
-    }))
+    })
     return { text: markupText(filled), error }
   }
 

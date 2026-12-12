@@ -241,6 +241,22 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4c-i. Filling values in text from the tree's value nodes**
+      (2026-12-12, from `TOKENS.md`, step 4c): filling values in walks value
+      nodes, and `VALUE_IN_TEXT`'s replacing in `sheetReader.ts` and
+      `displayNames.ts` goes.
+
+  Resolved: `tree/text.ts` `fillValues` fills each value node the tree reads in
+  some text from its expression as typed; `sheetReader.withValues` and a
+  display name's `tex` use it in place of `outsideMaths` and `VALUE_IN_TEXT`
+  (no longer the engine's: `outsideMaths` is only a module's, through
+  `plugin.ts`). A display-name template's parameters (`fillWords`) still
+  replace `VALUE_IN_TEXT` on the words, maths and all, until 4c-ii makes a
+  value in maths a node. Side by side over the corpus's lines and paragraphs
+  and hand-written edges (1,294 strings): the same, but for a value written
+  in a bare address, `https://x.y/{{a}}`, which is the address's (as
+  4b-iv-b decided for its underscore); blocks identical.
+
 - [x] **4b-iv-d. Block titles and table cells read as text whole**
       (2026-12-12, from `TOKENS.md`, step 4; the schema's version goes up to
       11): Block titles' text, `@scope(**a** b) {`, and a table's cells

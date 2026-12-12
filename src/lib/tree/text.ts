@@ -228,6 +228,19 @@ export function fillTextTokens(text: string, kind: string, fill: (typed: string)
   return textParts(text).map((p) => (isToken(p) && p.t === kind ? fill(p.text) : partText(p))).join('')
 }
 
+/**
+ * Text with each value in it, `{{V:4 to mL}}`, as `fill` makes it from its
+ * expression as typed (`V:4 to mL`) and the whole value as typed; the rest as
+ * it is. A value is what the tree reads as a value node: not one in inline
+ * maths, which is the maths's.
+ */
+export function fillValues(text: string, fill: (source: string, typed: string) => string): string {
+  return textParts(text).map((p) => (isToken(p) || p.kind !== NODE_KIND.value ? partText(p) : fill(valueSource(p), partText(p)))).join('')
+}
+
+/** A value node's expression as typed: what's between its braces. */
+const valueSource = (value: SyntaxNode) => value.parts.slice(1, -1).map(partText).join('')
+
 /** A piece of words: a subscript (as typed after its `_`, without braces), or the text between. */
 export interface WordPiece {
   readonly sub: boolean

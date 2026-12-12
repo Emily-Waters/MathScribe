@@ -89,7 +89,7 @@ function memberChainOf(part: Part): { name: string; path: string[] } | undefined
  * `H2SO4.m`, or set, `H2SO4.H.m = 0.10 g`: the substance, the member's path,
  * and what it's set to, as typed.
  */
-function memberLineOf(parts: readonly Part[]): { name: string; path: string[]; value?: string } | undefined {
+export function memberLineOf(parts: readonly Part[]): { name: string; path: string[]; value?: string } | undefined {
   const top = saidParts(parts)
   if (top.length !== 1) return undefined
   const [line] = top
@@ -172,7 +172,7 @@ const ratio = (element: ElementSymbol, count: number, formula: string) =>
  * it's of: `5.00` → 5.00 g {H2SO4}, `5.00 g` → 5.00 g {H2SO4} (the species
  * after its unit), `m_1 / 2` → (m_1 / 2) {H2SO4}.
  */
-function setValue(value: string, member: string, species: string, host: ModuleHost): string {
+export function setValue(value: string, member: string, species: string, host: ModuleHost): string {
   if (PLAIN_NUMBER.test(value)) return `${value} ${UNIT_OF[member]} {${species}}`
   // (Already of a species, `5.00 g {H2SO4}`, or worked out as one, `H2.n * r.H2O / r.H2`: as written.)
   if (hasSpecies(value, host)) return value

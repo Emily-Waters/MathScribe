@@ -1037,6 +1037,30 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
 
 ## Chemistry
 
+- [x] `[medium]` **Limiting reagent and yield**: which reactant runs out,
+      theoretical and percent yield. With substances, something like
+      `L = @chem.limiting(r, H2, O2)` (which runs out, and the most product),
+      their amounts set as usual (`H2.m = 4.00 g`).
+  Resolved (2026-12-11, with Emily): set on the reaction's species, not a
+  function of its own (amounts.ts). A species' amount or mass (`r.OH.m = 1.0
+  g`, `.n`) and a product's percent yield (`r.H2O.py = 80 %`) can be set, each
+  once. Reactants set: the one making the least is limiting, each species'
+  `.n` and `.m` are what reacts or is made, and a reactant's new `.excess` is
+  the mass of it left over (0 g if it isn't set). Products set and no
+  reactant: the reactants are what they need, at their yields. Each product
+  has its own `.py` (100 % until set; its amount over what could be made), so
+  two weighed products never disagree: tried first, requiring them to agree
+  within their figures failed on real data (CaCO3 heated: CaO at 98.5 %, CO2 at
+  98.0 %). What can't be is an error on the line setting it, which then sets
+  nothing: a product more than the reactants set can make, beyond its last
+  figure ("at most 2.12 g"), a yield over 100 %, a product's amount and yield
+  that disagree, a value set twice, 0 or less, an electron's. A yield on a
+  line of its own is shown as a percentage. All of it is worked out by the
+  engine (sig figs, working); a value as set is held, typeset m_{OH,r,0}, for
+  the excess. In the language tree with two examples, and on the showcase
+  sheet (both exports checked). `VariableFields` is now in plugin.ts, for a
+  module putting a variable back as it was.
+
 - [x] **A reaction's species have no substance members** (2026-12-11, Emily):
       `r.H2O` gave only its coefficient (2 mol H2O); `r.H2O.M` and the rest, as
       a substance has, weren't there, named or read straight off the call.

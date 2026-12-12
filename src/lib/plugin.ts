@@ -88,7 +88,8 @@ export { NodeReader, SheetWideReader, bodyLines, type ReadsLines, type TreeItem 
 export type { SheetReader } from './reading/sheetReader.ts'
 // (HEADING_LEVEL: a section's, a subsection's, or a bold line's, for a block's own heading in the exports, docxKit.headingParagraph.)
 export { BLOCK_KIND, HEADING_LEVEL, SYMBOL_KIND, type CaptionKind, type CardBlock, type CardEntry, type CustomBlock, type DefinedName } from './sheet/blocks.ts'
-export type { Contributions } from './sheet/values.ts'
+// (VariableFields: a variable as it's kept, for ModuleHost.store, as a module keeps a value as set and puts one back.)
+export type { Contributions, VariableFields } from './sheet/values.ts'
 
 // Working lines out: the maths library (its interface, MathScribe's own names: never the library itself), values,
 // results, and writing them.

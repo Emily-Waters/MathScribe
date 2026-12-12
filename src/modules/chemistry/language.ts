@@ -180,6 +180,32 @@ export const CHEMISTRY_TOPICS: readonly PlacedTopic[] = [
         }],
       },
       {
+        explain: 'A named reaction\'s species\' amounts can be set, r.OH.m = 1.0 g, and the rest follow: what reacts, what\'s '
+          + 'made, the limiting reactant, what\'s left over (.excess) and each product\'s percent yield (.py).',
+        rules: [
+          'A species\' amount or mass (.n, .m) and a product\'s yield (.py) can be set, each once: set again, it\'s an error.',
+          'Reactants set: the one that makes the least is limiting. Each species\' .n and .m are then what reacts or is made, '
+            + 'and a reactant\'s .excess is the mass of it left over (0 g for one not set).',
+          'Products set, and no reactant: the reactants are what they need, at their yields.',
+          'A product\'s .py is what\'s made over what could be: 100 % until set. Set its yield and its amount follows, or its '
+            + 'amount and its yield does. On a line of its own, r.H2O.py is shown as a percentage.',
+          'What can\'t be is an error: a product more than the reactants set can make (beyond its last figure), a yield over '
+            + '100 %, or a product\'s amount and yield that disagree.',
+        ],
+        examples: [{
+          source: [
+            'r = @chem.reaction({OH^- + H3O^+ -> 2 H2O})',
+            'r.OH.m = 1.0 g',
+            'r.H3O.m = 2.0 g',
+            'r.H3O.excess',
+            'r.H2O.m = 1.5 g',
+            'r.H2O.py',
+          ].join('\n'),
+        }, {
+          source: ['r = @chem.reaction({CaCO3 -> CaO + CO2})', 'r.CaO.m = 5.00 g', 'r.CaO.py = 85 %', 'r.CaCO3.m'].join('\n'),
+        }],
+      },
+      {
         explain: '@chem.reaction of reactions adds them up, as in Hess\'s law: what\'s on both sides cancels, and '
           + 'what\'s left is the overall reaction, with its coefficients as members.',
         rules: [

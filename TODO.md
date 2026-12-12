@@ -157,10 +157,11 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
 
 ## 4. Chemistry
 
-- [ ] `[medium]` **Limiting reagent and yield**: which reactant runs out,
-      theoretical and percent yield. With substances, something like
-      `L = @chem.limiting(r, H2, O2)` (which runs out, and the most product),
-      their amounts set as usual (`H2.m = 4.00 g`).
+- [ ] `[medium]` **A set amount or mass can't carry an uncertainty**
+      (2026-12-11). `H2O.m = (1.00 pm 0.01) g`, on a substance or a reaction's
+      species (`r.OH.m = …`), is an error, "Undefined function pm": the species
+      is put after the value as typed (`setValue` in substance.ts), and `pm`
+      isn't read there. `m = (1.00 pm 0.01) g {H2O}` on a line of its own works.
 - [ ] `[medium]` **Balancing equations**: `balance({C3H8 + O2 -> CO2 + H2O})`,
       with the coefficients usable as mole ratios. `@chem.reaction` already
       checks a reaction balances; this would find its coefficients (1, 5, 3, 4).

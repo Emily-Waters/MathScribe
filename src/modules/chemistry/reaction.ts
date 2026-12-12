@@ -16,7 +16,8 @@ import {
   type ReactionTerm, type SpeciesNames, sumReactions,
 } from './chemistry.ts'
 import { speciesUnitName } from './species.ts'
-import { SUBSTANCE_MEMBER, definitions } from './substance.ts'
+import { SUBSTANCE_MEMBER, definitions, memberLineOf } from './substance.ts'
+import { ReactionAmounts, type ReactionSpecies } from './amounts.ts'
 import { speciesKey } from './chemistry.ts'
 import { CHEM_FUNCTION, CHEM_NAMESPACE, FORMULA_SPACE } from './syntax.ts'
 import { CHEM_TOKEN } from './grammar.ts'
@@ -117,7 +118,7 @@ export class ReactionForm extends LineForm {
   /** The sheet's species names: a named species is a member by its name (r.dietzeite). */
   private readonly names: SpeciesNames
   /** The sheet's reactions by name, to add up: each as written, and a member of it (its line ran while that's in scope). */
-  private readonly reactions = new Map<string, { reaction: Reaction; written: string; member: string }>()
+  private readonly reactions = new Map<string, { reaction: Reaction; written: string; member: string; amounts: ReactionAmounts }>()
 
   constructor(names: SpeciesNames) {
     super()
@@ -137,8 +138,8 @@ export class ReactionForm extends LineForm {
   }
 
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
-    // (Its parts read only for a line with the call in it at all.)
-    if (!line.text.includes(REACTION_CALL)) return undefined
+    // (Its parts read only for a line with the call in it at all, or a member.)
+    if (!line.text.includes(REACTION_CALL)) return line.text.includes(MEMBER_DOT) ? this.member(line, host) : undefined
     const read = reactionOf(line.parts)
     if (!read) return undefined
     const { name, source } = read
@@ -171,9 +172,23 @@ export class ReactionForm extends LineForm {
     return this.define(name, overall, written, tex, `${added} is {${written}}.`, host)
   }
 
+  /**
+   * A species' member set, `r.OH.m = 1.0 g` (amounts.ts), or one shown its own
+   * way on a line of its own (`r.H2O.py`); undefined for any other line.
+   */
+  private member(line: FormLine, host: ModuleHost): LineResult | undefined {
+    const read = memberLineOf(line.parts)
+    if (!read || read.path.length !== 2) return undefined
+    const amounts = this.known(read.name, host)?.amounts
+    if (!amounts) return undefined
+    const [member, own] = read.path
+    return read.value === undefined ? amounts.show(member, own, line.shown, host) : amounts.set(member, own, read.value, line.shown, host)
+  }
+
   /** A balanced reaction's coefficients as its members, `r.H2O`; what's said first in its message. */
   private define(name: string, reaction: Reaction, written: string, tex: string, said: string, host: ModuleHost): LineResult {
     const members = new Map<string, ReactionTerm>()
+    const species = new Map<string, ReactionSpecies>()
     for (const t of [...reaction.reactants, ...reaction.products]) {
       const member = this.names.nameOf(t.formula)?.name ?? reactionMemberName(t.formula)
       const other = members.get(member)
@@ -181,6 +196,7 @@ export class ReactionForm extends LineForm {
         return { tex, error: `${other.formula} and ${t.formula} would both be ${name}.${member}: write one of them differently.` }
       }
       members.set(member, t)
+      species.set(member, { member, term: t, reactant: reaction.reactants.includes(t) })
     }
     const defined: string[] = []
     for (const [member, t] of members) {
@@ -205,8 +221,11 @@ export class ReactionForm extends LineForm {
         defined.push(inside)
       }
     }
+    // Each reactant's excess and each product's yield, until an amount, mass or yield is set (amounts.ts).
+    const amounts = new ReactionAmounts(name, species)
+    defined.push(...amounts.defaults(host))
     const keys = [...members.keys()]
-    this.reactions.set(name, { reaction, written, member: keys[0] })
+    this.reactions.set(name, { reaction, written, member: keys[0], amounts })
     const listed = [...members].map(([member, t]) => `${name}.${member} = ${t.coefficient} mol ${t.formula}`).join(', ')
     return {
       tex,

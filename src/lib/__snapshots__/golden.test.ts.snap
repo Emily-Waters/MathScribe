@@ -1462,6 +1462,29 @@ exports[`the Reference tab’s examples > Chemistry: r = @chem.reaction({2 H2O -
 3: m_H2O,r = r_H2O M_H2O,r = 2 mol H2O\\times 18.015 \\fracg H2Omol H2O = 36.030 g H2O"
 `;
 
+exports[`the Reference tab’s examples > Chemistry: r = @chem.reaction({CaCO3 -> CaO + CO2}) 1`] = `
+"1: r:\\quad CaCO3 -> CaO + CO2
+     INFO Balanced. Each species' coefficient is an amount of it: r.CaCO3 = 1 mol CaCO3, r.CaO = 1 mol CaO, r.CO2 = 1 mol CO2. A mole ratio is one over another, as in r.CO2 / r.CaCO3. Each species has a substance's members too, from its coefficient: r.CaCO3.M, .n, .m, and each element's.
+2: m_CaO,r = 5.00 g CaO
+     INFO What reacts follows from r.CaO.m.
+3: py_CaO,r = \\frac85100 = 0.85
+     INFO What reacts follows from r.CaO.m at its yield, r.CaO.py.
+4: m_CaCO3,r = n_CaCO3,r M_CaCO3,r = 0.105 mol CaCO3\\times 100.086 \\fracg CaCO3mol CaCO3 = 10.5 g CaCO3"
+`;
+
+exports[`the Reference tab’s examples > Chemistry: r = @chem.reaction({OH^- + H3O^+ -> 2 H2O}) 1`] = `
+"1: r:\\quad OH^- + H3O^+ -> 2 H2O
+     INFO Balanced. Each species' coefficient is an amount of it: r.OH = 1 mol OH^-, r.H3O = 1 mol H3O^+, r.H2O = 2 mol H2O. A mole ratio is one over another, as in r.H2O / r.OH. Each species has a substance's members too, from its coefficient: r.OH.M, .n, .m, and each element's.
+2: m_OH,r = 1.0 g OH^-
+     INFO OH^- is the limiting reactant: what reacts and what's made follow from r.OH.m, and each reactant's .excess is what's left of it.
+3: m_H3O,r = 2.0 g H3O^+
+     INFO OH^- is the limiting reactant: what reacts and what's made follow from r.OH.m, and each reactant's .excess is what's left of it.
+4: excess_H3O,r = m_H3O,r,0- m_H3O,r = 2.0 g H3O^+- 1.1 g H3O^+ = 0.9 g H3O^+
+5: m_H2O,r = 1.5 g H2O
+     INFO OH^- is the limiting reactant: what reacts and what's made follow from r.OH.m, and each reactant's .excess is what's left of it.
+6: py_H2O,r = \\fracn_H2O,r\\fracn_OH,r r_H2Or_OH^- = \\frac0.083 mol H2O\\frac0.059 mol OH^-\\times 2 mol H2O1 mol OH^- = 71 %"
+`;
+
 exports[`the Reference tab’s examples > Chemistry: r1 = @chem.reaction({C + O2 -> CO2}) 1`] = `
 "1: r_1:\\quad C + O2 -> CO2
      INFO Balanced. Each species' coefficient is an amount of it: r1.C = 1 mol C, r1.O2 = 1 mol O2, r1.CO2 = 1 mol CO2. A mole ratio is one over another, as in r1.CO2 / r1.C. Each species has a substance's members too, from its coefficient: r1.C.M, .n, .m, and each element's.

@@ -16,6 +16,7 @@ import { ANY_SPECIES_FUNCTION, CHEM_FUNCTION, CHEM_NAMESPACE, SPECIES_BLOCK, SPE
 import { ELEMENTS, MOLAR_MASS_UNIT, elementDescription, type ElementSymbol } from './elements.ts'
 import { type SpeciesNames, formulaTex, parseFormula, parseReaction, reactionMemberName, splitCoefficient } from './chemistry.ts'
 import { ELEMENT_MEMBER, SUBSTANCE_MEMBER } from './substance.ts'
+import { REACTION_MEMBER } from './amounts.ts'
 
 /** A formula in braces, as typed in a call's brackets: what's inside them; undefined if that isn't what's there. */
 function bracedFormula(args: string): string | undefined {
@@ -31,11 +32,14 @@ const SUBSTANCE_MEMBERS: readonly MadeMember[] = [
   { name: SUBSTANCE_MEMBER.amount, description: 'Its amount: 1 mol' },
   { name: SUBSTANCE_MEMBER.mass, description: 'Its mass: 1 mol of it' },
 ]
-/** A reaction's species' own members: a substance's, its amount its coefficient. */
-const REACTION_SPECIES_MEMBERS: readonly MadeMember[] = [
+/** A reaction's species' own members: a substance's, its amount its coefficient until one's set, and a reactant's excess or a product's yield. */
+const REACTION_SPECIES_MEMBERS = (reactant: boolean): readonly MadeMember[] => [
   { name: SUBSTANCE_MEMBER.molarMass, description: 'Its molar mass' },
-  { name: SUBSTANCE_MEMBER.amount, description: 'Its coefficient, as an amount' },
-  { name: SUBSTANCE_MEMBER.mass, description: 'Its mass: its coefficient’s amount of it' },
+  { name: SUBSTANCE_MEMBER.amount, description: reactant ? 'Its amount that reacts: its coefficient, until one is set' : 'Its amount made: its coefficient, until one is set' },
+  { name: SUBSTANCE_MEMBER.mass, description: reactant ? 'Its mass that reacts' : 'Its mass made' },
+  reactant
+    ? { name: REACTION_MEMBER.excess, description: 'Its mass left over, once the limiting reactant has reacted: 0 g, until its amount is set' }
+    : { name: REACTION_MEMBER.yield, description: 'Its percent yield: what’s made over what could be, 100 % until set' },
 ]
 /** An element's members in what it's in: `of`, how much of that (a substance's 1 mol, a reaction's species' coefficient). */
 const ELEMENT_MEMBERS = (element: string, of = '1 mol of it'): readonly MadeMember[] => [
@@ -114,13 +118,15 @@ class ReactionFunction extends FunctionMember {
     const written = bracedFormula(args)
     const parsed = written === undefined ? undefined : parseReaction(written, (formula) => this.names.nameOf(formula) !== undefined)
     const terms = !parsed || 'error' in parsed ? [] : [...parsed.reactants, ...parsed.products]
-    const named = terms.map((t) => ({ term: t, name: this.names.nameOf(t.formula)?.name ?? reactionMemberName(t.formula) }))
+    const reactants = !parsed || 'error' in parsed ? [] : parsed.reactants
+    const named = terms.map((t) => ({ term: t, name: this.names.nameOf(t.formula)?.name ?? reactionMemberName(t.formula), reactant: reactants.includes(t) }))
     const members = named.map(({ term, name }) => ({ name, description: `${term.coefficient} mol ${term.formula}, its coefficient` }))
     // (Each species has a substance's members too, from its coefficient, and each of its elements': an electron has none.)
     const ownMembers = ([species, element, ...more]: readonly string[]): readonly MadeMember[] => {
-      const atoms = named.find((n) => n.name === species)?.term.atoms
-      if (!atoms?.size || more.length) return []
-      if (element === undefined) return [...REACTION_SPECIES_MEMBERS, ...[...atoms.keys()].map((e) => ({ name: e, description: `${e} in it: .${e}.n, .m, .M, .w` }))]
+      const found = named.find((n) => n.name === species)
+      const atoms = found?.term.atoms
+      if (!found || !atoms?.size || more.length) return []
+      if (element === undefined) return [...REACTION_SPECIES_MEMBERS(found.reactant), ...[...atoms.keys()].map((e) => ({ name: e, description: `${e} in it: .${e}.n, .m, .M, .w` }))]
       return atoms.has(element as ElementSymbol) ? ELEMENT_MEMBERS(element, 'its coefficient’s amount of it') : []
     }
     return { tex: symbolTex(STOICHIOMETRIC_COEFFICIENT), members: (path) => (path.length ? ownMembers(path) : members) }

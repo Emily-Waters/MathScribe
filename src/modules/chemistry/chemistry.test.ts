@@ -434,6 +434,80 @@ describe('@chem.reaction: a balanced reaction', () => {
   })
 })
 
+describe('a reaction\'s amounts: the limiting reactant, excess and yield', () => {
+  const N = 'r = @chem.reaction({OH^- + H3O^+ -> 2 H2O})'
+  const L = 'r = @chem.reaction({CaCO3 -> CaO + CO2})'
+
+  it('before anything is set: each coefficient\'s amount, no excess, all of each product', () => {
+    expect(value(`${N}\nr.OH.m`)).toMatch(/^17\.007/)
+    expect(value(`${N}\nr.OH.excess`)).toMatch(/^0\b/)
+    expect(value(`${N}\nr.H2O.py`)).toMatch(/^100\b/)
+  })
+
+  it('one reactant set: the rest follow from it, and it\'s limiting', () => {
+    const set = last(`${N}\nr.OH.m = 1.0 g`)
+    expect(set.error).toBeUndefined()
+    expect(set.info).toMatch(/OH\^- is the limiting reactant/)
+    expect(value(`${N}\nr.OH.m = 1.0 g\nr.H3O.m`)).toMatch(/^1\.1\b/)
+    expect(value(`${N}\nr.OH.m = 1.0 g\nr.H2O.m`)).toMatch(/^2\.1\b/)
+    expect(value(`${N}\nr.OH.m = 1.0 g\nr.OH.excess`)).toMatch(/^0\b/)
+  })
+
+  it('two reactants set: the one making the least is limiting, and what\'s left of the other is its excess', () => {
+    const both = `${N}\nr.OH.n = 0.050 mol\nr.H3O.n = 0.040 mol`
+    expect(last(both).info).toMatch(/H3O\^\+ is the limiting reactant/)
+    expect(value(`${both}\nr.OH.n`)).toMatch(/^0\.040\b/)
+    expect(value(`${both}\nr.OH.excess`)).toMatch(/^0\.17\b/)
+    expect(value(`${both}\nr.H3O.excess`)).toMatch(/^0\b/)
+    expect(value(`${both}\nr.H2O.n`)).toMatch(/^0\.080\b/)
+  })
+
+  it('a product set, and no reactant: the reactants are what it needs, at its yield', () => {
+    expect(value(`${N}\nr.H2O.m = 10.0 g\nr.OH.m`)).toMatch(/^4\.72\b/)
+    expect(value(`${N}\nr.H2O.m = 10.0 g\nr.H2O.py = 0.80\nr.OH.m`)).toMatch(/^5\.9\b/)
+    expect(value(`${L}\nr.CaO.m = 5.00 g\nr.CaO.py = 85 %\nr.CaCO3.m`)).toMatch(/^10\.5\b/)
+  })
+
+  it('a product\'s yield: its amount over what could be made, or set and its amount from it', () => {
+    expect(value(`${N}\nr.OH.m = 1.0 g\nr.H2O.m = 1.5 g\nr.H2O.py`)).toMatch(/^71\b/)
+    expect(value(`${N}\nr.OH.m = 1.0 g\nr.H2O.py = 80 %\nr.H2O.m`)).toMatch(/^1\.7\b/)
+    // (Two products weighed: each its own yield, so they never disagree.)
+    const heated = `${L}\nr.CaCO3.m = 10.0 g\nr.CaO.m = 5.52 g\nr.CO2.m = 4.31 g`
+    expect(last(heated).error).toBeUndefined()
+    expect(value(`${heated}\nr.CaO.py`)).toMatch(/^98\.5\b/)
+    expect(value(`${heated}\nr.CO2.py`)).toMatch(/^98\.0\b/)
+  })
+
+  it('is set once', () => {
+    expect(last(`${N}\nr.OH.m = 1.0 g\nr.OH.m = 2.0 g`).error).toMatch(/r\.OH\.m is set already/)
+    expect(last(`${N}\nr.OH.m = 1.0 g\nr.OH.n = 0.1 mol`).error).toMatch(/r\.OH\.n is set already: r\.OH\.m is/)
+    expect(last(`${N}\nr.H2O.py = 0.5\nr.H2O.py = 0.6`).error).toMatch(/r\.H2O\.py is set already/)
+  })
+
+  it('what can\'t be is an error', () => {
+    expect(last(`${N}\nr.OH.m = 1.0 g\nr.H2O.m = 100 g`).error).toMatch(/more than r\.OH\.m can make: at most 2\.12 g/)
+    expect(last(`${L}\nr.CaCO3.m = 10.0 g\nr.CaO.m = 5.61 g`).error).toMatch(/at most 5\.60 g/)
+    // (Within its last figure, it's what can be made.)
+    expect(last(`${L}\nr.CaCO3.m = 10.0 g\nr.CaO.m = 5.60 g`).error).toBeUndefined()
+    expect(last(`${N}\nr.OH.m = 1.0 g\nr.H2O.m = 1.5 g\nr.H2O.py = 80 %`).error).toMatch(/disagree: .* a yield of 0\.708/)
+    expect(last(`${N}\nr.H2O.py = 1.2`).error).toMatch(/at most 100 %/)
+    expect(last(`${N}\nr.OH.py = 0.9`).error).toMatch(/a yield is a product's/)
+    expect(last(`${N}\nr.OH.m = 0 g`).error).toMatch(/more than 0/)
+    expect(last(`${N}\nr.OH.M = 3`).error).toMatch(/can't be set/)
+    expect(last(`${N}\nr.OH.excess = 1 g`).error).toMatch(/can't be set/)
+    expect(last('r = @chem.reaction({Zn -> Zn^2+ + 2 e^-})\nr.e.m = 1 g').error).toMatch(/an electron has only its coefficient/)
+  })
+
+  it('what\'s wrong sets nothing, and the reaction\'s members wait for it to be fixed', () => {
+    const failed = `${N}\nr.OH.m = 1.0 g\nr.H2O.m = 100 g`
+    // (As any namespace's member whose line failed: the core's.)
+    expect(last(`${failed}\nr.H3O.m`).error).toMatch(/r\.H2O\.m wasn't worked out/)
+    // (Not set, so it can be written again, right.)
+    expect(last(`${failed}\nr.H2O.m = 1.5 g`).error).toBeUndefined()
+    expect(value(`${failed}\nr.H2O.m = 1.5 g\nr.H3O.m`)).toMatch(/^1\.1\b/)
+  })
+})
+
 describe('@chem.species: names for species', () => {
   const named = '@chem.species {\n    dietzeite = {7Ca(IO3)2*8CaCrO4}\n    edta:formula = {EDTA^4-}\n}\n'
 

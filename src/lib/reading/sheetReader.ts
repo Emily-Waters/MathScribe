@@ -10,7 +10,7 @@ import { titleOrNone, titleSegments, type Segments } from '../sheet/segments.ts'
 import { BLOCK_CLOSE, EXACT_SETTING, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL, SUB_LIST_MARKER, closesBlock } from '../syntax.ts'
 import { BLOCK_KIND, type Block, type Display, type GroupBlock, type LayoutBlock } from '../sheet/blocks.ts'
 import { NODE_KIND, TOKEN_KIND, blockParts, encode, fillTokens, fillValues, isBlockKind, isToken, splitLines, statementNodeOf, statementOf, type SyntaxNode, type Token } from '../tree/index.ts'
-import { parseConstantDeclaration } from './lineSyntax.ts'
+import type { ConstantDeclaration } from './lineSyntax.ts'
 import { Line, SHEET_CONTEXT, readsLines, type LineContext, type NodeReader, type TreeItem } from './reader.ts'
 import { lineReaders } from './readers.ts'
 
@@ -42,6 +42,8 @@ export class SheetReader {
   subsection = 0
   /** Where each constant is declared sheet-wide (`@c:4`), by its inside name: the first declaration's line. */
   readonly declaredAt = new Map<string, number>()
+  /** Each constant's sheet-wide declaration, by the line that makes it (the first for that constant). */
+  readonly declarations = new Map<number, ConstantDeclaration>()
   /** Lines declaring a constant that's declared already, with the warning each gets. */
   readonly duplicateDeclarations = new Map<number, string>()
   /** The readers: the modules' first (chemistry's `@chem.species { }`), then MathScribe's own. */
@@ -258,9 +260,9 @@ export class SheetReader {
   }
 
   /** The note shown on a line declaring a constant sheet-wide (`@c:4`): what it does. */
-  declarationInfo(body: string, line: number): string | undefined {
-    const d = parseConstantDeclaration(body)
-    if (!d || this.declaredAt.get(d.key) !== line) return undefined
+  declarationInfo(line: number): string | undefined {
+    const d = this.declarations.get(line)
+    if (!d) return undefined
     const parts = [
       d.precision === undefined ? '' : d.precision === EXACT_SETTING ? 'at full precision' : `to ${d.precision} sig figs`,
       d.unit === undefined ? '' : `in ${d.unit}`,

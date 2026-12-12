@@ -618,6 +618,12 @@ describe('constant declarations', () => {
     expect(decl.info).toMatch(/Every @a_0 in this sheet uses this value, to 3 sig figs, in angstrom/)
     expect(second.warning).toMatch(/already declared on line 1/)
   })
+
+  it('are statements, read from the tree: a line of prose that looks like one isn’t one', () => {
+    const [decl] = lines('@text(Notes) {\n@c:5\n}\n@c:4\nx = @c')
+    expect(decl.info).toMatch(/Every @c in this sheet uses this value, to 4 sig figs/)
+    expect(decl.warning).toBeUndefined()
+  })
 })
 
 describe('editor information', () => {

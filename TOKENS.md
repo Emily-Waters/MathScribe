@@ -553,11 +553,9 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       layout's and steps' openers' members (`LAYOUT_SYNTAX`, `STEPS_SYNTAX` on
       the opener's text: its `blockName` is one token, `@list(1).sci`). In
       parts (5a, a target's settings as setting nodes in the tree, 5b,
-      `declarationOf` reading them by their shape, and 5c, an unpacking's
-      names as assigned nodes, are done: see `CHANGELOG.md`):
-      - 5d. A sheet-wide declaration (`@c:4`) read from the tree: the
-        builtin's precision node on a line of its own, not every line's text
-        split by `splitNote` and matched before the sheet is read.
+      `declarationOf` reading them by their shape, 5c, an unpacking's names
+      as assigned nodes, and 5d, a sheet-wide declaration read from the
+      tree, are done: see `CHANGELOG.md`):
       - 5e. A block opener's words as nodes: its `blockName` a node of its
         `@`, its words, their brackets and dots, so `LAYOUT_SYNTAX` and
         `STEPS_SYNTAX` read the words, not the opener's text by regex (and

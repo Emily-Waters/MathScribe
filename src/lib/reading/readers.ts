@@ -4,7 +4,7 @@
  */
 import {
   BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_BLOCK, EXACT_SETTING, LATEX_BLOCK, LAYOUT_STYLE, LAYOUT_SYNTAX, STEPS_SYNTAX, DISPLAY, SIGIL,
-  COMMENT_START, HEADING_MARK, KEYWORD, LAYOUTS_IN_PROSE, TITLED_BLOCK, bracesBalance, splitNote, titledOpenerText, type TitledOpener,
+  COMMENT_START, HEADING_MARK, KEYWORD, LAYOUTS_IN_PROSE, TITLED_BLOCK, bracesBalance, titledOpenerText, type TitledOpener,
 } from '../syntax.ts'
 import {
   BLOCK_KIND, HEADING_LEVEL, SYMBOL_KIND, type Block, type CalcBlock, type CardBlock, type CardEntry, type DefinedName, type GroupBlock, type HeadingLevel,
@@ -14,7 +14,7 @@ import { mathsSegments, titleOrNone, titleSegments, type Segments } from '../she
 import { NODE_KIND, TOKEN_KIND, isToken, statementOf, textOf, type Part, type SyntaxNode } from '../tree/index.ts'
 import { importOf, lineShape, returnedOf } from '../tree/shapes.ts'
 import { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, type FunctionBody } from '../engine/index.ts'
-import { parseConstantDeclaration, readCsv } from './lineSyntax.ts'
+import { constantDeclarationOf, readCsv } from './lineSyntax.ts'
 import { NodeReader, SheetWideReader, bodyLines, declaredIn, noteOf, openerOf, type Line, type LineContext, type TreeItem } from './reader.ts'
 import { MarkdownReader } from './markdown.ts'
 import type { SheetReader } from './sheetReader.ts'
@@ -34,22 +34,23 @@ class DeclarationsReader extends NodeReader {
   readonly kinds = []
 
   override prepare(sheet: SheetReader): void {
-    sheet.lines.forEach((text, i) => {
-      // (Only a line starting with @ can be one; most lines, such as imported data, can be passed over quickly.)
-      if (!text.trimStart().startsWith(SIGIL)) return
-      const d = parseConstantDeclaration(splitNote(text.trim()).body)
-      if (!d || d.precision === '0') return
+    // (Each statement, at any depth, from the tree: a line of prose that looks like one isn't one.)
+    for (const item of sheet.allItems()) {
+      const d = constantDeclarationOf(item.node)
+      if (!d || d.precision === '0') continue
+      const line = item.line.number
       const first = sheet.declaredAt.get(d.key)
       if (first !== undefined) {
-        sheet.duplicateDeclarations.set(i + 1, `${SIGIL}${d.name} is already declared on line ${first}; this line doesn't change it.`)
-        return
+        sheet.duplicateDeclarations.set(line, `${SIGIL}${d.name} is already declared on line ${first}; this line doesn't change it.`)
+        continue
       }
-      sheet.declaredAt.set(d.key, i + 1)
+      sheet.declaredAt.set(d.key, line)
+      sheet.declarations.set(line, d)
       if (d.precision !== undefined) {
         sheet.calc.declareConstantPrecision(d.key, d.precision === EXACT_SETTING ? EXACT_SETTING : Number(d.precision))
       }
       if (d.unit !== undefined) sheet.calc.declareConstantUnit(d.key, d.unit)
-    })
+    }
   }
 
   read(): void {}
@@ -70,9 +71,9 @@ class ConstantsReader extends SheetWideReader<CardBlock> {
       const entries: CardEntry[] = []
       /** Precision declarations in the block, shown once all its constants exist. */
       const declarations: number[] = []
-      for (const { number, trimmed: text, parts: entry } of bodyLines(item)) {
-        if (!text || text.startsWith(HEADING_MARK)) continue
-        if (parseConstantDeclaration(entry.body)) {
+      for (const { node, line: { number, trimmed: text, parts: entry } } of item.body) {
+        if (node.kind === NODE_KIND.comment || !text || text.startsWith(HEADING_MARK)) continue
+        if (constantDeclarationOf(node)) {
           declarations.push(entries.length)
           entries.push({ line: number, source: entry.body, note: noteOf(entry), tex: '' })
           continue
@@ -84,7 +85,7 @@ class ConstantsReader extends SheetWideReader<CardBlock> {
         const result = calc.evaluate(e.source)
         entries[k] = {
           ...e, ...result,
-          info: result.error ? undefined : sheet.declarationInfo(e.source, e.line),
+          info: result.error ? undefined : sheet.declarationInfo(e.line),
           warning: sheet.duplicateDeclarations.get(e.line) ?? result.warning,
         }
       }
@@ -663,7 +664,7 @@ class CalcReader extends NodeReader {
     into.push({
       kind: BLOCK_KIND.calc, line: line.number, source: body, hidden, ...result,
       note,
-      info: result.info ?? (result.error ? undefined : sheet.declarationInfo(body, line.number)),
+      info: result.info ?? (result.error ? undefined : sheet.declarationInfo(line.number)),
       warning,
     })
   }

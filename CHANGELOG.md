@@ -241,6 +241,25 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **5d. A sheet-wide declaration from the tree** (2026-12-12, from
+      `TOKENS.md`, step 5): a sheet-wide declaration (`@c:4`) read from the
+      tree: the builtin's precision node on a line of its own, not every
+      line's text split by `splitNote` and matched before the sheet is read.
+
+  Resolved: `constantDeclarationOf` (reading/lineSyntax.ts) reads a
+  statement's node: an `@` name with its precision node (`@c:4`), or one
+  converted with `to` (`@a_0:3 to angstrom`, `@a_0 to angstrom`), and nothing
+  else. The declarations reader goes over every statement in the tree, at any
+  depth, and keeps each constant's first declaration by its line
+  (`SheetReader.declarations`), which the line's note is then taken from
+  (`declarationInfo`); an `@constants { }` block asks its lines' nodes too.
+  `parseConstantDeclaration` and `CONSTANT_DECLARATION` are gone. Side by side
+  first, over the whole suite: the same declarations, on the same lines. Two
+  edge cases, in no sheet of the suite, now read as what they are: a line of
+  prose that looks like one (`@c:5` in `@text(Notes) { }`) no longer declares
+  `@c` for the sheet, and `@c to km/s + 1`, a calculation, no longer declares
+  the unit "km/s + 1" (a test says the first).
+
 - [x] **5c. An unpacking's names as targets** (2026-12-12, from
       `TOKENS.md`, step 5): an unpacking's names as targets of their own in
       the tree (`@tuple(r:3, theta:deg)`: each an assigned node with its

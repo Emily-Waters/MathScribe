@@ -1567,8 +1567,9 @@ p = 0.0707
 F = m * g_0
 ```
 
-@layout.multiline puts each = of every line inside on its own row, lined up.
+@layout.multiline puts each = of every line inside on its own row, each line's rows lined up at their =.
 
+- Each line is lined up on its own, not with the lines around it: to line them all up, use @layout.align.multiline.
 - A line with only one = left to show stays on one line.
 - A function (f(x) = …) defined inside is shown multiline on every line that calls it, wherever that is.
 

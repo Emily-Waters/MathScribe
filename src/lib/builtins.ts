@@ -366,7 +366,7 @@ const COLUMN_DESCRIPTION = 'The lines inside side by side in columns: a blank li
 /** What each display setting does, `@layout.sci.multiline { … }`. */
 const LAYOUT_MODIFIER_DESCRIPTIONS: Record<LayoutModifier, string> = {
   hidden: 'Work the lines inside out, but don’t show them (an error still shows)',
-  multiline: 'Each = of every line inside on its own row, lined up',
+  multiline: 'Each = of every line inside on its own row, each line’s rows lined up (not with each other: that’s .align)',
   sci: 'Results inside in scientific notation',
   dec: 'Results inside in plain decimal digits, no powers of ten',
 }

@@ -36,6 +36,7 @@ E = 1/2 * m * v_f^2 + m * g * d * sin(theta) - 1/2 * m * (0.50 m/s)^2 + m * g * 
 }
 @layout.multiline {
     H = m * g * cos(theta)
+    F_net = F_par - 0.20 * H
 }
 > In text, a value stays right: the speed was {{v_f}}, and $\alpha = \frac{a}{g}$ is maths.
 > A value goes into maths as its LaTeX too: $v_f^2 = {{v_f^2}}$.

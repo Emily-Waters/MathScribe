@@ -269,6 +269,7 @@ t = [
 - The title in its brackets is optional: @scope \{ \} has none.
 - A title can be a heading: @scope(\# Kinematics) \{ titles it as a numbered section, @scope(\#\# Energy) \{ as a subsection; without \#, it's a plain bold title. A note goes after the \{.
 - A block is only opened so: Title \{ or a bare \{ isn't one.
+- A short block can be on one line, its body between its \{ and \}: @scope(Box) \{ m = 2.00 kg \}; so can any @ block (@center \{ x = a + b \}, @text(Aim) \{ To find g. \}, @constants \{ k = 4.0 N/m \}), and a note goes after its \}.
 
 ```
 g = 9.81 m/s^2
@@ -276,6 +277,12 @@ g = 9.81 m/s^2
     theta = 45.0 deg
     a = g * sin(theta)
 }
+```
+
+```
+m = 2.00 kg
+@scope(Lighter) { m = 1.00 kg }  // m is 1.00 kg only inside
+F = m * 9.81 m/s^2
 ```
 
 ```
@@ -1698,7 +1705,7 @@ m = 2.00 kg
 
 Besides its layout, a layout block can set how every line inside is shown: @multiline, @sci, @dec and @hidden (see How lines are shown), and which steps they show, by @show's words after its own: @align.sym.val.
 
-- A layout of a single line is a block of one line: @center \{, the line, \}.
+- A layout of a single line can be written on one line: @center \{ E = m \* c^2 \}.
 
 ```
 m = 2.00 kg

@@ -126,6 +126,15 @@ describe('layout blocks', () => {
       .toEqual(['group "Q1" locals=y,z', '  layout center ""', '    calc 3', '  calc 5'])
   })
 
+  it('can be written on one line, a block in them too, their lines on it, a note after the } the block’s', () => {
+    expect(outline(sheet('a = 1\n@center { x = a + 1 }\ny = x').blocks)).toEqual(['calc 1', 'layout center ""', '  calc 2', 'calc 3'])
+    expect(value('a = 1\n@center { x = a + 1 }\ny = x')).toBe('2')
+    expect(outline(sheet('@center { @show.only.name.val { z = 4 } }').blocks)).toEqual(['layout center ""', '  layout plain ""', '    calc 1'])
+    expect(readable(lineAt('@center { @show.only.name.val { z = 2 * 2 } }', 1).tex)).toBe('z = 4')
+    expect(written((sheet('@scope(Box) { m = 2 kg }  // a box').blocks[0] as GroupBlock).note)).toBe('a box')
+    expect(written(((sheet('@text(Aim) { To find *g*. }').blocks[0] as LayoutBlock).children[0] as TextBlock).text)).toBe('To find *g*.')
+  })
+
   it('say when one is missing its closing brace', () => {
     expect(sheet('@list(1) {\n    a = 1').blocks[0])
       .toMatchObject({ kind: BLOCK_KIND.layout, error: '@list(1) { on line 1 is missing its closing }.' })

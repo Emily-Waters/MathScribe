@@ -9,7 +9,7 @@ import type { VariableSummary } from '../sheet/values.ts'
 import { titleOrNone, titleSegments, type Segments } from '../sheet/segments.ts'
 import { BLOCK_CLOSE, EXACT_SETTING, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL, SUB_LIST_MARKER, closesBlock } from '../syntax.ts'
 import { BLOCK_KIND, type Block, type Display, type GroupBlock, type LayoutBlock } from '../sheet/blocks.ts'
-import { NODE_KIND, blockParts, encode, fillTokens, fillValues, isBlockKind, isToken, splitLines, statementNodeOf, statementOf, type SyntaxNode, type Token } from '../tree/index.ts'
+import { NODE_KIND, TOKEN_KIND, blockParts, encode, fillTokens, fillValues, isBlockKind, isToken, splitLines, statementNodeOf, statementOf, type SyntaxNode, type Token } from '../tree/index.ts'
 import { parseConstantDeclaration } from './lineSyntax.ts'
 import { Line, SHEET_CONTEXT, readsLines, type LineContext, type NodeReader, type TreeItem } from './reader.ts'
 import { lineReaders } from './readers.ts'
@@ -302,6 +302,14 @@ const lineOf = (node: SyntaxNode, index: number): Line => {
   return new Line(index, text, noted)
 }
 
+/**
+ * How many lines a node ends: its line endings. (A piece of a block written on
+ * one line, `@center {` of `@center { x = a + b }`, ends none: the next piece is
+ * on the same line.)
+ */
+const linesEnded = (node: SyntaxNode): number =>
+  node.parts.reduce((n, p) => n + (isToken(p) ? (p.t === TOKEN_KIND.eol ? 1 : 0) : linesEnded(p)), 0)
+
 /** Nodes as items, where each is in the sheet: `cursor.at` is the index of the next line, moved on past theirs. */
 function itemsOf(nodes: readonly SyntaxNode[], cursor: { at: number }): TreeItem[] {
   return nodes.map((node): TreeItem => {
@@ -309,8 +317,9 @@ function itemsOf(nodes: readonly SyntaxNode[], cursor: { at: number }): TreeItem
     // carried over the lines after it, ending at its last line. (Its readers read its statement's kind.)
     if (node.kind === NODE_KIND.entry) {
       const line = lineOf(node, cursor.at)
-      cursor.at += statementOf(node).lines.length
-      return { node: statementNodeOf(node), line, body: [], rows: [], last: cursor.at - 1 }
+      const last = cursor.at + statementOf(node).lines.length - 1
+      cursor.at += linesEnded(node)
+      return { node: statementNodeOf(node), line, body: [], rows: [], last }
     }
     // Rows (imported data's), one node.
     if (!isBlockKind(node.kind)) {
@@ -319,10 +328,17 @@ function itemsOf(nodes: readonly SyntaxNode[], cursor: { at: number }): TreeItem
     }
     // A block: its head (its opener), its body, and its closer if it has one.
     const parts = blockParts(node)
-    const line = lineOf(parts.head, cursor.at++)
+    const head = lineOf(parts.head, cursor.at)
+    cursor.at += linesEnded(parts.head)
     const body = itemsOf(parts.body, cursor)
-    const closer = parts.closer ? lineOf(parts.closer, cursor.at++) : undefined
-    return { node, line, body, closer, rows: [], last: cursor.at - 1 }
+    const closer = parts.closer ? lineOf(parts.closer, cursor.at) : undefined
+    // (A block on one line, `@center { x = a + b }  // note`: the note after its `}` is its opener's, the block's.)
+    const line = closer?.index === head.index && closer.parts.note !== undefined && head.parts.note === undefined
+      ? new Line(head.index, head.raw, { ...head.parts, note: closer.parts.note })
+      : head
+    const last = closer ? closer.index : Math.max(line.index, cursor.at - 1)
+    if (parts.closer) cursor.at += linesEnded(parts.closer)
+    return { node, line, body, closer, rows: [], last }
   })
 }
 

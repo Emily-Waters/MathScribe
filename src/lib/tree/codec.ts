@@ -52,8 +52,13 @@ export function encode(source: string): SheetTree {
     flushUnit(builder)
     open.at(-1)!.parts.push(builder.kind === STATEMENT_BODY ? entryOf(builder.parts as SyntaxNode[], true) : blockOf(builder))
   }
-  for (const line of splitLines(source)) {
+  // (A block on one line, `@center { x = a + b }`, is its pieces, each as the line it would be: stream.ts.)
+  const steps = splitLines(source).flatMap((line) => {
     const step = stepLine(state, line)
+    state = step.state
+    return step.pieces ?? [step]
+  })
+  for (const step of steps) {
     // (A body that ended before this line, where the indentation did: one builder each.)
     step.ended.forEach(() => finish())
     const top = open.at(-1)!
@@ -76,7 +81,6 @@ export function encode(source: string): SheetTree {
       else top.parts.push(entryOfLine(step.node))
       if (step.role === LINE_ROLE.closer) finish()
     }
-    state = step.state
   }
   // Bodies still open at the end (not closed, or running to it).
   while (open.length > 1) finish()

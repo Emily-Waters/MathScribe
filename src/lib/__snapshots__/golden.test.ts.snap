@@ -1346,6 +1346,12 @@ exports[`the Reference tab’s examples > Basics: m = 2.00 kg 2`] = `
 3: K = \\frac12 m v^2 = \\frac12\\times 2.00 kg\\times (3.0 m/s)^2 = 9.0 J"
 `;
 
+exports[`the Reference tab’s examples > Basics: m = 2.00 kg 3`] = `
+"1: m = 2.00 kg
+2: m = 1.00 kg
+3: F = m\\times 9.81 m/s^2 = 2.00 kg\\times 9.81 m/s^2 = 19.6 N"
+`;
+
 exports[`the Reference tab’s examples > Basics: r = 2.00 m 1`] = `
 "1: r = 2.00 m
 2: A = \\pi r^2 = \\pi\\times (2.00 m)^2 = 12.6 m^2

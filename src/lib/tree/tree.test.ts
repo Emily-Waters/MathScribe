@@ -444,6 +444,21 @@ describe('the kinds of line, and the blocks they open', () => {
     expect(shape(encode('# Heading (one\n    x = 1').body)).toEqual([NODE_KIND.heading, NODE_KIND.calc])
   })
 
+  it('reads a block on one line as the lines it would be: its opener, its body, its closer', () => {
+    const source = '@center { x = a + b }  // note\n@scope(Box) { @show.only.name { m = 2 kg } }\ny = 2'
+    expect(decode(encode(source))).toBe(source)
+    expect(shape(encode(source).body)).toEqual([
+      NODE_KIND.layout, `  ${NODE_KIND.layoutOpener}`, `  ${NODE_KIND.calc}`, `  ${NODE_KIND.blockCloser}`,
+      NODE_KIND.block, `  ${NODE_KIND.blockOpener}`, `  ${NODE_KIND.steps}`, `    ${NODE_KIND.stepsOpener}`, `    ${NODE_KIND.calc}`,
+      `    ${NODE_KIND.blockCloser}`, `  ${NODE_KIND.blockCloser}`,
+      NODE_KIND.calc,
+    ])
+    // (Not one: a raw block's, one whose `{` the last `}` doesn't close, or one with more than its name before its `{`.)
+    expect(shape(encode('@latex { \\frac{a}{b} }').body)).toEqual([NODE_KIND.latex])
+    expect(shape(encode('@scope({Na^+}) {\n    x = 1\n}').body)[0]).toBe(NODE_KIND.block)
+    expect(shape(encode('@center { a } b }').body)).toEqual([NODE_KIND.calc])
+  })
+
   it('reads a module’s own kinds of line: chemistry’s', () => {
     const source = '@chem.species {\n  dietzeite = {7Ca(IO3)2*8CaCrO4}\n}\n@chem.species edta = {EDTA^4-}\n{2 H2 + O2 -> 2 H2O}'
     expect(shape(encode(source).body)).toEqual([

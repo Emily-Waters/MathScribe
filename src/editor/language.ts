@@ -113,13 +113,16 @@ function saysOf(kind: string, role: string): Says {
 function startLine(stream: StringStream, state: State): void {
   const step = stepLine(state.lines, { text: stream.string, eol: '' })
   state.lines = step.state
-  state.pieces = piecesOf(step.node)
-  state.says = saysOf(step.node.kind, step.role)
+  // (A block on one line, `@center { x = a + b }`: its pieces' tokens in turn, what it says coloured as its body's.)
+  const pieces = step.pieces ?? [step]
+  state.pieces = piecesOf(pieces.map((p) => p.node))
+  const said = pieces.findLast((p) => p.role === LINE_ROLE.line) ?? step
+  state.says = saysOf(said.node.kind, said.role)
   state.rowPieces = state.says === SAYS.rows ? rowPieces(stream.string) : []
 }
 
-/** A line's tokens, its expression's nodes' too (a quantity's, a call's), as pieces where each ends on the line. */
-function piecesOf(line: SyntaxNode): Piece[] {
+/** A line's tokens (its nodes', a line of pieces' each in turn), its expression's nodes' too (a quantity's, a call's), as pieces where each ends on the line. */
+function piecesOf(lines: readonly SyntaxNode[]): Piece[] {
   const pieces: Piece[] = []
   let end = 0
   const add = (parts: readonly Part[], call: boolean, head: boolean, unit: boolean) => parts.forEach((p, i) => {
@@ -131,7 +134,7 @@ function piecesOf(line: SyntaxNode): Piece[] {
     // (A one-line function's head, `f(x)` in `f(x) = x^2`: its name is a definition.)
     else add(p.parts, isCallKind(p.kind), head || p.kind === NODE_KIND.functionHead, unit || p.kind === NODE_KIND.unit)
   })
-  add(line.parts, false, false, false)
+  for (const line of lines) add(line.parts, false, false, false)
   return pieces
 }
 

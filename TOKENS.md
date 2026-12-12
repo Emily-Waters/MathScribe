@@ -539,6 +539,8 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         segments, 4c-iv-b, the segments made from the text's nodes, 4c-iv-c,
         notes carried as segments, and 4c-iv-d, one way for a module to fill
         its tokens in text, are done: see `CHANGELOG.md`).
+      - (4e, builtins written bare, is done, in its parts 4e-i to 4e-iv: see
+        `CHANGELOG.md`.)
       - 4d. The editor's hovers and suggestions from the token under the
         pointer, read from the whole line's tree, not by patterns on the text
         before it (`BUILTIN_BEFORE`, `UNIT_PLACE`, a namespace before a dot,
@@ -546,14 +548,6 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         chemistry's syntax, in prose too, so its suggestions are its kind's to
         give (step 6). After 4e, so it suggests bare builtins in text and the
         words a chain can take next.
-      - 4e. Builtins written bare (Decisions, 2026-12-12; a language change,
-        so not behaviour-neutral: the language tree's topics and examples,
-        `docs/REFERENCE.md`, the showcase and the tests change with it, and the
-        schema's version goes up). In parts:
-        - 4e-iv. A block's body on its opener's line, `@center { x = a + b }`
-          (any block: a statement and its `}` after its `{`).
-        Builtins' names are reserved: a constant can't take one (`@center`,
-        `@show`), and says so (a layout's words are, since 4e-ii).
 - [ ] `[medium]` **5. Settings and targets as nodes.** `Target.settings`
       becomes setting nodes (sig figs, a unit, notation, a label, a template, a
       module's); `declarationOf` reads them, not strings by regex. So do a

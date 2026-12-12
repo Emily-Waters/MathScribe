@@ -241,6 +241,26 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4e-iv. A block on one line** (2026-12-12, from `TOKENS.md`, step
+      4e): a block's body on its opener's line, `@center { x = a + b }` (any
+      block: a statement and its `}` after its `{`). Builtins' names are
+      reserved: a constant can't take one (`@center`, `@show`), and says so.
+
+  Resolved: a line that's a block's `@` opener (its name, then its `{`,
+  nothing between), whose `{` the line's last `}` closes, a note after it,
+  is read as the lines it would be: its opener, its body, and its `}` with
+  what's after it (`stepLine`'s `Step.pieces`, stream.ts). So the tree has
+  the same block as on three lines, and reading, the outputs and the
+  editor's colours are the same as for one; a block in its body can be on
+  the line too (`@center { @show.only.name { F } }`). The reader counts a
+  sheet's lines by their endings, so the block and its line are on the
+  same line, and a note after its `}` is the block's. Not one: raw LaTeX's
+  (`@latex { … }`, as before), a line with more than the name before its
+  `{` (`@chem.species edta = {EDTA^4-}`), or one whose last `}` doesn't
+  close its `{`. The language tree says it (an example, `@scope(Lighter) {
+  m = 1.00 kg }`), and the showcase has one. Reserved names: a layout's
+  words are since 4e-ii, `@show` as `@steps` was.
+
 - [x] **4e-iii. `@show`, and step words on a layout's chain** (2026-12-12,
       from `TOKENS.md`, step 4e): `@steps` as `@show`, and step words on a
       layout's chain (one chain of a block's words: a layout, display words,

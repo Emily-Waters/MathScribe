@@ -8,7 +8,7 @@
  * replaced: the editor keeps one per line, and a line's read is cached by its
  * text and context (lines.ts), so reading again after an edit is cheap.
  */
-import { BLOCK_CLOSE, CARRIED_JOIN, closesLatex, indentOf } from '../syntax.ts'
+import { BLOCK_CLOSE, BLOCK_NAME, BLOCK_OPEN, CARRIED_JOIN, SIGIL, NOTED_PIECE, closesLatex, indentOf, readNoted } from '../syntax.ts'
 import { BODY_END, CONTINUED, contextInfo, type Body, type BodyEnd } from './grammar.ts'
 import { LINE_CONTEXT, NODE_KIND, type Part, type SyntaxNode } from './nodes.ts'
 import { endsExpecting, notedOf, parseCloser, readLine, standsAlone, type SourceLine } from './lines.ts'
@@ -79,6 +79,13 @@ export interface Step {
   readonly body?: Body
   /** The bodies the next line is inside. */
   readonly state: LineState
+  /**
+   * A block written on one line, `@center { x = a + b }`: its opener, its body's
+   * line and its closer, each read as the line it would be on lines of its own
+   * (the step itself is its opener's, a line to the blocks around it, which
+   * opens nothing).
+   */
+  readonly pieces?: readonly Step[]
 }
 
 /** Whether a line ends a body before it (it isn't indented further, for a body that ends so); `around`: the context the body is in. */
@@ -103,8 +110,77 @@ function closesByText(line: SourceLine, frame: Frame): boolean {
   return false
 }
 
-/** A line, read in its place: after the blocks open above it (`state`). */
+/** The bodies that end where a line's body ends, and so the blocks a line on one line opens: closed by a `}` (not raw LaTeX's). */
+const INLINE_ENDS: ReadonlySet<BodyEnd> = new Set([BODY_END.closer, BODY_END.brace])
+
+/**
+ * A block written on one line, `@center { x = a + b }`, `@scope(Box) { m = 2 kg }`,
+ * as the lines it would be: its opener (up to its `{` and the spaces after it),
+ * its body, and its `}` with what's after it (a note, the line's ending). It's a
+ * block's `@` opener, as it would open a block of its own (closed by a `}`), whose
+ * `{` the line's last `}` closes, a note after it; undefined if the line isn't one.
+ */
+function inlineBlock(line: SourceLine, context: string): SourceLine[] | undefined {
+  const { text } = line
+  if (!text.trimStart().startsWith(SIGIL)) return undefined
+  const said = text.slice(0, readNoted(text).pieces.find((p) => p.kind === NOTED_PIECE.body)?.end ?? 0)
+  const closeAt = said.trimEnd().length - 1
+  if (closeAt < 0 || said[closeAt] !== BLOCK_CLOSE) return undefined
+  // (Each `{` in turn, the first the last `}` closes: its block's, braces inside it its body's.)
+  for (let open = said.indexOf(BLOCK_OPEN); open >= 0 && open < closeAt; open = said.indexOf(BLOCK_OPEN, open + 1)) {
+    if (closingOf(said, open) !== closeAt) continue
+    const head = said.slice(0, open + BLOCK_OPEN.length)
+    // (Its `@` name and its `{`, nothing between: `@chem.species dietzeite = {…}` is a line of its own.)
+    const name = BLOCK_NAME.exec(head.trim())?.[0]
+    if (!name || head.trim().slice(name.length).trim() !== BLOCK_OPEN) return undefined
+    const opened = readLine({ text: head, eol: '' }, context).body
+    if (!opened || !INLINE_ENDS.has(opened.ends)) return undefined
+    const spaces = said.slice(head.length).length - said.slice(head.length).trimStart().length
+    const bodyAt = head.length + spaces
+    return [
+      { text: text.slice(0, bodyAt), eol: '' },
+      { text: text.slice(bodyAt, closeAt), eol: '' },
+      { text: text.slice(closeAt), eol: line.eol },
+    ]
+  }
+  return undefined
+}
+
+/** Where the `}` closing the `{` at `open` is, braces between counted; -1 if none does. */
+function closingOf(text: string, open: number): number {
+  let depth = 0
+  for (let i = open; i < text.length; i++) {
+    if (text[i] === BLOCK_OPEN) depth++
+    else if (text[i] === BLOCK_CLOSE && --depth === 0) return i
+  }
+  return -1
+}
+
+/**
+ * A line, read in its place: after the blocks open above it (`state`). A block
+ * written on one line is read as the lines it would be (Step.pieces).
+ */
 export function stepLine(state: LineState, line: SourceLine): Step {
+  // (What the line is inside, after the bodies it ends: a line in a body of rows or of a continued line is one of them.)
+  const live = [...state]
+  while (live.length && endsBefore(line, live.at(-1)!, live.at(-2)?.context ?? LINE_CONTEXT.sheet)) live.pop()
+  const top = live.at(-1)
+  const pieces = top?.ends === BODY_END.brackets || (top && contextInfo(top.context).raw) ? undefined : inlineBlock(line, top?.context ?? LINE_CONTEXT.sheet)
+  if (!pieces) return stepOne(state, line)
+  const steps: Step[] = []
+  let at = state
+  // (Its body can be a block on one line too: `@center { @show.only.name { F } }`.)
+  for (const piece of pieces) {
+    const step = stepLine(at, piece)
+    steps.push(...(step.pieces ?? [step]))
+    at = step.state
+  }
+  const [first] = steps
+  return { ...first, role: LINE_ROLE.line, body: undefined, state: at, pieces: steps }
+}
+
+/** A line (or a piece of one: a block's on one line), read in its place. */
+function stepOne(state: LineState, line: SourceLine): Step {
   const stack = [...state]
   const ended: Frame[] = []
   while (stack.length && endsBefore(line, stack.at(-1)!, stack.at(-2)?.context ?? LINE_CONTEXT.sheet)) ended.push(stack.pop()!)

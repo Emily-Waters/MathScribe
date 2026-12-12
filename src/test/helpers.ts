@@ -5,6 +5,7 @@
  */
 import { evaluateSheet, type Sheet } from '../lib/sheet/document.ts'
 import { BLOCK_KIND, isContainer, type Block, type CalcBlock } from '../lib/sheet/blocks.ts'
+import { TITLE_SEGMENT, type Segments } from '../lib/sheet/segments.ts'
 import { moduleBlockKind, type CalcOptions } from '../lib/engine/index.ts'
 import { SERIES_BLOCK, SERIES_FIGURE, tableTex, type PlotData, type TableData } from '../modules/series/public.ts'
 import { EXAMPLE_CALC_OPTIONS } from '../config.ts'
@@ -103,6 +104,29 @@ export function readable(tex: string): string {
     .replace(/[{}]/g, '')
     .replace(/\s+/g, ' ')
     .trim()
+}
+
+/**
+ * Text as it's drawn (a block's segments) written back as a sheet would write
+ * it: maths in `$…$`, a subscript after `_`, emphasis in `**…**` and `*…*`, a
+ * link `[text](address)`. So a test can say what a block's text is in a line.
+ */
+export function written(segments: Segments | undefined): string {
+  return (segments ?? []).map((s) => {
+    const piece = s.kind === TITLE_SEGMENT.math ? `$${s.value}$` : s.kind === TITLE_SEGMENT.sub ? `_${s.value}` : s.value
+    const italic = s.italic ? `*${piece}*` : piece
+    const bold = s.bold ? `**${italic}**` : italic
+    return s.href === undefined ? bold : `[${bold}](${s.href})`
+  }).join('')
+}
+
+/** Blocks with their text and titles written back (written), what's in them too: so a test can say what they are as a sheet writes them. */
+export function writtenBlocks(blocks: readonly Block[]): unknown[] {
+  return blocks.map((b) => ({
+    ...b,
+    ...((b.kind === BLOCK_KIND.text || b.kind === BLOCK_KIND.heading) && { text: written(b.text) }),
+    ...(isContainer(b) && { children: writtenBlocks(b.children), ...(b.title && { title: written(b.title) }) }),
+  }))
 }
 
 /** The final result of a line: what follows its last `=` or `≈`, readable. */

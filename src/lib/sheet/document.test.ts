@@ -5,10 +5,10 @@
  */
 import { describe, expect, it } from 'vitest'
 import { DIAGNOSTIC_KIND, SYMBOL_KIND, collectDefinitions, collectDiagnostics, collectSymbols } from './sheetIndex.ts'
-import { TITLE_SEGMENT, titleSegments } from '../output/textSegments.ts'
+import { TITLE_SEGMENT, titleSegments } from './segments.ts'
 import { LAYOUT_STYLE } from '../syntax.ts'
-import { BLOCK_KIND, HEADING_LEVEL, type Block, type GroupBlock, type LayoutBlock } from './blocks.ts'
-import { last, lineAt, lines, readable, sheet, value } from '../../test/helpers.ts'
+import { BLOCK_KIND, HEADING_LEVEL, type Block, type GroupBlock, type LayoutBlock, type TextBlock } from './blocks.ts'
+import { last, lineAt, lines, readable, sheet, value, written, writtenBlocks } from '../../test/helpers.ts'
 import { toLatexDocument } from '../output/latex.ts'
 
 /** A compact outline of the blocks: kinds, titles, styles and lines. */
@@ -17,10 +17,10 @@ function outline(blocks: Block[], depth = 0): string[] {
     const pad = '  '.repeat(depth)
     switch (b.kind) {
       case BLOCK_KIND.layout:
-        return [`${pad}layout ${b.style ?? 'plain'} "${b.title}"${b.nested ? ' nested' : ''}${b.error ? ' ERROR' : ''}`,
+        return [`${pad}layout ${b.style ?? 'plain'} "${written(b.title)}"${b.nested ? ' nested' : ''}${b.error ? ' ERROR' : ''}`,
           ...outline(b.children, depth + 1)]
       case BLOCK_KIND.group:
-        return [`${pad}group "${b.title}" locals=${b.locals.map((v) => v.name).join(',')}`, ...outline(b.children, depth + 1)]
+        return [`${pad}group "${written(b.title)}" locals=${b.locals.map((v) => v.name).join(',')}`, ...outline(b.children, depth + 1)]
       case BLOCK_KIND.calc:
         return [`${pad}calc ${b.line}${b.hidden ? ' hidden' : ''}${b.error ? ' ERROR' : ''}`]
       case BLOCK_KIND.text:
@@ -45,8 +45,8 @@ describe('{ } blocks', () => {
   })
 
   it('are opened only by @scope, untitled or titled in its brackets, which can hold brackets of their own', () => {
-    expect(sheet('@scope {\n    x = 1\n}').blocks[0]).toMatchObject({ kind: BLOCK_KIND.group, title: '', error: undefined })
-    expect(sheet('@scope(Mass (g)) {\n    x = 1\n}').blocks[0]).toMatchObject({ title: 'Mass (g)', error: undefined })
+    expect(sheet('@scope {\n    x = 1\n}').blocks[0]).toMatchObject({ kind: BLOCK_KIND.group, title: undefined, error: undefined })
+    expect(writtenBlocks(sheet('@scope(Mass (g)) {\n    x = 1\n}').blocks)[0]).toMatchObject({ title: 'Mass (g)', error: undefined })
     // (Any other line ending in a { is still a block, so what's in it is read as it would be, with how to write it.)
     const opener = (src: string) => sheet(`${src}\n    x = 1\n}`).blocks[0] as GroupBlock
     expect(opener('Steeper ramp {')).toMatchObject({ kind: BLOCK_KIND.group, error: 'A block is opened with @scope: @scope(Steeper ramp) {, or @scope { for one without a title.' })
@@ -57,8 +57,8 @@ describe('{ } blocks', () => {
   it('can be titled as a section or subsection, numbered with the headings', () => {
     const src = '# Setup\n@scope(# Kinematics) {\n  v = 2.0 m/s\n}\n@scope(## Energy) {  // at the top\n  E = 1.0 J\n}\n# Results'
     const s = sheet(src)
-    const numbered = (b: Block) => (b.kind === BLOCK_KIND.heading ? `${b.number} ${b.text}`
-      : b.kind === BLOCK_KIND.group ? `${b.section?.number} ${b.title} {` : b.kind)
+    const numbered = (b: Block) => (b.kind === BLOCK_KIND.heading ? `${b.number} ${written(b.text)}`
+      : b.kind === BLOCK_KIND.group ? `${b.section?.number} ${written(b.title)} {` : b.kind)
     expect(s.blocks.map(numbered)).toEqual(['1 Setup', '2 Kinematics {', '2.1 Energy {', '3 Results'])
     // The block scopes its variables, and takes a note after its `{`, as any does.
     expect(s.blocks[1]).toMatchObject({ section: { level: HEADING_LEVEL.section }, locals: [expect.objectContaining({ name: 'v' })] })
@@ -206,7 +206,7 @@ describe('title pages', () => {
     const blocks = sheet(`V = 2.0 L\n${src}`).blocks
     expect(outline(blocks)).toEqual(['calc 1', 'layout titlepage "Lab 3: Motion on a ramp"', '  text 4', '  text 5', '  spacer 7', '  text 7', 'heading 9'])
     const page = blocks[1] as LayoutBlock
-    expect(page.children.map((b) => (b.kind === BLOCK_KIND.text ? b.text : ''))).toEqual(
+    expect(page.children.map((b) => (b.kind === BLOCK_KIND.text ? written(b.text) : ''))).toEqual(
       ['Emily Waters', 'PHYS 101, Section B', '', 'm = 2 kg is just text here, with $2.0\\,\\mathrm{L}$'])
   })
 
@@ -364,7 +364,7 @@ describe('@steps blocks', () => {
     /** A text block's line, with its values filled in. */
     const textOf = (src: string) => {
       const block = sheet(src).blocks.find((b) => b.kind === BLOCK_KIND.layout && b.style === 'text') as LayoutBlock
-      return (block.children[0] as { text: string }).text
+      return written((block.children[0] as TextBlock).text)
     }
     const prose = (value: string) => `${F}F = m * a\n@text {\n    The force is ${value}.\n}`
     expect(textOf(prose('{{F}}'))).toBe('The force is $6.00\\,\\mathrm{N}$.')
@@ -401,8 +401,8 @@ describe('text blocks', () => {
   const block = blocks[1] as LayoutBlock
 
   it('join lines into paragraphs, split by blank lines, without calculating anything', () => {
-    expect(block).toMatchObject({ kind: BLOCK_KIND.layout, style: LAYOUT_STYLE.text, title: 'Discussion', endLine: 8 })
-    expect(block.children).toEqual([
+    expect(writtenBlocks([block])[0]).toMatchObject({ kind: BLOCK_KIND.layout, style: LAYOUT_STYLE.text, title: 'Discussion', endLine: 8 })
+    expect(writtenBlocks(block.children)).toEqual([
       { kind: BLOCK_KIND.text, line: 3, text: 'The result is lower than expected, because x = 5 isn’t calculated here.' },
       { kind: BLOCK_KIND.text, line: 6, text: 'A second paragraph, and $E = mc^2$ is maths. Results:' },
     ])
@@ -420,7 +420,7 @@ describe('text blocks', () => {
   it('center lines in a @layout.center block inside, between the paragraphs around it', () => {
     const centered = ['@text {', '    Before.', '', '    @layout.center {', '        Centred **prose**', '        on two lines.', '    }', '', '    After.', '}', 'x = 1'].join('\n')
     const [text, after] = sheet(centered).blocks as [LayoutBlock, Block]
-    expect(text.children).toEqual([
+    expect(writtenBlocks(text.children)).toEqual([
       { kind: BLOCK_KIND.text, line: 2, text: 'Before.' },
       expect.objectContaining({
         kind: BLOCK_KIND.layout, style: LAYOUT_STYLE.center, line: 4, endLine: 7,
@@ -473,7 +473,7 @@ describe('text blocks, as Markdown', () => {
       'layout list ""', '  text 8',
       'latex 10', 'latex 11', 'text 14', 'rule 16', 'text 17',
     ])
-    const [heading, numbered, bullets, inline, displayed, quote, , small] = block.children
+    const [heading, numbered, bullets, inline, displayed, quote, , small] = writtenBlocks(block.children)
     expect(heading).toMatchObject({ kind: BLOCK_KIND.text, heading: 1, text: 'Method' })
     expect(small).toMatchObject({ heading: 3, text: 'Small heading' })
     expect(inline).toMatchObject({ kind: BLOCK_KIND.latex, latex: 'F = k x' })
@@ -484,7 +484,7 @@ describe('text blocks, as Markdown', () => {
     expect(list).toMatchObject({ marker: '1' })
     expect(list.children.map((c) => (c.kind === BLOCK_KIND.text ? c.text : `list nested=${(c as LayoutBlock).nested}`)))
       .toEqual(['Hang each mass, and measure it.', 'Fit a line:', 'list nested=true'])
-    expect(((list.children[2] as LayoutBlock).children[0] as { text: string }).text).toMatch(/^its slope is \$24\.5.*\$$/)
+    expect((list.children[2] as LayoutBlock).children[0]).toMatchObject({ text: expect.stringMatching(/^its slope is \$24\.5.*\$$/) })
     expect([(bullets as LayoutBlock).marker, (bullets as LayoutBlock).nested]).toEqual([undefined, undefined])
   })
 

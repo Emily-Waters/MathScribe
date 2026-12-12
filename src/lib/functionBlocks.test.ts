@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { BLOCK_KIND, type Block, type GroupBlock } from './sheet/blocks.ts'
 import { collectDefinitions, collectResults, collectSymbols } from './sheet/sheetIndex.ts'
-import { lineAt, readable, sheet, value } from '../test/helpers.ts'
+import { lineAt, readable, sheet, value, written } from '../test/helpers.ts'
 
 /** The example: two parameters, a line that uses another's name, and a return line. */
 const F = [
@@ -23,7 +23,7 @@ const F = [
 type Shown = string | { title: string; lines: Shown[] }
 const shownOf = (b: Block): Shown => {
   if (b.kind === BLOCK_KIND.calc) return b.error ? `${b.source} ! ${b.error}` : b.tex ? readable(b.tex) : b.source
-  if (b.kind === BLOCK_KIND.group) return { title: readable(b.title), lines: b.children.map(shownOf) }
+  if (b.kind === BLOCK_KIND.group) return { title: readable(written(b.title)), lines: b.children.map(shownOf) }
   return b.kind
 }
 

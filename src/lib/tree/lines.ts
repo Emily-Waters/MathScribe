@@ -306,7 +306,7 @@ const mathsNode = (typed: string): SyntaxNode => node(NODE_KIND.maths, [
 /** A link at a position. */
 const LINK_AT = regex(TEXT_LINK, 'y')
 
-/** The kinds of token a link's text can be made of: words, as typed (maths or a value in it makes no link, as outputs/textSegments.ts reads one). */
+/** The kinds of token a link's text can be made of: words, as typed (maths or a value in it makes no link, as sheet/segments.ts reads one). */
 const LINK_TEXT_KINDS: ReadonlySet<string> = new Set([TOKEN_KIND.text, TOKEN_KIND.emphasis, TOKEN_KIND.escape, TOKEN_KIND.subscript, TOKEN_KIND.address])
 
 /** An address in words at a position. */

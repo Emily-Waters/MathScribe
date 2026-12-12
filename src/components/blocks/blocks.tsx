@@ -11,7 +11,8 @@ import {
 import { DIAGNOSTIC_KIND } from '../../lib/sheet/sheetIndex.ts'
 import { DISPLAY } from '../../lib/syntax.ts'
 import { moduleBlockKind, symbolTex, unitTex } from '../../lib/engine/index.ts'
-import { BlockMessages, LineMessage, Tex, Title } from './shared.tsx'
+import { BlockMessages, LineMessage, Segments, Tex, Title } from './shared.tsx'
+import { titleSegments, type Segments as SegmentList } from '../../lib/sheet/segments.ts'
 import { ImportFile, useLineLink } from './context.ts'
 import { RenderedBlock } from './index.tsx'
 
@@ -20,12 +21,12 @@ import { RenderedBlock } from './index.tsx'
  * as a heading line of its level is, numbered; otherwise plain and bold. Its
  * note beside it. Nothing if it has neither.
  */
-export function BlockTitle({ line, title, note, section }: { line: number; title: string; note?: string; section?: SectionTitle }) {
+export function BlockTitle({ line, title, note, section }: { line: number; title?: SegmentList; note?: string; section?: SectionTitle }) {
   const link = useLineLink()
   if (!title && !note) return null
   const number = section?.number && <span className="doc__heading-number">{section.number}</span>
   // (The number and title together, at the left; the note at the right.)
-  const text = <span>{number}{title && <Title text={title} />}</span>
+  const text = <span>{number}{title && <Segments of={title} />}</span>
   const aside = note && <span className="calc__note"><Title text={note} /></span>
   if (section?.level === HEADING_LEVEL.section) return <h3 className="doc__heading doc__heading--section block__heading" {...link(line)}>{text}{aside}</h3>
   if (section?.level === HEADING_LEVEL.subsection) return <h4 className="doc__heading doc__heading--subsection block__heading" {...link(line)}>{text}{aside}</h4>
@@ -68,7 +69,7 @@ export function CardView({ block }: { block: CardBlock }) {
   ))
   if (block.single) return <>{entries}</>
   return (
-    <GuidedBlock failed={failed} title={<BlockTitle line={block.line} title={block.title} note={block.note} />}
+    <GuidedBlock failed={failed} title={<BlockTitle line={block.line} title={titleSegments(block.title)} note={block.note} />}
       after={<BlockMessages line={block.line} error={block.error} />}>
       {entries}
     </GuidedBlock>

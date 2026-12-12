@@ -15,6 +15,7 @@
  */
 import type { DataColumn, Definition, LineValue, ResultBlock, TraceLine } from '../engine/index.ts'
 import type { VariableSummary } from './values.ts'
+import type { Segments } from './segments.ts'
 import { DISPLAY, type LayoutStyle, type Display, type ListMarker, type Notation } from '../syntax.ts'
 import { words, type WordOf } from '../syntax.ts'
 
@@ -80,7 +81,8 @@ export interface BlockSettings {
 
 /** A block that holds others, under a title (`{ }` blocks and layout blocks). */
 export interface ContainerBlock extends BlockBase, Noted, Faulted, BlockSettings {
-  title: string
+  /** Its title, as it's drawn (none if it has none); `{{x}}` in it is x's value. */
+  title?: Segments
   /** Its title as a heading (`@scope(# Kinematics) {`, `@text(## Discussion) {`): its level, and number, as a heading's. */
   section?: SectionTitle
   children: Block[]
@@ -100,8 +102,8 @@ export type HeadingLevel = (typeof HEADING_LEVEL)[keyof typeof HEADING_LEVEL]
 export interface HeadingBlock extends BlockBase, Faulted {
   kind: typeof BLOCK_KIND.heading
   level: HeadingLevel
-  /** Its text; `{{x}}` in it is replaced by x's value. (Its error: a value that couldn't be worked out.) */
-  text: string
+  /** Its text, as it's drawn; `{{x}}` in it is x's value. (Its error: a value that couldn't be worked out.) */
+  text: Segments
   /** "2" or "2.1", as LaTeX numbers it. */
   number?: string
 }
@@ -109,7 +111,7 @@ export interface HeadingBlock extends BlockBase, Faulted {
 /** Prose; `{{x}}` in it is replaced by x's value, as inline maths. */
 export interface TextBlock extends BlockBase, Faulted {
   kind: typeof BLOCK_KIND.text
-  text: string
+  text: Segments
   /** A heading of a @text block's own, `# Method`: its level, 1 the largest (not numbered). */
   heading?: number
   /** A quote in a @text block, `> …`. */

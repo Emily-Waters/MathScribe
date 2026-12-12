@@ -5,7 +5,7 @@
 import { Fragment, useContext, useMemo } from 'react'
 import { LineNumbers } from './context.ts'
 import katex from '../../lib/output/katex.ts'
-import { TITLE_SEGMENT, titleSegments } from '../../lib/output/textSegments.ts'
+import { TITLE_SEGMENT, titleSegments, type Segments as SegmentList } from '../../lib/sheet/segments.ts'
 import { DIAGNOSTIC_KIND, type DiagnosticKind } from '../../lib/sheet/sheetIndex.ts'
 import { regex, src } from '../../lib/syntax.ts'
 
@@ -25,14 +25,14 @@ export function Tex({ latex, display = false }: { latex: string; display?: boole
 const boldMaths = (tex: string) => `\\boldsymbol{${tex}}`
 
 /**
- * A heading, block title, note or line of text, with `p_z` subscripts, `$…$`
- * maths, `**bold**` or `*italic*` emphasis and links; `bold`, its maths bold
- * too (in bold text), as is maths in bold emphasis.
+ * A heading, block title, note or line of text, as its segments, with `p_z`
+ * subscripts, `$…$` maths, `**bold**` or `*italic*` emphasis and links;
+ * `bold`, its maths bold too (in bold text), as is maths in bold emphasis.
  */
-export function Title({ text, bold = false }: { text: string; bold?: boolean }) {
+export function Segments({ of, bold = false }: { of: SegmentList; bold?: boolean }) {
   return (
     <>
-      {titleSegments(text).map((s, i) => {
+      {of.map((s, i) => {
         const piece = s.kind === TITLE_SEGMENT.math
           ? <Tex latex={bold || s.bold ? boldMaths(s.value) : s.value} />
           : s.kind === TITLE_SEGMENT.sub ? <sub>{s.value}</sub> : <span>{s.value}</span>
@@ -43,6 +43,11 @@ export function Title({ text, bold = false }: { text: string; bold?: boolean }) 
       })}
     </>
   )
+}
+
+/** Text not from a sheet's line (a note, a module's words), drawn as its segments are (Segments). */
+export function Title({ text, bold = false }: { text: string; bold?: boolean }) {
+  return <Segments of={titleSegments(text)} bold={bold} />
 }
 
 /** A message that names its own line (1: the line's number, 2: the rest). */

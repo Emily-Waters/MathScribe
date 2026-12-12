@@ -177,7 +177,8 @@ export class LayoutSyntax {
   /** A block's opener as written, for messages: `@layout.list {` (a `@steps` block's, `@steps.not.sub {`; a text block's, `@text(Discussion) {`). */
   openerOf(b: LayoutBlock): string {
     if (b.steps) return STEPS_SYNTAX.openerText(b.steps)
-    if (b.style === LAYOUT_STYLE.text) return titledOpenerText(TITLED_BLOCK.text, b.title)
+    // (A text block's title as its words: what's drawn of each of its pieces.)
+    if (b.style === LAYOUT_STYLE.text) return titledOpenerText(TITLED_BLOCK.text, b.title?.map((s) => s.value).join(''))
     return this.openerText(b.members ?? [b.style ?? LAYOUT_STYLE.list])
   }
 

@@ -7,10 +7,10 @@ import { BLOCK_KIND, HEADING_LEVEL, listItems, type Block, type LayoutBlock } fr
 import { columnParts } from './columns.ts'
 import { LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, LIST_MARKER, type LayoutStyle, type ListMarker } from '../../syntax.ts'
 import { ALIGN } from '../alignment.ts'
-import { BETWEEN_PARAGRAPHS, errorComment, heading as latexHeading, titleLine, titleToLatex } from '../latexKit.ts'
+import { BETWEEN_PARAGRAPHS, errorComment, heading as latexHeading, segmentsToLatex, titleLine } from '../latexKit.ts'
 import type { LatexOptions } from '../latex.ts'
 import {
-  PAGE_BREAK, SPACING, TITLE_PAGE_SIZE_STEP, TITLE_STYLE, fontSizeOf, heading as docxHeading, headingParagraph, itemXml, titleRuns,
+  PAGE_BREAK, SPACING, TITLE_PAGE_SIZE_STEP, TITLE_STYLE, fontSizeOf, heading as docxHeading, headingParagraph, itemXml, segmentRuns, titleRuns,
   type Ctx, type Item,
 } from '../docxKit.ts'
 import { Construct, type DocxOut, type LatexOut } from './construct.ts'
@@ -161,7 +161,7 @@ class TitlePageLayout extends Layout {
 
   /** (Its title is set as the page's, large: the text alone, with its note.) */
   override latexTitle(b: LayoutBlock): string {
-    return latexHeading(b.title && titleToLatex(b.title), b.note)
+    return latexHeading(b.title ? segmentsToLatex(b.title) : '', b.note)
   }
 
   latex(b: LayoutBlock, title: string, out: LatexOut): string {
@@ -183,7 +183,7 @@ class TitlePageLayout extends Layout {
     return [
       ...(b.title ? [{
         props: { style: TITLE_STYLE, before: SPACING.titlePage },
-        content: titleRuns(b.title, { bold: true, size: fontSizeOf(ctx.o) + TITLE_PAGE_SIZE_STEP }),
+        content: segmentRuns(b.title, { bold: true, size: fontSizeOf(ctx.o) + TITLE_PAGE_SIZE_STEP }),
       }] : []),
       ...(b.note ? [{ props: { jc: ALIGN.center, after: SPACING.author }, content: titleRuns(b.note) }] : []),
       ...out.blocks(b.children, { ...ctx, center: true }),

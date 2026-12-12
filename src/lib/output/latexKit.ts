@@ -4,7 +4,7 @@
  * none of them knows about blocks, so a construct can use them without the
  * export (latex.ts) being involved.
  */
-import { TITLE_SEGMENT, titleSegments } from './textSegments.ts'
+import { TITLE_SEGMENT, titleSegments, type Segments } from '../sheet/segments.ts'
 import { IS_ADDRESS, inClass, lit, regex, src } from '../syntax.ts'
 import {
   ANY_COMMAND, HREF_SPECIAL, TEXT_AS_MATHS, TEXT_AS_MATHS_CHAR, TEX_ALIGN, TEX_ENVIRONMENT, TEX_ESCAPE, TEX_GROUP, TEX_LIST, TEX_RELATION,
@@ -24,11 +24,11 @@ export const escapeTex = (s: string) =>
     .replace(TEXT_AS_MATHS_CHAR, (c) => `$${TEXT_AS_MATHS.get(c)}$`)
 
 /**
- * A heading, block title or text in LaTeX: `2p_z` → 2p\textsubscript{z},
+ * A heading, block title or text, as its segments, in LaTeX: `2p_z` → 2p\textsubscript{z},
  * `**bold**` → \textbf{bold} (its maths \boldsymbol), `[text](url)` → \href{url}{text}.
  */
-export function titleToLatex(text: string): string {
-  return titleSegments(text).map((s) => {
+export function segmentsToLatex(segments: Segments): string {
+  return segments.map((s) => {
     const piece = s.kind === TITLE_SEGMENT.math
       ? `$${s.bold ? `\\boldsymbol{${s.value}}` : s.value}$`
       : s.kind === TITLE_SEGMENT.sub ? `\\textsubscript{${escapeTex(s.value)}}`
@@ -41,6 +41,9 @@ export function titleToLatex(text: string): string {
     return s.href === undefined ? bold : `\\${LINK_COMMAND}{${s.href.replace(HREF_SPECIAL, `${TEX_ESCAPE}$&`)}}{${bold}}`
   }).join('')
 }
+
+/** Text not from a sheet's line (a note, a module's words) in LaTeX, as its segments are (segmentsToLatex). */
+export const titleToLatex = (text: string) => segmentsToLatex(titleSegments(text))
 
 /** hyperref's command for a link, `\href{url}{text}` (the preamble loads hyperref when the document has one). */
 export const LINK_COMMAND = 'href'
@@ -72,13 +75,13 @@ export function headingLine(level: HeadingLevel, text: string, numbered: boolean
  * the heading line its level makes (a plain title, as a bold line), then its
  * body as it is, nothing around it ('' for neither).
  */
-export function titled(o: LatexOptions, title: string, note: string | undefined, body: string, level?: HeadingLevel): string {
+export function titled(o: LatexOptions, title: Segments | undefined, note: string | undefined, body: string, level?: HeadingLevel): string {
   return [titleLine(o, title, note, level), body].filter(Boolean).join(BETWEEN_PARAGRAPHS)
 }
 
 /** A block's title (and note) as the heading line its level makes, a plain title's a bold line ('' for neither). */
-export function titleLine(o: LatexOptions, title: string, note: string | undefined, level: HeadingLevel = HEADING_LEVEL.paragraph): string {
-  const text = heading(title && titleToLatex(title), note)
+export function titleLine(o: LatexOptions, title: Segments | undefined, note: string | undefined, level: HeadingLevel = HEADING_LEVEL.paragraph): string {
+  const text = heading(title ? segmentsToLatex(title) : '', note)
   return text && headingLine(level, text, o.numberSections)
 }
 

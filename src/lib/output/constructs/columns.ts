@@ -47,7 +47,7 @@ export function columnParts(b: LayoutBlock): { perRow: number; rows: LayoutBlock
     perRow,
     rows: rows.map((row) => row.map((lines) => {
       const part: LayoutBlock = {
-        ...b, title: '', note: undefined, columns: undefined, error: undefined, warning: undefined, children: lines, firstNumber: before + 1,
+        ...b, title: undefined, note: undefined, columns: undefined, error: undefined, warning: undefined, children: lines, firstNumber: before + 1,
       }
       before += listItems(lines).length
       return part

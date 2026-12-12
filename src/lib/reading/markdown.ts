@@ -5,8 +5,8 @@
  * rules (`---`) and displayed maths (`$$…$$`). The tree tells each kind of line
  * by its mark, and gathers a paragraph's lines (a quote's, an item's, displayed
  * maths') into one unit (tree/core.ts): this reads the kinds and units. What's
- * in the text (emphasis, links, `$…$`, `{{values}}`) is read where the text is
- * drawn (output/textSegments.ts). The syntax is in syntax/text.ts.
+ * in the text (emphasis, links, `$…$`, `{{values}}`) is read into the segments
+ * each block carries, as the outputs draw them (sheet/segments.ts). The syntax is in syntax/text.ts.
  */
 import { DISPLAY_MATHS_MARK, LAYOUT_STYLE, LIST_MARKER, NUMBERED_MARK, TEXT_HEADING_LEVELS, bracesBalance } from '../syntax.ts'
 import { BLOCK_KIND, type Block, type LatexBlock, type LayoutBlock, type TextBlock } from '../sheet/blocks.ts'
@@ -91,7 +91,7 @@ export class MarkdownReader {
       case NODE_KIND.textHeading: {
         this.lists = []
         const level = Math.min(textOf(markOf(first)!).length, TEXT_HEADING_LEVELS)
-        this.into.push({ kind: BLOCK_KIND.text, line: number, heading: level, ...this.sheet.withValues(textAfterMark(first)) })
+        this.into.push({ kind: BLOCK_KIND.text, line: number, heading: level, ...this.sheet.drawnWithValues(textAfterMark(first)) })
         return
       }
       case NODE_KIND.bulletItem:
@@ -127,7 +127,7 @@ export class MarkdownReader {
     if (!list || list.indent < indent) {
       const parent = list
       const block: LayoutBlock = {
-        kind: BLOCK_KIND.layout, line, title: '', children: [], indent, style: LAYOUT_STYLE.list,
+        kind: BLOCK_KIND.layout, line, children: [], indent, style: LAYOUT_STYLE.list,
         ...(numbered && { marker: LIST_MARKER.number }),
         ...(numbered && number !== 1 && { firstNumber: number }),
         // (A list inside another's item follows that item: see listItems.)
@@ -143,8 +143,7 @@ export class MarkdownReader {
   /** A paragraph (or a quote, or an item) in `into`: its lines run together, with `{{values}}` in it worked out. */
   private text(into: Block[], line: number, lines: readonly SyntaxNode[], fields: Partial<TextBlock> = {}): void {
     const text = saidLines(lines).map(lineText).join(' ')
-    const block: TextBlock = { kind: BLOCK_KIND.text, line, text: '', ...fields }
-    into.push(Object.assign(block, this.sheet.withValues(text)))
+    into.push({ kind: BLOCK_KIND.text, line, ...fields, ...this.sheet.drawnWithValues(text) })
   }
 
   /** `$$…$$`: displayed maths, its lines from its `$$` to the one ending with `$$`, and whether its braces balance. */

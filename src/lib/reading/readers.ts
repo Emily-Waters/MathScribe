@@ -10,6 +10,7 @@ import {
   BLOCK_KIND, HEADING_LEVEL, SYMBOL_KIND, type Block, type CalcBlock, type CardBlock, type CardEntry, type DefinedName, type GroupBlock, type HeadingLevel,
   type SectionTitle, type ImportBlock, type LayoutBlock,
 } from '../sheet/blocks.ts'
+import { mathsSegments, titleOrNone, titleSegments } from '../sheet/segments.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, statementOf, textOf, type Part, type SyntaxNode } from '../tree/index.ts'
 import { importOf, lineShape, returnedOf } from '../tree/shapes.ts'
 import { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, type FunctionBody } from '../engine/index.ts'
@@ -171,7 +172,7 @@ function headingNumber(sheet: SheetReader, level: HeadingLevel): string | undefi
 
 /** Add a heading, numbered as LaTeX numbers sections and subsections. */
 function addHeading(sheet: SheetReader, line: Line, level: HeadingLevel, text: string): void {
-  sheet.add({ kind: BLOCK_KIND.heading, line: line.number, level, number: headingNumber(sheet, level), ...sheet.withValues(text) })
+  sheet.add({ kind: BLOCK_KIND.heading, line: line.number, level, number: headingNumber(sheet, level), ...sheet.drawnWithValues(text) })
 }
 
 /** `> Some prose`: a paragraph. */
@@ -179,7 +180,7 @@ class TextReader extends NodeReader {
   readonly kinds = [NODE_KIND.paragraph]
 
   read({ node, line }: TreeItem, sheet: SheetReader): void {
-    sheet.add({ kind: BLOCK_KIND.text, line: line.number, ...sheet.withValues(trimmedText(partsAfter(node, TOKEN_KIND.marker))) })
+    sheet.add({ kind: BLOCK_KIND.text, line: line.number, ...sheet.drawnWithValues(trimmedText(partsAfter(node, TOKEN_KIND.marker))) })
   }
 }
 
@@ -278,14 +279,14 @@ class ProseLayoutReader extends NodeReader {
     const titlePage = style === LAYOUT_STYLE.titlepage
     // (A text block's title, values and all, from before it, a heading's numbered as one; a title page's is its first line.)
     const heading = headingIn(openerOf(item))
-    const title = sheet.withValues(heading?.text ?? titled?.title ?? '')
+    const title = sheet.titleWithValues(heading?.text ?? titled?.title ?? '')
     const section = heading ? { level: heading.level, number: headingNumber(sheet, heading.level) } : undefined
     const display = (opener?.display === DISPLAY.hidden ? opener.display : undefined) ?? sheet.hiddenHere
     const make = (at: number): LayoutBlock => ({
-      kind: BLOCK_KIND.layout, line: at, title: '', style, members: opener?.members, children: [], indent: line.indent, display,
+      kind: BLOCK_KIND.layout, line: at, style, members: opener?.members, children: [], indent: line.indent, display,
     })
     const block: LayoutBlock = {
-      ...make(line.number), title: title.text, section, note, columns: opener?.columns, warning: opener?.warning, error: opener?.error ?? title.error,
+      ...make(line.number), title: title.title, section, note, columns: opener?.columns, warning: opener?.warning, error: opener?.error ?? title.error,
     }
     // Inside `@layout.column`, where a blank line starts a paragraph, two start the next column: a text block of its own.
     const around = sheet.open.at(-1)
@@ -340,12 +341,12 @@ class ProseLayoutReader extends NodeReader {
       }
       if (gap) block.children.push({ kind: BLOCK_KIND.spacer, line: number })
       gap = false
-      block.children.push({ kind: BLOCK_KIND.text, line: number, ...sheet.withValues(text) })
+      block.children.push({ kind: BLOCK_KIND.text, line: number, ...sheet.drawnWithValues(text) })
     }
     markdown.end()
     if (titlePage) {
-      const firstLine = sheet.withValues(titleSource)
-      block.title = firstLine.text
+      const firstLine = sheet.titleWithValues(titleSource)
+      block.title = firstLine.title
       block.error ??= firstLine.error
     }
     sheet.blankRun = 0
@@ -368,7 +369,7 @@ function layoutInProse(item: TreeItem, sheet: SheetReader): LayoutBlock {
   const { line } = item
   const opener = LAYOUT_SYNTAX.read(line.parts.body)!
   const block: LayoutBlock = {
-    kind: BLOCK_KIND.layout, line: line.number, title: '', note: line.parts.note, style: opener.style, members: opener.members, children: [],
+    kind: BLOCK_KIND.layout, line: line.number, note: line.parts.note, style: opener.style, members: opener.members, children: [],
     indent: line.indent, display: sheet.hiddenHere, endLine: item.last + 1, error: opener.error, warning: opener.warning,
   }
   let markdown = new MarkdownReader(sheet, block.children)
@@ -403,7 +404,7 @@ class LayoutReader extends NodeReader {
     const { body, note } = line.parts
     const opener = LAYOUT_SYNTAX.read(body)!
     const block: LayoutBlock = {
-      kind: BLOCK_KIND.layout, line: line.number, title: '', note, style: opener.style, marker: opener.marker, members: opener.members, children: [], indent: line.indent,
+      kind: BLOCK_KIND.layout, line: line.number, note, style: opener.style, marker: opener.marker, members: opener.members, children: [], indent: line.indent,
       columns: opener.columns,
       display: opener.display ?? sheet.hiddenHere,
       multiline: opener.multiline,
@@ -429,7 +430,7 @@ class StepsReader extends NodeReader {
     const { body, note } = line.parts
     const opener = STEPS_SYNTAX.read(body)!
     const block: LayoutBlock = {
-      kind: BLOCK_KIND.layout, line: line.number, title: '', note, steps: opener.members, children: [], indent: line.indent,
+      kind: BLOCK_KIND.layout, line: line.number, note, steps: opener.members, children: [], indent: line.indent,
       display: sheet.hiddenHere, error: opener.error,
     }
     sheet.add(block)
@@ -486,9 +487,9 @@ function readBody(item: TreeItem, sheet: SheetReader, declared: Partial<LineCont
 /** Open a `@scope` block from its title as written and its opener's note, titled as a section or not. */
 function openGroup(sheet: SheetReader, line: Line, written: string, note: string | undefined, section?: SectionTitle, error?: string): void {
   // (Values in its title are the ones from before the block.)
-  const title = sheet.withValues(written)
+  const title = sheet.titleWithValues(written)
   const group: GroupBlock = {
-    kind: BLOCK_KIND.group, line: line.number, title: title.text, note, children: [], locals: [],
+    kind: BLOCK_KIND.group, line: line.number, title: title.title, note, children: [], locals: [],
     display: sheet.hiddenHere,
     error: error ?? title.error,
     section,
@@ -520,7 +521,7 @@ class FunctionReader extends NodeReader {
     const defined = sheet.context.steps
     const body: FunctionBody = (title) => {
       const call: GroupBlock = {
-        kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: `$${title}$`, children: [], locals: [],
+        kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: mathsSegments(title), children: [], locals: [],
         display: sheet.hiddenHere, called: true,
       }
       const outer = sheet.functionCall
@@ -539,7 +540,7 @@ class FunctionReader extends NodeReader {
     const { tex: signature, error } = sheet.calc.defineFunctionBlock(head, body, sheet.context.multiline, defined)
     const written = new Written(sheet, head, signature, end < 0 ? undefined : item.body[end])
     sheet.add({
-      kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: `$${signature}$`, note, children: written.blocks(item.body), locals: [],
+      kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: mathsSegments(signature), note, children: written.blocks(item.body), locals: [],
       display: sheet.hiddenHere, defines: { head, tex: signature },
       error: error ?? (item.closer ? undefined : `${head} ${BLOCK_OPEN} on line ${line.number} is missing its closing ${BLOCK_CLOSE}.`),
     })
@@ -576,7 +577,7 @@ class Written {
       if (kind === NODE_KIND.block) {
         const written = titledIn(openerOf(item))?.title ?? ''
         return [{
-          kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: headingIn(openerOf(item))?.text ?? written, note,
+          kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: titleOrNone(titleSegments(headingIn(openerOf(item))?.text ?? written)), note,
           children: this.blocks(item.body), locals: [],
         }]
       }

@@ -241,6 +241,26 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4c-iv-a. Blocks carry their text and titles as segments**
+      (2026-12-12, from `TOKENS.md`, step 4c-iv): Blocks carry segments to
+      the outputs, so `Title`, LaTeX and Word draw them and read no text
+      (`titleSegments` on a string stays only for text not from a sheet's
+      line, 4b-iv-c).
+
+  Resolved, for a block's text and title: a heading's and a paragraph's text,
+  and a `{ }` block's and a layout's title, are `Segments` (`sheet/segments.ts`,
+  moved from `output/textSegments.ts`), made as the sheet is read
+  (`SheetReader.drawnWithValues`, `titleWithValues`; a function block's title
+  its signature as maths, `mathsSegments`); a block with no title has none
+  (`titleOrNone`), not `''`. The app draws them with `Segments`, LaTeX with
+  `segmentsToLatex`, Word with `segmentRuns`; `Title`, `titleToLatex` and
+  `titleRuns` stay for text not from a sheet's line (a note, a card's title, a
+  module's words). Tests read a block's text written back (`written`,
+  `writtenBlocks` in `test/helpers.ts`). Outputs unchanged: the LaTeX and Word
+  of every corpus sheet and the visual sheets are the same, byte for byte. The
+  segments are still made from the filled string (4c-iv-b makes them from the
+  nodes), and notes are still strings (4c-iv-c).
+
 - [x] **4c-iii. The editor's value being typed, from the tree**
       (2026-12-12, from `TOKENS.md`, step 4c; the schema's version goes up to
       13): The editor's own value patterns (`VALUE_BEING_TYPED` in

@@ -5,6 +5,7 @@
  */
 import { BLOCK_KIND, type Block, type CardBlock, type CustomBlock, type GroupBlock, type ImportBlock } from '../../sheet/blocks.ts'
 import { DISPLAY } from '../../syntax.ts'
+import { titleSegments } from '../../sheet/segments.ts'
 import { errorComment, gather, titled as latexTitled, type Equation } from '../latexKit.ts'
 import { moduleBlockKind } from '../../engine/index.ts'
 import { equation, heading as docxHeading, titled as docxTitled, type Ctx, type Item } from '../docxKit.ts'
@@ -22,7 +23,7 @@ export class CardConstruct extends Construct<CardBlock> {
     const shown = b.entries.filter((e) => !e.error)
     const errors = b.entries.filter((e) => e.error).map((e) => errorComment(e.line, e.source, e.error!))
     const body = [...errors, ...(shown.length ? [gather(shown, out.share)] : [])].join('\n')
-    return b.single ? body : latexTitled(out.o, b.title, b.note, body)
+    return b.single ? body : latexTitled(out.o, titleSegments(b.title), b.note, body)
   }
 
   docx(b: CardBlock, ctx: Ctx): Item[] {
@@ -30,7 +31,7 @@ export class CardConstruct extends Construct<CardBlock> {
     const shown = b.entries.filter((e) => !e.error)
     if (!shown.length) return []
     const equations = (inner: Ctx) => shown.map((e) => equation(inner, e.tex, e.note))
-    return b.single ? equations(ctx) : docxTitled(ctx, docxHeading(b.title, b.note), equations)
+    return b.single ? equations(ctx) : docxTitled(ctx, docxHeading(titleSegments(b.title), b.note), equations)
   }
 
   notes(b: CardBlock): string[] {

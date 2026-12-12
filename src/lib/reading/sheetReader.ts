@@ -6,6 +6,7 @@
  */
 import { Calculator, filledValueTex, markupText, sheetModules, type CalcOptions, type EngineModule } from '../engine/index.ts'
 import type { VariableSummary } from '../sheet/values.ts'
+import { titleOrNone, titleSegments, type Segments } from '../sheet/segments.ts'
 import { BLOCK_CLOSE, CURLY_BRACKETS, EXACT_SETTING, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL, SUB_LIST_MARKER, closesBlock } from '../syntax.ts'
 import { BLOCK_KIND, type Block, type Display, type GroupBlock, type LayoutBlock } from '../sheet/blocks.ts'
 import { NODE_KIND, blockParts, encode, fillValues, isBlockKind, isToken, splitLines, statementNodeOf, statementOf, type SyntaxNode } from '../tree/index.ts'
@@ -133,7 +134,7 @@ export class SheetReader {
       top.itemIndent ??= line.indent
       if (line.indent > top.itemIndent && isList(top) && top.children.length) {
         const sub: LayoutBlock = {
-          kind: BLOCK_KIND.layout, line: line.number, title: '', style: top.style, children: [], nested: true,
+          kind: BLOCK_KIND.layout, line: line.number, style: top.style, children: [], nested: true,
           marker: top.marker && SUB_LIST_MARKER[top.marker],
           indent: top.itemIndent, itemIndent: line.indent,
         }
@@ -206,6 +207,18 @@ export class SheetReader {
       return whole
     })
     return { text: markupText(filled), error }
+  }
+
+  /** A block's text or title as it's drawn (its segments), with its values filled in (withValues), and what's wrong with the first that can't be. */
+  drawnWithValues(written: string): { text: Segments; error?: string } {
+    const { text, error } = this.withValues(written)
+    return { text: titleSegments(text), error }
+  }
+
+  /** A block's title as it's drawn, none if it has none (drawnWithValues). */
+  titleWithValues(written: string): { title?: Segments; error?: string } {
+    const { text, error } = this.drawnWithValues(written)
+    return { title: titleOrNone(text), error }
   }
 
   /** `.hidden`, if the context says it (a block hides what's in it, whatever else it says), for a block opened here. */

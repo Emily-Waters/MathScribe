@@ -5,14 +5,14 @@
 import { BLOCK_KIND, type Block, type CalcBlock, type HeadingBlock, type LatexBlock, type RuleBlock, type TextBlock } from '../../lib/sheet/blocks.ts'
 import { alignedRows } from '../../lib/output/latexKit.ts'
 import { moduleFigureKind, splitInlineMath, type ResultBlock } from '../../lib/engine/index.ts'
-import { BlockMessages, Tex, Title } from './shared.tsx'
+import { BlockMessages, Segments, Tex, Title } from './shared.tsx'
 import { useLineLink } from './context.ts'
 
 /** `# Title`: a section, subsection or bold heading, numbered as in the exports. */
 export function HeadingView({ block }: { block: HeadingBlock }) {
   const link = useLineLink()
   const number = block.number && <span className="doc__heading-number">{block.number}</span>
-  const text = <Title text={block.text} />
+  const text = <Segments of={block.text} />
   // (A value in it that couldn't be worked out is explained under it.)
   const error = <BlockMessages line={block.line} error={block.error} />
   if (block.level === 1) return <><h3 className="doc__heading doc__heading--section" {...link(block.line)}>{number}{text}</h3>{error}</>
@@ -24,8 +24,8 @@ export function HeadingView({ block }: { block: HeadingBlock }) {
 export function TextView({ block }: { block: TextBlock }) {
   const link = useLineLink()
   const text = block.heading
-    ? <p className={`doc__text-heading doc__text-heading--${block.heading}`} {...link(block.line)}><Title text={block.text} bold /></p>
-    : <p className="doc__text" {...link(block.line)}><Title text={block.text} /></p>
+    ? <p className={`doc__text-heading doc__text-heading--${block.heading}`} {...link(block.line)}><Segments of={block.text} bold /></p>
+    : <p className="doc__text" {...link(block.line)}><Segments of={block.text} /></p>
   return (
     <>
       {block.quote ? <blockquote className="doc__quote">{text}</blockquote> : text}

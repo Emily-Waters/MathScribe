@@ -8,7 +8,7 @@ import { columnGrid, columnParts } from './constructs/columns.ts'
 import { DEFAULT_LATEX_OPTIONS, toLatexDocument } from './latex.ts'
 import { docxParts } from './docx.ts'
 import { LAYOUT_SYNTAX } from '../syntax.ts'
-import { sheet } from '../../test/helpers.ts'
+import { sheet, written } from '../../test/helpers.ts'
 
 /** The sheet's first block, a column block. */
 const columnsOf = (source: string) => sheet(source).blocks[0] as LayoutBlock
@@ -70,7 +70,7 @@ describe('columns', () => {
   it('of prose start at two blank lines in a @text block (one starts a paragraph): a text block of its own, untitled', () => {
     const b = columnsOf('@layout.column {\n  @text(Notes) {\n    One\n\n    Two\n\n\n    Three\n  }\n}')
     expect(linesOf(b)).toEqual([[[2], [8]]])
-    expect(b.children.map((c) => (c as LayoutBlock).title)).toEqual(['Notes', ''])
+    expect(b.children.map((c) => written((c as LayoutBlock).title))).toEqual(['Notes', ''])
     expect(b.children.map((c) => (c as LayoutBlock).endLine)).toEqual([7, 9])
   })
 

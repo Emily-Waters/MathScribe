@@ -1,6 +1,6 @@
 /** Comments (`// …`), and values in text (`{{c_Na}}`). */
 import { describe, expect, it } from 'vitest'
-import { lines, sheet } from '../test/helpers.ts'
+import { lines, sheet, written } from '../test/helpers.ts'
 import { collectDiagnostics } from './sheet/sheetIndex.ts'
 import { BLOCK_KIND, isContainer, type Block } from './sheet/blocks.ts'
 import { toLatexDocument, DEFAULT_LATEX_OPTIONS } from './output/latex.ts'
@@ -34,7 +34,7 @@ describe('comments', () => {
 
   it('don’t end a @text block or split its paragraph, even indented less', () => {
     const texts = blocksOf('@text(Discussion) {\n    The first line\n// 1: connect the purpose to the results\n    and the second.\n}', BLOCK_KIND.text)
-    expect(texts.map((t) => t.text)).toEqual(['The first line and the second.'])
+    expect(texts.map((t) => written(t.text))).toEqual(['The first line and the second.'])
   })
 
   it('don’t break up blank lines (two blank lines still leave a gap)', () => {
@@ -47,36 +47,36 @@ describe('values in text', () => {
 
   it('show a value as it is at that point, with its unit and sig figs', () => {
     const [text] = blocksOf(`${data}> The concentration was {{c_Na}}, from {{V.avg}}.`, BLOCK_KIND.text)
-    expect(text.text).toBe('The concentration was $0.4662\\,\\mathrm{mol}/\\mathrm{L}$, from $\\left(27.3 \\pm 0.2\\right)\\,\\mathrm{mL}$.')
+    expect(written(text.text)).toBe('The concentration was $0.4662\\,\\mathrm{mol}/\\mathrm{L}$, from $\\left(27.3 \\pm 0.2\\right)\\,\\mathrm{mL}$.')
   })
 
   it('take settings on the name, and conversions', () => {
     const [text] = blocksOf(`${data}> {{V[1]:3}} or {{V[1] to L}}`, BLOCK_KIND.text)
-    expect(text.text).toBe('$27.6\\,\\mathrm{mL}$ or $0.02755\\,\\mathrm{L}$')
+    expect(written(text.text)).toBe('$27.6\\,\\mathrm{mL}$ or $0.02755\\,\\mathrm{L}$')
   })
 
   it('show how names are drawn with @name(…): display names, statistics, a function’s head, several with commas', () => {
     const data = 'L = [30.8 cm, 35.9 cm]\nmeasured.g:"$g_m$" = 9.815 m/s^2\nsq(g, L):"$T^2$" = 4 * pi^2 * L / g\n'
-    expect(blocksOf(`${data}> {{@name(L)}}, {{@name(sq)}}, {{@name(L.avg)}} and {{@name(measured.g, L)}}.`, BLOCK_KIND.text)[0].text)
+    expect(written(blocksOf(`${data}> {{@name(L)}}, {{@name(sq)}}, {{@name(L.avg)}} and {{@name(measured.g, L)}}.`, BLOCK_KIND.text)[0].text))
       .toBe('$L$, $T^2$, $\\bar{L}$ and $g_m,\\ L$.')
   })
 
   it('show a function, by its name alone, as its definition', () => {
-    expect(blocksOf('f(x) = x^2 + x\n> So {{f}}.', BLOCK_KIND.text)[0].text).toBe('So $f\\left(x\\right) = {x}^{2}+ x$.')
+    expect(written(blocksOf('f(x) = x^2 + x\n> So {{f}}.', BLOCK_KIND.text)[0].text)).toBe('So $f\\left(x\\right) = {x}^{2}+ x$.')
   })
 
   it('work in headings, @text paragraphs and block titles', () => {
-    expect(blocksOf(`${data}## Moles in {{V[1]}}`, BLOCK_KIND.heading)[0].text).toBe('Moles in $27.55\\,\\mathrm{mL}$')
-    expect(blocksOf(`${data}@text(Discussion) {\n    It took {{V[2]}}.\n}`, BLOCK_KIND.text)[0].text).toBe('It took $27.10\\,\\mathrm{mL}$.')
-    expect(blocksOf(`${data}@scope(Flask 1, {{V[1]}}) {\n    x = 1\n}`, BLOCK_KIND.group)[0].title).toBe('Flask 1, $27.55\\,\\mathrm{mL}$')
+    expect(written(blocksOf(`${data}## Moles in {{V[1]}}`, BLOCK_KIND.heading)[0].text)).toBe('Moles in $27.55\\,\\mathrm{mL}$')
+    expect(written(blocksOf(`${data}@text(Discussion) {\n    It took {{V[2]}}.\n}`, BLOCK_KIND.text)[0].text)).toBe('It took $27.10\\,\\mathrm{mL}$.')
+    expect(written(blocksOf(`${data}@scope(Flask 1, {{V[1]}}) {\n    x = 1\n}`, BLOCK_KIND.group)[0].title)).toBe('Flask 1, $27.55\\,\\mathrm{mL}$')
   })
 
   it('are worked out where they are: a later value isn’t seen yet', () => {
     const source = '> early: {{x}}\nx = 3.0 m\n> late: {{x}}'
     const texts = blocksOf(source, BLOCK_KIND.text)
     expect(texts[0].error).toBe('{{x}}: Undefined symbol x')
-    expect(texts[0].text).toBe('early: {{x}}')
-    expect(texts[1].text).toBe('late: $3.0\\,\\mathrm{m}$')
+    expect(written(texts[0].text)).toBe('early: {{x}}')
+    expect(written(texts[1].text)).toBe('late: $3.0\\,\\mathrm{m}$')
     expect(collectDiagnostics(sheet(source).blocks).get(1)?.message).toBe('{{x}}: Undefined symbol x')
   })
 
@@ -86,13 +86,14 @@ describe('values in text', () => {
     expect(blocksOf('@text {\n    within {{diff to percent}}\n}', BLOCK_KIND.text)[0].error).toBe('{{diff to percent}}: Undefined symbol diff')
     expect(lines('x = sqrt * 2')[0].error).toBe('Undefined symbol sqrt')
     // A value of the sheet's own of that name is the one used.
-    expect(blocksOf('diff = 0.25\n> {{diff to percent}}', BLOCK_KIND.text)[0].text).toBe('$25\\,\\%$')
+    expect(written(blocksOf('diff = 0.25\n> {{diff to percent}}', BLOCK_KIND.text)[0].text)).toBe('$25\\,\\%$')
   })
 
   it('go into $…$ maths as its LaTeX, and don’t become variables', () => {
-    expect(blocksOf(`${data}> $V_1 = {{V[1]}}$ and {{V[1]}}`, BLOCK_KIND.text)[0].text).toBe('$V_1 = {27.55\\,\\mathrm{mL}}$ and $27.55\\,\\mathrm{mL}$')
+    expect(written(blocksOf(`${data}> $V_1 = {{V[1]}}$ and {{V[1]}}`, BLOCK_KIND.text)[0].text)).toBe('$V_1 = {27.55\\,\\mathrm{mL}}$ and $27.55\\,\\mathrm{mL}$')
     // (One that can't be worked out stays as typed, and says why.)
-    expect(blocksOf(`${data}> $a = {{q_none}}$`, BLOCK_KIND.text)[0]).toMatchObject({ text: '$a = {{q_none}}$', error: '{{q_none}}: Undefined symbol q_none' })
+    const [unknown] = blocksOf(`${data}> $a = {{q_none}}$`, BLOCK_KIND.text)
+    expect([written(unknown.text), unknown.error]).toEqual(['$a = {{q_none}}$', '{{q_none}}: Undefined symbol q_none'])
     expect(sheet(`${data}> {{V[1]}}`).variables.map((v) => v.name)).not.toContain('inline__value')
   })
 

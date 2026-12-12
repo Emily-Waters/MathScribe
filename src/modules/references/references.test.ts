@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BLOCK_KIND, type CustomBlock } from '../../lib/plugin.ts'
-import type { Block } from '../../lib/sheet/blocks.ts'
-import { sheet } from '../../test/helpers.ts'
+import type { Block, TextBlock } from '../../lib/sheet/blocks.ts'
+import { sheet, written } from '../../test/helpers.ts'
 import { REFERENCES_TYPE, referencesLatex, type ReferencesData } from './block.ts'
 import { REFERENCE_SETTINGS, type Reference } from './entries.ts'
 import { CITATION_STYLES_BY_NAME } from './styles.ts'
@@ -20,7 +20,10 @@ const list = (lines: readonly string[], style?: string) =>
 const ref = (line: string): Reference => REFERENCE_SETTINGS.parse(line).settings
 
 /** The text of the first paragraph a sheet makes, and its error. */
-const firstText = (blocks: readonly Block[]) => blocks.find((b) => b.kind === BLOCK_KIND.text) as { text: string; error?: string }
+function firstText(blocks: readonly Block[]): { text: string; error?: string } {
+  const { text, error } = blocks.find((b) => b.kind === BLOCK_KIND.text) as TextBlock
+  return { text: written(text), error }
+}
 
 const listsOf = (blocks: readonly Block[]) =>
   blocks.filter((b): b is CustomBlock => b.kind === BLOCK_KIND.custom && b.type === REFERENCES_TYPE)

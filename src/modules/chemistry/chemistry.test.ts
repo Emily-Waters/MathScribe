@@ -1,13 +1,13 @@
 /** Chemistry: molarity, species as units, formulas in text, reactions, and display names. */
 import { describe, expect, it } from 'vitest'
-import { last, lines, readable, sheet, value } from '../../test/helpers.ts'
+import { last, lines, readable, sheet, value, written } from '../../test/helpers.ts'
 import { BLOCK_KIND, type Block } from '../../lib/sheet/blocks.ts'
 import { DEFAULT_LATEX_OPTIONS, toLatexDocument } from '../../lib/output/latex.ts'
 import { docxParts } from '../../lib/output/docx.ts'
 import { formulaTex, withFormulas } from './chemistry.ts'
 import { SYMBOL_KIND, collectSymbols } from '../../lib/sheet/sheetIndex.ts'
 
-const blocksOf = (source: string, kind: Block['kind']) => sheet(source).blocks.filter((b) => b.kind === kind)
+const blocksOf = <K extends Block['kind']>(source: string, kind: K) => sheet(source).blocks.filter((b): b is Extract<Block, { kind: K }> => b.kind === kind)
 
 describe('molarity', () => {
   it('is a unit, M (with mM and µM), and leaves MPa as megapascals', () => {
@@ -108,10 +108,10 @@ describe('formulas', () => {
 
   it('work in text and headings, beside values', () => {
     const [text] = blocksOf('c = 0.100 M\n> The {Na^+} concentration was {{c}}.', BLOCK_KIND.text)
-    expect(text).toMatchObject({ text: 'The ${\\ce{Na^+}}$ concentration was $0.100\\,\\mathrm{M}$.' })
-    expect(blocksOf('## Moles of {Mg^2+}', BLOCK_KIND.heading)[0]).toMatchObject({ text: 'Moles of ${\\ce{Mg^2+}}$' })
+    expect(written(text.text)).toBe('The ${\\ce{Na^+}}$ concentration was $0.100\\,\\mathrm{M}$.')
+    expect(written(blocksOf('## Moles of {Mg^2+}', BLOCK_KIND.heading)[0].text)).toBe('Moles of ${\\ce{Mg^2+}}$')
     // A subscript in a heading is still a subscript.
-    expect(blocksOf('## Orbital 2p_{z}', BLOCK_KIND.heading)[0]).toMatchObject({ text: 'Orbital 2p_{z}' })
+    expect(written(blocksOf('## Orbital 2p_{z}', BLOCK_KIND.heading)[0].text)).toBe('Orbital 2p_z')
   })
 
   it('on a line of their own are a reaction, displayed', () => {
@@ -225,9 +225,9 @@ describe('@chem.substance: a substance and its members', () => {
 
   it('is its formula in text', () => {
     const [text] = blocksOf('alum = @chem.substance({KAl(SO4)2*12H2O})\n> Substance: {{alum}}', BLOCK_KIND.text)
-    expect(text).toMatchObject({ text: 'Substance: $\\ce{KAl(SO4)2*12H2O}$' })
+    expect(written(text.text)).toBe('Substance: $\\ce{KAl(SO4)2*12H2O}$')
     // (Its members are still values.)
-    expect(blocksOf(of('H2O', '> {{X.M}}'), BLOCK_KIND.text)[0]).toMatchObject({ text: expect.stringContaining('18.015') })
+    expect(written(blocksOf(of('H2O', '> {{X.M}}'), BLOCK_KIND.text)[0].text)).toContain('18.015')
   })
 
   it('leaves a charge and a state out of the molar mass, but they’re part of the species, as written', () => {
@@ -390,11 +390,11 @@ describe('@chem.reaction: a balanced reaction', () => {
       'r = @chem.reaction(r1 + r2 + r3 + r4)',
     ].join('\n')
     const [text] = blocksOf(`${steps}\n> First {{r1}}, overall {{r}}.`, BLOCK_KIND.text)
-    expect(text).toMatchObject({
-      text: 'First $\\ce{2 Al + 2 KOH + 2 H2O -> 2 KAlO2 + 3 H2}$, overall $\\ce{2 Al + 2 KOH + 22 H2O + 4 H2SO4 -> 3 H2 + 2 KAl(SO4)2*12H2O}$.',
-    })
+    expect(written(text.text)).toBe(
+      'First $\\ce{2 Al + 2 KOH + 2 H2O -> 2 KAlO2 + 3 H2}$, overall $\\ce{2 Al + 2 KOH + 22 H2O + 4 H2SO4 -> 3 H2 + 2 KAl(SO4)2*12H2O}$.',
+    )
     // (A name that isn't a reaction is still worked out as a value.)
-    expect(blocksOf('x = 2\n> {{x}}', BLOCK_KIND.text)[0]).toMatchObject({ text: '$2$' })
+    expect(written(blocksOf('x = 2\n> {{x}}', BLOCK_KIND.text)[0].text)).toBe('$2$')
   })
 
   it('cancels electrons between half-reactions', () => {
@@ -532,7 +532,7 @@ describe('@chem.species: names for species', () => {
 
   it('show in prose as the word, or the formula if declared so', () => {
     const texts = sheet(`${named}> A {dietzeite} sample with {edta}.`).blocks.filter((b) => b.kind === BLOCK_KIND.text)
-    expect(texts.at(-1)).toMatchObject({ text: 'A dietzeite sample with ${\\ce{EDTA^4-}}$.' })
+    expect(written(texts.at(-1)!.text)).toBe('A dietzeite sample with ${\\ce{EDTA^4-}}$.')
   })
 
   it('work in a reaction, whose member is the name', () => {

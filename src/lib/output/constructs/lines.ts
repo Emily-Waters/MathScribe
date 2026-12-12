@@ -4,8 +4,9 @@
  */
 import { BLOCK_KIND, type CalcBlock, type HeadingBlock, type LatexBlock, type RuleBlock, type SpacerBlock, type TextBlock } from '../../sheet/blocks.ts'
 import { moduleFigureKind } from '../../engine/index.ts'
-import { centredEquation, errorComment, gather, headingLine, titleToLatex, type Equation } from '../latexKit.ts'
-import { PARA_BORDER, SPACING, baseProps, equation, fontSizeOf, headingParagraph, picture, titleRuns, type Ctx, type Item } from '../docxKit.ts'
+import { centredEquation, errorComment, gather, headingLine, segmentsToLatex, titleToLatex, type Equation } from '../latexKit.ts'
+import { segmentsText, type Segments } from '../../sheet/segments.ts'
+import { PARA_BORDER, SPACING, baseProps, equation, fontSizeOf, headingParagraph, picture, segmentRuns, type Ctx, type Item } from '../docxKit.ts'
 import { Construct, type LatexOut } from './construct.ts'
 
 /**
@@ -13,19 +14,19 @@ import { Construct, type LatexOut } from './construct.ts'
  * that can't be worked out, kept as typed): the text is still the sheet's, so
  * it stays, and the comment says what's wrong, as a calculation's does.
  */
-const withErrorNoted = (b: { line: number, text: string, error?: string }, latex: string): string =>
-  b.error ? `${errorComment(b.line, b.text, b.error)}\n${latex}` : latex
+const withErrorNoted = (b: { line: number, text: Segments, error?: string }, latex: string): string =>
+  b.error ? `${errorComment(b.line, segmentsText(b.text), b.error)}\n${latex}` : latex
 
 /** `# Title`, `## Title`, `### Title`: a section, a subsection, a bold heading. */
 export class HeadingConstruct extends Construct<HeadingBlock> {
   readonly kind = BLOCK_KIND.heading
 
   latex(b: HeadingBlock, out: LatexOut): string {
-    return withErrorNoted(b, headingLine(b.level, titleToLatex(b.text), out.o.numberSections))
+    return withErrorNoted(b, headingLine(b.level, segmentsToLatex(b.text), out.o.numberSections))
   }
 
   docx(b: HeadingBlock, ctx: Ctx): Item[] {
-    return [headingParagraph(ctx, b.level, titleRuns(b.text), b.number)]
+    return [headingParagraph(ctx, b.level, segmentRuns(b.text), b.number)]
   }
 }
 
@@ -57,7 +58,7 @@ export class TextConstruct extends Construct<TextBlock> {
 
   latex(b: TextBlock): string {
     // (As in a title: a name's subscript, v_0, and `$…$` as maths.)
-    const text = titleToLatex(b.text)
+    const text = segmentsToLatex(b.text)
     if (b.heading) {
       const { latex } = TEXT_HEADINGS[b.heading as TextHeadingLevel]
       return withErrorNoted(b, `\\par\\medskip\\noindent{${latex} ${text}\\par}\\nobreak\\smallskip`)
@@ -69,12 +70,12 @@ export class TextConstruct extends Construct<TextBlock> {
     if (b.heading) {
       const { sizeStep, italic } = TEXT_HEADINGS[b.heading as TextHeadingLevel]
       const size = sizeStep ? fontSizeOf(ctx.o) + sizeStep : undefined
-      return [{ props: { ...baseProps(ctx), keepNext: true, ...SPACING.title }, content: titleRuns(b.text, { bold: true, italic, size }) }]
+      return [{ props: { ...baseProps(ctx), keepNext: true, ...SPACING.title }, content: segmentRuns(b.text, { bold: true, italic, size }) }]
     }
     if (b.quote) {
-      return [{ props: { ...baseProps(ctx), indent: ctx.indent + QUOTE_INDENT, border: PARA_BORDER.left }, content: titleRuns(b.text) }]
+      return [{ props: { ...baseProps(ctx), indent: ctx.indent + QUOTE_INDENT, border: PARA_BORDER.left }, content: segmentRuns(b.text) }]
     }
-    return [{ props: baseProps(ctx), content: titleRuns(b.text) }]
+    return [{ props: baseProps(ctx), content: segmentRuns(b.text) }]
   }
 }
 

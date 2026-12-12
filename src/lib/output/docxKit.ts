@@ -5,7 +5,7 @@
  * of them knows about blocks, so a construct can use them without the export
  * (docx.ts) being involved.
  */
-import { TITLE_SEGMENT, titleSegments } from './textSegments.ts'
+import { TITLE_SEGMENT, titleSegments, type Segments } from '../sheet/segments.ts'
 import { ALIGN, type Align } from './alignment.ts'
 import { HEADING_LEVEL, type CaptionKind, type HeadingLevel } from '../sheet/blocks.ts'
 
@@ -191,12 +191,12 @@ export function run(text: string, f: RunFormat = {}): string {
 export const tab = '<w:r><w:tab/></w:r>'
 
 /**
- * A heading, block title, note or line of text: `2p_z` → 2p with a subscript z,
- * `$…$` as maths (bold, in bold text or bold emphasis), `**…**` and `*…*` bold
- * and italic, and a link blue and underlined, as Word's own are.
+ * A heading, block title, note or line of text, as its segments: `2p_z` → 2p
+ * with a subscript z, `$…$` as maths (bold, in bold text or bold emphasis),
+ * `**…**` and `*…*` bold and italic, and a link blue and underlined, as Word's
+ * own are.
  */
-export function titleRuns(text: string, f: RunFormat = {}): string {
-  const segments = titleSegments(text)
+export function segmentRuns(segments: Segments, f: RunFormat = {}): string {
   const runs = segments.map((s) => {
     const bold = f.bold || s.bold
     const link = s.href !== undefined
@@ -214,6 +214,9 @@ export function titleRuns(text: string, f: RunFormat = {}): string {
   const mathAlone = segments.length > 0 && segments.every((s) => s.kind === TITLE_SEGMENT.math)
   return mathAlone ? `${runs}${run(ZERO_WIDTH_SPACE, f)}` : runs
 }
+
+/** Text not from a sheet's line (a note, a module's words), drawn as its segments are (segmentRuns). */
+export const titleRuns = (text: string, f: RunFormat = {}) => segmentRuns(titleSegments(text), f)
 
 /** Runs that link to an address, as a HYPERLINK field (which needs nothing in the document's relationships). */
 const hyperlink = (href: string, runs: string) =>
@@ -404,8 +407,8 @@ export function titled(ctx: Ctx, title: string, body: (inner: Ctx) => Item[], le
 /** Word's heading styles' names, before their level: Heading1. */
 const HEADING_STYLE = 'Heading'
 /** Title and note of a block, as bold runs. */
-export const heading = (title: string, note?: string) =>
-  [title && titleRuns(title, { bold: true }), note && titleRuns(` — ${note}`, { bold: true })].filter(Boolean).join('')
+export const heading = (title: Segments | undefined, note?: string) =>
+  [title && segmentRuns(title, { bold: true }), note && titleRuns(` — ${note}`, { bold: true })].filter(Boolean).join('')
 
 
 /** A paragraph's place here: its indent, and centred if the block it's in is. */

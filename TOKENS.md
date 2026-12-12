@@ -509,15 +509,9 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       `tokensOf` alone would serve two, too few to earn it.
 - [ ] `[high]` **4. Line kinds, prose markup and values from tokens.**
       - 4b. Prose markup as tokens and nodes (Decisions: "A paragraph is read
-        whole; a label stays on one line"), in parts (4b-i, text's atoms, and
-        4b-ii, a text block's kinds of line and units, are done: see
-        `CHANGELOG.md`):
-        - 4b-iii. Emphasis paired by the parser over a unit (a line, a
-          paragraph), as nodes, by the nesting rules `textSegments.ts` has
-          now; a mark nothing pairs stays text. A unit's lines keep their own
-          tokens (the editor reads a line at a time), so an atom written over
-          a line break, `$a +` ⏎ `b$`, a link's text over two lines, is read
-          here too, over the unit, as the outputs read it from the joined text.
+        whole; a label stays on one line"), in parts (4b-i, text's atoms,
+        4b-ii, a text block's kinds of line and units, and 4b-iii, text read
+        whole with its emphasis as nodes, are done: see `CHANGELOG.md`):
         - 4b-iv. One reader: text read once, by the tree, into segments
           (text, subscripts, maths, each with its emphasis and link), which
           blocks carry to the outputs, so `Title`, LaTeX and Word draw them
@@ -526,7 +520,11 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
           `textSegments.ts`'s own reading goes, and chemistry's
           `withFormulas` reads formula tokens. Block titles' text, `@scope(**a**
           b) {`, read as text too. A subscript in words and a bare address
-          stay in runs, read by the one reader.
+          stay in runs, read by the one reader. Its side-by-side test
+          (`output/emphasis.sideBySide.test.ts`) and the `emphasised` it runs
+          beside go, and so does its one known difference: emphasis no longer
+          pairs across a link's brackets (`*a [b* c](…)`), as in CommonMark.
+          A table's cells (`CONTENT.cells`) are read as text whole too.
       - 4c. Values by context (principle 7): `{{` switches any mode that holds
         text to the expression mode, inline maths and labels in quotes
         included; filling values in walks value nodes, and `VALUE_IN_TEXT`'s

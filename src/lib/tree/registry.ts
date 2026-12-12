@@ -196,6 +196,9 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.openCall]: 'A call whose closing bracket isn’t on its line: what’s called, its (, and its arguments to the end of the line, @table(',
   [NODE_KIND.value]: 'A value in text: its braces, and the expression between them, {{V:4 to mL}}',
   [NODE_KIND.link]: 'A link in text: its text in [ ], then its address in ( ), [the data](https://example.com/run1)',
+  [NODE_KIND.bold]: 'Bold text: its marks, and what’s between them, **heavy**',
+  [NODE_KIND.italic]: 'Italic text: its marks, and what’s between them, *slanted*',
+  [NODE_KIND.overLines]: 'Markup in text written over a line break, in a paragraph read whole: its pieces, and the line break between them, $a + ⏎ b$',
   [NODE_KIND.cell]: 'A cell of a row of cells: its text, read as text, without the spaces around it, 12.3 g in 1 | 12.3 g | pale blue',
   [NODE_KIND.assigned]: 'The name a line assigns, with its settings, before its =: v:3:km/h',
   [NODE_KIND.functionHead]: 'A one-line function’s head, with settings for what it gives back, before its =: f(x, y):3',
@@ -212,7 +215,7 @@ declareTokenKinds(CORE_OWNER, {
   [TOKEN_KIND.marks]: { describes: 'A heading’s #s', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.marker]: { describes: 'A line’s mark: a paragraph’s or a quote’s >, a list’s item’s - or 1., a rule’s ---, displayed maths’ $$', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.maths]: { describes: 'Inline maths in text, $x^2$, dollars and all', category: TOKEN_CATEGORY.text },
-  [TOKEN_KIND.emphasis]: { describes: 'A run of emphasis marks in text, * or **', category: TOKEN_CATEGORY.punctuation },
+  [TOKEN_KIND.emphasis]: { describes: 'Emphasis marks in text, * or **: a run of them on its line; in a statement, a bold or italic node’s', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.escape]: { describes: 'A mark in text written as itself, after a \\: \\*, \\_, \\$', category: TOKEN_CATEGORY.text },
   [TOKEN_KIND.address]: { describes: 'A link’s address: https://example.com/run1', category: TOKEN_CATEGORY.literal },
   [TOKEN_KIND.blockName]: {

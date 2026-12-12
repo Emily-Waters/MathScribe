@@ -198,3 +198,15 @@ const EXPRESSION_CONTENTS: ReadonlySet<Content> = new Set([CONTENT.expression, C
 export const readsExpression = (kind: string): boolean =>
   syntaxes.some(({ syntax }) => syntax.kind === kind && EXPRESSION_CONTENTS.has(syntax.content))
   || [...contexts.values()].some((c) => c.lineKind === kind && EXPRESSION_CONTENTS.has(c.content))
+
+/** The ways of reading a line's content that read it as text (a heading's title too). */
+const TEXT_CONTENTS: ReadonlySet<Content> = new Set([CONTENT.text, CONTENT.heading])
+
+/**
+ * Whether a kind of line says text (prose, a paragraph, a heading), so its
+ * statement reads its text's emphasis into nodes, and a paragraph's lines are
+ * read as one (text.ts): as its syntax, or the context it's a line of, declares.
+ */
+export const readsText = (kind: string): boolean =>
+  syntaxes.some(({ syntax }) => syntax.kind === kind && TEXT_CONTENTS.has(syntax.content))
+  || [...contexts.values()].some((c) => c.lineKind === kind && TEXT_CONTENTS.has(c.content))

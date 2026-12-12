@@ -364,7 +364,7 @@ function markupAt(text: string, pos: number): { parts: Part[]; length: number } 
  * a value node (its braces, and between them the expression's tokens, lexer.ts);
  * and a module's (chemistry's formulas, `{Na^+}`).
  */
-function textTokens(text: string, into: Part[]): void {
+export function textTokens(text: string, into: Part[]): void {
   let plainFrom = 0
   const plainTo = (end: number) => {
     if (end > plainFrom) into.push(token(TOKEN_KIND.text, text.slice(plainFrom, end)))

@@ -513,3 +513,37 @@ describe('a text block’s kinds of line, and its units', () => {
     expect(shape(blockParts(block).body)).toEqual([NODE_KIND.proseLine, NODE_KIND.proseLine, NODE_KIND.proseLine])
   })
 })
+
+describe('text read whole: emphasis as nodes, and markup over a line break', () => {
+  /** A statement's parts as `kind:text` tokens and `kind(…)` nodes, its layout left out. */
+  const said = (parts: readonly Part[]): string => parts
+    .filter((p) => !isToken(p) || (p.t !== TOKEN_KIND.indent && p.t !== TOKEN_KIND.eol && p.t !== TOKEN_KIND.space))
+    .map((p) => (isToken(p) ? `${p.t}:${p.text}` : `${p.kind}(${said(p.parts)})`)).join(' ')
+  /** The first statement of a text block's body, from its lines. */
+  const textStatement = (...lines: string[]) => {
+    const [block] = encode(['@text {', ...lines.map((l) => `    ${l}`), '}'].join('\n')).body
+    return statementNodeOf(blockParts(block).body[0])
+  }
+
+  it('pairs emphasis into bold and italic nodes, a mark nothing pairs text', () => {
+    expect(said(textStatement('a **bold** and *it*').parts)).toBe(
+      'text:a  bold(emphasis:** text:bold emphasis:**) text: and  italic(emphasis:* text:it emphasis:*)')
+    expect(said(textStatement('***both***').parts)).toBe(
+      'bold(emphasis:** italic(emphasis:* text:both emphasis:*) emphasis:**)')
+    expect(said(textStatement('2 * 3 and **a *b**').parts)).toBe('text:2  text:* text: 3 and  bold(emphasis:** text:a  text:* text:b emphasis:**)')
+    // (A link's brackets come first: a mark inside its text pairs only with one inside it.)
+    expect(said(textStatement('*a [b* c](https://x.y)').parts)).toBe(
+      'text:* text:a  link(delimiter:[ text:b text:* text: c delimiter:] delimiter:( address:https://x.y delimiter:))')
+    expect(said(statementNodeOf(encode('# A *heading*').body[0]).parts)).toBe('marks:# text:A  italic(emphasis:* text:heading emphasis:*)')
+  })
+
+  it('reads a paragraph’s lines as one: emphasis and maths over a line break, each line keeping its own tokens', () => {
+    const statement = textStatement('*two $a +', 'b$ lines*')
+    expect(said(statement.parts)).toBe('italic(emphasis:* text:two  overLines(maths:$a + maths:b$) text: lines emphasis:*)')
+    // (Each line as the editor reads it: on its own, its `$` and `*` no pair.)
+    const [first] = statementOf(statement).lines
+    expect(said(first.parts)).toBe('emphasis:* text:two $a +')
+    const source = '@text {\n    > *a quote\n    >   over\n\n    two*\n    [a\n    link](https://x.y)\n}'
+    expect(decode(encode(source))).toBe(source)
+  })
+})

@@ -77,7 +77,7 @@ const emphasisOf = ({ bold, italic, href }: Emphasis): Emphasis =>
 // ---------------------------------------------------------------------------
 
 /** Text or inline maths, in its emphasis. */
-interface Emphasised extends Emphasis {
+export interface Emphasised extends Emphasis {
   math: boolean
   value: string
 }
@@ -105,9 +105,10 @@ const WHITESPACE = regex(src`\s`)
  * Text split into its emphasis and links: each run of marks closes the nearest
  * emphasis still open that it can (the same kind first: `**a *b**` is bold,
  * with a plain `*`), then opens what's left of it; marks nothing matches are
- * plain text. A link's text has emphasis as any text does.
+ * plain text. A link's text has emphasis as any text does. (Exported for the
+ * tree's reading of emphasis to be run beside, emphasis.sideBySide.test.ts, until it's the one: TOKENS.md, 4b-iv.)
  */
-function emphasised(text: string): Emphasised[] {
+export function emphasised(text: string): Emphasised[] {
   const pieces: Piece[] = []
   /** Marks that may yet open emphasis, nearest last. */
   const open: Mark[] = []

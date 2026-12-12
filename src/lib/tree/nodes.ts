@@ -41,7 +41,7 @@ export const isToken = (part: Part): part is Token => 't' in part
  * are no migrations, while MathScribe is a prototype. (Share links hold a
  * sheet's text, not its tree, so they don't depend on the version.)
  */
-export const SCHEMA = { name: 'mathscribe', version: 8 } as const
+export const SCHEMA = { name: 'mathscribe', version: 9 } as const
 
 /** The schema's version as a tree carries it: `mathscribe/3`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`
@@ -81,7 +81,10 @@ export const TOKEN_KIND = {
   marker: 'marker',
   /** Inline maths in text, `$x^2$`, dollars and all. */
   maths: 'maths',
-  /** A run of emphasis marks in text, `*` or `**` (which pair, and how, is read from the text around them). */
+  /**
+   * Emphasis marks in text, `*` or `**`: a run of them on its line; in a
+   * statement, the marks of a bold or italic node (a mark nothing pairs is text).
+   */
   emphasis: 'emphasis',
   /** A mark in text written as itself, after a `\`: `\*`, `\_`, `\$`. */
   escape: 'escape',
@@ -260,6 +263,16 @@ export const NODE_KIND = {
   cell: 'cell',
   /** A link in text, `[the data](https://example.com/run1)`: its text's tokens in `[ ]`, then its address in `( )`. */
   link: 'link',
+  /** Bold text, `**heavy**`: its marks, and what's between them. */
+  bold: 'bold',
+  /** Italic text, `*slanted*`: its marks, and what's between them. */
+  italic: 'italic',
+  /**
+   * A piece of text's markup written over a line break, in a paragraph read
+   * whole (`$a +` ⏎ `b$`): its pieces, each a token of the markup's kind, and
+   * the line break between them (what ends the line, and starts the next).
+   */
+  overLines: 'overLines',
 
   // What a line assigns to, before its `=` (lexer.ts: lexLine).
   /** A name, with its settings: `v:3:km/h`, `n_Na:"Moles of {Na^+}"`. */

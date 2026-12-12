@@ -241,6 +241,37 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4b-iii. Text read whole, its emphasis as nodes** (2026-12-12, from
+      `TOKENS.md`, step 4; the schema's version goes up to 9): Emphasis
+      paired by the parser over a unit (a line, a paragraph), as nodes, by
+      the nesting rules `textSegments.ts` has now; a mark nothing pairs stays
+      text. A unit's lines keep their own tokens (the editor reads a line at a
+      time), so an atom written over a line break, `$a +` ⏎ `b$`, a link's
+      text over two lines, is read here too, over the unit, as the outputs
+      read it from the joined text.
+  Resolved: a statement that says text (`readsText`: a kind whose content is
+  text or a heading's) is read by `tree/text.ts`, as an expression's statement
+  is read into nodes: its lines' text joined as a paragraph's reader joins
+  them (a quote's `>  two` keeping ` two`, comments left out), read into
+  tokens whole, its emphasis paired, then each line break put back in place of
+  its joining space. A token a break falls in is cut there: text is text on
+  each line, and markup (maths, a value's token) is an `overLines` node of
+  its pieces and the break. Marks pair by `textSegments.ts`'s rules, ported
+  (`runMarks`), into `bold` and `italic` nodes around their marks and what's
+  between (`***both***` bold around italic); a mark nothing pairs is a `text`
+  token. Each line keeps its own tokens, a run of marks an `emphasis` token
+  (the editor's), and a statement from JSON has its text's nodes taken out
+  again to find its lines (`unreadText`). Side by side with the outputs'
+  reading (`output/emphasis.sideBySide.test.ts`, kept until 4b-iv): every
+  text statement of the corpus, and edge cases (nesting, `***`, unclosed and
+  spaced marks, escapes, maths and values beside marks, emphasis, maths and a
+  link over line breaks, a comment inside bold, an item and a quote over
+  lines), read to the same pieces in the same emphasis and link, but one,
+  decided: a mark in a link's text pairs only with one in it (as in
+  CommonMark, a link's brackets come first), so `*a [b* c](…)` pairs neither
+  `*`; the outputs still read it the old way until 4b-iv. Outputs unchanged
+  (the golden tests).
+
 - [x] **4b-ii. A text block's kinds of line and units** (2026-12-12, from
       `TOKENS.md`, step 4; the schema's version goes up to 8): A `@text`
       block's lines: their leading marks as tokens (`#`s, `-`, `1.`, `>`,

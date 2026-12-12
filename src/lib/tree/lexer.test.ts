@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { builtinName, builtinPath, builtinPrecision, isToken, NODE_KIND, TOKEN_KIND, type Part, type SyntaxNode } from './nodes.ts'
 import { encode, statementNodeOf, textOf } from './codec.ts'
+import { statementOf } from './statements.ts'
 import { declaredLexRules, declaredParseRules, lexExpression, LEXER_CORE, quantityTailAt } from './lexer.ts'
 import { inUnit, tokensOf } from './tokens.ts'
 import { symbolsIn } from '../engine/core/memberAccess.ts'
@@ -199,7 +200,8 @@ describe('the expression lexer', () => {
   })
 
   it('reads text\'s markup as tokens: a run of emphasis marks, an escaped mark, a link as a node', () => {
-    const line = (text: string) => shape(statementNodeOf(encode(text).body[0]).parts)
+    // (A line's own tokens, as the editor reads them: its statement pairs the marks, text.ts.)
+    const line = (text: string) => shape(statementOf(encode(text).body[0]).lines[0].parts)
     expect(line('> **Bold** and \\*not\\* \\_x')).toBe(
       `${TOKEN_KIND.marker}:> ${TOKEN_KIND.emphasis}:** ${TOKEN_KIND.text}:Bold ${TOKEN_KIND.emphasis}:** ${TOKEN_KIND.text}: and  `
         + `${TOKEN_KIND.escape}:\\* ${TOKEN_KIND.text}:not ${TOKEN_KIND.escape}:\\* ${TOKEN_KIND.text}:  ${TOKEN_KIND.escape}:\\_ ${TOKEN_KIND.text}:x`,

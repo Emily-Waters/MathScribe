@@ -73,7 +73,22 @@ export function lexLine(text: string): readonly Part[] {
   while (end > start && isSpace(parts[end - 1])) end--
   const kind = targetKind(parts.slice(start, end))
   if (!kind) return parts
-  return [...parts.slice(0, start), node(kind, parts.slice(start, end)), ...parts.slice(end)]
+  return [...parts.slice(0, start), targetNode(kind, parts.slice(start, end)), ...parts.slice(end)]
+}
+
+/**
+ * A target, as a node of its kind: what it names (a word, a head's call), then
+ * each of its settings a setting node, its `:` and what's after it up to the
+ * next (`v:3:km/h` → v, `:3`, `:km/h`). (An unpacking's names are its call's.)
+ */
+function targetNode(kind: string, parts: readonly Part[]): SyntaxNode {
+  const [first, ...rest] = parts
+  const settings: Part[][] = []
+  for (const p of rest) {
+    if (isTokenOf(p, TOKEN_KIND.delimiter, SETTING_MARK)) settings.push([p])
+    else settings.at(-1)!.push(p)
+  }
+  return node(kind, [first, ...settings.map((s) => node(NODE_KIND.setting, s))])
 }
 
 // ---------------------------------------------------------------------------
@@ -111,10 +126,14 @@ function splitAt(parts: readonly Part[], delimiter: string): string[] {
   return pieces
 }
 
+/** A target's setting nodes, each as typed without its `:` (`3`, `km/h`, `"Moles"`). */
+const settingsOf = (parts: readonly Part[]): string[] =>
+  parts.flatMap((p) => (!isToken(p) && p.kind === NODE_KIND.setting ? [textOf(p).slice(SETTING_MARK.length)] : []))
+
 /** A target node, read. */
 export function readTarget(target: SyntaxNode): Target {
   const [first, ...rest] = target.parts
-  const settings = rest.length ? splitAt(rest, SETTING_MARK).slice(1) : []
+  const settings = settingsOf(rest)
   if (isToken(first)) return { kind: target.kind, name: first.text, settings }
   // (`f()` has one entry, empty: a function's parameters leave it out; an unpacking says it isn't a name.)
   const entries = splitAt(argumentsOf(first as SyntaxNode), SEPARATOR).map((e) => e.trim())
@@ -233,5 +252,5 @@ export function returnedOf(parts: readonly Part[]): string | undefined {
 /** A name with its settings and nothing else, `theta:3:deg` (one of an unpacking's names), read; undefined if it isn't one. */
 export function assignedOf(text: string): Target | undefined {
   const parts = lexExpression(text)
-  return targetKind(parts) === NODE_KIND.assigned ? readTarget(node(NODE_KIND.assigned, parts)) : undefined
+  return targetKind(parts) === NODE_KIND.assigned ? readTarget(targetNode(NODE_KIND.assigned, parts)) : undefined
 }

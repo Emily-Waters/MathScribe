@@ -551,7 +551,26 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       sheet-wide declaration's (`@c:4`, `parseConstantDeclaration`, read over
       every line's text with `splitNote` before the sheet is read), and a
       layout's and steps' openers' members (`LAYOUT_SYNTAX`, `STEPS_SYNTAX` on
-      the opener's text: its `blockName` is one token, `@list(1).sci`).
+      the opener's text: its `blockName` is one token, `@list(1).sci`). In
+      parts (5a, a target's settings as setting nodes in the tree, is done:
+      see `CHANGELOG.md`):
+      - 5b. `declarationOf` reads a setting node by its shape (a number, a
+        word, a unit node, a string, a call), not its text by regex
+        (`TEMPLATE_USE`, `IS_DIGITS`, a label's quotes): `Target` carries
+        its setting nodes, and so do what's kept of them (a function's
+        `returnSettings`, `nameSeries`'s). Side by side over the corpus and
+        the suite first: the same declaration from both, for every target.
+      - 5c. An unpacking's names as targets of their own in the tree
+        (`@tuple(r:3, theta:deg)`: each an assigned node with its settings),
+        so `parseTupleName` reads nodes, not each name's text lexed again
+        (`assignedOf`).
+      - 5d. A sheet-wide declaration (`@c:4`) read from the tree: the
+        builtin's precision node on a line of its own, not every line's text
+        split by `splitNote` and matched before the sheet is read.
+      - 5e. A block opener's words as nodes: its `blockName` a node of its
+        `@`, its words, their brackets and dots, so `LAYOUT_SYNTAX` and
+        `STEPS_SYNTAX` read the words, not the opener's text by regex (and
+        the editor's hover reads the word, not a path counted in the text).
 - [ ] `[medium]` **6. A module's parts as classes, answering by kind**
       (Declaring a module's parts), in parts:
       - 6a. `TokenKind` and `NodeKind` classes and `EngineModule.parts()`: a

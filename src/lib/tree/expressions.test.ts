@@ -87,7 +87,7 @@ describe('an expression read into nodes', () => {
 
   it('is read into the tree: each statement that says one, its name and = kept before it, half-typed too', () => {
     const statement = (text: string) => shape(statementNodeOf(encode(text).body[0]).parts)
-    expect(statement('m:3 = 2.0 kg * g')).toBe('assigned(m : 3) = binary(quantity(2.0 kg) * g)')
+    expect(statement('m:3 = 2.0 kg * g')).toBe('assigned(m setting(: 3)) = binary(quantity(2.0 kg) * g)')
     expect(statement('m = 2.0 kg +')).toBe('assigned(m) = binary(quantity(2.0 kg) + missing())')
     expect(statement('f(x) = x^2')).toBe('functionHead(call(f ( x ))) = binary(x ^ 2)')
     // (Prose isn't an expression.)

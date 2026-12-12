@@ -209,6 +209,7 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.assigned]: 'The name a line assigns, with its settings, before its =: v:3:km/h',
   [NODE_KIND.functionHead]: 'A one-line function’s head, with settings for what it gives back, before its =: f(x, y):3',
   [NODE_KIND.unpack]: 'The names a tuple is unpacked into, each with its settings, before its =: @tuple(r:3, theta:deg)',
+  [NODE_KIND.setting]: 'One of a name’s or a head’s settings, its : and what’s after it: :3, :km/h, :sci, :"Moles", :massName(H2O)',
 } satisfies Record<(typeof NODE_KIND)[keyof typeof NODE_KIND], string>)
 declareTokenKinds(CORE_OWNER, {
   [TOKEN_KIND.indent]: { describes: 'The spaces and tabs a line starts with', category: TOKEN_CATEGORY.layout },

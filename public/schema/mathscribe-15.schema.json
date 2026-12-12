@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "mathscribe/14",
+  "$id": "mathscribe/15",
   "title": "A MathScribe sheet",
   "description": "A sheet as a tree of nodes: every character of its text is in one token, so joining the tokens in order gives the text exactly.",
   "type": "object",
@@ -11,7 +11,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "mathscribe/14",
+      "const": "mathscribe/15",
       "description": "The schema the tree is written in, by version"
     },
     "body": {
@@ -240,6 +240,9 @@
         },
         {
           "$ref": "#/$defs/node.unpack"
+        },
+        {
+          "$ref": "#/$defs/node.setting"
         },
         {
           "$ref": "#/$defs/node.chem.speciesOpener"
@@ -2307,6 +2310,33 @@
       "properties": {
         "kind": {
           "const": "unpack"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.setting": {
+      "description": "One of a name’s or a head’s settings, its : and what’s after it: :3, :km/h, :sci, :\"Moles\", :massName(H2O) (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "setting"
         },
         "parts": {
           "type": "array",

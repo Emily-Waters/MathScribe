@@ -241,6 +241,19 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **5a. A target's settings as setting nodes** (2026-12-12, from
+      `TOKENS.md`, step 5): `Target.settings` becomes setting nodes (sig
+      figs, a unit, notation, a label, a template, a module's).
+
+  Resolved: the tree holds each of an assigned name's or a function head's
+  settings as a `setting` node, its `:` and what's after it up to the next
+  (`v:3:km/h` → `v`, `:3`, `:km/h`; `:"Moles"`, `:massName(H2O)`, `:ijk`),
+  where they were the target's own tokens (`targetNode`, shapes.ts).
+  `readTarget` takes each setting's text from its node, the same strings as
+  before, so everything that reads them is unchanged, and outputs are too;
+  the schema is 15 (the node kind). Reading the nodes by their shape is
+  5b's.
+
 - [x] **4d. The editor's hovers and suggestions from the tree** (2026-12-12,
       from `TOKENS.md`, step 4): the editor's hovers and suggestions from the
       token under the pointer, read from the whole line's tree, not by

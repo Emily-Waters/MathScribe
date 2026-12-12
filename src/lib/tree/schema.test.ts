@@ -8,7 +8,7 @@ import { CHEM_ID, CHEM_NODE } from '../../modules/chemistry/grammar.ts'
 import { GRAMMAR_CORE } from './grammar.ts'
 import { NODE_KIND, SCHEMA, TOKEN_KIND, encode, introspect, jsonSchema, schemaId, treeProblems } from './index.ts'
 
-/** Where the JSON Schema is published (served with the app: `/schema/mathscribe-14.schema.json`). */
+/** Where the JSON Schema is published (served with the app: `/schema/mathscribe-15.schema.json`). */
 const PUBLISHED = `../../../public/schema/${schemaId(SCHEMA.version).replace('/', '-')}.schema.json`
 
 type Schema = Record<string, unknown>

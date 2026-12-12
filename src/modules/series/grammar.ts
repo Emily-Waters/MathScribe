@@ -114,6 +114,9 @@ export const SERIES_PARTS: readonly ModulePart[] = [
   }),
   new KindExtension({ kind: TOKEN_KIND.delimiter, describes: 'a series spread in place, or the rest of one gathered: ...', lexRules: [SPREAD_RULE] }),
   new KindExtension({ kind: NODE_KIND.unit, describes: 'a unit after a list’s ], which its values share: [1, 2] s', parseRules: [SHARED_UNIT_RULE] }),
+  // (When the sheet is formatted, a series' shared unit, species and uncertainty are written once, after its brackets.)
+  new KindExtension({ kind: NODE_KIND.calc, describes: 'a series tidied: what its values share, written once after its brackets', formatRules: SERIES_FORMAT_RULES }),
+  new KindExtension({ kind: NODE_KIND.constantLine, describes: 'a series constant tidied: what its values share, written once after its brackets', formatRules: SERIES_FORMAT_RULES }),
 ]
 
 export const SERIES_GRAMMAR: ModuleGrammar = {
@@ -125,6 +128,4 @@ export const SERIES_GRAMMAR: ModuleGrammar = {
       opens: { node: SERIES_NODE.table, context: TABLE_CONTEXT, ends: BODY_END.brace },
     },
   ],
-  // (A series' shared unit, species and uncertainty, written once after its brackets when the sheet is formatted.)
-  formatRules: SERIES_FORMAT_RULES,
 }

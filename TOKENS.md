@@ -547,15 +547,8 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         to give: step 6.)
 - [ ] `[medium]` **6. A module's parts as classes, answering by kind**
       (Declaring a module's parts), in parts (6a, `TokenKind` and `NodeKind`
-      classes and `EngineModule.parts()`, and 6b-i and 6b-ii, writing and
-      typesetting as a kind's answers, are done: see `CHANGELOG.md`):
-      - 6b. Answers by kind, each given `base`, as writing and typesetting
-        are (6b-i, 6b-ii): colouring and formatting (`formatRules`). (Sig
-        figs are counted on the maths library's nodes, not the tree's, so
-        they're asked by kind in 7c.) A
-        module's exception to a kind it doesn't own is declared. The core's
-        switches on a module's kind go, and so does what a module repeats of
-        its base's.
+      classes and `EngineModule.parts()`, and 6b, answers by kind, in its
+      parts 6b-i to 6b-iii, are done: see `CHANGELOG.md`):
       - 6c. The other kinds of part as classes: `LineKind` (`syntaxes`,
         `contexts`), `BlockKind`, `FigureKind`, `Setting`, `Unit`,
         `MathsFunction`, `Topic`; `Member`s, `LineForm`s and `LineStep`s listed

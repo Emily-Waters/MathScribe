@@ -241,6 +241,28 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **6b-iii. Colouring and formatting by kind** (2026-12-12, from
+      `TOKENS.md`, step 6b): answers by kind, each given `base`: then sig
+      figs, colouring and formatting (`formatRules`). A module's exception to
+      a kind it doesn't own is declared. The core's switches on a module's
+      kind go, and so does what a module repeats of its base's.
+
+  Resolved: a rule tidying a statement when a sheet is formatted belongs to
+  the kind of statement it tidies (the tree's kinds take `formatRules`, as
+  they take their other rules), and is asked only of that kind's statements:
+  the series' rule, its shared unit, species and uncertainty written once, is
+  its extension of the core's `calc` and `constantLine` (it tidied a series
+  constant in `@constants` too). `ModuleGrammar.formatRules` goes; the
+  listing gives each format rule's kind. Side by side over the suite, the
+  showcase sheets and edge cases (a series in each kind of block and line)
+  first: the same changes. Colouring was already by kind: a module's kind of
+  token is coloured by its declared role (a species as a formula), and the
+  editor has no switch on a module's kind; the series' settings repeat their
+  base's role as their own because the core's `text` has none of its own
+  (prose and headings are coloured by their line). Sig figs move to 7c, as
+  they're counted on the maths library's nodes. With 6b-i and 6b-ii, step 6b
+  is done.
+
 - [x] **6b-ii. Typesetting as a kind's answer** (2026-12-12, from
       `TOKENS.md`, step 6b): answers by kind, each given `base`: then
       typesetting.

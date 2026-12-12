@@ -40,8 +40,8 @@ export interface SchemaListing {
   readonly textRules: readonly RuleListing[]
   /** Modules' rules for kinds they don't own (kinds.ts KindExtension): whose, the kind, and what they add to it. */
   readonly extensions: readonly ExtensionInfo[]
-  /** How a statement is tidied when a sheet is formatted, besides its spacing (format.ts): each module's rule. */
-  readonly formatRules: readonly { readonly owner: string; readonly describes: string }[]
+  /** How a statement is tidied when a sheet is formatted, besides its spacing (format.ts): each module's rule, and the kind of statement it tidies. */
+  readonly formatRules: readonly RuleListing[]
 }
 
 /** A context as the listing has it: plain data, so whether its lines are grouped into units, not how. */

@@ -25,6 +25,11 @@ describe('a module’s kinds as parts', () => {
     expect(parseRules.find((r) => r.owner === 'series' && r.kind === NODE_KIND.unit)).toBeDefined()
   })
 
+  it('lists a rule tidying a kind of statement with that kind (a series, in a calculation or a constant)', () => {
+    const { formatRules } = introspect()
+    expect(formatRules.filter((r) => r.owner === 'series').map((r) => r.kind)).toEqual([NODE_KIND.calc, NODE_KIND.constantLine])
+  })
+
   it('refuses a part that isn’t its owner’s to declare as it is', () => {
     // (A kind of its own: its rules belong to the kind itself.)
     expect(() => declareTreeParts('vectors', [new KindExtension({ kind: 'vectors.vector', describes: 'more' })])).toThrow('its own kind')

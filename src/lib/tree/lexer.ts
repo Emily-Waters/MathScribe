@@ -95,7 +95,7 @@ export interface LexRule {
 }
 
 /** A rule as declared: whose, and the kind it makes (or extends), if it's a module's (kinds.ts). */
-interface Declared<R> {
+export interface Declared<R> {
   readonly owner: string
   readonly rule: R
   readonly kind?: string

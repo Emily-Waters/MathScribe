@@ -30,7 +30,7 @@ import { ASSIGN, INDENT_WIDTH, ROW_SEPARATOR, SEPARATOR, SQUARE_BRACKETS, TERNAR
 import { CONTENT, STATEMENT_BODY, contextInfo, type Content } from './grammar.ts'
 import { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { splitLines, startsClosing, type SourceLine } from './lines.ts'
-import { closesBracket, opensBracket } from './lexer.ts'
+import { closesBracket, listed, opensBracket, type Declared, type RuleListing } from './lexer.ts'
 import { isValueNode } from './text.ts'
 import { splitWithin } from './topLevel.ts'
 import { STRAY_QUOTES } from './shapes.ts'
@@ -47,11 +47,12 @@ export interface TextChange {
 }
 
 /**
- * A module's rule for writing a statement in its tidiest form when a sheet is
- * formatted, before its spacing is: what it says written once rather than on
- * each part (a series' shared unit after its brackets). It must change only how
- * the statement is written, never what it says, and leave a statement it has
- * tidied as it is.
+ * A module's rule for writing a statement of a kind (a kind of line: a
+ * calculation's) in its tidiest form when a sheet is formatted, before its
+ * spacing is: what it says written once rather than on each part (a series'
+ * shared unit after its brackets). It must change only how the statement is
+ * written, never what it says, and leave a statement it has tidied as it is.
+ * It's declared with the kind it tidies (tree/kinds.ts: its `formatRules`).
  */
 export interface FormatRule {
   /** What it tidies, for the schema's listing: `a series' shared unit and uncertainty`. */
@@ -60,23 +61,25 @@ export interface FormatRule {
   changes(statement: SheetStatement): readonly TextChange[]
 }
 
-/** The rules declared, by who declared them. */
-const formatRules: { owner: string; rule: FormatRule }[] = []
+/** The rules declared, by who declared them, each with the kind of statement it tidies. */
+const formatRules: Declared<FormatRule>[] = []
 
-/** Declare rules for tidying statements as a sheet is formatted (see FormatRule). */
-export function declareFormatRules(owner: string, declared: readonly FormatRule[]): void {
-  formatRules.push(...declared.map((rule) => ({ owner, rule })))
+/** Declare rules for tidying statements of a kind as a sheet is formatted (see FormatRule). */
+export function declareFormatRules(owner: string, declared: readonly FormatRule[], kind: string): void {
+  formatRules.push(...declared.map((rule) => ({ owner, rule, kind })))
 }
 
-/** Every format rule declared, with its owner (for the schema's listing). */
-export const declaredFormatRules = () => formatRules.map(({ owner, rule }) => ({ owner, describes: rule.describes }))
+/** Every format rule declared, with its owner and the kind it tidies (for the schema's listing). */
+export const declaredFormatRules = (): RuleListing[] => listed(formatRules)
 
-/** The changes the modules' rules make to a sheet's statements, in order, none overlapping (an overlapping one is left out). */
+/** The changes the modules' rules make to a sheet's statements, each by its kind's rules, in order, none overlapping (an overlapping one is left out). */
 export function rewriteChanges(source: string): TextChange[] {
   if (!formatRules.length) return []
   const changes: TextChange[] = []
   for (const statement of sheetStatements(encode(source).body)) {
-    for (const { rule } of formatRules) {
+    for (const { rule, kind } of formatRules) {
+      // (A rule tidies only its kind's statements.)
+      if (kind !== statement.statement.kind) continue
       const made = [...rule.changes(statement)].sort((a, b) => a.from - b.from)
       if (made.length && !made.some((m) => changes.some((c) => m.from < c.to && c.from < m.to))) {
         changes.push(...made)

@@ -8,6 +8,7 @@
  */
 import { declareLexRules, declareParseRules, type LexRule, type ParseRule } from './lexer.ts'
 import { declareTextRules, type TextRule } from './lines.ts'
+import { declareFormatRules, type FormatRule } from './format.ts'
 import {
   declareExtension, declareNodeKinds, declareTokenKinds, declareTokenRoles, declareValueKinds, isNodeKind, isTokenKind, ownerOf,
   type TokenCategory, type TokenRole,
@@ -21,6 +22,8 @@ export interface KindRules {
   readonly parseRules?: readonly ParseRule[]
   /** Rules reading markup in text (lines.ts): `{Na^+}` in prose. */
   readonly textRules?: readonly TextRule[]
+  /** Rules tidying a statement of it, a kind of line, when a sheet is formatted (format.ts): a calculation's series, its shared unit written once. */
+  readonly formatRules?: readonly FormatRule[]
 }
 
 /** What any kind declares: its name (its owner's id first: `chem.species`, made with ownedKinds), what it is, what it builds on, and its rules. */
@@ -52,6 +55,7 @@ abstract class KindPart implements KindRules {
   readonly lexRules: readonly LexRule[]
   readonly parseRules: readonly ParseRule[]
   readonly textRules: readonly TextRule[]
+  readonly formatRules: readonly FormatRule[]
 
   constructor(declared: KindDeclared) {
     this.kind = declared.kind
@@ -60,6 +64,7 @@ abstract class KindPart implements KindRules {
     this.lexRules = declared.lexRules ?? []
     this.parseRules = declared.parseRules ?? []
     this.textRules = declared.textRules ?? []
+    this.formatRules = declared.formatRules ?? []
   }
 }
 
@@ -96,6 +101,7 @@ export class KindExtension implements KindRules {
   readonly lexRules: readonly LexRule[]
   readonly parseRules: readonly ParseRule[]
   readonly textRules: readonly TextRule[]
+  readonly formatRules: readonly FormatRule[]
 
   constructor(declared: KindRules & { readonly kind: string; readonly describes: string }) {
     this.kind = declared.kind
@@ -103,6 +109,7 @@ export class KindExtension implements KindRules {
     this.lexRules = declared.lexRules ?? []
     this.parseRules = declared.parseRules ?? []
     this.textRules = declared.textRules ?? []
+    this.formatRules = declared.formatRules ?? []
   }
 }
 
@@ -137,5 +144,6 @@ export function declareTreeParts(owner: string, parts: readonly TreePart[]): voi
     if (part.lexRules.length) declareLexRules(owner, part.lexRules, part.kind)
     if (part.parseRules.length) declareParseRules(owner, part.parseRules, part.kind)
     if (part.textRules.length) declareTextRules(owner, part.textRules, part.kind)
+    if (part.formatRules.length) declareFormatRules(owner, part.formatRules, part.kind)
   }
 }

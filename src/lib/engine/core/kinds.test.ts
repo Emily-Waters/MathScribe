@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { EngineModule, kindAnswer, typesetToken, type ModulePart } from './module.ts'
 import { KindExtension, NodeKind, TokenKind, type Typeset } from './kinds.ts'
 import { NODE_KIND } from '../../tree/nodes.ts'
+import { TOKEN_CATEGORY } from '../../tree/registry.ts'
 import { token } from '../../tree/lexer.ts'
 
 /** A token typeset as it's typed, in capitals. */
@@ -38,12 +39,12 @@ class Told extends TokenKind {
 
 class Owner extends EngineModule {
   readonly id = 'owner'
-  readonly told = new Told({ kind: 'owner.told', describes: 'told' })
+  readonly told = new Told({ kind: 'owner.told', describes: 'told', category: TOKEN_CATEGORY.opaque })
 
   override parts(): readonly ModulePart[] {
     return [
-      new Shouted({ kind: 'owner.shouted', describes: 'shouted' }),
-      new Bracketed({ kind: 'owner.bracketed', describes: 'bracketed', base: 'owner.shouted' }),
+      new Shouted({ kind: 'owner.shouted', describes: 'shouted', category: TOKEN_CATEGORY.opaque }),
+      new Bracketed({ kind: 'owner.bracketed', describes: 'bracketed', category: TOKEN_CATEGORY.opaque, base: 'owner.shouted' }),
       new NodeKind({ kind: 'owner.quiet', describes: 'says nothing of its own' }),
       this.told,
     ]
@@ -76,7 +77,7 @@ describe('a kind’s answers', () => {
   })
 
   it('are none’s for a kind that says nothing of its own, or no module’s', () => {
-    expect(kindAnswer('owner.quiet', (part, base) => part.typeset('x', base), () => ({ text: 'none' }), modules)).toEqual({ text: 'none' })
+    expect(kindAnswer<Typeset | undefined>('owner.quiet', (part, base) => part.typeset('x', base), () => ({ text: 'none' }), modules)).toEqual({ text: 'none' })
     expect(typeset(NODE_KIND.quantity, '2 m')).toBeUndefined()
   })
 

@@ -20,7 +20,6 @@ import { CORE_OWNER } from '../../tree/registry.ts'
 import { declareContexts, declareLineSyntaxes, type ContextInfo, type LineSyntax } from '../../tree/grammar.ts'
 import { declareTreeParts } from '../../tree/kinds.ts'
 import { KindExtension, type KindAnswers, type KindPart, type NodeKind, type TokenKind, type Typeset } from './kinds.ts'
-import { declareFormatRules, type FormatRule } from '../../tree/format.ts'
 import type { Part, Token } from '../../tree/nodes.ts'
 import type { TargetSetting } from '../../tree/shapes.ts'
 import { fillTokens } from '../../tree/text.ts'
@@ -323,15 +322,13 @@ export const SETTING_PLACE = { functionResult: 'functionResult', unpacked: 'unpa
 export type SettingPlace = (typeof SETTING_PLACE)[keyof typeof SETTING_PLACE]
 
 /**
- * A module's lines and contexts in a sheet's tree (see tree/): its contexts, its
- * kinds of line, and its rules for tidying a statement. (Its kinds of token and
- * node, with the rules that make them, are parts of it: EngineModule.parts.)
+ * A module's lines and contexts in a sheet's tree (see tree/): its contexts and
+ * its kinds of line. (Its kinds of token and node, with the rules that make and
+ * tidy them, are parts of it: EngineModule.parts.)
  */
 export interface ModuleGrammar {
   readonly contexts?: readonly ContextInfo[]
   readonly syntaxes?: readonly LineSyntax[]
-  /** Its rules for tidying a statement when a sheet is formatted (format.ts): a series' shared unit written once, after its brackets. */
-  readonly formatRules?: readonly FormatRule[]
 }
 
 /** A part a module adds (TOKENS.md, "Declaring a module's parts"): so far, a kind of token or node of its own, or its rules for another's (kinds.ts). */
@@ -769,7 +766,6 @@ export function installModule(module: EngineModule): void {
   if (grammar) {
     declareContexts(grammar.contexts ?? [])
     declareLineSyntaxes(module.id, grammar.syntaxes ?? [])
-    declareFormatRules(module.id, grammar.formatRules ?? [])
   }
 }
 

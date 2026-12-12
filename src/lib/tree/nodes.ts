@@ -41,7 +41,7 @@ export const isToken = (part: Part): part is Token => 't' in part
  * are no migrations, while MathScribe is a prototype. (Share links hold a
  * sheet's text, not its tree, so they don't depend on the version.)
  */
-export const SCHEMA = { name: 'mathscribe', version: 7 } as const
+export const SCHEMA = { name: 'mathscribe', version: 8 } as const
 
 /** The schema's version as a tree carries it: `mathscribe/3`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`
@@ -77,7 +77,7 @@ export const TOKEN_KIND = {
   note: 'note',
   /** A heading's `#`s. */
   marks: 'marks',
-  /** A paragraph's `>`. */
+  /** A line's mark, at its start or end: a paragraph's or a quote's `>`, a list's item's `-` or `1.`, a rule's `---`, displayed maths' `$$`. */
   marker: 'marker',
   /** Inline maths in text, `$x^2$`, dollars and all. */
   maths: 'maths',
@@ -149,8 +149,22 @@ export const NODE_KIND = {
   steps: 'steps',
   /** `@text(Title) {`, `@layout.titlepage {`: prose up to its `}`. */
   proseOpener: 'proseOpener',
-  /** A line of prose in one. */
+  /** A line of prose in one: a paragraph's, or one carrying on a quote's or a list's item. */
   proseLine: 'proseLine',
+  /** `# Method` in a text block: a heading of its own (not numbered). */
+  textHeading: 'textHeading',
+  /** `> what they said` in a text block: a quote's line. */
+  quote: 'quote',
+  /** `- item` in a text block: a bulleted list's item. */
+  bulletItem: 'bulletItem',
+  /** `1. item` in a text block: a numbered list's item. */
+  numberedItem: 'numberedItem',
+  /** `---` in a text block: a rule across the page. */
+  rule: 'rule',
+  /** `$$…` in a text block: displayed maths, on this line, or starting on it. */
+  displayMaths: 'displayMaths',
+  /** `…$$` in a text block: a line ending displayed maths that started on a line before it (elsewhere, a paragraph's line). */
+  displayMathsEnd: 'displayMathsEnd',
   /** A prose block: its opener, its lines, and its `}`. */
   prose: 'prose',
   /** `@latex {`: raw LaTeX up to a `}` on its own. */
@@ -285,8 +299,10 @@ export const builtinName = (builtin: SyntaxNode): string =>
 export const LINE_CONTEXT = {
   /** The sheet, or a `{ }`, `@layout` or function's block in it. */
   sheet: 'sheet',
-  /** A `@text` or `@layout.titlepage` block. */
+  /** A `@text` block: Markdown, its lines grouped into paragraphs, quotes and list items. */
   prose: 'prose',
+  /** A `@layout.titlepage` block: each line one of its own. */
+  titlePage: 'titlePage',
   /** An `@latex { }` block. */
   latex: 'latex',
   /** An `@constants { }` block. */

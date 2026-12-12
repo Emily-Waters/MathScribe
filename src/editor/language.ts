@@ -92,10 +92,17 @@ interface State {
 function saysOf(kind: string, role: string): Says {
   if (role === LINE_ROLE.row) return SAYS.rows
   switch (kind) {
-    case NODE_KIND.heading: return SAYS.heading
+    case NODE_KIND.heading:
+    case NODE_KIND.textHeading: return SAYS.heading
     case NODE_KIND.paragraph:
-    case NODE_KIND.proseLine: return SAYS.prose
-    case NODE_KIND.latexLine: return SAYS.latex
+    case NODE_KIND.proseLine:
+    case NODE_KIND.quote:
+    case NODE_KIND.bulletItem:
+    case NODE_KIND.numberedItem:
+    case NODE_KIND.rule: return SAYS.prose
+    case NODE_KIND.latexLine:
+    case NODE_KIND.displayMaths:
+    case NODE_KIND.displayMathsEnd: return SAYS.latex
     case NODE_KIND.latex:
     case NODE_KIND.latexOpener: return SAYS.latexOpener
     default: return SAYS.expression

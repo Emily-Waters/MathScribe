@@ -10,10 +10,10 @@
  * its text (codec.ts), and later its evaluation.
  */
 import {
-  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, COMMENT_START, EMPHASIS_MARK, ESCAPED_MARKS, LINK_ADDRESS, LINK_TEXT, TEXT_ESCAPE, TEXT_LINK, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, PARAGRAPH_MARK, VALUE_BRACES, VALUE_IN_TEXT, isComment, lit, readNoted, regex, SPACES, src,
+  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, COMMENT_START, EMPHASIS_MARK, ESCAPED_MARKS, LINK_ADDRESS, LINK_TEXT, TEXT_ESCAPE, TEXT_LINK, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, VALUE_BRACES, VALUE_IN_TEXT, isComment, lit, readNoted, regex, SPACES, src,
   type NotedLine, type SplitLine,
 } from '../syntax.ts'
-import { CONTENT, contextInfo, syntaxesIn, type Body, type Content } from './grammar.ts'
+import { CONTENT, contextInfo, syntaxesIn, type Body, type Content, type LineSyntax } from './grammar.ts'
 import { HEADING_MARKS } from './core.ts'
 import { closesBracket, isTokenOf, lexExpression, node, openBrackets, opensBracket, partText, readAfter } from './lexer.ts'
 import { lexLine, lineShape } from './shapes.ts'
@@ -204,7 +204,13 @@ export const statementLinesOf = (node: SyntaxNode): KeptLines | undefined => sta
  * read as a noted line, if it was already; `carried`: for a continuation line,
  * what the lines it carries on carry, lexer.ts carriedParts).
  */
-function contentTokens(content: string, style: Content, into: Part[], noted?: NotedLine, bodyToken?: string, carried?: readonly Part[]): void {
+function contentTokens(content: string, style: Content, into: Part[], noted?: NotedLine, syntax?: LineSyntax, carried?: readonly Part[]): void {
+  // (A line's marks, `> words`, `$$x^2$$`: tokens of their own, around its content.)
+  if (syntax?.mark || syntax?.endMark) {
+    markedTokens(content, syntax, into, (rest) => contentTokens(rest, style, into))
+    return
+  }
+  const bodyToken = syntax?.bodyToken
   if (style === CONTENT.whole) {
     into.push(token(TOKEN_KIND.text, content))
     return
@@ -215,10 +221,6 @@ function contentTokens(content: string, style: Content, into: Part[], noted?: No
   }
   if (style === CONTENT.cells) {
     cellsTokens(content, into)
-    return
-  }
-  if (style === CONTENT.paragraph) {
-    paragraphTokens(content, into)
     return
   }
   if (style === CONTENT.rawOpener) {
@@ -416,13 +418,24 @@ function cellsTokens(content: string, into: Part[]): void {
   cell(content.length)
 }
 
-/** A paragraph, `> words`: its `>`, then its text. */
-function paragraphTokens(content: string, into: Part[]): void {
-  into.push(token(TOKEN_KIND.marker, PARAGRAPH_MARK))
-  const rest = content.slice(PARAGRAPH_MARK.length)
-  const lead = LEADING_SPACE.exec(rest)?.[0] ?? ''
-  if (lead) into.push(token(TOKEN_KIND.space, lead))
-  textTokens(rest.slice(lead.length), into)
+/**
+ * A line with marks, `> words`, `$$x^2$$`: the mark it starts with, the mark
+ * it ends with, each a token of its own with the spaces beside it, and between
+ * them its content, read by `rest` (as its kind reads it, text or whole).
+ */
+function markedTokens(content: string, { mark, endMark }: LineSyntax, into: Part[], rest: (text: string) => void): void {
+  const lead = mark?.exec(content)?.[0] ?? ''
+  if (lead) into.push(token(TOKEN_KIND.marker, lead))
+  let middle = content.slice(lead.length)
+  const end = endMark && middle.endsWith(endMark) ? endMark : ''
+  middle = middle.slice(0, middle.length - end.length)
+  const before = LEADING_SPACE.exec(middle)?.[0] ?? ''
+  const after = middle.length > before.length ? TRAILING_SPACE.exec(middle)?.[0] ?? '' : ''
+  if (before) into.push(token(TOKEN_KIND.space, before))
+  const said = middle.slice(before.length, middle.length - after.length)
+  if (said) rest(said)
+  if (after) into.push(token(TOKEN_KIND.space, after))
+  if (end) into.push(token(TOKEN_KIND.marker, end))
 }
 
 /** A line, read: its node, and what it opens, if anything. */
@@ -460,7 +473,7 @@ function parseLine(line: SourceLine, context: string, carried?: readonly Part[])
     const style = syntax?.content ?? info.content
     if (isNoted(style)) notedOnce()
     const start = parts.length
-    contentTokens(content, style, parts, noted, syntax?.bodyToken, carried)
+    contentTokens(content, style, parts, noted, syntax, carried)
     if (EXPRESSION_CONTENT.has(style)) brackets = openBrackets(parts.slice(start)) || undefined
   }
   if (trailing) parts.push(token(TOKEN_KIND.space, trailing))

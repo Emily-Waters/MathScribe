@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "mathscribe/7",
+  "$id": "mathscribe/8",
   "title": "A MathScribe sheet",
   "description": "A sheet as a tree of nodes: every character of its text is in one token, so joining the tokens in order gives the text exactly.",
   "type": "object",
@@ -11,7 +11,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "mathscribe/7",
+      "const": "mathscribe/8",
       "description": "The schema the tree is written in, by version"
     },
     "body": {
@@ -69,6 +69,27 @@
         },
         {
           "$ref": "#/$defs/node.proseLine"
+        },
+        {
+          "$ref": "#/$defs/node.textHeading"
+        },
+        {
+          "$ref": "#/$defs/node.quote"
+        },
+        {
+          "$ref": "#/$defs/node.bulletItem"
+        },
+        {
+          "$ref": "#/$defs/node.numberedItem"
+        },
+        {
+          "$ref": "#/$defs/node.rule"
+        },
+        {
+          "$ref": "#/$defs/node.displayMaths"
+        },
+        {
+          "$ref": "#/$defs/node.displayMathsEnd"
         },
         {
           "$ref": "#/$defs/node.prose"
@@ -710,7 +731,7 @@
       }
     },
     "node.proseLine": {
-      "description": "A line of prose in a prose block (core)",
+      "description": "A line of prose in a prose block: a paragraph’s, or one carrying on a quote or a list’s item (core)",
       "type": "object",
       "required": [
         "kind",
@@ -720,6 +741,195 @@
       "properties": {
         "kind": {
           "const": "proseLine"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.textHeading": {
+      "description": "A heading in a text block, not numbered: # Method, ## Method (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "textHeading"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.quote": {
+      "description": "A quote’s line in a text block: > what they said (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "quote"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.bulletItem": {
+      "description": "A bulleted list’s item in a text block: - item (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "bulletItem"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.numberedItem": {
+      "description": "A numbered list’s item in a text block: 1. item (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "numberedItem"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.rule": {
+      "description": "A rule across the page in a text block: --- (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "rule"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.displayMaths": {
+      "description": "Displayed maths in a text block, on its line or starting on it: $$x^2$$, $$ (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "displayMaths"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.displayMathsEnd": {
+      "description": "A line ending displayed maths started on a line before it: \\int x dx$$ (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "displayMathsEnd"
         },
         "parts": {
           "type": "array",
@@ -2385,7 +2595,7 @@
       }
     },
     "token.marker": {
-      "description": "A paragraph’s > (core)",
+      "description": "A line’s mark: a paragraph’s or a quote’s >, a list’s item’s - or 1., a rule’s ---, displayed maths’ $$ (core)",
       "type": "object",
       "required": [
         "t",

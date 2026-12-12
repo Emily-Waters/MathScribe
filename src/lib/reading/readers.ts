@@ -331,7 +331,7 @@ class ProseLayoutReader extends NodeReader {
       }
       blanks = 0
       if (!titlePage) {
-        markdown.line(bodyLine)
+        markdown.read(inner)
         continue
       }
       if (!titleSource) {
@@ -378,7 +378,7 @@ function layoutInProse(item: TreeItem, sheet: SheetReader): LayoutBlock {
       markdown.end()
       block.children.push(layoutInProse(inner, sheet))
       markdown = new MarkdownReader(sheet, block.children)
-    } else if (inner.line.trimmed) markdown.line(inner.line)
+    } else if (inner.line.trimmed) markdown.read(inner)
     else markdown.blank()
   }
   markdown.end()

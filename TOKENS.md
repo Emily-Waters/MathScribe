@@ -509,16 +509,15 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       `tokensOf` alone would serve two, too few to earn it.
 - [ ] `[high]` **4. Line kinds, prose markup and values from tokens.**
       - 4b. Prose markup as tokens and nodes (Decisions: "A paragraph is read
-        whole; a label stays on one line"), in parts (4b-i, text's atoms, is
-        done: see `CHANGELOG.md`):
-        - 4b-ii. A `@text` block's lines: their leading marks as tokens
-          (`#`s, `-`, `1.`, `>`, `---`, `$$`), each a kind of line of its
-          own, and a paragraph's lines one unit, read whole, its line breaks
-          tokens inside it. `reading/markdown.ts` reads the kinds and units,
-          not patterns on the text.
+        whole; a label stays on one line"), in parts (4b-i, text's atoms, and
+        4b-ii, a text block's kinds of line and units, are done: see
+        `CHANGELOG.md`):
         - 4b-iii. Emphasis paired by the parser over a unit (a line, a
           paragraph), as nodes, by the nesting rules `textSegments.ts` has
-          now; a mark nothing pairs stays text.
+          now; a mark nothing pairs stays text. A unit's lines keep their own
+          tokens (the editor reads a line at a time), so an atom written over
+          a line break, `$a +` ⏎ `b$`, a link's text over two lines, is read
+          here too, over the unit, as the outputs read it from the joined text.
         - 4b-iv. One reader: text read once, by the tree, into segments
           (text, subscripts, maths, each with its emphasis and link), which
           blocks carry to the outputs, so `Title`, LaTeX and Word draw them

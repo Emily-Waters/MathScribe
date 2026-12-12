@@ -433,9 +433,10 @@ describe('the kinds of line, and the blocks they open', () => {
     expect(column.parts.some((p) => !isToken(p) && p.kind === NODE_KIND.assigned)).toBe(false)
   })
 
-  it('carries on only expressions: not prose or a heading', () => {
+  it('carries on only expressions by their brackets: not prose (whose paragraph is a unit of its own) or a heading', () => {
     expect(shape(encode('@layout.text Notes {\n    see (below\n        more\n}').body)).toEqual([
-      NODE_KIND.prose, `  ${NODE_KIND.proseOpener}`, `  ${NODE_KIND.proseLine}`, `  ${NODE_KIND.proseLine}`, `  ${NODE_KIND.blockCloser}`,
+      NODE_KIND.prose, `  ${NODE_KIND.proseOpener}`, `  ${NODE_KIND.proseLine}`, `    ${NODE_KIND.proseLine}`, `    ${NODE_KIND.proseLine}`,
+      `  ${NODE_KIND.blockCloser}`,
     ])
     expect(shape(encode('# Heading (one\n    x = 1').body)).toEqual([NODE_KIND.heading, NODE_KIND.calc])
   })
@@ -447,5 +448,68 @@ describe('the kinds of line, and the blocks they open', () => {
       CHEM_NODE.speciesLine, CHEM_NODE.reaction,
     ])
     expect(declaredNodeKinds().find((k) => k.kind === CHEM_NODE.species)?.owner).toBe(CHEM_ID)
+  })
+})
+
+describe('a text block’s kinds of line, and its units', () => {
+  /** A text block's body, as its items' kinds (a unit's lines under it), from its lines. */
+  const textShape = (...lines: string[]) => {
+    const [block] = encode(['@text {', ...lines.map((l) => `    ${l}`), '}'].join('\n')).body
+    return shape(blockParts(block).body)
+  }
+  /** A line of a text block's tokens, as `kind:text`, its indentation and ending left out. */
+  const tokensOfLine = (line: string) => {
+    const [block] = encode(`@text {\n    ${line}\n}`).body
+    const [entry] = blockParts(block).body
+    return statementOf(entry).lines[0].parts
+      .filter((p): p is Exclude<Part, SyntaxNode> => isToken(p) && p.t !== TOKEN_KIND.indent && p.t !== TOKEN_KIND.eol)
+      .map((t) => `${t.t}:${t.text}`)
+  }
+
+  it('reads each kind of line by its mark, a token of its own', () => {
+    expect(tokensOfLine('# Method')).toEqual(['marks:#', 'space: ', 'text:Method'])
+    expect(tokensOfLine('> what they said')).toEqual(['marker:>', 'space: ', 'text:what they said'])
+    expect(tokensOfLine('- an item')).toEqual(['marker:-', 'space: ', 'text:an item'])
+    expect(tokensOfLine('12. an item')).toEqual(['marker:12.', 'space: ', 'text:an item'])
+    expect(tokensOfLine('---')).toEqual(['marker:---'])
+    expect(tokensOfLine('$$ F = k x $$')).toEqual(['marker:$$', 'space: ', 'text:F = k x', 'space: ', 'marker:$$'])
+    expect(tokensOfLine('$$')).toEqual(['marker:$$'])
+    expect(tokensOfLine('\\int x dx$$')).toEqual(['text:\\int x dx', 'marker:$$'])
+    // (Not marks: no space after them, or too many `#`s.)
+    expect(textShape('-item', '####### seven', '1.5 kg')).toEqual([`${NODE_KIND.proseLine}`, `  ${NODE_KIND.proseLine}`, `  ${NODE_KIND.proseLine}`, `  ${NODE_KIND.proseLine}`])
+  })
+
+  it('gathers a paragraph’s lines into one unit, up to a blank line or a line of another kind', () => {
+    expect(textShape('one', 'two', '', 'three', '# Heading', 'four')).toEqual([
+      NODE_KIND.proseLine, `  ${NODE_KIND.proseLine}`, `  ${NODE_KIND.proseLine}`, NODE_KIND.blank, NODE_KIND.proseLine,
+      NODE_KIND.textHeading, NODE_KIND.proseLine,
+    ])
+    // (A comment is among its lines, as if it weren't there.)
+    expect(textShape('one', '// a note', 'two')).toEqual([
+      NODE_KIND.proseLine, `  ${NODE_KIND.proseLine}`, `  ${NODE_KIND.comment}`, `  ${NODE_KIND.proseLine}`,
+    ])
+  })
+
+  it('gathers a quote’s lines, and a list’s item’s, with the prose after them', () => {
+    expect(textShape('> one', '> two', 'three', '- item', 'more', '- next', '> quote')).toEqual([
+      NODE_KIND.quote, `  ${NODE_KIND.quote}`, `  ${NODE_KIND.quote}`, `  ${NODE_KIND.proseLine}`,
+      NODE_KIND.bulletItem, `  ${NODE_KIND.bulletItem}`, `  ${NODE_KIND.proseLine}`,
+      NODE_KIND.bulletItem, NODE_KIND.quote,
+    ])
+  })
+
+  it('gathers displayed maths from its $$ to the line ending with $$, blank lines and any kind of line too', () => {
+    expect(textShape('$$', 'a', '', '- b', '$$', 'after')).toEqual([
+      NODE_KIND.displayMaths, `  ${NODE_KIND.displayMaths}`, `  ${NODE_KIND.proseLine}`, `  ${NODE_KIND.blank}`,
+      `  ${NODE_KIND.bulletItem}`, `  ${NODE_KIND.displayMaths}`, NODE_KIND.proseLine,
+    ])
+    expect(textShape('$$a', 'b$$', '$$c$$', '$$d')).toEqual([
+      NODE_KIND.displayMaths, `  ${NODE_KIND.displayMaths}`, `  ${NODE_KIND.displayMathsEnd}`, NODE_KIND.displayMaths, NODE_KIND.displayMaths,
+    ])
+  })
+
+  it('keeps a title page’s lines each a line of its own, read as text', () => {
+    const [block] = encode('@layout.titlepage {\n    Title\n    # not a heading\n    by me\n}').body
+    expect(shape(blockParts(block).body)).toEqual([NODE_KIND.proseLine, NODE_KIND.proseLine, NODE_KIND.proseLine])
   })
 })

@@ -207,6 +207,8 @@ delta y.avg
 
     ### The smallest
     $$v_f = \sqrt{2 a d}$$
+    $$a = \frac{v_f^2}{2 d}
+        = g \sin\theta$$
 
     > A quote, set in with a bar: *friction matters*.
 

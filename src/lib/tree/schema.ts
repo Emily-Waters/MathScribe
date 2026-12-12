@@ -29,7 +29,7 @@ export interface SchemaListing {
   readonly schema: string
   readonly nodeKinds: readonly KindInfo[]
   readonly tokenKinds: readonly KindInfo[]
-  readonly contexts: readonly ContextInfo[]
+  readonly contexts: readonly ContextListing[]
   /** The kinds of line, in the order a line is offered them. */
   readonly lineSyntaxes: readonly SyntaxInfo[]
   /** How an expression is read into tokens (lexer.ts): each rule, whose, in the order it's tried. */
@@ -42,13 +42,16 @@ export interface SchemaListing {
   readonly formatRules: readonly { readonly owner: string; readonly describes: string }[]
 }
 
+/** A context as the listing has it: plain data, so whether its lines are grouped into units, not how. */
+export type ContextListing = Omit<ContextInfo, 'grouping'> & { readonly grouped?: true }
+
 /** Everything the schema declares: its kinds (with what each is and whose), its contexts, its kinds of line, and its lexer's and parser's rules. */
 export function introspect(): SchemaListing {
   return {
     schema: schemaId(SCHEMA.version),
     nodeKinds: declaredNodeKinds(),
     tokenKinds: declaredTokenKinds(),
-    contexts: declaredContexts(),
+    contexts: declaredContexts().map(({ grouping, ...context }) => ({ ...context, ...(grouping ? { grouped: true } : {}) })),
     lineSyntaxes: declaredLineSyntaxes().map(({ owner, kind, contexts, opens }) => ({ owner, kind, contexts, ...(opens ? { opens } : {}) })),
     lexRules: declaredLexRules(),
     parseRules: declaredParseRules(),

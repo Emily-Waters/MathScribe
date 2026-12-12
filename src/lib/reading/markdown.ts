@@ -2,16 +2,16 @@
  * A `@text` block read as Markdown: paragraphs (lines running together
  * until a blank line), headings of its own (`# Method`, not numbered), bulleted
  * and numbered lists (`- item`, `1. item`, nested by indenting), quotes (`> …`),
- * rules (`---`) and displayed maths (`$$…$$`). What's in the text (emphasis,
- * links, `$…$`, `{{values}}`) is read where the text is drawn (output/textSegments.ts).
- * The syntax is in syntax/text.ts.
+ * rules (`---`) and displayed maths (`$$…$$`). The tree tells each kind of line
+ * by its mark, and gathers a paragraph's lines (a quote's, an item's, displayed
+ * maths') into one unit (tree/core.ts): this reads the kinds and units. What's
+ * in the text (emphasis, links, `$…$`, `{{values}}`) is read where the text is
+ * drawn (output/textSegments.ts). The syntax is in syntax/text.ts.
  */
-import {
-  DISPLAY_MATHS_MARK, LAYOUT_STYLE, LIST_MARKER, TEXT_BULLET, TEXT_HEADING, TEXT_HEADING_LEVELS, TEXT_NUMBERED, TEXT_QUOTE, TEXT_RULE,
-  bracesBalance,
-} from '../syntax.ts'
+import { DISPLAY_MATHS_MARK, LAYOUT_STYLE, LIST_MARKER, NUMBERED_MARK, TEXT_HEADING_LEVELS, bracesBalance } from '../syntax.ts'
 import { BLOCK_KIND, type Block, type LatexBlock, type LayoutBlock, type TextBlock } from '../sheet/blocks.ts'
-import type { Line } from './reader.ts'
+import { NODE_KIND, TOKEN_KIND, isToken, rawOf, statementOf, textOf, type Part, type SyntaxNode } from '../tree/index.ts'
+import type { TreeItem } from './reader.ts'
 import type { SheetReader } from './sheetReader.ts'
 
 /** A list being read: its block, how far its items are indented, and whether it's numbered. */
@@ -21,24 +21,44 @@ interface OpenList {
   numbered: boolean
 }
 
-/** A paragraph being read (prose, a quote or a list's item): its block, and its lines so far. */
-interface OpenText {
-  block: TextBlock
-  lines: string[]
+/** Whether a part is a token of a kind. */
+const isTokenKind = (part: Part | undefined, t: string) => !!part && isToken(part) && part.t === t
+
+/** A line's mark at its start, if it has one: a quote's `>`, an item's `-` or `1.`, a heading's `#`s. */
+const markOf = (line: SyntaxNode): Part | undefined =>
+  line.parts.find((p) => isTokenKind(p, TOKEN_KIND.marker) || isTokenKind(p, TOKEN_KIND.marks))
+
+/** What a line says after its mark, trimmed: `> what they said` → what they said. */
+function textAfterMark(line: SyntaxNode): string {
+  const mark = markOf(line)
+  const after = mark ? line.parts.slice(line.parts.indexOf(mark) + 1) : line.parts
+  return after.filter((p) => !isTokenKind(p, TOKEN_KIND.eol)).map(textOf).join('').trim()
 }
 
-/** Displayed maths being read, `$$…$$` over several lines: its block, and its lines so far. */
-interface OpenMaths {
-  block: LatexBlock
-  lines: string[]
+/** What a quote's line says after its `>`: the spaces after it but one kept, `>  two` → ` two`. */
+function quoted(line: SyntaxNode): string {
+  const mark = markOf(line)!
+  const next = line.parts[line.parts.indexOf(mark) + 1]
+  const kept = isTokenKind(next, TOKEN_KIND.space) ? textOf(next!).slice(1) : ''
+  return kept + textAfterMark(line)
 }
 
-/** Reads a text block's lines, one at a time, into its children. */
+/** The kinds of line whose text follows a mark of theirs: an item's, a heading's. */
+const MARKED_TEXT: ReadonlySet<string> = new Set([NODE_KIND.bulletItem, NODE_KIND.numberedItem, NODE_KIND.textHeading])
+
+/** What a unit's line says, as its paragraph's text: after its mark, if its kind has one. */
+function lineText(line: SyntaxNode): string {
+  if (line.kind === NODE_KIND.quote) return quoted(line)
+  return MARKED_TEXT.has(line.kind) ? textAfterMark(line) : rawOf(line).trim()
+}
+
+/** A unit's lines that say something: its comments left out, as if they weren't there. */
+const saidLines = (lines: readonly SyntaxNode[]) => lines.filter((l) => l.kind !== NODE_KIND.comment)
+
+/** Reads a text block's items (lines, and units of lines: tree/core.ts), in order, into its children. */
 export class MarkdownReader {
   private readonly sheet: SheetReader
   private readonly into: Block[]
-  private text: OpenText | undefined
-  private maths: OpenMaths | undefined
   /** The lists open, the outermost first. */
   private lists: OpenList[] = []
 
@@ -48,69 +68,55 @@ export class MarkdownReader {
     this.into = into
   }
 
-  /** A blank line: it ends a paragraph, a quote and a list (displayed maths goes on). */
+  /** A blank line: it ends a list. */
   blank(): void {
-    if (this.maths) return
-    this.endText()
     this.lists = []
   }
 
-  /** A line of the block, not blank. */
-  line({ number, indent, trimmed }: Line): void {
-    if (this.maths) {
-      this.carryOnMaths(trimmed, number)
-      return
-    }
-    if (trimmed.startsWith(DISPLAY_MATHS_MARK)) {
-      this.endAll()
-      this.startMaths(trimmed, number)
-      return
-    }
-    if (TEXT_RULE.test(trimmed)) {
-      this.endAll()
-      this.into.push({ kind: BLOCK_KIND.rule, line: number })
-      return
-    }
-    const heading = TEXT_HEADING.exec(trimmed)?.groups
-    if (heading) {
-      this.endAll()
-      const level = Math.min(heading.marks.length, TEXT_HEADING_LEVELS)
-      this.into.push({ kind: BLOCK_KIND.text, line: number, heading: level, ...this.sheet.withValues(heading.text) })
-      return
-    }
-    const bullet = TEXT_BULLET.exec(trimmed)?.groups
-    const numbered = TEXT_NUMBERED.exec(trimmed)?.groups
-    if (bullet || numbered) {
-      this.item(number, indent, bullet ? bullet.text : numbered!.text, numbered ? Number(numbered.number) : undefined)
-      return
-    }
-    const quote = TEXT_QUOTE.exec(trimmed)?.groups
-    if (quote) {
-      // (A quote carries on over the lines after it that start with > too.)
-      if (!this.text?.block.quote) {
-        this.endAll()
-        this.startText(this.into, number, { quote: true })
+  /** An item of the block, not blank: a line, or a unit of lines, by its kind. */
+  read(item: TreeItem): void {
+    const { node } = item
+    const number = item.line.number
+    const { lines } = statementOf(node)
+    const [first] = lines
+    switch (node.kind) {
+      case NODE_KIND.displayMaths:
+        this.lists = []
+        this.displayMaths(lines, number)
+        return
+      case NODE_KIND.rule:
+        this.lists = []
+        this.into.push({ kind: BLOCK_KIND.rule, line: number })
+        return
+      case NODE_KIND.textHeading: {
+        this.lists = []
+        const level = Math.min(textOf(markOf(first)!).length, TEXT_HEADING_LEVELS)
+        this.into.push({ kind: BLOCK_KIND.text, line: number, heading: level, ...this.sheet.withValues(textAfterMark(first)) })
+        return
       }
-      this.text!.lines.push(quote.text)
-      return
+      case NODE_KIND.bulletItem:
+        this.item(number, item.line.indent, undefined, lines)
+        return
+      case NODE_KIND.numberedItem:
+        this.item(number, item.line.indent, Number(textOf(markOf(first)!).slice(0, -NUMBERED_MARK.length)), lines)
+        return
+      case NODE_KIND.quote:
+        this.lists = []
+        this.text(this.into, number, lines, { quote: true })
+        return
+      default:
+        // (A paragraph: its lines, or one carrying on nothing, a line ending with `$$` with no displayed maths open.)
+        this.text(this.into, number, lines)
     }
-    // Anything else carries on what's open (a paragraph, a quote, a list's item), or starts a paragraph.
-    if (!this.text) this.startText(this.into, number)
-    this.text!.lines.push(trimmed)
   }
 
-  /** The block's end: whatever's still open is finished. */
+  /** The block's end: what's open ends with it. */
   end(): void {
-    this.endAll()
-    if (this.maths) {
-      this.maths.block.error = `Displayed maths starting ${DISPLAY_MATHS_MARK} is missing its closing ${DISPLAY_MATHS_MARK}.`
-      this.endMaths()
-    }
+    this.lists = []
   }
 
   /** A list's item, at an indentation: in the list open there, or a list of its own (nested in the item before it, if indented further). */
-  private item(line: number, indent: number, text: string, number: number | undefined): void {
-    this.endText()
+  private item(line: number, indent: number, number: number | undefined, lines: readonly SyntaxNode[]): void {
     const numbered = number !== undefined
     // Lists indented further than this item end with it.
     while (this.lists.length && this.lists.at(-1)!.indent > indent) this.lists.pop()
@@ -131,56 +137,31 @@ export class MarkdownReader {
       list = { block, indent, numbered }
       this.lists.push(list)
     }
-    this.startText(list.block.children, line)
-    this.text!.lines.push(text)
+    this.text(list.block.children, line, lines)
   }
 
-  /** Start a paragraph (or a quote, or an item) in `into`. */
-  private startText(into: Block[], line: number, fields: Partial<TextBlock> = {}): void {
-    this.endText()
+  /** A paragraph (or a quote, or an item) in `into`: its lines run together, with `{{values}}` in it worked out. */
+  private text(into: Block[], line: number, lines: readonly SyntaxNode[], fields: Partial<TextBlock> = {}): void {
+    const text = saidLines(lines).map(lineText).join(' ')
     const block: TextBlock = { kind: BLOCK_KIND.text, line, text: '', ...fields }
-    into.push(block)
-    this.text = { block, lines: [] }
+    into.push(Object.assign(block, this.sheet.withValues(text)))
   }
 
-  /** Finish the paragraph open: its lines run together, with `{{values}}` in it worked out. */
-  private endText(): void {
-    if (!this.text) return
-    Object.assign(this.text.block, this.sheet.withValues(this.text.lines.join(' ')))
-    this.text = undefined
-  }
-
-  /** Finish everything open but displayed maths. */
-  private endAll(): void {
-    this.endText()
-    this.lists = []
-  }
-
-  /** `$$…`: displayed maths, finished on this line if it ends with `$$` too. */
-  private startMaths(trimmed: string, line: number): void {
+  /** `$$…$$`: displayed maths, its lines from its `$$` to the one ending with `$$`, and whether its braces balance. */
+  private displayMaths(lines: readonly SyntaxNode[], line: number): void {
     const block: LatexBlock = { kind: BLOCK_KIND.latex, line, latex: '' }
     this.into.push(block)
-    this.maths = { block, lines: [] }
-    this.carryOnMaths(trimmed.slice(DISPLAY_MATHS_MARK.length), line)
-  }
-
-  /** A line of displayed maths: the last, if it ends with `$$`. */
-  private carryOnMaths(text: string, line: number): void {
-    const maths = this.maths!
-    const closes = text.endsWith(DISPLAY_MATHS_MARK)
-    const latex = (closes ? text.slice(0, -DISPLAY_MATHS_MARK.length) : text).trim()
-    if (latex) maths.lines.push(latex)
-    if (!closes) return
-    if (line > maths.block.line) maths.block.endLine = line
-    this.endMaths()
-  }
-
-  /** Finish the displayed maths: its lines, and whether its braces balance. */
-  private endMaths(): void {
-    const { block, lines } = this.maths!
-    block.latex = lines.join('\n')
-    if (!block.error && !block.latex) block.error = `Displayed maths has nothing between its ${DISPLAY_MATHS_MARK} marks.`
-    else if (!block.error && !bracesBalance(block.latex)) block.error = 'Displayed maths has a { without its } (or a } without its {).'
-    this.maths = undefined
+    const last = lines.length - 1
+    const texts = lines.map((l) => (l.kind === NODE_KIND.comment ? '' : rawOf(l).trim()))
+    texts[0] = texts[0].slice(DISPLAY_MATHS_MARK.length)
+    const closes = texts[last].endsWith(DISPLAY_MATHS_MARK)
+    if (closes) texts[last] = texts[last].slice(0, -DISPLAY_MATHS_MARK.length)
+    block.latex = texts.map((t) => t.trim()).filter((t) => t).join('\n')
+    if (!closes) block.error = `Displayed maths starting ${DISPLAY_MATHS_MARK} is missing its closing ${DISPLAY_MATHS_MARK}.`
+    else {
+      if (last > 0) block.endLine = line + last
+      if (!block.latex) block.error = `Displayed maths has nothing between its ${DISPLAY_MATHS_MARK} marks.`
+      else if (!bracesBalance(block.latex)) block.error = 'Displayed maths has a { without its } (or a } without its {).'
+    }
   }
 }

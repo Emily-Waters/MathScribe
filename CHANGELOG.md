@@ -241,6 +241,39 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4b-ii. A text block's kinds of line and units** (2026-12-12, from
+      `TOKENS.md`, step 4; the schema's version goes up to 8): A `@text`
+      block's lines: their leading marks as tokens (`#`s, `-`, `1.`, `>`,
+      `---`, `$$`), each a kind of line of its own, and a paragraph's lines
+      one unit, read whole, its line breaks tokens inside it.
+      `reading/markdown.ts` reads the kinds and units, not patterns on the text.
+  Resolved: in a text block (its own context, `prose`; a title page's lines
+  are a context of their own, `titlePage`, each a line of prose, as they were
+  read), a line is a `textHeading`, `quote`, `bulletItem`, `numberedItem`,
+  `rule`, `displayMaths` or `displayMathsEnd` (`…$$`), told by the patterns
+  `syntax/text.ts` had, its mark a `marker` token (a heading's `#`s `marks`).
+  A kind of line declares its marks (`LineSyntax.mark`, `endMark`), read
+  around its content (`markedTokens`, lines.ts): the sheet's `> paragraph` is
+  one too, so `CONTENT.paragraph` is gone. A context can group its lines into
+  units (`ContextInfo.grouping`): a text block's are a paragraph's lines up to
+  a blank line or a line of another kind, a quote's `>` lines and the prose
+  after them, a list's item and the prose after it, and displayed maths from
+  its `$$` to the line ending with `$$`, blank lines too; a comment is among
+  them. The codec gathers a unit's lines into one entry, a statement over its
+  lines as a continued line's is (a one-line unit is a line's entry, shared
+  as before); the editor still reads a line at a time, each line's tokens its
+  own. `MarkdownReader` reads each item by its kind, a unit's lines from its
+  statement, with no state but the lists open. In the editor, a text block's
+  heading is coloured as a heading and its marks as marks. Side by side
+  first: every corpus sheet and a sheet of edge cases (`>  two spaces`, `>`
+  alone, comments in paragraphs and maths, blank lines and `- c$$` in
+  displayed maths, `$$$$`, unclosed maths, nested and renumbered lists,
+  `#######`, `- - -`, a title page with `#` and `>`, two blank lines in
+  columns, a layout inside a text block) read to the same blocks. An atom
+  over a line break, `$a +` ⏎ `b$`, is still read from the joined text by the
+  outputs; reading it over the unit is 4b-iii's (TOKENS.md). The showcase has
+  displayed maths over two lines.
+
 - [x] **4b-i. Text's atoms** (2026-12-11, from `TOKENS.md`, step 4; the
       schema's version goes up to 7): Text's atoms: a run of emphasis marks (`*`, `**`) a token;
       an escape, `\*`, `\_`, `\$`, a token (`\$` new: a plain dollar, so

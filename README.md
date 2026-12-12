@@ -491,7 +491,7 @@ renamed, change it there too.
   says one (`readStatement`, as the grammar declares: `readsExpression`);
   `check.ts`: checking a tree from elsewhere;
   `schema.ts`: everything declared, listed (`introspect`) and as a JSON Schema
-  (`jsonSchema`), published at `public/schema/mathscribe-7.schema.json` (a tree
+  (`jsonSchema`), published at `public/schema/mathscribe-8.schema.json` (a tree
   is read only in the current schema: no migrations)
 - `src/lib/language/`: MathScribe's language described once, from which what
   reads it and what documents it are made. `tree.ts`: the language tree, its

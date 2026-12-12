@@ -11,12 +11,14 @@
  * entry is one thing a body says: its indentation, its statement, and the
  * spaces, note and line ending after it. A statement is a node of its line's
  * kind holding what the line says; for one carried over several lines while its
- * brackets are open, of its first line's kind, holding all its lines' parts in
- * order, the indentation and line endings inside it among them. It's built from
+ * brackets are open, or a unit of lines in a context that groups them (a text
+ * block's paragraph: grammar.ts LineGrouping), of its first line's kind,
+ * holding all its lines' parts in order, the indentation and line endings
+ * inside it among them. It's built from
  * the sheet's lines read one at a time (stream.ts), as the editor reads them,
  * each line's read cached: only the grouping is done here.
  */
-import { STATEMENT_BODY, contextInfo, readsExpression } from './grammar.ts'
+import { STATEMENT_BODY, contextInfo, readsExpression, type LineGrouping } from './grammar.ts'
 import { readStatement } from './expressions.ts'
 import { CURRENT_SCHEMA, NODE_KIND, TOKEN_KIND, isToken, type Part, type SheetTree, type SyntaxNode } from './nodes.ts'
 import { AFTER_SAID, keepStatementLines, splitLines } from './lines.ts'
@@ -32,6 +34,8 @@ interface Builder {
   readonly kind?: string
   readonly parts: Part[]
   rows?: { kind: string; text: string }
+  /** A unit of lines being gathered (a paragraph's, in a text block), and how its context groups them. */
+  unit?: { lines: SyntaxNode[]; grouping: LineGrouping }
   readonly head?: SyntaxNode
   closer?: SyntaxNode
 }
@@ -44,6 +48,7 @@ export function encode(source: string): SheetTree {
   const finish = () => {
     const builder = open.pop()!
     flushRows(builder)
+    flushUnit(builder)
     open.at(-1)!.parts.push(builder.kind === STATEMENT_BODY ? entryOf(builder.parts as SyntaxNode[], true) : blockOf(builder))
   }
   for (const line of splitLines(source)) {
@@ -55,8 +60,11 @@ export function encode(source: string): SheetTree {
       // (Rows are gathered into one node: its text is theirs, one token.)
       top.rows ??= { kind: contextInfo(step.context).lineKind, text: '' }
       top.rows.text += textOf(step.node)
+    } else if (step.role === LINE_ROLE.line && top.kind !== STATEMENT_BODY && grouped(top, step.node, contextInfo(step.context).grouping)) {
+      // (A line of a unit, a paragraph's: gathered with the unit's other lines, as one entry.)
     } else {
       flushRows(top)
+      flushUnit(top)
       // A block's opener is its head, and its closer its closer, each an entry; a line, an entry of its body.
       // (A statement's lines stay lines, until they're one entry: its opener the first, its closing line the last.)
       if (step.role === LINE_ROLE.opener) {
@@ -72,6 +80,7 @@ export function encode(source: string): SheetTree {
   // Bodies still open at the end (not closed, or running to it).
   while (open.length > 1) finish()
   flushRows(open[0])
+  flushUnit(open[0])
   return { schema: CURRENT_SCHEMA, body: open[0].parts as SyntaxNode[] }
 }
 
@@ -139,6 +148,33 @@ export interface BlockParts {
 export function blockParts(block: SyntaxNode): BlockParts {
   const [head, body, closer] = block.parts as readonly SyntaxNode[]
   return { head, body: body.parts as readonly SyntaxNode[], closer }
+}
+
+/**
+ * Whether a line is gathered into a unit, in a context whose lines are grouped
+ * (a text block's paragraphs): it carries on the unit open, or starts one (the
+ * unit open before it, if any, done).
+ */
+function grouped(builder: Builder, line: SyntaxNode, grouping: LineGrouping | undefined): boolean {
+  if (!grouping) return false
+  const { unit } = builder
+  if (unit && unit.grouping === grouping && grouping.carriesOn(unit.lines, line)) {
+    unit.lines.push(line)
+    return true
+  }
+  flushRows(builder)
+  flushUnit(builder)
+  if (!grouping.starts(line)) return false
+  builder.unit = { lines: [line], grouping }
+  return true
+}
+
+/** A unit gathered in a node being built, as one entry in its parts: a line's own, or one statement of its lines. */
+function flushUnit(builder: Builder): void {
+  if (!builder.unit) return
+  const { lines } = builder.unit
+  builder.parts.push(lines.length === 1 ? entryOfLine(lines[0]) : entryOf(lines, true))
+  builder.unit = undefined
 }
 
 /** Rows gathered in a node being built, as one node in its parts. */

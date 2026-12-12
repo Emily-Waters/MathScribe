@@ -13,7 +13,7 @@
  * itself and the lines of its body, up to where the body ends.
  */
 import type { NotedLine } from '../syntax.ts'
-import { LINE_CONTEXT } from './nodes.ts'
+import { LINE_CONTEXT, type SyntaxNode } from './nodes.ts'
 
 /** A line split into what it says and its note (as syntax/notes.ts reads it): what a syntax needs of it. */
 export type { NotedLine }
@@ -58,8 +58,6 @@ export const CONTENT = {
    * and values): a typed table's row, `1 | {{m_1}} | pale blue`.
    */
   cells: 'cells',
-  /** A paragraph's `>`, then its text, as `text` (`> The mass is {{m}}.`). */
-  paragraph: 'paragraph',
   /** A heading's `#`s, then its title (all of it: a `#` in a title is the title's; values in it as in `text`). */
   heading: 'heading',
   /** A block's opener: its `@` name if it has one, its title and its `{`, then its note (`@layout.list Steps {  // to do`, `Forces {`). */
@@ -114,6 +112,21 @@ export interface LineSyntax {
   readonly opens?: Body
   /** The kind of token what it says is, before its note, if not `body` (a reaction's: a formula). */
   readonly bodyToken?: string
+  /** The mark it starts with, a token of its own before its content (`>` of `> The mass is {{m}}.`, `-` of `- item`). */
+  readonly mark?: RegExp
+  /** The mark it can end with, a token of its own after its content (displayed maths' `$$`). */
+  readonly endMark?: string
+}
+
+/**
+ * How a context's lines are grouped into units, each one statement over its
+ * lines (codec.ts): a paragraph's lines in a text block, read as one.
+ */
+export interface LineGrouping {
+  /** Whether a line starts a unit (a line that doesn't is an entry of its own). */
+  starts(line: SyntaxNode): boolean
+  /** Whether a line carries on a unit, given its lines so far (one that doesn't ends it). */
+  carriesOn(unit: readonly SyntaxNode[], line: SyntaxNode): boolean
 }
 
 /** A context: what a line is inside, and what its lines are when no syntax of it matches. */
@@ -124,6 +137,8 @@ export interface ContextInfo {
   readonly content: Content
   /** Whether its lines are kept as one block of text rather than a node each (imported data's rows). */
   readonly raw?: boolean
+  /** How its lines are grouped into units, if they are (a text block's paragraphs). */
+  readonly grouping?: LineGrouping
 }
 
 /** The syntaxes declared, in the order a line is offered them, by who declared them (the core's last). */

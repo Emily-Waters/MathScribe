@@ -158,6 +158,20 @@ export const TEXT_NUMBERED = regex(src`^${named('number', src`\d+`)}${lit(NUMBER
 /** Displayed maths in a text block: `$$…$$`, over one line or several, on lines of its own. */
 export const DISPLAY_MATHS_MARK = '$$'
 
+/**
+ * The mark each kind of line in a text block starts with, read as a token of
+ * its own (the tree's `marker`): a quote's `>`, a bulleted item's `-`, a
+ * numbered one's `1.`, a rule's `---`, displayed maths' `$$`. (Which kind a
+ * line is, is told by the patterns above.)
+ */
+export const TEXT_LEADING_MARK = {
+  quote: regex(src`^${lit(TEXT_QUOTE_MARK)}`),
+  bullet: regex(src`^${lit(BULLET_MARK)}`),
+  numbered: regex(src`^\d+${lit(NUMBERED_MARK)}`),
+  rule: regex(src`^${lit(RULE_MARK)}+`),
+  displayMaths: regex(src`^${lit(DISPLAY_MATHS_MARK)}`),
+} as const
+
 /** A value in text's braces, as typed: `{{c_Na}}`. */
 export const VALUE_BRACES = { open: BRACE_OPEN.repeat(2), close: BRACE_CLOSE.repeat(2) } as const
 
@@ -177,6 +191,9 @@ export const CELL_SEPARATOR = '|'
 
 /** What starts a paragraph of prose: `> The block slides down the ramp.` */
 export const PARAGRAPH_MARK = '>'
+
+/** A paragraph's mark at the start of its line, read as a token of its own. */
+export const PARAGRAPH_LEADING_MARK = regex(src`^${lit(PARAGRAPH_MARK)}`)
 
 /** What starts and ends inline maths in text. */
 export const MATHS_MARK = '$'

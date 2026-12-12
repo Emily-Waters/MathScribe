@@ -174,8 +174,8 @@ const inContext = (doc: DocLines, n: number, context: string) => {
   return step.context === context && step.role !== LINE_ROLE.closer
 }
 
-/** Whether line `n` is prose inside a `@text { }` block (for the editor's suggestions, which stay quiet in prose). */
-export const inTextBlock = (doc: DocLines, n: number) => inContext(doc, n, LINE_CONTEXT.prose)
+/** Whether line `n` is prose inside a `@text { }` block or on a title page (for the editor's suggestions, which stay quiet in prose). */
+export const inTextBlock = (doc: DocLines, n: number) => inContext(doc, n, LINE_CONTEXT.prose) || inContext(doc, n, LINE_CONTEXT.titlePage)
 
 /** Whether line `n` is LaTeX inside an `@latex { }` block. */
 export const inLatexBlock = (doc: DocLines, n: number) => inContext(doc, n, LINE_CONTEXT.latex)

@@ -118,7 +118,8 @@ export { SIDE, needsBrackets } from './engine/core/products.ts'
 export { attachUnit, isLitCall, isUnitCall, numberTex, symbolTex, unitCallText, unitTex, withSubscriptTex } from './engine/core/tex.ts'
 // (nestBrackets: an equation's grouping brackets by how deep they go, as every line's are, for LaTeX a module builds itself.)
 export { nestBrackets } from './maths/brackets.ts'
-export { outsideMaths } from './engine/core/text.ts'
+// (Text not from a sheet's line, read as a line's text is: its inline maths, a module's tokens in it (fillTextTokens), a display name's subscripts (wordPieces).)
+export { fillTextTokens, outsideMaths, wordPieces } from './tree/text.ts'
 // A module's own kinds of block: a construct for the exports, and a view for the Rendered tab.
 // (And of figure, a drawing above a line's equation: ModuleFigureKind, from the engine.)
 export { Construct, type DocxOut, type LatexOut } from './output/constructs/construct.ts'

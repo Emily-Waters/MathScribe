@@ -4,8 +4,7 @@
  */
 import { BLOCK_KIND, type Block, type CalcBlock, type HeadingBlock, type LatexBlock, type RuleBlock, type TextBlock } from '../../lib/sheet/blocks.ts'
 import { alignedRows } from '../../lib/output/latexKit.ts'
-import { splitInlineMath } from '../../lib/syntax.ts'
-import { moduleFigureKind, type ResultBlock } from '../../lib/engine/index.ts'
+import { moduleFigureKind, splitInlineMath, type ResultBlock } from '../../lib/engine/index.ts'
 import { BlockMessages, Tex, Title } from './shared.tsx'
 import { useLineLink } from './context.ts'
 

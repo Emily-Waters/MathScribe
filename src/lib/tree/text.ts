@@ -13,7 +13,7 @@
  *                              its statement      `>`, ` `, `The `, italic[`*`, `ramp`, `*`],
  *                                                 ` is `, overLines[`$\mu_k`, ⏎, `>`, ` `, `\approx 0.05$`], `.`
  */
-import { EMPHASIS_MARK, EMPHASIS_MARKS, MOST_EMPHASIS_MARKS, regex, src } from '../syntax.ts'
+import { EMPHASIS_MARK, EMPHASIS_MARKS, MATHS_MARK, MOST_EMPHASIS_MARKS, SUBSCRIPT, regex, src, subscriptOf } from '../syntax.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { node, partText } from './lexer.ts'
 import { textTokens } from './lines.ts'
@@ -173,9 +173,92 @@ function withBreaks(parts: readonly Part[], start: number, breaks: readonly Brea
  * line or not (a note, a plot's label).
  */
 export function readTextParts(text: string): Part[] {
+  return pairEmphasis(textParts(text), text)
+}
+
+/** Some text's tokens as the tree reads text, its emphasis not paired (what's between marks is the same either way). */
+function textParts(text: string): Part[] {
   const parts: Part[] = []
   textTokens(text, parts)
-  return pairEmphasis(parts, text)
+  return parts
+}
+
+/** A piece of text: inline maths (without its dollars) or the plain text between. */
+export interface MathsPiece {
+  readonly math: boolean
+  readonly value: string
+}
+
+/**
+ * Text split into its inline maths, `$…$` (without the dollars), and the text
+ * between, where the tree reads maths in text (so `\$` is a plain dollar, and a
+ * dollar in a value, `{{…}}`, is the value's). Text not from a sheet's line
+ * (an info line, a text value, a display name) is read as a line's text is.
+ */
+export function splitInlineMath(text: string): MathsPiece[] {
+  const out: MathsPiece[] = []
+  let plain = ''
+  for (const p of textParts(text)) {
+    if (!isMaths(p)) {
+      plain += partText(p)
+      continue
+    }
+    if (plain) out.push({ math: false, value: plain })
+    plain = ''
+    out.push({ math: true, value: p.text.slice(MATHS_MARK.length, -MATHS_MARK.length) })
+  }
+  if (plain) out.push({ math: false, value: plain })
+  return out
+}
+
+/** Whether a part is inline maths. */
+const isMaths = (p: Part): p is Token => isToken(p) && p.t === TOKEN_KIND.maths
+
+/** Text with `fix` made to each part outside its inline maths (the maths left as it is), as splitInlineMath reads it. */
+export const outsideMaths = (text: string, fix: (part: string) => string): string =>
+  splitInlineMath(text).map((p) => (p.math ? `${MATHS_MARK}${p.value}${MATHS_MARK}` : fix(p.value))).join('')
+
+/**
+ * Text with each token of a kind in it (a module's, as its text rule reads it:
+ * a formula, `{Na^+}`, a citation, `@cite[1]`) as `fill` makes it; the rest as
+ * it is. Only what the tree reads as that token is filled: not in inline maths,
+ * a value, a subscript's braces or an address.
+ */
+export function fillTextTokens(text: string, kind: string, fill: (typed: string) => string): string {
+  return textParts(text).map((p) => (isToken(p) && p.t === kind ? fill(p.text) : partText(p))).join('')
+}
+
+/** A piece of words: a subscript (as typed after its `_`, without braces), or the text between. */
+export interface WordPiece {
+  readonly sub: boolean
+  readonly value: string
+}
+
+/**
+ * Words (a display name's, a plot's label) as their text and subscripts, as the
+ * tree reads text: `Mass of m_ball` → `Mass of m`, then `ball` lowered;
+ * `F_net_x` → `F`, `net`, `x` (each subscript after the one before, as its own
+ * piece). A subscript in a link's words counts; one in a value, `{{t_0}}`, or an
+ * address doesn't: they stay as typed. The rest (marks, maths) is its text.
+ */
+export function wordPieces(text: string): WordPiece[] {
+  const out: WordPiece[] = []
+  const walk = (parts: readonly Part[]) => {
+    for (const p of parts) {
+      if (!isToken(p)) {
+        if (p.kind === NODE_KIND.value) addText(partText(p))
+        else walk(p.parts)
+      } else if (p.t === TOKEN_KIND.subscript) out.push({ sub: true, value: subscriptOf(p.text.slice(SUBSCRIPT.length)) })
+      else addText(p.text)
+    }
+  }
+  const addText = (value: string) => {
+    const prev = out.at(-1)
+    if (prev && !prev.sub) out[out.length - 1] = { sub: false, value: prev.value + value }
+    else out.push({ sub: false, value })
+  }
+  walk(textParts(text))
+  return out
 }
 
 // ---------------------------------------------------------------------------

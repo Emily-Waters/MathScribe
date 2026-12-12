@@ -514,15 +514,11 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         whole with its emphasis as nodes, are done: see `CHANGELOG.md`):
         - 4b-iv. One reader: text read once, by the tree, into segments
           (text, subscripts, maths, each with its emphasis and link), in parts
-          (4b-iv-a, the outputs' text read by the tree's reader, and 4b-iv-b,
-          subscripts in words and addresses as its tokens, are done: see
+          (4b-iv-a, the outputs' text read by the tree's reader, 4b-iv-b,
+          subscripts in words and addresses as its tokens, and 4b-iv-c, text
+          not from a sheet's line read by the same reader, are done: see
           `CHANGELOG.md`; blocks carrying segments moved to 4c, where they're
           made from the statement's nodes):
-          - 4b-iv-c. Text not from a sheet's line read by the same reader: a
-            note, an info line's maths (`splitInlineMath` in the app's
-            lines), a plot's words (`plotGraph.ts`), display names and
-            `wordsTex` (engine/core), a module's filled-in citation; and
-            chemistry's `withFormulas` reads formula tokens, not its own pattern.
           - 4b-iv-d. Block titles' text, `@scope(**a** b) {`, and a table's
             cells (`CONTENT.cells`) read as text whole, as a line's text is.
       - 4c. Values by context (principle 7): `{{` switches any mode that holds

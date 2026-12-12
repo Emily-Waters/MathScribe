@@ -6,8 +6,7 @@ import {
   BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type ModuleGrammar, NODE_KIND, type ParseRule, type Part, isToken, isTokenOf, node, ownedKinds,
   regex, src, type TextRule, token, TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, type TokenKindSpec,
 } from '../../lib/plugin.ts'
-import { REACTION_LINE } from './chemistry.ts'
-import { BRACE_CLOSE, BRACE_OPEN, CHEM_NAMESPACE, FORMULA_AT, SPECIES_BRACES, SPECIES_INSIDE, SPECIES_LINE, SPECIES_OPENER } from './syntax.ts'
+import { BRACE_CLOSE, BRACE_OPEN, CHEM_NAMESPACE, FORMULA_AT, REACTION_LINE, SPECIES_BRACES, SPECIES_INSIDE, SPECIES_LINE, SPECIES_OPENER } from './syntax.ts'
 
 /** The chemistry module's id (EngineModule.id), its `@` namespace's: its kinds are `chem.…`. */
 export const CHEM_ID = CHEM_NAMESPACE

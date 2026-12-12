@@ -44,13 +44,6 @@ export const TEXT_QUOTES = { open: '“', close: '”' } as const
 export const isComment = (line: string) => line.trimStart().startsWith(COMMENT_START)
 
 /**
- * A subscript in words (headings, block titles, notes, display names), as in
- * names: `2p_z`, `m_ball`, `x_{max}`, after a letter or digit. `\_` is a plain
- * underscore. (Its group: subscript, braces and all.)
- */
-export const TEXT_SUBSCRIPT = regex(src`(?<=${LETTER_OR_DIGIT})${NOT_ESCAPED}${lit(SUBSCRIPT)}${named('subscript', SUBSCRIPT_TYPED)}`, 'g')
-
-/**
  * A subscript in words where it starts, its `_` and what's typed after it, as
  * the tree reads it, a token of its own (`_z` of `2p_z`, `_{max}`): after a
  * letter or digit (isSubscriptBase). (Its group: subscript, braces and all.)
@@ -231,17 +224,3 @@ export const unescapeMathsMarks = (text: string) => text.replace(ESCAPED_MATHS_M
 /** The marks an escape, `\`, writes as themselves in words: `\*`, `\_`, `\$`. */
 export const ESCAPED_MARKS: ReadonlySet<string> = new Set([EMPHASIS_MARK, SUBSCRIPT, MATHS_MARK])
 
-/** Text split at its inline maths, each kept as a piece (for split). */
-const AT_INLINE_MATHS = regex(src`(${INLINE_MATHS})`)
-
-/** Text with `fix` made to each part outside its inline maths (the maths left as it is). */
-export const outsideMaths = (text: string, fix: (part: string) => string) =>
-  text.split(AT_INLINE_MATHS).map((part, i) => (i % 2 ? part : fix(part))).join('')
-
-/** Text split into its inline maths, `$…$` (without the dollars), and the plain text between. */
-export function splitInlineMath(text: string): { math: boolean; value: string }[] {
-  return text
-    .split(AT_INLINE_MATHS)
-    .map((value, i) => (i % 2 ? { math: true, value: value.slice(MATHS_MARK.length, -MATHS_MARK.length) } : { math: false, value }))
-    .filter((s) => s.value || s.math)
-}

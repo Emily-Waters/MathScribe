@@ -241,6 +241,34 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4b-iv-c. Text not from a sheet's line read by the same reader**
+      (2026-12-12, from `TOKENS.md`, step 4): Text not from a sheet's line
+      read by the same reader: a note, an info line's maths
+      (`splitInlineMath` in the app's lines), a plot's words
+      (`plotGraph.ts`), display names and `wordsTex` (engine/core), a
+      module's filled-in citation; and chemistry's `withFormulas` reads
+      formula tokens, not its own pattern.
+
+  Resolved: `tree/text.ts` reads such text with the tree's own `textTokens`,
+  through four helpers: `splitInlineMath` and `outsideMaths` (inline maths
+  where the tree reads it: a `\$` is a dollar, and a dollar in a value,
+  `{{"$x$"}}`, is the value's), `wordPieces` (words and their subscripts,
+  `F_net_x` → F, net, x) and `fillTextTokens` (a module's token in text
+  filled in). The engine (`wordsTex`, `stringTex`, display names), the app's
+  info line, the series' plot labels (`wordsSvg`), chemistry's `withFormulas`
+  (its `formula` tokens) and the references' citations (their `citation`
+  tokens) use them, through `plugin.ts` for a module; `syntax/text.ts`'s
+  `TEXT_SUBSCRIPT`, `outsideMaths` and `splitInlineMath`, chemistry's
+  `FORMULA_IN_TEXT` and the references' `CITATIONS` go. (A note was already
+  drawn by `titleSegments`, since 4b-iv-a.) Chemistry's `REACTION_LINE` moved
+  to its `syntax.ts`, so `chemistry.ts` can take `CHEM_TOKEN` from
+  `grammar.ts` without a cycle. Side by side over every line of the corpus
+  (1,047 strings) and hand-written edges: formulas and citations filled the
+  same; words the same but for what 4b-iv-b decided for headings (a value,
+  `{{t_0}}`, and an address keep their underscore: they're not words), now
+  in display names and plot labels too; inline maths the same but for a
+  dollar inside a value. Golden outputs unchanged.
+
 - [x] **4b-iv-b. Subscripts in words and addresses as the tree's tokens**
       (2026-12-12, from `TOKENS.md`, step 4; the schema's version goes up to
       10): Blocks carry segments, read once as the sheet is read, to the

@@ -6,12 +6,13 @@ import { LIBRARY } from '../content/library.ts'
 import {
   CORE_OWNER, NODE_KIND, SCHEMA, TOKEN_KIND, declareNodeKinds, ownedKinds, ownerOf, isBlockKind, declaredNodeKinds, decode, encode, isCallKind, isSheetTree, isToken, schemaId, splitLines,
   blockParts, statementNodeOf, statementOf, textOf, treeProblems, type Part, type SheetTree, type SyntaxNode,
+  fillTextTokens, outsideMaths, splitInlineMath, wordPieces,
 } from './index.ts'
 import { SERIES_TOKEN } from '../../modules/series/grammar.ts'
 import { clearLineCache, notedOf } from './lines.ts'
 import { unreadExpression } from './expressions.ts'
 import { splitNote } from '../syntax.ts'
-import { CHEM_ID, CHEM_NODE } from '../../modules/chemistry/grammar.ts'
+import { CHEM_ID, CHEM_NODE, CHEM_TOKEN } from '../../modules/chemistry/grammar.ts'
 // (The engine installs its modules as it loads: chemistry's kinds of line are then the tree's.)
 import { languageTopics } from '../engine/index.ts'
 
@@ -545,5 +546,26 @@ describe('text read whole: emphasis as nodes, and markup over a line break', () 
     expect(said(first.parts)).toBe('emphasis:* text:two $a +')
     const source = '@text {\n    > *a quote\n    >   over\n\n    two*\n    [a\n    link](https://x.y)\n}'
     expect(decode(encode(source))).toBe(source)
+  })
+})
+
+describe('text not from a sheet’s line, read as a line’s text is', () => {
+  it('splits text at its inline maths, a dollar escaped or in a value not maths', () => {
+    expect(splitInlineMath('a $x^2$ b \\$5 {{"$y$"}}')).toEqual([
+      { math: false, value: 'a ' }, { math: true, value: 'x^2' }, { math: false, value: ' b \\$5 {{"$y$"}}' },
+    ])
+    expect(outsideMaths('m_1 $m_2$', (part) => part.toUpperCase())).toBe('M_1 $m_2$')
+  })
+
+  it('reads the subscripts in words, not in a value or an address', () => {
+    expect(wordPieces('F_net_x of {{t_0}} at https://x.y/a_b')).toEqual([
+      { sub: false, value: 'F' }, { sub: true, value: 'net' }, { sub: true, value: 'x' },
+      { sub: false, value: ' of {{t_0}} at https://x.y/a_b' },
+    ])
+    expect(wordPieces('m_{H2O}')).toEqual([{ sub: false, value: 'm' }, { sub: true, value: 'H2O' }])
+  })
+
+  it('fills in a module’s tokens, only where the tree reads them', () => {
+    expect(fillTextTokens('{Na^+} and $\\{x\\}$, m_{H2O}', CHEM_TOKEN.formula, (typed) => `<${typed}>`)).toBe('<{Na^+}> and $\\{x\\}$, m_{H2O}')
   })
 })

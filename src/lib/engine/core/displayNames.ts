@@ -4,8 +4,8 @@
  * the templates that make them (`massName(x) = "m_{{x}}"`, used as
  * `m_w:massName(H2O) = …`).
  */
-import { VALUE_IN_TEXT, IS_NAME, regex, splitInlineMath, src } from '../../syntax.ts'
-import { outsideMaths, wordsTex } from './text.ts'
+import { VALUE_IN_TEXT, IS_NAME, regex, src } from '../../syntax.ts'
+import { outsideMaths, splitInlineMath, wordsTex } from './text.ts'
 import { symbolTex } from './tex.ts'
 import type { LineResult } from './results.ts'
 

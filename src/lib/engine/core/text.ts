@@ -1,10 +1,11 @@
 /** Words in display names and text, as LaTeX. */
-import { QUOTE, SUBSCRIPT_BASE, TEXT_QUOTES, TEXT_SUBSCRIPT, outsideMaths, splitInlineMath, subscriptOf, unescapeMathsMarks, unescapeUnderscores } from '../../syntax.ts'
+import { QUOTE, SUBSCRIPT_BASE, TEXT_QUOTES, unescapeMathsMarks, unescapeUnderscores } from '../../syntax.ts'
 import { TEX_LIST, escapeTexChars } from '../../latex/syntax.ts'
+import { splitInlineMath, wordPieces } from '../../tree/index.ts'
 import { moduleSubscriptTex } from './module.ts'
 
-// (Where inline maths is in text is syntax's, the one definition: syntax/text.ts.)
-export { outsideMaths }
+// (Where inline maths is in text is the tree's, as it reads text: tree/text.ts.)
+export { outsideMaths, splitInlineMath } from '../../tree/index.ts'
 
 /** Words as upright LaTeX text, `\_` as a plain underscore, `\$` a plain dollar. */
 export const plainTextTex = (text: string) => (text ? `\\text{${escapeTexChars(unescapeMathsMarks(unescapeUnderscores(text)))}}` : '')
@@ -20,25 +21,25 @@ export const subscriptTex = (subscript: string) => moduleSubscriptTex(subscript)
  */
 export function wordsTex(text: string): string {
   let out = ''
-  let last = 0
   /** The subscripts of the word being written, joined with commas when there are several. */
   let subs: string[] = []
   const endSubs = () => {
     if (subs.length) out += `_{${subs.map(subscriptTex).join(TEX_LIST)}}`
     subs = []
   }
-  for (const m of text.matchAll(TEXT_SUBSCRIPT)) {
-    const between = text.slice(last, m.index)
-    if (between || !subs.length) {
-      endSubs()
-      const base = SUBSCRIPT_BASE.exec(between)?.[0] ?? ''
-      out += plainTextTex(between.slice(0, between.length - base.length)) + plainTextTex(base)
+  const pieces = wordPieces(text)
+  pieces.forEach((piece, i) => {
+    if (piece.sub) {
+      subs.push(piece.value)
+      return
     }
-    subs.push(subscriptOf(m.groups!.subscript))
-    last = m.index + m[0].length
-  }
+    endSubs()
+    // (Before a subscript, the letters or digits it goes on are in a \text of their own.)
+    const base = pieces[i + 1]?.sub ? SUBSCRIPT_BASE.exec(piece.value)?.[0] ?? '' : ''
+    out += plainTextTex(piece.value.slice(0, piece.value.length - base.length)) + plainTextTex(base)
+  })
   endSubs()
-  return out + plainTextTex(text.slice(last))
+  return out
 }
 
 /**

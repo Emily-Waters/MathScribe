@@ -42,8 +42,8 @@ const CITED_ONE_PATTERN = regex(src`^\s*${named('n', src`\d+`)}(?:\s+${PAGE_WORD
 /** A citation in text: `@cite[2]`, `@cite[1, 3]`, `@cite[1 p 23]` (its group `cited`: what's between the brackets). */
 const CITATION_SOURCE = src`${lit(CITE_NAME)}${lit(SQUARE_BRACKETS.open)}${named('cited', CITED)}${lit(SQUARE_BRACKETS.close)}`
 
-/** Every citation in some text. */
-export const CITATIONS = regex(CITATION_SOURCE, 'g')
+/** A citation, as one (its token's text). */
+export const CITATION = regex(CITATION_SOURCE)
 
 /** A citation at a position (for the tree: `lastIndex` set first). */
 export const CITATION_AT = regex(CITATION_SOURCE, 'y')

@@ -6,8 +6,8 @@
  * (plotFigure.ts).
  */
 import {
-  type DisplayName, GREEK_BY_NAME, GREEK_CHARS, SUBSCRIPT, TEXT_SUBSCRIPT, UNIT_LOOKS, parseMemberName, regex, src, subscriptOf, typedName,
-  texSvg, unescapeMathsMarks, unescapeUnderscores,
+  type DisplayName, GREEK_BY_NAME, GREEK_CHARS, SUBSCRIPT, UNIT_LOOKS, parseMemberName, regex, src, typedName,
+  texSvg, unescapeMathsMarks, unescapeUnderscores, wordPieces,
 } from '../../lib/plugin.ts'
 import {
   LEGEND_POSITION, PLOT_PART, PLOT_STYLE, partColour, seriesStyle, showsLegend, type PlotColour, type PlotPart, type PlotSettings,
@@ -319,13 +319,11 @@ const LETTER_THEN_NUMBER = regex(src`^([A-Za-z${GREEK_CHARS}])(\d+[A-Za-z]*)$`)
  * (`Speed v_0` → Speed v with 0 below); `\_` a plain underscore, `\$` a plain dollar.
  */
 function wordsSvg(words: string): string {
-  let out = ''
-  let last = 0
-  for (const m of words.matchAll(TEXT_SUBSCRIPT)) {
-    out += `${escapeXml(unescapeMathsMarks(unescapeUnderscores(words.slice(last, m.index))))}<tspan baseline-shift="sub" font-size="75%">${escapeXml(subscriptOf(m.groups!.subscript))}</tspan>`
-    last = m.index + m[0].length
-  }
-  return out + escapeXml(unescapeMathsMarks(unescapeUnderscores(words.slice(last))))
+  return wordPieces(words)
+    .map((piece) => (piece.sub
+      ? `<tspan baseline-shift="sub" font-size="75%">${escapeXml(piece.value)}</tspan>`
+      : escapeXml(unescapeMathsMarks(unescapeUnderscores(piece.value)))))
+    .join('')
 }
 
 /** A name as plain text, for its length: its display name's words, its name as typed, or its expression. */

@@ -7,9 +7,9 @@ import {
   BLOCK_CLOSE, BLOCK_KIND, bodyLines, type CardBlock, type CardEntry, type DefinedName, NodeReader,
   type SheetReader, SheetWideReader, SIGIL, SYMBOL_KIND, type TreeItem,
 } from '../../lib/plugin.ts'
-import { REACTION_LINE, formulaTex, setSpeciesNames, type SpeciesNames } from './chemistry.ts'
+import { formulaTex, setSpeciesNames, type SpeciesNames } from './chemistry.ts'
 import { CHEM_NODE } from './grammar.ts'
-import { CHEM_NAMESPACE, SPECIES_BLOCK, SPECIES_DISPLAY, SPECIES_ENTRY, SPECIES_LINE, type SpeciesDisplay } from './syntax.ts'
+import { CHEM_NAMESPACE, REACTION_LINE, SPECIES_BLOCK, SPECIES_DISPLAY, SPECIES_ENTRY, SPECIES_LINE, type SpeciesDisplay } from './syntax.ts'
 
 /** An `@chem.species { }` block's title, on its card. */
 const SPECIES_TITLE = 'Species'

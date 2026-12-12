@@ -21,6 +21,9 @@ export const SPECIES_INSIDE = src`[^${inClass(SPECIES_BRACES.open, SPECIES_BRACE
 /** A species in its braces, `{Na^+}` (its group: the formula inside). */
 export const BRACED_SPECIES = src`${BRACE_OPEN}(${SPECIES_INSIDE})${BRACE_CLOSE}`
 
+/** A line that's a formula on its own, a reaction: `{OH^- + H3O^+ -> 2 H2O}` (1: the formula). */
+export const REACTION_LINE = regex(src`^${BRACED_SPECIES}$`)
+
 /** `=` between a name and its value, with any spaces. */
 const ASSIGNED = src`\s*${ASSIGN}\s*`
 
@@ -30,9 +33,6 @@ const ASSIGNED = src`\s*${ASSIGN}\s*`
  * formula token), the outputs and the editor go by.
  */
 const FORMULA_IN_TEXT_SOURCE = src`(?<![${inClass(SPECIES_BRACES.open, SUBSCRIPT)}])${BRACE_OPEN}${named('formula', SPECIES_INSIDE)}${BRACE_CLOSE}(?!${BRACE_CLOSE})`
-
-/** Every formula in some text. */
-export const FORMULA_IN_TEXT = regex(FORMULA_IN_TEXT_SOURCE, 'g')
 
 /** A formula in text at a position (for the tree's text rule). */
 export const FORMULA_AT = regex(FORMULA_IN_TEXT_SOURCE, 'y')

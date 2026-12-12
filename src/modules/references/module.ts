@@ -7,15 +7,15 @@
  * Output pane's place to edit it (editor.tsx).
  */
 import {
-  BlockMember, EngineModule, outsideMaths, type Extension, type Member, type ModuleBlockKind, type ModuleGrammar, type NodeReader, type PlacedTopic,
+  BlockMember, EngineModule, fillTextTokens, type Extension, type Member, type ModuleBlockKind, type ModuleGrammar, type NodeReader, type PlacedTopic,
   type ReadsLines,
 } from '../../lib/plugin.ts'
 import { REFERENCES_TYPE, ReferencesConstruct } from './block.ts'
-import { REFERENCES_GRAMMAR, REFERENCES_ID } from './grammar.ts'
+import { REFERENCES_GRAMMAR, REFERENCES_ID, REFERENCES_TOKEN } from './grammar.ts'
 import { REFERENCES_TOPICS } from './language.ts'
 import { referencesMenu } from './menu.ts'
 import { ReferencesReader, SheetReferences } from './reader.ts'
-import { CITATIONS, CITE_NAME, REFERENCES_BLOCK, citedOf } from './syntax.ts'
+import { CITATION, CITE_NAME, REFERENCES_BLOCK, citedOf } from './syntax.ts'
 import { ReferencesView } from './view.tsx'
 
 /** The references module's kinds of block (one object, as blockKinds asks). */
@@ -38,12 +38,12 @@ export class ReferencesModule extends EngineModule implements ReadsLines {
   override fillText(text: string): { text: string; error?: string } {
     if (!text.includes(CITE_NAME)) return { text }
     let error: string | undefined
-    const filled = outsideMaths(text, (part) => part.replace(CITATIONS, (whole, cited: string) => {
-      const cites = this.references.cite(citedOf(cited))
+    const filled = fillTextTokens(text, REFERENCES_TOKEN.citation, (whole) => {
+      const cites = this.references.cite(citedOf(CITATION.exec(whole)!.groups!.cited))
       if ('text' in cites) return cites.text
       error ??= `${whole}: ${cites.error}`
       return whole
-    }))
+    })
     return { text: filled, error }
   }
 

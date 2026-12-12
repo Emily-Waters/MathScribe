@@ -4,7 +4,7 @@
  * address's, not a note); and a citation in text, `@cite[1]`, as one token.
  */
 import {
-  BODY_END, CONTENT, LINE_CONTEXT, SIGIL, TOKEN_CATEGORY, ownedKinds, token, type ModuleGrammar, type TextRule, type TokenKindSpec,
+  BODY_END, CONTENT, LINE_CONTEXT, SIGIL, TOKEN_CATEGORY, ownedKinds, token, type ModuleGrammar, type ModulePart, NodeKind, type TextRule, TokenKind,
 } from '../../lib/plugin.ts'
 import { CITATION_AT, REFERENCES_OPENER } from './syntax.ts'
 
@@ -41,19 +41,19 @@ const CITATION_RULE: TextRule = {
   },
 }
 
+/** The references module's kinds of node and token, a citation with the rule that reads it. */
+export const REFERENCES_PARTS: readonly ModulePart[] = [
+  new NodeKind({ kind: REFERENCES_NODE.opener, describes: 'An @references block’s opener, with its style in its brackets: @references(style mla) {' }),
+  new NodeKind({ kind: REFERENCES_NODE.entry, describes: 'A reference in an @references block: author "Smith, John", year 2020, title "Physics"' }),
+  new NodeKind({ kind: REFERENCES_NODE.block, describes: 'An @references block: its opener, its references, and its }' }),
+  new TokenKind({
+    kind: REFERENCES_TOKEN.citation, describes: 'A citation of the sheet’s references in text: @cite[1], @cite[1, 3], @cite[1 p 23]',
+    category: TOKEN_CATEGORY.opaque, textRules: [CITATION_RULE],
+  }),
+]
+
 export const REFERENCES_GRAMMAR: ModuleGrammar = {
-  nodeKinds: {
-    [REFERENCES_NODE.opener]: 'An @references block’s opener, with its style in its brackets: @references(style mla) {',
-    [REFERENCES_NODE.entry]: 'A reference in an @references block: author "Smith, John", year 2020, title "Physics"',
-    [REFERENCES_NODE.block]: 'An @references block: its opener, its references, and its }',
-  } satisfies Record<(typeof REFERENCES_NODE)[keyof typeof REFERENCES_NODE], string>,
-  tokenKinds: {
-    [REFERENCES_TOKEN.citation]: {
-      describes: 'A citation of the sheet’s references in text: @cite[1], @cite[1, 3], @cite[1 p 23]', category: TOKEN_CATEGORY.opaque,
-    },
-  } satisfies Record<(typeof REFERENCES_TOKEN)[keyof typeof REFERENCES_TOKEN], TokenKindSpec>,
   contexts: [{ name: REFERENCES_CONTEXT, lineKind: REFERENCES_NODE.entry, content: CONTENT.whole }],
-  textRules: [CITATION_RULE],
   syntaxes: [
     {
       kind: REFERENCES_NODE.opener, contexts: [LINE_CONTEXT.sheet], content: CONTENT.opener,

@@ -10,8 +10,8 @@
  */
 import { declaredContexts, declaredLineSyntaxes, type Body, type ContextInfo } from './grammar.ts'
 import { SCHEMA, schemaId } from './nodes.ts'
-import { declaredNodeKinds, declaredTokenKinds, type KindInfo } from './registry.ts'
-import { declaredLexRules, declaredParseRules } from './lexer.ts'
+import { declaredExtensions, declaredNodeKinds, declaredTokenKinds, type ExtensionInfo, type KindInfo } from './registry.ts'
+import { declaredLexRules, declaredParseRules, type RuleListing } from './lexer.ts'
 import { declaredTextRules } from './lines.ts'
 import { declaredFormatRules } from './format.ts'
 import { NODE_FIELDS, TOKEN_FIELDS, TREE_FIELDS } from './check.ts'
@@ -32,12 +32,14 @@ export interface SchemaListing {
   readonly contexts: readonly ContextListing[]
   /** The kinds of line, in the order a line is offered them. */
   readonly lineSyntaxes: readonly SyntaxInfo[]
-  /** How an expression is read into tokens (lexer.ts): each rule, whose, in the order it's tried. */
-  readonly lexRules: readonly { readonly owner: string; readonly describes: string }[]
-  /** How what's read is made into nodes (lexer.ts): each parse rule, whose, in the order it's applied. */
-  readonly parseRules: readonly { readonly owner: string; readonly describes: string }[]
-  /** How text's markup is read into tokens besides inline maths and values (lines.ts): each module's rule. */
-  readonly textRules: readonly { readonly owner: string; readonly describes: string }[]
+  /** How an expression is read into tokens (lexer.ts): each rule, whose, the kind it makes (a module's), in the order it's tried. */
+  readonly lexRules: readonly RuleListing[]
+  /** How what's read is made into nodes (lexer.ts): each parse rule, whose, the kind it makes (a module's), in the order it's applied. */
+  readonly parseRules: readonly RuleListing[]
+  /** How text's markup is read into tokens besides inline maths and values (lines.ts): each module's rule, and the kind it makes. */
+  readonly textRules: readonly RuleListing[]
+  /** Modules' rules for kinds they don't own (kinds.ts KindExtension): whose, the kind, and what they add to it. */
+  readonly extensions: readonly ExtensionInfo[]
   /** How a statement is tidied when a sheet is formatted, besides its spacing (format.ts): each module's rule. */
   readonly formatRules: readonly { readonly owner: string; readonly describes: string }[]
 }
@@ -56,6 +58,7 @@ export function introspect(): SchemaListing {
     lexRules: declaredLexRules(),
     parseRules: declaredParseRules(),
     textRules: declaredTextRules(),
+    extensions: declaredExtensions(),
     formatRules: declaredFormatRules(),
   }
 }

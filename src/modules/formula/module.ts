@@ -4,8 +4,8 @@
  * relations here, rather than in raw LaTeX (`@latex`), and works values out on
  * calculation lines.
  */
-import { BlockMember, EngineModule, type Member, type ModuleGrammar, type NodeReader, type PlacedTopic, type ReadsLines } from '../../lib/plugin.ts'
-import { FORMULA_GRAMMAR, FORMULA_ID } from './grammar.ts'
+import { BlockMember, EngineModule, type Member, type ModuleGrammar, type ModulePart, type NodeReader, type PlacedTopic, type ReadsLines } from '../../lib/plugin.ts'
+import { FORMULA_GRAMMAR, FORMULA_PARTS, FORMULA_ID } from './grammar.ts'
 import { FORMULA_TOPICS } from './language.ts'
 import { FormulaReader } from './readers.ts'
 import { FORMULA_BLOCK } from './syntax.ts'
@@ -16,6 +16,11 @@ export class FormulaModule extends EngineModule implements ReadsLines {
   /** Its topics of the language tree: what's said about its features, with examples the tests check (language.ts). */
   override languageTopics(): readonly PlacedTopic[] {
     return FORMULA_TOPICS
+  }
+
+  /** Its kinds of node: the `@formula { }` block's. */
+  override parts(): readonly ModulePart[] {
+    return FORMULA_PARTS
   }
 
   /** Its part of a sheet's tree: the `@formula { }` block. */

@@ -8,11 +8,11 @@
  */
 import {
   ARGUMENT_JOIN, type DerivedVariable, EngineModule, type Expansion, FunctionMember, type Member, tupleOfValues, type Value, type CallExpr, type Expr,
-  type ModuleGrammar, type ModuleHost, needsBrackets, type PartWriter, SETTING_PLACE, type SettingPlace, SIDE, libraryFunction,
+  type ModulePart, type ModuleHost, needsBrackets, type PartWriter, SETTING_PLACE, type SettingPlace, SIDE, libraryFunction,
 } from '../../lib/plugin.ts'
 import { componentsOf } from './components.ts'
 import { crossProduct } from './products.ts'
-import { VECTOR_GRAMMAR, VECTOR_WRITERS, VECTORS_ID } from './grammar.ts'
+import { VECTOR_PARTS, VECTOR_WRITERS, VECTORS_ID } from './grammar.ts'
 import { VECTOR_TUPLE_LOOKS } from './looks.ts'
 import {
   COMPONENTS_SETTING, CROSS, UNIT_VECTOR_SETTING, VECTOR_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION, VECTOR_PRODUCTS, VECTOR_SETTINGS,
@@ -61,10 +61,9 @@ export class VectorModule extends EngineModule {
     }
   }
 
-  /** `@vector(3.0, 4.0)`, the same as `<3.0, 4.0>`. */
   /** Its part of a sheet's tree: a vector, `<3.0, 4.0>`, read as a node. */
-  override grammar(): ModuleGrammar {
-    return VECTOR_GRAMMAR
+  override parts(): readonly ModulePart[] {
+    return VECTOR_PARTS
   }
 
   override builtinMembers(): Member[] {

@@ -7,7 +7,7 @@
  */
 import {
   BODY_END, CONTENT, LEADING_SPACES, LINE_CONTEXT, type LexRule, MEMBER_INDEX, type ModuleGrammar, NAME_CHAR_RE, SIGIL, closesBracket, token,
-  TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, type TokenKindSpec, NODE_KIND, type ParseRule, type SyntaxNode, isCallKind, isToken, isTokenOf, node, ownedKinds,
+  TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, TokenKind, KindExtension, NodeKind, type ModulePart, NODE_KIND, type ParseRule, type SyntaxNode, isCallKind, isToken, isTokenOf, node, ownedKinds,
   textOf, type Part, withUnitsAfter,
 } from '../../lib/plugin.ts'
 import { SERIES_CALL, SETTINGS_START, SPREAD, TYPED_TABLE_OPENER } from './syntax.ts'
@@ -98,12 +98,25 @@ const SPREAD_RULE: LexRule = {
   read: (pos, state) => (state.text.startsWith(SPREAD, pos) ? { parts: [token(TOKEN_KIND.delimiter, SPREAD)], length: SPREAD.length } : undefined),
 }
 
+/**
+ * The series module's kinds of node and token, a call's settings with the rule
+ * that makes them, and its rules for the core's: `...` read as one delimiter,
+ * and a unit after a list's `]`, which its values share.
+ */
+export const SERIES_PARTS: readonly ModulePart[] = [
+  new NodeKind({ kind: SERIES_NODE.tableOpener, describes: 'A typed table’s opener, with any settings in its brackets: @table(title "Runs") {' }),
+  new NodeKind({ kind: SERIES_NODE.tableRow, describes: 'A row of a typed table, its cells between |s: 1 | 12.3 g | pale blue' }),
+  new NodeKind({ kind: SERIES_NODE.table, describes: 'A typed table: its opener, its rows, and its }' }),
+  // (A call's settings are words, read by their own language, not maths.)
+  new TokenKind({
+    kind: SERIES_TOKEN.settings, describes: 'The settings after a ; in @table(…) or @plot(…): fit linear, x from 0 to 2',
+    category: TOKEN_CATEGORY.text, base: TOKEN_KIND.text, role: TOKEN_ROLE.text, parseRules: [SETTINGS_RULE],
+  }),
+  new KindExtension({ kind: TOKEN_KIND.delimiter, describes: 'a series spread in place, or the rest of one gathered: ...', lexRules: [SPREAD_RULE] }),
+  new KindExtension({ kind: NODE_KIND.unit, describes: 'a unit after a list’s ], which its values share: [1, 2] s', parseRules: [SHARED_UNIT_RULE] }),
+]
+
 export const SERIES_GRAMMAR: ModuleGrammar = {
-  nodeKinds: {
-    [SERIES_NODE.tableOpener]: 'A typed table’s opener, with any settings in its brackets: @table(title "Runs") {',
-    [SERIES_NODE.tableRow]: 'A row of a typed table, its cells between |s: 1 | 12.3 g | pale blue',
-    [SERIES_NODE.table]: 'A typed table: its opener, its rows, and its }',
-  } satisfies Record<(typeof SERIES_NODE)[keyof typeof SERIES_NODE], string>,
   contexts: [{ name: TABLE_CONTEXT, lineKind: SERIES_NODE.tableRow, content: CONTENT.cells }],
   syntaxes: [
     {
@@ -112,13 +125,6 @@ export const SERIES_GRAMMAR: ModuleGrammar = {
       opens: { node: SERIES_NODE.table, context: TABLE_CONTEXT, ends: BODY_END.brace },
     },
   ],
-  tokenKinds: {
-    [SERIES_TOKEN.settings]: { describes: 'The settings after a ; in @table(…) or @plot(…): fit linear, x from 0 to 2', category: TOKEN_CATEGORY.text },
-  } satisfies Record<(typeof SERIES_TOKEN)[keyof typeof SERIES_TOKEN], TokenKindSpec>,
-  lexRules: [SPREAD_RULE],
-  parseRules: [SETTINGS_RULE, SHARED_UNIT_RULE],
-  // (A call's settings are words, read by their own language, not maths.)
-  tokenRoles: { [SERIES_TOKEN.settings]: TOKEN_ROLE.text },
   // (A series' shared unit, species and uncertainty, written once after its brackets when the sheet is formatted.)
   formatRules: SERIES_FORMAT_RULES,
 }

@@ -241,6 +241,30 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **6a. A module's kinds as parts** (2026-12-12, from `TOKENS.md`, step
+      6): `TokenKind` and `NodeKind` classes and `EngineModule.parts()`: a
+      kind's name, description, category and base, with the lexer rule that
+      reads it. `tokenKinds`, `nodeKinds` and `tokenRoles` go, and every
+      `lexRules`/`parseRules`/`textRules` entry belongs to the kind it makes.
+
+  Resolved: a module lists its kinds in `EngineModule.parts()`, each a
+  `TokenKind` or `NodeKind` (tree/kinds.ts) holding its name, what it is, its
+  category (a token's), its base, its role (a token's: a species is a
+  formula), whether it's a value (a node's: a vector), and the rules that make
+  it (`lexRules`, `parseRules`, `textRules`). A rule that makes or changes a
+  kind the module doesn't own is a `KindExtension` of that kind: chemistry's
+  species after a quantity's unit (the core's `quantity`), the series' `...`
+  (the core's `delimiter`) and a list's shared unit (the core's `unit`).
+  `declareTreeParts` installs them in order, refusing an extension of a kind
+  that's the module's own or isn't declared, and a base that isn't a declared
+  kind of the same sort. `ModuleGrammar` keeps contexts, kinds of line and
+  formatting rules (6b, 6c); `nodeKinds`, `tokenKinds`, `tokenRoles`,
+  `valueKinds` and its rule lists go. The schema's listing now shows each
+  kind's base, the kind each module's rule makes, and the extensions. The
+  bases declared: vectors' `vector` builds on the core's `list`, the series'
+  `settings` on its `text`. The listing's kinds, descriptions and rules, in
+  their order, are the same as before; the JSON Schema is unchanged.
+
 - [x] **5e. A block opener's words as nodes** (2026-12-12, from
       `TOKENS.md`, step 5): a block opener's words as nodes: its `blockName`
       a node of its `@`, its words, their brackets and dots, so

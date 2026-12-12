@@ -15,7 +15,7 @@ import {
 } from '../syntax.ts'
 import { CONTENT, contextInfo, syntaxesIn, type Body, type Content, type LineSyntax } from './grammar.ts'
 import { HEADING_MARKS } from './core.ts'
-import { callAt, closesBracket, isTokenOf, lexExpression, node, openBrackets, opensBracket, partText, readAfter, valueAt, withValueNodes } from './lexer.ts'
+import { callAt, closesBracket, isTokenOf, lexExpression, listed, node, openBrackets, opensBracket, partText, readAfter, valueAt, withValueNodes } from './lexer.ts'
 import { lexLine, lineShape } from './shapes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { isLayout } from './tokens.ts'
@@ -346,16 +346,16 @@ export interface TextRule {
 }
 
 /** The modules' rules for text, by who declared them, tried after inline maths and values. */
-const textRules: { owner: string; rule: TextRule }[] = []
+const textRules: { owner: string; rule: TextRule; kind?: string }[] = []
 
-/** Declare a module's rules for markup in text (lines read before are read again). */
-export function declareTextRules(owner: string, declared: readonly TextRule[]): void {
-  textRules.push(...declared.map((rule) => ({ owner, rule })))
+/** Declare a module's rules for markup in text, and the kind they make (lines read before are read again). */
+export function declareTextRules(owner: string, declared: readonly TextRule[], kind?: string): void {
+  textRules.push(...declared.map((rule) => ({ owner, rule, kind })))
   clearLineCache()
 }
 
 /** Every text rule declared, with its owner (for the schema's listing). */
-export const declaredTextRules = () => textRules.map(({ owner, rule }) => ({ owner, describes: rule.describes }))
+export const declaredTextRules = () => listed(textRules)
 
 /** Inline maths at a position. */
 const MATHS_AT = regex(INLINE_MATHS, 'y')

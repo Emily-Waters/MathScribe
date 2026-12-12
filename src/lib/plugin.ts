@@ -36,7 +36,7 @@ export { settingsTopic, type SettingsTopicPlace } from './language/reference.ts'
 // The module itself, and what the engine offers it.
 export {
   EngineModule, LINE_STAGE, LINE_STAGES, LineForm, LineStep, SETTING_PLACE, registerModules,
-  type DerivedVariable, type DisplayName, type InstallableModule, type LineInProgress, type LineStage, type ModuleBlockKind, type ModuleClass, type FormLine, type LookSetting, type ModuleGrammar, type ModuleHost, type PreparedLine, type SettingPlace,
+  type DerivedVariable, type DisplayName, type InstallableModule, type LineInProgress, type LineStage, type ModuleBlockKind, type ModuleClass, type FormLine, type LookSetting, type ModuleGrammar, type ModuleHost, type ModulePart, type PreparedLine, type SettingPlace,
   type TupleLook, type TupleLooks, type FigurePicture, type FunctionBodyRewrite, type ModuleFigureKind, type RowFunction,
 } from './engine/core/module.ts'
 // (withModuleTokens: text not from a sheet's line, a display name's or a text value's, with every module's token in it as the module draws it, as a sheet's text has them: EngineModule.fillTextToken.)
@@ -58,7 +58,9 @@ export {
 
 // The tree: nodes and tokens, and the rules a module adds to it.
 export { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, builtinName, builtinPath, builtinPrecision, isBuiltinPart, isCallKind, isToken, isUnitPart, type Part, type SyntaxNode } from './tree/nodes.ts'
-export { CORE_OWNER, TOKEN_CATEGORY, TOKEN_ROLE, isCoreKind, ownedKinds, ownerOf, type TokenKindSpec } from './tree/registry.ts'
+export { CORE_OWNER, TOKEN_CATEGORY, TOKEN_ROLE, isCoreKind, ownedKinds, ownerOf } from './tree/registry.ts'
+// A module's kinds of token and node, each with the rules that make it, and its rules for a kind it doesn't own: parts (EngineModule.parts).
+export { KindExtension, NodeKind, TokenKind } from './tree/kinds.ts'
 export { NOT_NAMES, bracketOf, inUnit, isLayout, isNameAt, isLayoutKind, saidParts, tokensIn, tokensOf, unitsIn, type Bracket, type TokenAt } from './tree/tokens.ts'
 export { BODY_END, CONTENT } from './tree/grammar.ts'
 // (opensBracket, closesBracket: whether a delimiter opens or closes a bracket, for following a call's depth over its tokens.)

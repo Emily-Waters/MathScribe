@@ -7,11 +7,11 @@
  * Output pane's place to edit it (editor.tsx).
  */
 import {
-  BlockMember, EngineModule, type Extension, type Member, type ModuleBlockKind, type ModuleGrammar, type NodeReader, type PlacedTopic,
+  BlockMember, EngineModule, type Extension, type Member, type ModuleBlockKind, type ModuleGrammar, type ModulePart, type NodeReader, type PlacedTopic,
   type ReadsLines,
 } from '../../lib/plugin.ts'
 import { REFERENCES_TYPE, ReferencesConstruct } from './block.ts'
-import { REFERENCES_GRAMMAR, REFERENCES_ID, REFERENCES_TOKEN } from './grammar.ts'
+import { REFERENCES_GRAMMAR, REFERENCES_PARTS, REFERENCES_ID, REFERENCES_TOKEN } from './grammar.ts'
 import { REFERENCES_TOPICS } from './language.ts'
 import { referencesMenu } from './menu.ts'
 import { ReferencesReader, SheetReferences } from './reader.ts'
@@ -46,7 +46,12 @@ export class ReferencesModule extends EngineModule implements ReadsLines {
     return REFERENCES_TOPICS
   }
 
-  /** Its part of a sheet's tree: the `@references { }` block, and a citation in text. */
+  /** Its kinds of node and token: the `@references { }` block's, and a citation in text, with the rule that reads it. */
+  override parts(): readonly ModulePart[] {
+    return REFERENCES_PARTS
+  }
+
+  /** Its part of a sheet's tree: the `@references { }` block. */
   override grammar(): ModuleGrammar {
     return REFERENCES_GRAMMAR
   }

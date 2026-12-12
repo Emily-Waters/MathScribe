@@ -94,22 +94,40 @@ export interface LexRule {
   read(pos: number, state: LexState, span: ReadSpan): Lexed | undefined
 }
 
+/** A rule as declared: whose, and the kind it makes (or extends), if it's a module's (kinds.ts). */
+interface Declared<R> {
+  readonly owner: string
+  readonly rule: R
+  readonly kind?: string
+}
+
+/** A rule as the schema's listing has it: whose, what it reads or makes, and the kind it makes, if it's a module's. */
+export interface RuleListing {
+  readonly owner: string
+  readonly describes: string
+  readonly kind?: string
+}
+
+/** Rules as the schema's listing has them. */
+export const listed = <R extends { readonly describes: string }>(declared: readonly Declared<R>[]): RuleListing[] =>
+  declared.map(({ owner, rule, kind }) => ({ owner, describes: rule.describes, ...(kind === undefined ? {} : { kind }) }))
+
 /** The rules declared, in the order they're tried, by who declared them (the core's last). */
-const rules: { owner: string; rule: LexRule }[] = []
+const rules: Declared<LexRule>[] = []
 
 /** The core's name as an owner, whose rules are tried after every module's. */
 export const LEXER_CORE = 'core'
 
-/** Declare rules (a module's are tried before the core's, in the order they're declared). */
-export function declareLexRules(owner: string, declared: readonly LexRule[]): void {
+/** Declare rules (a module's are tried before the core's, in the order they're declared), and the kind a module's make. */
+export function declareLexRules(owner: string, declared: readonly LexRule[], kind?: string): void {
   const at = owner === LEXER_CORE ? rules.length : rules.findIndex((r) => r.owner === LEXER_CORE)
-  rules.splice(at < 0 ? rules.length : at, 0, ...declared.map((rule) => ({ owner, rule })))
+  rules.splice(at < 0 ? rules.length : at, 0, ...declared.map((rule) => ({ owner, rule, kind })))
   lexed.clear()
   parsedAfterCache.clear()
 }
 
 /** Every rule declared, with its owner, in the order they're tried (for the schema's listing). */
-export const declaredLexRules = () => rules.map(({ owner, rule }) => ({ owner, describes: rule.describes }))
+export const declaredLexRules = () => listed(rules)
 
 /**
  * A parse rule: nodes made of what's read. It's given the parts of a span, and
@@ -133,18 +151,18 @@ export interface ParseContext {
 }
 
 /** The parse rules declared, in the order they're applied, by who declared them (the core's first). */
-const parseRules: { owner: string; rule: ParseRule }[] = []
+const parseRules: Declared<ParseRule>[] = []
 
-/** Declare parse rules (the core's are applied first; a module's after them, in the order they're declared). */
-export function declareParseRules(owner: string, declared: readonly ParseRule[]): void {
+/** Declare parse rules (the core's are applied first; a module's after them, in the order they're declared), and the kind a module's make. */
+export function declareParseRules(owner: string, declared: readonly ParseRule[], kind?: string): void {
   const at = owner === LEXER_CORE ? parseRules.findIndex((r) => r.owner !== LEXER_CORE) : -1
-  parseRules.splice(at < 0 ? parseRules.length : at, 0, ...declared.map((rule) => ({ owner, rule })))
+  parseRules.splice(at < 0 ? parseRules.length : at, 0, ...declared.map((rule) => ({ owner, rule, kind })))
   lexed.clear()
   parsedAfterCache.clear()
 }
 
 /** Every parse rule declared, with its owner, in the order they're applied (for the schema's listing). */
-export const declaredParseRules = () => parseRules.map(({ owner, rule }) => ({ owner, describes: rule.describes }))
+export const declaredParseRules = () => listed(parseRules)
 
 /** Parts with each parse rule applied in turn, to each call's parts (innermost first), then to theirs. */
 function parsed(parts: readonly Part[], context: ParseContext): Part[] {

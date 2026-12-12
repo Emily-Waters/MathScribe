@@ -546,11 +546,8 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         is chemistry's syntax, in prose too, so its suggestions are its kind's
         to give: step 6.)
 - [ ] `[medium]` **6. A module's parts as classes, answering by kind**
-      (Declaring a module's parts), in parts:
-      - 6a. `TokenKind` and `NodeKind` classes and `EngineModule.parts()`: a
-        kind's name, description, category and base, with the lexer rule that
-        reads it. `tokenKinds`, `nodeKinds` and `tokenRoles` go, and every
-        `lexRules`/`parseRules`/`textRules` entry belongs to the kind it makes.
+      (Declaring a module's parts), in parts (6a, `TokenKind` and `NodeKind`
+      classes and `EngineModule.parts()`, is done: see `CHANGELOG.md`):
       - 6b. Answers by kind, each given `base`: writing first (`writers()` and
         `moduleWriters` become a kind's method), then typesetting, sig figs,
         colouring and formatting (`formatRules`). A module's exception to a

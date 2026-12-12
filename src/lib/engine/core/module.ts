@@ -16,10 +16,9 @@
 import { defineFunctions, defineUnit, type CallExpr, type Expr } from '../../maths/library/index.ts'
 import type { InScope, Values } from './scope.ts'
 import { BUILTINS, type Member } from '../../builtins.ts'
-import { CORE_OWNER, declareNodeKinds, declareTokenKinds, declareTokenRoles, declareValueKinds, type TokenKindSpec, type TokenRole } from '../../tree/registry.ts'
+import { CORE_OWNER } from '../../tree/registry.ts'
 import { declareContexts, declareLineSyntaxes, type ContextInfo, type LineSyntax } from '../../tree/grammar.ts'
-import { declareLexRules, declareParseRules, type LexRule, type ParseRule } from '../../tree/lexer.ts'
-import { declareTextRules, type TextRule } from '../../tree/lines.ts'
+import { declareTreeParts, type TreePart } from '../../tree/kinds.ts'
 import { declareFormatRules, type FormatRule } from '../../tree/format.ts'
 import type { Part } from '../../tree/nodes.ts'
 import type { TargetSetting } from '../../tree/shapes.ts'
@@ -323,26 +322,20 @@ export interface DerivedVariable {
 export const SETTING_PLACE = { functionResult: 'functionResult', unpacked: 'unpacked' } as const
 export type SettingPlace = (typeof SETTING_PLACE)[keyof typeof SETTING_PLACE]
 
-/** A module's part of a sheet's tree (see tree/): kinds it declares (each with what it is), its contexts, and its kinds of line. */
+/**
+ * A module's lines and contexts in a sheet's tree (see tree/): its contexts, its
+ * kinds of line, and its rules for tidying a statement. (Its kinds of token and
+ * node, with the rules that make them, are parts of it: EngineModule.parts.)
+ */
 export interface ModuleGrammar {
-  readonly nodeKinds?: Record<string, string>
-  /** Its kinds of token, each with what it is and its category (registry.ts TOKEN_CATEGORY). */
-  readonly tokenKinds?: Record<string, TokenKindSpec>
   readonly contexts?: readonly ContextInfo[]
   readonly syntaxes?: readonly LineSyntax[]
-  /** Its rules for reading expressions (lexer.ts): `<3.0, 4.0>` as a vector, `{H2O}` as a species. */
-  readonly lexRules?: readonly LexRule[]
-  /** Its parse rules (lexer.ts): nodes made of what's read, after the core's (units, calls): a species after a quantity's unit, part of it. */
-  readonly parseRules?: readonly ParseRule[]
-  /** Its kinds of node that are values, which a unit after makes a quantity, as after a number (the core's parse rule): `<3.0, 4.0> N`. */
-  readonly valueKinds?: readonly string[]
-  /** Its rules for markup in text (lines.ts): `{Na^+}` in prose, a formula. */
-  readonly textRules?: readonly TextRule[]
-  /** What its kinds of token are (registry.ts TOKEN_ROLE): a species is a formula. */
-  readonly tokenRoles?: Readonly<Record<string, TokenRole>>
   /** Its rules for tidying a statement when a sheet is formatted (format.ts): a series' shared unit written once, after its brackets. */
   readonly formatRules?: readonly FormatRule[]
 }
+
+/** A part a module adds (TOKENS.md, "Declaring a module's parts"): so far, a kind of token or node of its own, or its rules for another's (tree/kinds.ts). */
+export type ModulePart = TreePart
 
 /** A kind of module: its class, by which another module says it needs it. */
 // (Whatever its constructor takes: a module makes its own state.)
@@ -443,7 +436,16 @@ export abstract class EngineModule {
   /** Anything else it does once, when the first module of its class is installed (after its units and functions). */
   install(): void {}
 
-  /** Its part of a sheet's tree: its kinds of node and token, its contexts and its kinds of line (declared when it's installed). */
+  /**
+   * What it adds, each part an instance of the class for its kind of part:
+   * its kinds of token and node, each with the rules that make it, and its
+   * rules for kinds it doesn't own (declared when it's installed, in order).
+   */
+  parts(): readonly ModulePart[] {
+    return []
+  }
+
+  /** Its lines and contexts in a sheet's tree: its contexts, its kinds of line, its formatting rules (declared when it's installed, after its parts). */
   grammar(): ModuleGrammar | undefined {
     return undefined
   }
@@ -784,19 +786,12 @@ export function installModule(module: EngineModule): void {
   if (replacing) defineFunctions(replacing, true)
   module.install()
   for (const member of module.builtinMembers()) BUILTINS.add(member)
+  declareTreeParts(module.id, module.parts())
   const grammar = module.grammar()
   if (grammar) {
-    const owner = module.id
-    declareNodeKinds(owner, grammar.nodeKinds ?? {})
-    declareTokenKinds(owner, grammar.tokenKinds ?? {})
     declareContexts(grammar.contexts ?? [])
-    declareLineSyntaxes(owner, grammar.syntaxes ?? [])
-    declareLexRules(owner, grammar.lexRules ?? [])
-    declareParseRules(owner, grammar.parseRules ?? [])
-    declareValueKinds(grammar.valueKinds ?? [])
-    declareTextRules(owner, grammar.textRules ?? [])
-    declareTokenRoles(grammar.tokenRoles ?? {})
-    declareFormatRules(owner, grammar.formatRules ?? [])
+    declareLineSyntaxes(module.id, grammar.syntaxes ?? [])
+    declareFormatRules(module.id, grammar.formatRules ?? [])
   }
   writersByKind = undefined
 }

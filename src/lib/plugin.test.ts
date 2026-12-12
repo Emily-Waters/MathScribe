@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import {
   BLOCK_KIND, CONTENT, ConstantMember, Construct, EngineModule, LINE_CONTEXT, LINE_STAGE, LineStep, NodeReader, SIGIL, latexKit,
   TOKEN_KIND, isToken, declareUnit, multiply, ownedKinds, quantity, type Part, type Value,
-  type CustomBlock, type LineInProgress, type LineResult, type Member, type ModuleBlockKind, type ModuleGrammar,
+  type CustomBlock, type LineInProgress, type LineResult, type Member, type ModuleBlockKind, type ModuleGrammar, type ModulePart, NodeKind,
   type NodeReader as Reader, type ReadsLines, type SheetReader, type TreeItem,
 } from './plugin.ts'
 import { Calculator, moduleSettingWords, sheetModules } from './engine/index.ts'
@@ -59,8 +59,10 @@ const ORBIT_KIND: ModuleBlockKind = {
   view: ({ block }) => createElement('p', { className: 'orbit' }, `Orbit of ${(block.data as Orbit).moon}`),
 }
 
+/** Its kind of node, a part of its own (its rules, if it had any, with it). */
+const PARTS: readonly ModulePart[] = [new NodeKind({ kind: ORBIT.node, describes: 'An orbit: @mars.orbit Phobos' })]
+
 const GRAMMAR: ModuleGrammar = {
-  nodeKinds: { [ORBIT.node]: 'An orbit: @mars.orbit Phobos' },
   syntaxes: [{ kind: ORBIT.node, contexts: [LINE_CONTEXT.sheet], content: CONTENT.noted, matches: (_, split) => split().body.startsWith(ORBIT.opener) }],
 }
 
@@ -102,6 +104,10 @@ class MarsModule extends EngineModule implements ReadsLines {
   override readonly lineSettings = { mars: 'shown as on Mars (an example)' }
 
   override readonly lineSteps = [new SolStep()]
+
+  override parts(): readonly ModulePart[] {
+    return PARTS
+  }
 
   override grammar(): ModuleGrammar {
     return GRAMMAR

@@ -3,7 +3,7 @@
  * read as a node holding its values; and how that node is written for mathjs.
  */
 import {
-  builtinOpening, isToken, lexExpression, type LexRule, type ModuleGrammar, node, type Part, type PartWriter, regex, token,
+  builtinOpening, isToken, lexExpression, type LexRule, type ModulePart, NODE_KIND, node, NodeKind, type Part, type PartWriter, regex, token,
   TOKEN_KIND, ownedKinds,
 } from '../../lib/plugin.ts'
 import { ANGLE_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION } from './syntax.ts'
@@ -49,9 +49,7 @@ export const VECTOR_WRITERS: Readonly<Record<string, PartWriter>> = {
     (isToken(part) ? undefined : { text: `${VECTOR_FUNCTION}(${write(part.parts.slice(1, -1))})` }),
 }
 
-export const VECTOR_GRAMMAR: ModuleGrammar = {
-  nodeKinds: { [VECTOR_NODE.vector]: 'A vector’s values in angle brackets: <3.0, 4.0>' } satisfies Record<(typeof VECTOR_NODE)[keyof typeof VECTOR_NODE], string>,
-  lexRules: [VECTOR_RULE],
-  // (A vector is a value: with a unit after it, `<3.0, 4.0> N`, a quantity.)
-  valueKinds: [VECTOR_NODE.vector],
-}
+/** The vectors module's kind of node: a vector, with the rule that reads it, a list's values, and a value (with a unit after it, `<3.0, 4.0> N`, a quantity). */
+export const VECTOR_PARTS: readonly ModulePart[] = [
+  new NodeKind({ kind: VECTOR_NODE.vector, describes: 'A vector’s values in angle brackets: <3.0, 4.0>', base: NODE_KIND.list, value: true, lexRules: [VECTOR_RULE] }),
+]

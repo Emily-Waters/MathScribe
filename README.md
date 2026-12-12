@@ -411,7 +411,7 @@ renamed, change it there too.
   menus and the plot drawing need); a module adds to what the app knows through
   hooks, not by being imported: the LaTeX packages its notation needs
   (`latexPreamble`), the settings it adds after a name with what each does
-  (`lineSettings`), what its kinds of token are (`ModuleGrammar.tokenRoles`, which
+  (`lineSettings`), what its kinds of token are (a `TokenKind`'s role, which
   the editor colours by), the names its blocks define (`CardBlock.defines`), and
   whether a line form's name is a namespace (`LineForm.assignsNamespace`). A
   module can have kinds of block of its own (`blockKinds`: a `CustomBlock`'s
@@ -472,12 +472,15 @@ renamed, change it there too.
   core or a module, a token's kind with its category (layout, word, literal,
   …); `tokens.ts`: tokens as everything reads them (`isLayout`, `saidParts`,
   `tokensOf`: every token in some parts, each where it is); `grammar.ts`: contexts and kinds of line, declared as data
-  (the core's in `core.ts`, a module's by `EngineModule.grammar()`); `lines.ts`:
+  (the core's in `core.ts`, a module's by `EngineModule.grammar()`); `kinds.ts`:
+  a module's kinds of token and node as parts (`TokenKind`, `NodeKind`, each
+  with the rules that make it, and `KindExtension`, its rules for a kind it
+  doesn't own), listed by `EngineModule.parts()`; `lines.ts`:
   lines read into nodes, cached by text and context; `lexer.ts`: an
   expression read into tokens (numbers, units, names, mathjs's delimiters and
   keywords) and nodes (a quantity, a call, a value in text), by rules: the
   core's, mathjs's grammar where it has one, and a module's
-  (`ModuleGrammar.lexRules`: a vector, a species, a series call's settings), tried first;
+  (each kind's own: a vector, a species, a series call's settings), tried first;
   `shapes.ts`: what a line assigns to, before its `=`, as a node (a name with
   its settings, a one-line function's head, names to unpack into), read the
   same way by the engine and the editor (`lineShape`); `stream.ts`: reading one line at a time, in its place (`stepLine`), as the editor does too; `codec.ts`: the tree, built from those steps, with

@@ -32,11 +32,12 @@ export function ownedKinds<O extends string, const K extends Record<string, stri
   return Object.freeze(Object.fromEntries(Object.entries(kinds).map(([key, name]) => [key, `${owner}${KIND_OWNER_MARK}${name}`]))) as never
 }
 
-/** A declared kind: its name, what it is, and who declared it. */
+/** A declared kind: its name, what it is, who declared it, and the kind it builds on, if it builds on one. */
 export interface KindInfo {
   readonly kind: string
   readonly description: string
   readonly owner: string
+  readonly base?: string
 }
 
 /**
@@ -84,13 +85,34 @@ function declare<S, I extends KindInfo>(into: Map<string, I>, what: string, owne
   }
 }
 
-/** Declare kinds of node, each with what it is: `{ speciesBlock: 'Names for species, …' }`. */
-export const declareNodeKinds = (owner: string, kinds: Record<string, string>) =>
-  declare(nodeKinds, 'node', owner, kinds, (kind, description): KindInfo => ({ kind, description, owner }))
+/** What a kind builds on, in its listing: nothing, or `{ base }`. */
+const basedOn = (base: string | undefined) => (base === undefined ? {} : { base })
 
-/** Declare kinds of token, each with what it is and its category. */
-export const declareTokenKinds = (owner: string, kinds: Record<string, TokenKindSpec>) =>
-  declare(tokenKinds, 'token', owner, kinds, (kind, { describes, category }): TokenKindInfo => ({ kind, description: describes, owner, category }))
+/** Declare kinds of node, each with what it is (`{ speciesBlock: 'Names for species, …' }`), and the kind they build on, if any. */
+export const declareNodeKinds = (owner: string, kinds: Record<string, string>, base?: string) =>
+  declare(nodeKinds, 'node', owner, kinds, (kind, description): KindInfo => ({ kind, description, owner, ...basedOn(base) }))
+
+/** Declare kinds of token, each with what it is and its category, and the kind they build on, if any. */
+export const declareTokenKinds = (owner: string, kinds: Record<string, TokenKindSpec>, base?: string) =>
+  declare(tokenKinds, 'token', owner, kinds, (kind, { describes, category }): TokenKindInfo => ({ kind, description: describes, owner, category, ...basedOn(base) }))
+
+/** A module's rules for a kind it doesn't own (kinds.ts KindExtension): whose, the kind, and what they add to it. */
+export interface ExtensionInfo {
+  readonly owner: string
+  readonly kind: string
+  readonly describes: string
+}
+
+/** The extensions declared, in the order they were. */
+const extensions: ExtensionInfo[] = []
+
+/** Declare that a module's rules extend a kind it doesn't own (the kind is declared already, by another owner). */
+export const declareExtension = (owner: string, kind: string, describes: string) => {
+  extensions.push({ owner, kind, describes })
+}
+
+/** Every extension declared, in the order they were (for the schema's listing). */
+export const declaredExtensions = (): readonly ExtensionInfo[] => [...extensions]
 
 /** A kind of token's category; undefined for a kind no one has declared (in a tree from elsewhere: check.ts says so). */
 export const tokenCategoryOf = (kind: string): TokenCategory | undefined => tokenKinds.get(kind)?.category

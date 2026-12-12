@@ -11,7 +11,7 @@ import './core.ts'
 export { CURRENT_SCHEMA, LINE_CONTEXT, NODE_KIND, SCHEMA, TOKEN_KIND, builtinName, builtinPath, builtinPrecision, isBuiltinPart, isCallKind, isToken, isUnitPart, schemaId, type Part, type SheetTree, type SyntaxNode, type Token } from './nodes.ts'
 export { blockParts, decode, encode, statementNodeOf, textOf, type BlockParts } from './codec.ts'
 export { notedOf, readLine, splitLines, trailingSeparatorAt, type ReadLine, type SourceLine } from './lines.ts'
-export { startsByClosing } from './lexer.ts'
+export { lexExpression, startsByClosing } from './lexer.ts'
 export {
   closingBracketAt, closingIndex, levelled, matchesDelimiter, openingIndex, splitArgs, splitEquation, splitParts, splitTopLevel, splitWithin, topLevelAt,
   type LevelledPart, type TokenOf,

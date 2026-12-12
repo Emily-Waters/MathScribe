@@ -1,11 +1,12 @@
 /**
- * Suggestions as you type: what's offered depends on what's being typed and
- * on scope, the same scope rules as the engine.
+ * Suggestions as you type, and hover information: what's offered depends on
+ * what's being typed and on scope, the same scope rules as the engine; what's
+ * hovered is the token under the pointer, as the tree reads its line.
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { EditorState } from '@codemirror/state'
 import { CompletionContext } from '@codemirror/autocomplete'
-import { complete, intellisense, setSymbols } from './intellisense.ts'
+import { complete, hoverAt, intellisense, setSymbols } from './intellisense.ts'
 import { collectSymbols } from '../lib/sheet/sheetIndex.ts'
 import { sheet } from '../test/helpers.ts'
 
@@ -55,12 +56,25 @@ const SOURCE = [
   '> so $E = {{E_', // 43
   'K:"Energy of {{E_', // 44
   '> done, {{E_0}} ps', // 45
+  '> plotted against @na', // 46
+  '# Steps @show.on', // 47
+  '> as @g', // 48
+  '> mail a@b', // 49
+  '> against @name(E_0)', // 50
+  '@align.only.val {', // 51
+  '@chem.species edta = {EDTA^4-}', // 52
+  '> the {edta} ion', // 53
 ].join('\n')
+
+/** The editor's state for SOURCE, with what the sheet defines. */
+function stateOf(): EditorState {
+  const state = EditorState.create({ doc: SOURCE, extensions: [intellisense] })
+  return state.update({ effects: setSymbols.of(collectSymbols(sheet(SOURCE), SOURCE)) }).state
+}
 
 /** The labels suggested at the end of line `n`, filtered by what's typed. */
 function suggestions(n: number): string[] | null {
-  let state = EditorState.create({ doc: SOURCE, extensions: [intellisense] })
-  state = state.update({ effects: setSymbols.of(collectSymbols(sheet(SOURCE), SOURCE)) }).state
+  const state = stateOf()
   const pos = state.doc.line(n).to
   const result = complete(new CompletionContext(state, pos, false))
   if (!result) return null
@@ -138,5 +152,66 @@ describe('suggestions', () => {
     for (const n of [41, 42, 43, 44]) expect(suggestions(n), `line ${n}`).toEqual(['E_0', 'E_1'])
     // (After a value that's closed, it's prose again.)
     expect(suggestions(45)).toBeNull()
+  })
+
+  it('offer builtins called bare in text, and a chain’s words after a dot, but not a constant alone or an @ in a word', () => {
+    expect(suggestions(46)).toEqual(['@name'])
+    expect(suggestions(47)).toEqual(['only'])
+    expect(suggestions(48)).toEqual([])
+    expect(suggestions(49)).toBeNull()
+  })
+})
+
+/** A stand-in for the page's elements (the tests have no page): their text, in order. */
+class Element {
+  className = ''
+  innerHTML = ''
+  textContent = ''
+  readonly children: Element[] = []
+  append(...children: Element[]): void {
+    this.children.push(...children)
+  }
+  get text(): string {
+    return [this.textContent, ...this.children.map((c) => c.text)].filter(Boolean).join(' ')
+  }
+}
+
+/** What hovering line `n` at the start of `word` (its first occurrence on the line) shows: what it covers, and its text. */
+function hovered(n: number, word: string): { covers: string; text: string } | null {
+  vi.stubGlobal('document', { createElement: () => new Element() })
+  const state = stateOf()
+  const line = state.doc.line(n)
+  const info = hoverAt(state, line.from + line.text.indexOf(word) + 1)
+  vi.unstubAllGlobals()
+  return info && { covers: state.sliceDoc(info.from, info.to), text: (info.dom as unknown as Element).text }
+}
+
+describe('hover information', () => {
+  it('is the token under the pointer: a name, a built-in member, a unit, a function', () => {
+    expect(hovered(13, 'h')).toEqual({ covers: '@h', text: expect.stringContaining('Planck constant') })
+    expect(hovered(1, 'angstrom')?.covers).toBe('angstrom')
+    expect(hovered(14, 'KE')?.text).toMatch(/Defined on line 3/)
+    expect(hovered(39, 'reaction')?.covers).toBe('@chem.reaction')
+  })
+
+  it('works in text too: a value’s names, and a builtin called bare', () => {
+    expect(hovered(45, 'E_0')?.text).toMatch(/Defined on line 4/)
+    expect(hovered(50, 'name')).toEqual({ covers: '@name', text: expect.stringContaining('How names are drawn') })
+    expect(hovered(50, 'E_0')?.text).toMatch(/Defined on line 4/)
+  })
+
+  it('reads a block opener’s word under the pointer, a step word on a layout’s chain too', () => {
+    expect(hovered(51, 'only')?.text).toMatch(/Start from no steps/)
+    expect(hovered(51, 'align')?.text).toMatch(/lined up at their first =/)
+  })
+
+  it('is a species’ formula, for its name in braces, in prose too', () => {
+    expect(hovered(53, 'edta')?.covers).toBe('edta')
+  })
+
+  it('shows nothing for prose’s words, a note or a number', () => {
+    expect(hovered(19, 'prose')).toBeNull()
+    expect(hovered(21, 'mass')).toBeNull()
+    expect(hovered(20, '1e5')).toBeNull()
   })
 })

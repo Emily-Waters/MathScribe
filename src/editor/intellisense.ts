@@ -7,11 +7,16 @@
  * parameters, your functions (with their signatures) and `@constants`; plus the
  * fixed vocabulary (vocabulary.ts), built-in constants and mathjs's units.
  *
- * Completions depend on what's being typed:
- *   after `@`                 → constants
+ * Completions depend on what's being typed (typing.ts, from the tokens of the line so far):
+ *   after `@`                 → constants, functions, blocks (and in text, the builtins called there)
+ *   after `@sci.`, `@show.`   → the words a chain takes next
  *   after a number, or `to`   → units (and `percent` after `to`)
  *   `\` and a letter's name   → Greek letters (`\Delta` → Δ; see greek.ts)
  *   a name                    → variables, functions, series names, keywords
+ *
+ * Hovering shows what the token under the pointer is, as the tree reads its
+ * line (hoverAt): a name, an `@` name or a block opener's word, a unit, a
+ * keyword, a species' name in braces; in prose, its values' and calls'.
  *
  * A suggestion is accepted with Tab (or Enter too, if the setting says so), so
  * by default Enter at the end of a line always starts a new one.
@@ -32,14 +37,15 @@ import { describeUnit, isUnitName, numberTex, symbolTex, unitNames, unitTex } fr
 import { STORAGE_KEYS } from '../config.ts'
 import { readStored, writeStored } from '../lib/data/storage.ts'
 import {
-  CURLY_BRACKETS, GREEK_CHARS, KEYWORD, MEMBER_DOT, MEMBER_INDEX, NAME, NAME_CHAR, PERCENT, ROUND_BRACKETS, SERIES_STAT_SUFFIX, SIGIL,
+  CURLY_BRACKETS, MEMBER_DOT, MEMBER_INDEX, NAME, NAME_CHAR, PERCENT, ROUND_BRACKETS, SERIES_STAT_SUFFIX, SIGIL,
   inClass, lit, regex, src,
 } from '../lib/syntax.ts'
 import { memberName, parseMemberName, parseNumberedName, seriesMemberName, typedName } from '../lib/sheet/names.ts'
 import { BUILTIN_FUNCTIONS, KEYWORDS, MATH_CONSTANTS, SERIES_SUFFIXES, SETTING_WORDS } from './vocabulary.ts'
-import { inNote, isProseLine } from './language.ts'
+import { NODE_KIND, TOKEN_KIND, TOKEN_ROLE, lexExpression, tokenRoleOf, tokensOf, type SyntaxNode, type TokenAt } from '../lib/tree/index.ts'
+import { isProseLine } from './language.ts'
 import { inDataBlock, inNamelessBlock, readAs } from './sheetLines.ts'
-import { TYPING, openValueAtEnd, typingAt } from './typing.ts'
+import { TYPING, openValueAtEnd, typingAt, type Typing } from './typing.ts'
 import { greekCompletions, greekOnSpace } from './greek.ts'
 import { LETTERS_SO_FAR, WORD_CHARS_SO_FAR } from './syntax.ts'
 
@@ -102,9 +108,6 @@ const constantTex = (c: BuiltinConstant | NamespaceConstant) => {
   const digits = isNamespaceConstant(c) ? c.written : String(c.value).replace('e+', 'e')
   return `${c.tex} = ${numberTex(digits)}${c.unit ? `\\,${unitTex(c.unit)}` : ''}`
 }
-
-/** `@` and any namespaces with their dots, just before a word: the `@chem.mm.` of `@chem.mm.Na` (1: the namespaces and dots). */
-const BUILTIN_BEFORE = regex(src`${SIGIL}((?:\w+${lit(MEMBER_DOT)})*)$`)
 
 /** A member's brackets and what's in them, `(3)` of `column(3)`. */
 const MEMBER_BRACKETS = regex(src`${lit(ROUND_BRACKETS.open)}[^${inClass(ROUND_BRACKETS.open, ROUND_BRACKETS.close)}\n]*${lit(ROUND_BRACKETS.close)}`, 'g')
@@ -180,8 +183,6 @@ const NO_BRACES = src`[^${inClass(CURLY_BRACKETS.open, CURLY_BRACKETS.close)}]`
  */
 const BRACED_SO_FAR = regex(src`${SINGLE_BRACE}(?:${NO_BRACES}*[\s\d])?([a-z]\w*|)$`)
 
-/** A name in braces just before a word, for its hover: the `{` of `{dietzeite}`. */
-const IN_BRACES = regex(src`${SINGLE_BRACE}(?:${NO_BRACES}*[\s\d])?$`)
 
 /** Where a name is defined, for its information panel. */
 const where = (s: SheetSymbol) => `Defined on line ${s.line}`
@@ -210,9 +211,6 @@ function symbolInfo(s: SheetSymbol): HTMLElement {
 // ---------------------------------------------------------------------------
 // Completions
 // ---------------------------------------------------------------------------
-
-/** Where a unit goes, for hovering one: after a number or `to`, or inside a compound unit (m/s^2). */
-const UNIT_PLACE = regex(src`(?:\d\.?|\b${KEYWORD.to})\s+$|[A-Za-z][/*]$`)
 
 /** A series' member, as the suggestion list shows it: t[n]. */
 const MEMBER_N = `${MEMBER_INDEX.open}n${MEMBER_INDEX.close}`
@@ -304,6 +302,24 @@ const seriesStatOptions = (count: number): Completion[] =>
     label: suffix.slice(MEMBER_DOT.length), type: 'variable', detail: `series (${count})`, info: description, boost: 1,
   }))
 
+/** An `@` name being typed at the end of text, `@na` of `> as @na`, `@show.on`: from where a word starts, as the tree reads one. */
+const BUILTIN_TYPED_IN_TEXT = regex(src`(?<!${NAME_CHAR})${lit(SIGIL)}(?:${NAME}${lit(MEMBER_DOT)})*${NAME_CHAR}*$`)
+
+/**
+ * A builtin being typed in text, `> as @na`, `# Plotting @show.only.`: what
+ * it is, read as an `@` name being typed on a line of its own is (typingAt),
+ * from the line's last token if it's text; undefined if none is.
+ */
+function builtinTypedInText(read: SyntaxNode): Typing | undefined {
+  const last = tokensOf([read]).at(-1)?.token
+  const typed = last?.t === TOKEN_KIND.text ? BUILTIN_TYPED_IN_TEXT.exec(last.text)?.[0] : undefined
+  const typing = typed === undefined ? undefined : typingAt(lexExpression(typed))
+  return typing?.kind === TYPING.builtin ? typing : undefined
+}
+
+/** Whether a builtin is called in text, as a value is drawn there: a function or a namespace, not a constant alone (a word), a block or a layout's word. */
+const calledInText = (m: Member): boolean => !(m instanceof ConstantMember) && !(m instanceof BlockMember) && !m.chains
+
 /** Suggestions for what’s being typed, from where the cursor is on the line. */
 export function complete(ctx: CompletionContext): CompletionResult | null {
   const line = ctx.state.doc.lineAt(ctx.pos)
@@ -324,10 +340,12 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
       }
     }
   }
-  if (!value && (isProseLine(before) || inNamelessBlock(ctx.state.doc, line.number))) return null
+  // `@na` in text (prose, a heading, a title, a label): a builtin called bare there, as on a line of its own.
+  const inText = value ? undefined : builtinTypedInText(read)
+  if (!value && !inText && (isProseLine(before) || inNamelessBlock(ctx.state.doc, line.number))) return null
 
   // What's being typed, from the tokens of the line so far (or of the value being typed in text, `{{c_`).
-  const typing = typingAt(value ?? read.parts)
+  const typing = inText ?? typingAt(value ?? read.parts)
   const from = ctx.pos - (typing?.typed.length ?? 0)
 
   if (typing?.kind === TYPING.note) return null
@@ -354,17 +372,17 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
       // `@sci.`: the words that chain with the first (a layout block's, and step words), not chosen yet.
       const first = path.length ? BUILTINS.member(path[0]) : undefined
       if (first?.chains && BUILTINS.resolve(path)) {
-        if (!lineStart) return null
+        if (!lineStart || inText) return null
         const chosen = new Set(path)
         const options = first.chainable.filter((m) => !chosen.has(m.name)).flatMap((m) => memberOptions(m, ''))
         return { from, options, validFor: WORD_CHARS_SO_FAR }
       }
       const ns = namespaceAt(path)
-      if (!ns || (ns.atLineStart && !lineStart)) return null
+      if (!ns || (ns.atLineStart && !lineStart && !inText)) return null
       const top = ns === BUILTINS
       const chosen = new Set(path)
-      const members = ns.members.filter((m) => (lineStart || !m.atLineStart) && !(ns.chained && chosen.has(m.name)))
-      const custom = top ? [...visibleAt(ctx.state, line.number).values()].filter((s) => s.kind === SYMBOL_KIND.constant) : []
+      const members = ns.members.filter((m) => (inText ? calledInText(m) : lineStart || !m.atLineStart) && !(ns.chained && chosen.has(m.name)))
+      const custom = top && !inText ? [...visibleAt(ctx.state, line.number).values()].filter((s) => s.kind === SYMBOL_KIND.constant) : []
       return {
         from,
         options: [
@@ -514,62 +532,103 @@ function seriesMemberInfo(visible: Map<string, SheetSymbol>, name: string): HTML
   return null
 }
 
-/** Hover information: what a name, unit, constant or keyword is. */
-const hoverInfo = hoverTooltip((view, pos) => {
-  const { state } = view
-  const line = state.doc.lineAt(pos)
-  // `{dietzeite}`: a species' name, in braces anywhere (prose too), is its formula.
-  const braced = state.wordAt(pos)
-  if (braced && IN_BRACES.test(line.text.slice(0, braced.from - line.from))) {
-    const named = visibleAt(state, line.number).get(state.sliceDoc(braced.from, braced.to))
-    if (named?.kind === SYMBOL_KIND.braced) return { pos: braced.from, end: braced.to, above: true, create: () => ({ dom: symbolInfo(named) }) }
-  }
-  if (isProseLine(line.text) || inNamelessBlock(state.doc, line.number) || inDataBlock(state.doc, line.number)) return null
-  const word = state.wordAt(pos)
-  if (!word) return null
-  const before = line.text.slice(0, word.from - line.from)
-  if (inNote(before)) return null
-  const name = state.sliceDoc(word.from, word.to)
-  const show = (from: number, dom: HTMLElement) => ({ pos: from, end: word.to, above: true, create: () => ({ dom }) })
+/**
+ * The token under the pointer, at an offset on the line, among the line's tokens
+ * as the tree reads it in its place (a block on one line's pieces in turn), and
+ * the tokens of the node it's in; undefined if there's none.
+ */
+function tokenUnder(state: EditorState, n: number, offset: number): { at: TokenAt; tokens: readonly TokenAt[] } | undefined {
+  const step = readAs(state.doc, n, state.doc.line(n).text)
+  const tokens = tokensOf((step.pieces ?? [step]).map((s) => s.node))
+  const under = (o: number) => tokens.find((t) => t.at <= o && o < t.at + t.token.text.length)
+  const at = under(offset) ?? under(offset - 1)
+  return at && { at, tokens }
+}
 
-  // `@c`, `@chem.mm.Na`, `@sci.multiline`, `@constants`: what that built-in member is
-  // (or, at the top, a constant of your own).
-  const builtinPrefix = BUILTIN_BEFORE.exec(before)
-  if (builtinPrefix) {
-    const path = pathOf(builtinPrefix[1])
-    const member = namespaceAt(path)?.member(name)
-    const from = word.from - builtinPrefix[0].length
+/** A block opener's name, `@list(1).sci`, as a path of names up to the one at an offset in it: list, sci. */
+const blockNamePath = (name: string, offset: number): string[] =>
+  pathOf(name.slice(SIGIL.length)).slice(0, pathOf(`${name.slice(SIGIL.length, offset)}${SIGIL}`).length)
+
+/** What hovering shows: where it is in the document, and its information. */
+export interface HoverInfo {
+  readonly from: number
+  readonly to: number
+  readonly dom: HTMLElement
+}
+
+/**
+ * Hover information at a position: what a name, unit, constant or keyword is,
+ * from the token under the pointer as the tree reads its line (prose's values
+ * and calls too); null if there's none.
+ */
+export function hoverAt(state: EditorState, pos: number): HoverInfo | null {
+  const line = state.doc.lineAt(pos)
+  if (inDataBlock(state.doc, line.number)) return null
+  const found = tokenUnder(state, line.number, pos - line.from)
+  if (!found) return null
+  const { at: { token, at, parent }, tokens } = found
+  const end = line.from + at + token.text.length
+  const show = (from: number, dom: HTMLElement): HoverInfo => ({ from: line.from + from, to: end, dom })
+  const visible = visibleAt(state, line.number)
+
+  // `{dietzeite}`: a name in a formula (prose's too) that the sheet names, a species', is its formula.
+  if (tokenRoleOf(token.t) === TOKEN_ROLE.formula) {
+    const word = state.wordAt(pos)
+    const named = word && visible.get(state.sliceDoc(word.from, word.to))
+    return word && named?.kind === SYMBOL_KIND.braced ? { from: word.from, to: word.to, dom: symbolInfo(named) } : null
+  }
+
+  // A block's opener, `@sci.multiline {`, `@scope(Box) {`: the word of its name under the pointer.
+  if (token.t === TOKEN_KIND.blockName) {
+    const member = BUILTINS.resolve(blockNamePath(token.text, pos - line.from - at))
+    return member ? show(at, memberInfo(member)) : null
+  }
+  // (Only a name, a unit or a keyword says anything: not prose's text, a note, a number, a bracket.)
+  if (token.t !== TOKEN_KIND.word && token.t !== TOKEN_KIND.keyword) return null
+  const name = token.text
+
+  // `@c`, `@chem.mm.Na`: what the built-in member up to the word is (or, at the top, a constant of your own).
+  if (parent?.kind === NODE_KIND.builtin) {
+    const path = tokens.filter((t) => t.parent === parent && t.token.t === TOKEN_KIND.word && t.at <= at).map((t) => t.token.text)
+    const from = tokens.find((t) => t.parent === parent)!.at
+    const member = BUILTINS.resolve(path)
     if (member) return show(from, memberInfo(member))
-    const own = path.length ? undefined : visibleAt(state, line.number).get(`${SIGIL}${name}`)
+    const own = path.length > 1 ? undefined : visible.get(`${SIGIL}${name}`)
     return own ? show(from, symbolInfo(own)) : null
   }
-  // A unit: after a number or `to`, or inside a compound unit (m/s^2).
-  const unitPlace = UNIT_PLACE.test(before)
-  if (unitPlace && isUnitName(name)) {
-    return show(word.from, infoNode(unitTex(name), describeUnit(name) ?? `${name} (an SI unit)`))
+  // A unit: a word of a unit, as the tree reads one (after a number or `to`: m/s^2).
+  if (parent?.kind === NODE_KIND.unit) {
+    return isUnitName(name) ? show(at, infoNode(unitTex(name), describeUnit(name) ?? `${name} (an SI unit)`)) : null
   }
 
-  // A namespace's member, `a.x_1`.
-  const visible = visibleAt(state, line.number)
-  const ns = regex(src`(?<![\w${inClass(MEMBER_DOT)}${GREEK_CHARS}])(${NAME})${lit(MEMBER_DOT)}$`).exec(before)
-  if (ns) {
-    const full = memberName(ns[1], name)
+  // A namespace's member, `a.x_1`: a word after a name and a dot.
+  const i = tokens.findIndex((t) => t.at === at)
+  const dot = tokens[i - 1]
+  const ns = tokens[i - 2]
+  if (dot?.token.text === MEMBER_DOT && dot.parent === parent && ns?.token.t === TOKEN_KIND.word && ns.parent === parent) {
+    const full = memberName(ns.token.text, name)
     const member = visible.get(full)
-    if (member) return show(word.from - ns[0].length, symbolInfo(member))
+    if (member) return show(ns.at, symbolInfo(member))
     const inSeries = seriesMemberInfo(visible, full)
-    return inSeries ? show(word.from - ns[0].length, inSeries) : null
+    return inSeries ? show(ns.at, inSeries) : null
   }
   const symbol = visible.get(name)
-  if (symbol) return show(word.from, symbolInfo(symbol))
+  if (symbol) return show(at, symbolInfo(symbol))
   const inSeries = seriesMemberInfo(visible, name)
-  if (inSeries) return show(word.from, inSeries)
+  if (inSeries) return show(at, inSeries)
   const builtin = BUILTIN_FUNCTIONS.find((f) => f.name === name)
-  if (builtin) return show(word.from, infoNode(undefined, builtin.signature, builtin.description))
+  if (builtin) return show(at, infoNode(undefined, builtin.signature, builtin.description))
   const constant = MATH_CONSTANTS.find((c) => c.name === name)
-  if (constant) return show(word.from, infoNode(undefined, constant.description))
+  if (constant) return show(at, infoNode(undefined, constant.description))
   const keyword = KEYWORDS.find((k) => k.name === name)
-  if (keyword) return show(word.from, infoNode(undefined, keyword.name, keyword.description))
+  if (keyword) return show(at, infoNode(undefined, keyword.name, keyword.description))
   return null
+}
+
+/** Hover information, as a tooltip above what's hovered. */
+const hoverInfo = hoverTooltip((view, pos) => {
+  const info = hoverAt(view.state, pos)
+  return info && { pos: info.from, end: info.to, above: true, create: () => ({ dom: info.dom }) }
 }, { hoverTime: 400 })
 
 // ---------------------------------------------------------------------------

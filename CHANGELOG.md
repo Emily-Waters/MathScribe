@@ -241,6 +241,31 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4d. The editor's hovers and suggestions from the tree** (2026-12-12,
+      from `TOKENS.md`, step 4): the editor's hovers and suggestions from the
+      token under the pointer, read from the whole line's tree, not by
+      patterns on the text before it (`BUILTIN_BEFORE`, `UNIT_PLACE`, a
+      namespace before a dot, `IN_BRACES`). A braced name being typed,
+      `{dietz` (`BRACED_SO_FAR`), is chemistry's syntax, in prose too, so its
+      suggestions are its kind's to give (step 6). After 4e, so it suggests
+      bare builtins in text and the words a chain can take next.
+
+  Resolved: hovering reads the whole line in its place (a block on one
+  line's pieces too) and takes the token under the pointer (`hoverAt`,
+  exported for tests): a word of an `@` name, the path up to it resolved
+  in the builtins' tree (`@chem.mm.Na`; a constant of your own); a block
+  opener's name, the word under the pointer (`@align.only.val {`: only); a
+  unit's word; a namespace's member, a word after a name and a dot; a
+  name; a keyword; a name in a formula, a species'. `BUILTIN_BEFORE`,
+  `UNIT_PLACE`, the namespace pattern and `IN_BRACES` go. Prose's text, a
+  note, a number say nothing, but prose's values and bare calls do
+  (`{{E_0}}`, `@name(E_0)`), where hovering said nothing in prose before.
+  Suggestions already came from the line's tokens (typing.ts); now `@na`
+  in text (prose, a heading, a title, a label) suggests the builtins called
+  there (functions and namespaces, `@name`, `@show.` and its words; not a
+  constant alone, a block or a layout's word), and after `@sci.`, `@show.`
+  the words a chain takes next (4e-ii, 4e-iii). `{dietz` stays for step 6.
+
 - [x] **4e-iv. A block on one line** (2026-12-12, from `TOKENS.md`, step
       4e): a block's body on its opener's line, `@center { x = a + b }` (any
       block: a statement and its `}` after its `{`). Builtins' names are

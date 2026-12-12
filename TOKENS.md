@@ -541,13 +541,10 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         its tokens in text, are done: see `CHANGELOG.md`).
       - (4e, builtins written bare, is done, in its parts 4e-i to 4e-iv: see
         `CHANGELOG.md`.)
-      - 4d. The editor's hovers and suggestions from the token under the
-        pointer, read from the whole line's tree, not by patterns on the text
-        before it (`BUILTIN_BEFORE`, `UNIT_PLACE`, a namespace before a dot,
-        `IN_BRACES`). A braced name being typed, `{dietz` (`BRACED_SO_FAR`), is
-        chemistry's syntax, in prose too, so its suggestions are its kind's to
-        give (step 6). After 4e, so it suggests bare builtins in text and the
-        words a chain can take next.
+      - (4d, the editor's hovers and suggestions from the tree, is done: see
+        `CHANGELOG.md`. A braced name being typed, `{dietz` (`BRACED_SO_FAR`),
+        is chemistry's syntax, in prose too, so its suggestions are its kind's
+        to give: step 6.)
 - [ ] `[medium]` **5. Settings and targets as nodes.** `Target.settings`
       becomes setting nodes (sig figs, a unit, notation, a label, a template, a
       module's); `declarationOf` reads them, not strings by regex. So do a

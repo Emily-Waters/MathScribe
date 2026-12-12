@@ -4,7 +4,7 @@
  * `{{c_Na}}`, inline maths, `$x^2$`, emphasis, `**bold**`, and links; and the
  * Markdown a `@text` block reads (headings, lists, quotes, rules, `$$…$$`).
  */
-import { SUBSCRIPT } from './lexical.ts'
+import { DOTTED_NAME, SIGIL, SUBSCRIPT } from './lexical.ts'
 import { inClass, lit, named, oneOf, regex, src } from './patterns.ts'
 import { CURLY_BRACKETS, ROUND_BRACKETS, SQUARE_BRACKETS } from './punctuation.ts'
 
@@ -186,7 +186,7 @@ const VALUE_GOES_ON = src`(?:${NO_BRACES}|${lit(BRACE_OPEN)}${NO_BRACES}*${lit(B
 export const VALUE_BRACES = { open: BRACE_OPEN.repeat(2), close: BRACE_CLOSE.repeat(2) } as const
 
 /**
- * A value in text, `{{c_Na}}`, `{{V:4 to mL}}`, `{{@steps.only.name.val { F }}}`
+ * A value in text, `{{c_Na}}`, `{{V:4 to mL}}`, `{{@name(L)}}`
  * (its group: value, what's between the braces, which can hold braces of its
  * own one deep after its start: a `@steps` block. A brace first is a formula's
  * around the value, `{{{ion}}}`, not the value's.)
@@ -230,6 +230,22 @@ const ESCAPED_MATHS_MARK = regex(lit(TEXT_ESCAPE + MATHS_MARK), 'g')
 /** Words with each `\$` as the plain dollar it stands for. */
 export const unescapeMathsMarks = (text: string) => text.replace(ESCAPED_MATHS_MARK, MATHS_MARK)
 
-/** The marks an escape, `\`, writes as themselves in words: `\*`, `\_`, `\$`. */
-export const ESCAPED_MARKS: ReadonlySet<string> = new Set([EMPHASIS_MARK, SUBSCRIPT, MATHS_MARK])
+/** An `@` escaped, `\@`: a plain `@`, never a call (`\@name(L)` is the words). */
+const ESCAPED_SIGIL = regex(lit(TEXT_ESCAPE + SIGIL), 'g')
+
+/** Words with `\@` as a plain `@`. */
+export const unescapeSigils = (text: string) => text.replace(ESCAPED_SIGIL, SIGIL)
+
+/** The marks an escape, `\`, writes as themselves in words: `\*`, `\_`, `\$`, `\@`. */
+export const ESCAPED_MARKS: ReadonlySet<string> = new Set([EMPHASIS_MARK, SUBSCRIPT, MATHS_MARK, SIGIL])
+
+/**
+ * A builtin called in text, written bare (`@name(L)`, `@steps.only.name.val { F }`),
+ * up to and with its opening bracket: its `@`, its name and path, then a `(` or
+ * `[` straight after, or a `{` after any spaces. It starts a word, and ends
+ * where that bracket closes (tree/lexer.ts callAt).
+ */
+export const CALL_IN_TEXT = regex(
+  src`${lit(SIGIL)}${DOTTED_NAME}(?:[${inClass(ROUND_BRACKETS.open, SQUARE_BRACKETS.open)}]|[ \t]*${lit(BRACE_OPEN)})`,
+)
 

@@ -55,10 +55,25 @@ describe('values in text', () => {
     expect(written(text.text)).toBe('$27.6\\,\\mathrm{mL}$ or $0.02755\\,\\mathrm{L}$')
   })
 
-  it('show how names are drawn with @name(…): display names, statistics, a function’s head, several with commas', () => {
+  it('show how names are drawn with @name(…), written bare: display names, statistics, a function’s head, several with commas', () => {
     const data = 'L = [30.8 cm, 35.9 cm]\nmeasured.g:"$g_m$" = 9.815 m/s^2\nsq(g, L):"$T^2$" = 4 * pi^2 * L / g\n'
-    expect(written(blocksOf(`${data}> {{@name(L)}}, {{@name(sq)}}, {{@name(L.avg)}} and {{@name(measured.g, L)}}.`, BLOCK_KIND.text)[0].text))
+    expect(written(blocksOf(`${data}> @name(L), @name(sq), @name(L.avg) and @name(measured.g, L).`, BLOCK_KIND.text)[0].text))
       .toBe('$L$, $T^2$, $\\bar{L}$ and $g_m,\\ L$.')
+    // (In {{ }}, as any expression, the same.)
+    expect(written(blocksOf(`${data}> {{@name(sq)}}.`, BLOCK_KIND.text)[0].text)).toBe('$T^2$.')
+  })
+
+  it('read a builtin called bare anywhere text is: a heading, a title, a label, inline maths', () => {
+    const data = 'sq.T:"$T^2$" = 1.28 s^2\n'
+    expect(written(blocksOf(`${data}## Plotting @name(sq.T)`, BLOCK_KIND.heading)[0].text)).toBe('Plotting $T^2$')
+    expect(written(blocksOf(`${data}@scope(For @name(sq.T)) {\n    x = 1\n}`, BLOCK_KIND.group)[0].title)).toBe('For $T^2$')
+    expect(written(blocksOf(`${data}> So $y = @name(sq.T)$.`, BLOCK_KIND.text)[0].text)).toBe('So $y = {T^2}$.')
+  })
+
+  it('leave an @ that isn’t a call as typed: a constant alone, an address, an escaped or unclosed one', () => {
+    expect(written(blocksOf('> @g is {{@g}}, drawn @name(@g).', BLOCK_KIND.text)[0].text)).toBe('@g is $9.81\\,\\mathrm{m}/\\mathrm{s}^{2}$, drawn $g$.')
+    expect(written(blocksOf('> Mail a@b.org at @ 5 pm.', BLOCK_KIND.text)[0].text)).toBe('Mail a@b.org at @ 5 pm.')
+    expect(written(blocksOf('L = 2 m\n> Write \\@name(L), or @name(L', BLOCK_KIND.text)[0].text)).toBe('Write @name(L), or @name(L')
   })
 
   it('show a function, by its name alone, as its definition', () => {

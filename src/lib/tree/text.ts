@@ -218,9 +218,12 @@ export function splitInlineMath(text: string): MathsPiece[] {
 /** Whether a part is inline maths. */
 const isMaths = (p: Part): p is SyntaxNode => !isToken(p) && p.kind === NODE_KIND.maths
 
-/** Inline maths's LaTeX as typed, between its dollars: its values as typed in it, or as `value` makes them. */
+/** Inline maths's LaTeX as typed, between its dollars: its values (a call's too) as typed in it, or as `value` makes them. */
 export const mathsTex = (maths: SyntaxNode, value: (node: SyntaxNode) => string = partText): string =>
-  maths.parts.slice(1, -1).map((p) => (!isToken(p) && p.kind === NODE_KIND.value ? value(p) : partText(p))).join('')
+  maths.parts.slice(1, -1).map((p) => (isValueNode(p) ? value(p as SyntaxNode) : partText(p))).join('')
+
+/** Whether a part is a value in text: `{{x}}`, or a builtin called bare, `@name(L)`, which is drawn as one. */
+export const isValueNode = (p: Part): boolean => !isToken(p) && (p.kind === NODE_KIND.value || p.kind === NODE_KIND.inlineCall)
 
 /** Text with `fix` made to each part outside its inline maths (the maths left as it is), as splitInlineMath reads it. */
 export const outsideMaths = (text: string, fix: (part: string) => string): string =>
@@ -246,14 +249,15 @@ export function fillTokens(text: string, fill: (token: Token) => string | undefi
 export function fillValues(text: string, fill: (source: string, typed: string, inMaths: boolean) => string): string {
   const filled = (p: Part, inMaths: boolean): string => {
     if (isToken(p)) return p.text
-    if (p.kind === NODE_KIND.value) return fill(valueSource(p), partText(p), inMaths)
+    if (isValueNode(p)) return fill(valueSource(p), partText(p), inMaths)
     return isMaths(p) ? p.parts.map((q) => filled(q, true)).join('') : partText(p)
   }
   return textParts(text).map((p) => filled(p, false)).join('')
 }
 
-/** A value node's expression as typed: what's between its braces. */
-export const valueSource = (value: SyntaxNode) => value.parts.slice(1, -1).map(partText).join('')
+/** A value node's expression as typed: what's between its braces (a call's, all of it). */
+export const valueSource = (value: SyntaxNode) =>
+  (value.kind === NODE_KIND.inlineCall ? value.parts : value.parts.slice(1, -1)).map(partText).join('')
 
 /** A piece of words: a subscript (as typed after its `_`, without braces), or the text between. */
 export interface WordPiece {
@@ -273,7 +277,7 @@ export function wordPieces(text: string): WordPiece[] {
   const walk = (parts: readonly Part[]) => {
     for (const p of parts) {
       if (!isToken(p)) {
-        if (p.kind === NODE_KIND.value) addText(partText(p))
+        if (isValueNode(p)) addText(partText(p))
         else walk(p.parts)
       } else if (p.t === TOKEN_KIND.subscript) out.push({ sub: true, value: subscriptOf(p.text.slice(SUBSCRIPT.length)) })
       else addText(p.text)

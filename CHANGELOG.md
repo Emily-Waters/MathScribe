@@ -241,6 +241,30 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4e-i. A builtin call in text** (2026-12-12, from `TOKENS.md`, step
+      4e): a builtin call in text read by the tree as a call node (an `@`
+      starting a word, a builtin's name, its brackets), drawn by its owner
+      through the hook a citation uses (`fillTextToken`, as a node);
+      `{{@…}}` stops being read; the editor colours it in prose.
+
+  Resolved: the tree reads a call in prose, a heading, a title, a note, a
+  label in quotes and `$…$` as an `inlineCall` node (`callAt`: an `@` not
+  after a name's character, a dotted name, then `(`, `[` or ` {`, to its
+  closing bracket), its expression's tokens inside. It's drawn as a
+  `{{ }}` value is, by the same path (`isValueNode`: worked out where the
+  text is, an error marked and left as typed), so `@name(L)`,
+  `@steps.only.name.val { F }` and `@name(@g)` (its symbol, g) are drawn
+  bare. As Emily decided, `{{ }}` still holds any expression, so
+  `{{@name(L)}}` draws the same. A module's own token is read first, so
+  `@cite[1]` is still a citation; a constant alone, `@g`, stays a word, its
+  value `{{@g}}`; `a@b.org` and an unclosed `@name(L` stay as typed, and
+  `\@` writes an `@` that isn't a call. A string on a calculation line
+  isn't read for calls (it's a value, not text). The editor colours a call
+  in prose as its expression, as it does a `{{ }}` value's. The language
+  tree's text-values topic and `@name` say it; the sample sheet's prose
+  `@solve(equation, unknown)` (now a call) is reworded. The schema is 14
+  (the node kind).
+
 - [x] **4c-iv-d. One way for a module to fill its tokens in text**
       (2026-12-12, from `TOKENS.md`, step 4c-iv): `EngineModule.markupText`
       (a module's notation in a display name or a text value, chemistry's

@@ -1251,7 +1251,7 @@ Built-in constants start with @ (3 sig figs unless you write @name:n or @name:ex
 
 \\subsection{Solving}
 
-@solve(equation, unknown) rearranges the equation and evaluates the result.
+@solve rearranges an equation for its unknown and evaluates the result.
 
 \\begin{gather*}
   \\msnoted{{{v_{f}}^{2} = 2 a d_{\\mathrm{stop}}} \\Rightarrow d_{\\mathrm{stop}} = \\frac{{v_{f}}^{2}}{2 a} = \\frac{{\\left(5.86\\,\\mathrm{m}/\\mathrm{s}\\right)}^{2}}{2\\times 4.91\\,\\mathrm{m}/\\mathrm{s}^{2}} = \\left(3.500 \\pm 0.020\\right)\\,\\mathrm{m}}{\\small\\itshape ramp length needed to reach v\\textsubscript{f}} \\msnotesep

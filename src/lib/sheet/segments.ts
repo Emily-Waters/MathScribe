@@ -10,9 +10,9 @@
  */
 import { moduleSubscriptTex } from '../engine/index.ts'
 import {
-  SUBSCRIPT, subscriptOf, unescapeEmphasisMarks, unescapeMathsMarks, unescapeUnderscores, words, type WordOf,
+  SUBSCRIPT, subscriptOf, unescapeEmphasisMarks, unescapeMathsMarks, unescapeSigils, unescapeUnderscores, words, type WordOf,
 } from '../syntax.ts'
-import { NODE_KIND, TOKEN_KIND, isToken, mathsTex, readTextParts, textOf, valueSource, type Part, type SyntaxNode, type Token } from '../tree/index.ts'
+import { NODE_KIND, TOKEN_KIND, isToken, isValueNode, mathsTex, readTextParts, textOf, valueSource, type Part, type SyntaxNode, type Token } from '../tree/index.ts'
 import { TEX_EMPTY_GROUP, TEX_GROUP } from '../latex/syntax.ts'
 
 /** Each kind of piece of text: plain text, a subscript, or inline maths. */
@@ -91,7 +91,7 @@ export function titleSegments(text: string, fills?: TextFills): Segments {
         else if (p.kind === NODE_KIND.link) walk(linkWords(p), { ...emphasis, href: linkAddress(p) })
         else if (p.kind === NODE_KIND.maths) add(TITLE_SEGMENT.math, mathsTex(p, inMaths), emphasis)
         else {
-          const tex = p.kind === NODE_KIND.value ? valueTex(p) : undefined
+          const tex = isValueNode(p) ? valueTex(p) : undefined
           if (tex !== undefined) add(TITLE_SEGMENT.math, tex, emphasis)
           else add(TITLE_SEGMENT.text, textOf(p), emphasis)
         }
@@ -122,7 +122,7 @@ export function titleSegments(text: string, fills?: TextFills): Segments {
   }
   walk(readTextParts(text), {})
   // (Escaped marks, `\_`, `\*`, `\$`, as the marks they stand for.)
-  for (const s of out) if (s.kind === TITLE_SEGMENT.text) s.value = unescapeMathsMarks(unescapeEmphasisMarks(unescapeUnderscores(s.value)))
+  for (const s of out) if (s.kind === TITLE_SEGMENT.text) s.value = unescapeSigils(unescapeMathsMarks(unescapeEmphasisMarks(unescapeUnderscores(s.value))))
   return out
 }
 

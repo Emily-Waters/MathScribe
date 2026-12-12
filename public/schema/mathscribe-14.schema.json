@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "mathscribe/13",
+  "$id": "mathscribe/14",
   "title": "A MathScribe sheet",
   "description": "A sheet as a tree of nodes: every character of its text is in one token, so joining the tokens in order gives the text exactly.",
   "type": "object",
@@ -11,7 +11,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "mathscribe/13",
+      "const": "mathscribe/14",
       "description": "The schema the tree is written in, by version"
     },
     "body": {
@@ -201,6 +201,9 @@
         },
         {
           "$ref": "#/$defs/node.openValue"
+        },
+        {
+          "$ref": "#/$defs/node.inlineCall"
         },
         {
           "$ref": "#/$defs/node.openString"
@@ -1953,6 +1956,33 @@
       "properties": {
         "kind": {
           "const": "openValue"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "node.inlineCall": {
+      "description": "A builtin called in text, written bare: its expression, @name(L), @steps.only.name.val { F } (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "inlineCall"
         },
         "parts": {
           "type": "array",

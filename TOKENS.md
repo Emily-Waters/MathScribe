@@ -406,8 +406,9 @@ does with a formula works from one reading of it.
   - A builtin call in text (prose, a heading, a title, a note, a label in
     quotes, `$…$`) is drawn where it's written, as `@cite[1]` already is:
     `@name(L) is plotted`, `the force, @show.only.name.val { F }, is`. `{{ }}`
-    is for values alone (`{{v}}`, `{{V[1] to L}}`); `{{@name(L)}}` stops being
-    read. A call is an `@` starting a word, then a builtin's name and what it
+    still holds any expression, a call too: `{{@name(L)}}` draws what
+    `@name(L)` does, as on a line of its own (Emily, 2026-12-12: the same
+    thing behaves the same everywhere). A call is an `@` starting a word, then a builtin's name and what it
     takes (its brackets); any other `@` is text as typed (`a@b.org`, `@ 5 pm`).
   - Layouts are bare, as `@text` and `@scope` are: `@center`, `@align`,
     `@list(1)`, `@columns(3)`, `@titlepage`, and the display words
@@ -549,10 +550,6 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         so not behaviour-neutral: the language tree's topics and examples,
         `docs/REFERENCE.md`, the showcase and the tests change with it, and the
         schema's version goes up). In parts:
-        - 4e-i. A builtin call in text read by the tree as a call node (an
-          `@` starting a word, a builtin's name, its brackets), drawn by its
-          owner through the hook a citation uses (`fillTextToken`, as a node);
-          `{{@…}}` stops being read; the editor colours it in prose.
         - 4e-ii. Layouts bare, `@layout` gone, `columns` for `column`; one
           chain of a block's words (a layout, display words, step words),
           read as one opener node (and with step 5, its words as nodes).

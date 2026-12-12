@@ -416,7 +416,7 @@ export class Calculator {
    * A value for text, `{{c_Na}}`, as LaTeX: its value now, with its sig figs,
    * unit and uncertainty. Settings go on the name as on any line (`V:4`,
    * `x:sci`), and `to` converts (`V to mL`); any expression works. In a
-   * `@steps` block of its own, `{{@steps.only.name.sym.val { F }}}`, it's its
+   * `@steps` block of its own, `@steps.only.name.sym.val { F }`, it's its
    * line with those steps, applied after `steps` (the chains around the text).
    */
   inlineValue(source: string, steps: readonly StepsChain[] = []): { tex?: string; error?: string } {

@@ -31,6 +31,7 @@ import { CONTENT, STATEMENT_BODY, contextInfo, type Content } from './grammar.ts
 import { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { splitLines, startsClosing, type SourceLine } from './lines.ts'
 import { closesBracket, opensBracket } from './lexer.ts'
+import { isValueNode } from './text.ts'
 import { splitWithin } from './topLevel.ts'
 import { STRAY_QUOTES } from './shapes.ts'
 import { LINE_ROLE, TOP, stepLine, type Step } from './stream.ts'
@@ -198,7 +199,7 @@ function spacingChanges(line: SyntaxNode, start: number): TextChange[] {
   let at = start
   const visit = (parts: readonly Part[], parent: SyntaxNode | undefined, inValue: boolean) => {
     for (const p of parts) {
-      if (!isToken(p)) visit(p.parts, p, inValue || p.kind === NODE_KIND.value)
+      if (!isToken(p)) visit(p.parts, p, inValue || isValueNode(p))
       else {
         tokens.push({ token: p, at, inValue, parent })
         at += p.text.length

@@ -184,8 +184,9 @@ A line starting with \> is a paragraph of text.
 - Any expression works: \{\{2 \* m\}\}, \{\{delta F\}\}, \{\{t\[1\]\}\}, \{\{t.avg\}\}; and settings (\{\{x:3\}\}, \{\{x:sci\}\}) and to.
 - A value is worked out where the text is, so it must be defined above it: one that isn't is marked as an error, and left as typed.
 - Inside \$…\$ it goes into the maths, as its LaTeX: \$v\_f = \{\{v\}\}\$. In the exports, each value is inline maths.
-- In a @steps block of its own, \{\{@steps.only.name.sym \{ v \}\}\}, it's worked out as a line of the sheet there would be, showing those steps (after the @steps blocks around the text): v = d/t.
-- \{\{@name(v)\}\} is how a name is drawn, with its display name: v, T² for squared.T:"\$T^2\$", t̄ for t.avg, a function's head. Several, @name(L, t), are listed with commas; on a line of its own it shows them too. Each must be defined above it.
+- A builtin is written bare in text, as on a line of its own: @steps.only.name.sym \{ v \} works it out as a line of the sheet there would be, showing those steps (after the @steps blocks around the text): v = d/t. Write \\@ for an @ that isn't a call.
+- @name(v) is how a name is drawn, with its display name: v, T² for squared.T:"\$T^2\$", t̄ for t.avg, a function's head. Several, @name(L, t), are listed with commas; on a line of its own it shows them too. Each must be defined above it. As any expression, it can go in \{\{ \}\} too: \{\{@name(v)\}\} is the same.
+- A constant alone, @g, stays a word; its value is \{\{@g\}\}, and @name(@g) its symbol.
 
 ```
 T = [1.21, 1.17] s
@@ -201,13 +202,13 @@ v = 2.0 m/s
 d = 2.00 m
 t = 0.50 s
 v = d / t
-> The speed, {{@steps.only.name.sym.val { v }}}, is steady.
+> The speed, @steps.only.name.sym.val { v }, is steady.
 ```
 
 ```
 squared.T:"$T^2$" = [1.28, 1.46] s^2
 L = [30.8, 35.9] cm
-> {{@name(squared.T)}} is plotted against {{@name(L)}}.
+> @name(squared.T) is plotted against @name(L).
 ```
 
 @latex \{ … \} is raw LaTeX, displayed but not calculated: for what MathScribe can't write. A formula goes in @formula \{ … \}.

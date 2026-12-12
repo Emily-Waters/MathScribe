@@ -21,6 +21,7 @@
 import {
   ASSIGN, CARRIED_JOIN, CONSTANT_PRECISION, DOTTED_NAME, MATHJS_DELIMITERS, MATHJS_NAMED_DELIMITERS, NAME, NAME_CHAR, NAME_CHAR_RE, NUMBER, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR,
   SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, OPEN_VALUE_IN_TEXT, QUOTE, UNCERTAINTY_WORDS, VALUE_BRACES, VALUE_IN_TEXT, regex, scan, src, stringAt,
+  BRACKET_PAIRS, CALL_IN_TEXT, CLOSING_BRACKETS,
 } from '../syntax.ts'
 import { FIRST_UNIT, POWER, UNIT_WORD, isUnitName, nextUnit, unitGroupAt } from '../engine/core/literals.ts'
 import { isValueKind } from './registry.ts'
@@ -197,16 +198,54 @@ export function valueAt(text: string, pos: number): { node: SyntaxNode; length: 
   return { node: node(NODE_KIND.openValue, [token(TOKEN_KIND.delimiter, VALUE_BRACES.open), ...lexExpression(open.groups!.value)]), length: open[0].length }
 }
 
+/** A builtin called in text at a position, up to its opening bracket. */
+const CALL_AT = regex(CALL_IN_TEXT, 'y')
+
+/**
+ * A builtin called in text at a position, written bare (`@name(L)`,
+ * `@steps.only.name.val { F }`), as an inlineCall node of its expression's
+ * tokens, if there's one: an `@` starting a word (not after a letter, a digit
+ * or `_`: `a@b.org` is words), its name and path, then its bracket, to where
+ * that closes (none if it never does: it's words as typed).
+ */
+export function callAt(text: string, pos: number): { node: SyntaxNode; length: number } | undefined {
+  if (pos > 0 && NAME_CHAR_RE.test(text[pos - 1])) return undefined
+  CALL_AT.lastIndex = pos
+  const head = CALL_AT.exec(text)
+  if (!head) return undefined
+  const end = closingAt(text, pos + head[0].length - 1)
+  if (end === undefined) return undefined
+  const typed = text.slice(pos, end + 1)
+  return { node: node(NODE_KIND.inlineCall, lexExpression(typed)), length: typed.length }
+}
+
+/** Where the bracket at a position closes (its pair, the brackets in between paired too); none if it doesn't. */
+function closingAt(text: string, open: number): number | undefined {
+  const closers: string[] = []
+  for (let i = open; i < text.length; i++) {
+    const pair = BRACKET_PAIRS.find((b) => b.open === text[i])
+    if (pair) closers.push(pair.close)
+    else if (CLOSING_BRACKETS.has(text[i])) {
+      if (text[i] !== closers.pop()) return undefined
+      if (!closers.length) return i
+    }
+  }
+  return undefined
+}
+
 /**
  * Text that holds values (inline maths's LaTeX, a label's words), as its
- * parts: each value a value node, and the rest tokens of a kind (principle 7:
- * `{{` is a value wherever text is).
+ * parts: each value a value node, with `calls` a builtin called there an
+ * inlineCall node, and the rest tokens of a kind (principle 7: `{{` is a value
+ * wherever text is, and so is a call). (A label's calls are its words in the
+ * line's tree, read as text where it's drawn: a call in a calculation's line
+ * would be the line's own.)
  */
-export function withValueNodes(text: string, kind: string): Part[] {
+export function withValueNodes(text: string, kind: string, calls = false): Part[] {
   const parts: Part[] = []
   let from = 0
   for (let pos = 0; pos < text.length;) {
-    const value = text.startsWith(VALUE_BRACES.open, pos) ? valueAt(text, pos) : undefined
+    const value = text.startsWith(VALUE_BRACES.open, pos) ? valueAt(text, pos) : calls && text[pos] === SIGIL ? callAt(text, pos) : undefined
     if (!value) {
       pos++
       continue

@@ -15,7 +15,7 @@ import {
 } from '../syntax.ts'
 import { CONTENT, contextInfo, syntaxesIn, type Body, type Content, type LineSyntax } from './grammar.ts'
 import { HEADING_MARKS } from './core.ts'
-import { closesBracket, isTokenOf, lexExpression, node, openBrackets, opensBracket, partText, readAfter, valueAt, withValueNodes } from './lexer.ts'
+import { callAt, closesBracket, isTokenOf, lexExpression, node, openBrackets, opensBracket, partText, readAfter, valueAt, withValueNodes } from './lexer.ts'
 import { lexLine, lineShape } from './shapes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { isLayout } from './tokens.ts'
@@ -300,7 +300,7 @@ const MATHS_AT = regex(INLINE_MATHS, 'y')
  * wherever text is, maths included).
  */
 const mathsNode = (typed: string): SyntaxNode => node(NODE_KIND.maths, [
-  token(TOKEN_KIND.delimiter, MATHS_MARK), ...withValueNodes(typed.slice(MATHS_MARK.length, -MATHS_MARK.length), TOKEN_KIND.tex), token(TOKEN_KIND.delimiter, MATHS_MARK),
+  token(TOKEN_KIND.delimiter, MATHS_MARK), ...withValueNodes(typed.slice(MATHS_MARK.length, -MATHS_MARK.length), TOKEN_KIND.tex, true), token(TOKEN_KIND.delimiter, MATHS_MARK),
 ])
 
 /** A link at a position. */
@@ -347,7 +347,8 @@ function emphasisRunAt(text: string, pos: number): number {
 /**
  * The markup in text at a position, as tokens: an escaped mark (`\*`), inline
  * maths, a value, a run of emphasis marks, a link, a subscript in words, an
- * address, or a module's (a formula); undefined if there's none.
+ * address, a module's (a formula), or a builtin called bare (`@name(L)`);
+ * undefined if there's none.
  */
 function markupAt(text: string, pos: number): { parts: Part[]; length: number } | undefined {
   const c = text[pos]
@@ -385,6 +386,11 @@ function markupAt(text: string, pos: number): { parts: Part[]; length: number } 
     if (!rule.starts.includes(c)) continue
     const read = rule.read(pos, text)
     if (read) return read
+  }
+  // (A builtin called bare, `@name(L)`: after the modules' rules, so a module's own reading of an `@`, `@cite[1]`, comes first.)
+  if (c === SIGIL) {
+    const call = callAt(text, pos)
+    if (call) return { parts: [call.node], length: call.length }
   }
   return undefined
 }

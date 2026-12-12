@@ -19,7 +19,7 @@
  * each line's read cached: only the grouping is done here.
  */
 import { STATEMENT_BODY, contextInfo, readsExpression, readsText, type LineGrouping } from './grammar.ts'
-import { readText } from './text.ts'
+import { readHeldText, readText } from './text.ts'
 import { readStatement } from './expressions.ts'
 import { CURRENT_SCHEMA, NODE_KIND, TOKEN_KIND, isToken, type Part, type SheetTree, type SyntaxNode } from './nodes.ts'
 import { AFTER_SAID, keepStatementLines, splitLines } from './lines.ts'
@@ -112,8 +112,8 @@ function entryOfLine(line: SyntaxNode): SyntaxNode {
  */
 function entryOf(lines: readonly SyntaxNode[], carried: boolean): SyntaxNode {
   const kind = lines[0].kind
-  // (A statement that says text is read whole, its lines' text as one: text.ts.)
-  const parts = readsText(kind) ? readText(lines) : lines.flatMap((line) => line.parts)
+  // (A statement that says text is read whole, its lines' text as one; a title's or a cell's text is read as one too: text.ts.)
+  const parts = readsText(kind) ? readText(lines) : readHeldText(lines.flatMap((line) => line.parts))
   const [first] = parts
   const start = first && isToken(first) && first.t === TOKEN_KIND.indent ? 1 : 0
   const followsSaid = (p: Part) => isToken(p) && AFTER_SAID.has(p.t)

@@ -384,7 +384,23 @@ function paired(parts: readonly Part[], runs: ReadonlyMap<Token, Run>): Part[] {
 /** The kinds of node reading text whole makes, around its tokens: emphasis, and markup over a line break. */
 const TEXT_NODES: ReadonlySet<string> = new Set([NODE_KIND.bold, NODE_KIND.italic, NODE_KIND.overLines])
 
-/** A text statement's parts with the nodes reading it whole made taken out again, so its line endings are its own (for a statement from JSON). */
+/** The nodes in a line that hold a piece of text of its own: a block's title, a table's cell. */
+const TEXT_HOLDERS: ReadonlySet<string> = new Set([NODE_KIND.title, NODE_KIND.cell])
+
+/**
+ * A statement's parts with the text each title or cell in it holds read as a
+ * line's text is, its emphasis paired into nodes (`@scope(**Forces** on m) {`):
+ * each its own piece of text, so a mark doesn't pair across a cell's `|`.
+ */
+export function readHeldText(parts: readonly Part[]): Part[] {
+  return parts.map((p) => (!isToken(p) && TEXT_HOLDERS.has(p.kind) ? node(p.kind, pairEmphasis(p.parts, partText(p))) : p))
+}
+
+/** A statement's parts with the nodes reading its text made taken out again, so its line endings are its own (for a statement from JSON). */
 export function unreadText(parts: readonly Part[]): Part[] {
-  return parts.flatMap((p): Part[] => (isToken(p) ? [p] : TEXT_NODES.has(p.kind) ? unreadText(p.parts) : [p]))
+  return parts.flatMap((p): Part[] => {
+    if (isToken(p)) return [p]
+    if (TEXT_NODES.has(p.kind)) return unreadText(p.parts)
+    return TEXT_HOLDERS.has(p.kind) ? [node(p.kind, unreadText(p.parts))] : [p]
+  })
 }

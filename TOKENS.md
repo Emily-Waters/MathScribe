@@ -508,19 +508,8 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       clearer, though, and step 3 changes the nodes they walk. A context on
       `tokensOf` alone would serve two, too few to earn it.
 - [ ] `[high]` **4. Line kinds, prose markup and values from tokens.**
-      - 4b. Prose markup as tokens and nodes (Decisions: "A paragraph is read
-        whole; a label stays on one line"), in parts (4b-i, text's atoms,
-        4b-ii, a text block's kinds of line and units, and 4b-iii, text read
-        whole with its emphasis as nodes, are done: see `CHANGELOG.md`):
-        - 4b-iv. One reader: text read once, by the tree, into segments
-          (text, subscripts, maths, each with its emphasis and link), in parts
-          (4b-iv-a, the outputs' text read by the tree's reader, 4b-iv-b,
-          subscripts in words and addresses as its tokens, and 4b-iv-c, text
-          not from a sheet's line read by the same reader, are done: see
-          `CHANGELOG.md`; blocks carrying segments moved to 4c, where they're
-          made from the statement's nodes):
-          - 4b-iv-d. Block titles' text, `@scope(**a** b) {`, and a table's
-            cells (`CONTENT.cells`) read as text whole, as a line's text is.
+      - (4b, prose markup as tokens and nodes, is done, in its parts 4b-i to
+        4b-iv-d: see `CHANGELOG.md`; blocks carrying segments moved to 4c.)
       - 4c. Values by context (principle 7): `{{` switches any mode that holds
         text to the expression mode, inline maths and labels in quotes
         included; filling values in walks value nodes, and `VALUE_IN_TEXT`'s

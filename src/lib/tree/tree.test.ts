@@ -50,6 +50,9 @@ function random(seed: number): () => number {
   }
 }
 
+/** A part as `kind:text` for a token, `kind(…)` for a node. */
+const partSaid = (p: Part): string => (isToken(p) ? `${p.t}:${p.text}` : `${p.kind}(${p.parts.map(partSaid).join(' ')})`)
+
 describe('a sheet as a tree', () => {
   it('gives back every sheet exactly, through JSON too', () => {
     for (const [, source] of SHEETS) roundTrips(source)
@@ -299,8 +302,8 @@ describe('the kinds of line, and the blocks they open', () => {
     // (The block's head: its opener's statement, then the spaces and note after what it says.)
     const { head } = blockParts(encode('Forces {  // the force #val // is shown').body[0])
     const opener = head.parts.flatMap((p) => (isToken(p) ? [p] : p.parts))
-    expect(opener.map((p) => (isToken(p) ? `${p.t}:${p.text}` : ''))).toEqual([
-      `${TOKEN_KIND.title}:Forces`, `${TOKEN_KIND.space}: `, `${TOKEN_KIND.blockOpen}:{`, `${TOKEN_KIND.space}:  `,
+    expect(opener.map(partSaid)).toEqual([
+      `${NODE_KIND.title}(${TOKEN_KIND.text}:Forces)`, `${TOKEN_KIND.space}: `, `${TOKEN_KIND.blockOpen}:{`, `${TOKEN_KIND.space}:  `,
       `${TOKEN_KIND.note}:// the force #val // is shown`,
     ])
     expect(statementNodeOf(head).kind).toBe(NODE_KIND.blockOpener)
@@ -335,11 +338,10 @@ describe('the kinds of line, and the blocks they open', () => {
   })
 
   it('reads a titled block’s opener: its name, its title in its brackets (any #s first), then its {', () => {
-    const tokens = (source: string) => statementNodeOf(blockParts(encode(source).body[0]).head).parts
-      .filter(isToken).map((t) => `${t.t}:${t.text}`)
+    const tokens = (source: string) => statementNodeOf(blockParts(encode(source).body[0]).head).parts.map(partSaid)
     expect(tokens('@scope(## Energy (kinetic)) {  // part 2\n}')).toEqual([
       `${TOKEN_KIND.blockName}:@scope`, `${TOKEN_KIND.delimiter}:(`, `${TOKEN_KIND.marks}:##`, `${TOKEN_KIND.space}: `,
-      `${TOKEN_KIND.title}:Energy (kinetic)`, `${TOKEN_KIND.delimiter}:)`, `${TOKEN_KIND.space}: `, `${TOKEN_KIND.blockOpen}:{`,
+      `${NODE_KIND.title}(${TOKEN_KIND.text}:Energy (kinetic))`, `${TOKEN_KIND.delimiter}:)`, `${TOKEN_KIND.space}: `, `${TOKEN_KIND.blockOpen}:{`,
     ])
     expect(tokens('@text {\n}')).toEqual([`${TOKEN_KIND.blockName}:@text`, `${TOKEN_KIND.space}: `, `${TOKEN_KIND.blockOpen}:{`])
   })
@@ -525,6 +527,17 @@ describe('text read whole: emphasis as nodes, and markup over a line break', () 
     const [block] = encode(['@text {', ...lines.map((l) => `    ${l}`), '}'].join('\n')).body
     return statementNodeOf(blockParts(block).body[0])
   }
+
+  it('reads a block’s title and a table’s cells as text, each on its own', () => {
+    const { head, body } = blockParts(encode('@scope(## **Forces** on *m_1*) {\n    @table {\n        *a* | b*\n    }\n}').body[0])
+    expect(said(statementNodeOf(head).parts)).toBe(
+      'blockName:@scope delimiter:( marks:## title(bold(emphasis:** text:Forces emphasis:**) text: on  italic(emphasis:* text:m subscript:_1 emphasis:*)) delimiter:) blockOpen:{')
+    const [row] = blockParts(body[0]).body
+    // (A mark doesn't pair across a cell's `|`: `b*` is text.)
+    expect(said(statementNodeOf(row).parts)).toBe('cell(italic(emphasis:* text:a emphasis:*)) delimiter:| cell(text:b text:*)')
+    const source = '@scope(**Forces** {{x}}) {\n}\nWhat *if* {\n}'
+    expect(decode(encode(source))).toBe(source)
+  })
 
   it('pairs emphasis into bold and italic nodes, a mark nothing pairs text', () => {
     expect(said(textStatement('a **bold** and *it*').parts)).toBe(

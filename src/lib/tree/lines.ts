@@ -53,8 +53,8 @@ const token = (t: string, text: string): Token => Object.freeze({ t, text })
 
 /**
  * A piece of text as a token, with any spaces at its ends as space tokens; or,
- * for what a line says when it's an expression, as the expression's tokens, as
- * `lex` reads them (lexer.ts).
+ * given `lex`, as the parts it reads: an expression's tokens for what a line
+ * says when it's one (lexer.ts), a title's node.
  */
 function spaced(t: string, text: string, into: Part[], lex?: (text: string) => readonly Part[]): void {
   const lead = LEADING_SPACE.exec(text)?.[0] ?? ''
@@ -62,7 +62,7 @@ function spaced(t: string, text: string, into: Part[], lex?: (text: string) => r
   const middle = text.slice(lead.length, text.length - trail.length)
   if (lead) into.push(token(TOKEN_KIND.space, lead))
   if (middle) {
-    if (lex && t === TOKEN_KIND.body) into.push(...lex(middle))
+    if (lex) into.push(...lex(middle))
     else into.push(token(t, middle))
   }
   if (trail) into.push(token(TOKEN_KIND.space, trail))
@@ -102,7 +102,7 @@ const openerBody: BodyReader = (text, into) => {
     into.push(token(TOKEN_KIND.delimiter, open))
     const marks = HEADING_MARKS.exec(title)?.[0] ?? ''
     if (marks) into.push(token(TOKEN_KIND.marks, marks))
-    spaced(TOKEN_KIND.title, title.slice(marks.length), into)
+    titleTokens(title.slice(marks.length), into)
     into.push(token(TOKEN_KIND.delimiter, close))
     rest = rest.slice(titled[0].length)
   } else if (name) {
@@ -110,11 +110,20 @@ const openerBody: BodyReader = (text, into) => {
     rest = rest.slice(name.length)
   }
   const brace = OPENING_BRACE.exec(rest)
-  spaced(TOKEN_KIND.title, brace ? rest.slice(0, brace.index) : rest, into)
+  titleTokens(brace ? rest.slice(0, brace.index) : rest, into)
   if (brace) {
     into.push(token(TOKEN_KIND.blockOpen, BLOCK_OPEN))
     spaced(TOKEN_KIND.space, brace[0].slice(BLOCK_OPEN.length), into)
   }
+}
+
+/** A block's title: the spaces around it, and between them a title node of its text's tokens, as a line's text is read. */
+function titleTokens(text: string, into: Part[]): void {
+  spaced(NODE_KIND.title, text, into, (said) => {
+    const parts: Part[] = []
+    textTokens(said, parts)
+    return [node(NODE_KIND.title, parts)]
+  })
 }
 
 /**

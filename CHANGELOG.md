@@ -241,6 +241,22 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4b-iv-d. Block titles and table cells read as text whole**
+      (2026-12-12, from `TOKENS.md`, step 4; the schema's version goes up to
+      11): Block titles' text, `@scope(**a** b) {`, and a table's cells
+      (`CONTENT.cells`) read as text whole, as a line's text is. (The last
+      part of 4b, prose markup as tokens and nodes.)
+
+  Resolved: a block's title is a `title` node (the `title` token goes) of its
+  text's tokens, as `textTokens` reads a line's text (`lines.ts`
+  `titleTokens`); the codec reads the text each title or cell holds with its
+  emphasis paired (`text.ts` `readHeldText`; `unreadText` takes it out again
+  for a statement from JSON), each on its own, so a mark doesn't pair across
+  a cell's `|`. The heading reader finds a title's node; the editor colours
+  it as one piece, as it coloured the token. Side by side over the corpus and
+  the edges sheet (with titles and cells holding emphasis, maths, values and
+  links added): blocks identical.
+
 - [x] **4b-iv-c. Text not from a sheet's line read by the same reader**
       (2026-12-12, from `TOKENS.md`, step 4): Text not from a sheet's line
       read by the same reader: a note, an info line's maths

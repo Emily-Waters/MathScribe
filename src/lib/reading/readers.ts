@@ -129,7 +129,7 @@ function headingIn(node: SyntaxNode): { level: HeadingLevel; text: string } | un
   const at = node.parts.findIndex((p) => isTokenKind(p, TOKEN_KIND.marks))
   if (at < 0) return undefined
   const after = node.parts.slice(at + 1)
-  const end = after.findIndex((p) => !isTokenKind(p, TOKEN_KIND.title) && !isTokenKind(p, TOKEN_KIND.space))
+  const end = after.findIndex((p) => (isToken(p) ? p.t !== TOKEN_KIND.space : p.kind !== NODE_KIND.title))
   const text = trimmedText(node.kind === NODE_KIND.heading || end < 0 ? after : after.slice(0, end))
   return { level: Math.min(textOf(node.parts[at]).length, HEADING_LEVEL.paragraph) as HeadingLevel, text }
 }

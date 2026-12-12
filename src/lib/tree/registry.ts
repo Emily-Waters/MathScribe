@@ -200,6 +200,7 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.italic]: 'Italic text: its marks, and what’s between them, *slanted*',
   [NODE_KIND.overLines]: 'Markup in text written over a line break, in a paragraph read whole: its pieces, and the line break between them, $a + ⏎ b$',
   [NODE_KIND.cell]: 'A cell of a row of cells: its text, read as text, without the spaces around it, 12.3 g in 1 | 12.3 g | pale blue',
+  [NODE_KIND.title]: 'A block’s title, in its opener: its text, read as text, without the spaces around it, **Forces** on m_1 in @scope(## **Forces** on m_1) {',
   [NODE_KIND.assigned]: 'The name a line assigns, with its settings, before its =: v:3:km/h',
   [NODE_KIND.functionHead]: 'A one-line function’s head, with settings for what it gives back, before its =: f(x, y):3',
   [NODE_KIND.unpack]: 'The names a tuple is unpacked into, each with its settings, before its =: @tuple(r:3, theta:deg)',
@@ -222,7 +223,6 @@ declareTokenKinds(CORE_OWNER, {
   [TOKEN_KIND.blockName]: {
     describes: 'A block’s @ name, at the start of its opener: @layout.list.multiline, @constants, @latex', category: TOKEN_CATEGORY.word,
   },
-  [TOKEN_KIND.title]: { describes: 'A block’s title, in its opener: Kinematics in @scope(## Kinematics) {', category: TOKEN_CATEGORY.text },
   [TOKEN_KIND.blockOpen]: { describes: 'A block’s opening brace, ending its opener', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.blockClose]: { describes: 'A block’s closing brace, its closing line’s }', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.rows]: { describes: 'Imported data’s rows, as they are', category: TOKEN_CATEGORY.text },

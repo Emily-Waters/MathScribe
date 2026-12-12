@@ -166,6 +166,18 @@ function withBreaks(parts: readonly Part[], start: number, breaks: readonly Brea
   return out
 }
 
+/**
+ * Some text read as a line's is: its tokens (maths, values, links, a module's
+ * formulas), its emphasis paired into nodes. The one reading of text, which
+ * the outputs draw from (output/textSegments.ts), whether it's from a sheet's
+ * line or not (a note, a plot's label).
+ */
+export function readTextParts(text: string): Part[] {
+  const parts: Part[] = []
+  textTokens(text, parts)
+  return pairEmphasis(parts, text)
+}
+
 // ---------------------------------------------------------------------------
 // Emphasis
 // ---------------------------------------------------------------------------

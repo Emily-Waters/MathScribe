@@ -241,6 +241,24 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4b-iv-a. The outputs' text read by the tree's reader** (2026-12-12,
+      from `TOKENS.md`, step 4, the first part of 4b-iv, "One reader: text
+      read once, by the tree, into segments"): `textSegments.ts`'s own
+      reading goes. Its side-by-side test and the `emphasised` it runs beside
+      go, and so does its one known difference: emphasis no longer pairs
+      across a link's brackets (`*a [b* c](…)`), as in CommonMark.
+  Resolved: `titleSegments` reads its text's maths, emphasis and links from
+  the tree (`readTextParts`, tree/text.ts: a line's text tokens, its emphasis
+  paired into bold and italic nodes), not by its own patterns (`EMPHASIS_RUN`,
+  gone; `splitInlineMath` and `TEXT_LINK` no longer read there). Subscripts
+  and bare addresses are still read from each piece's words (4b-iv-b). Side
+  by side first, with the reading it replaces: every string field of every
+  block of the corpus and of a sheet of edge cases (3,258 strings, values
+  filled in, formulas as maths) read to the same segments, but the one
+  decided: a mark in a link's text pairs only with one in it, `*a [b* c](…)`
+  showing both `*` (a test in document.test.ts). The rest of 4b-iv is split
+  into parts in `TOKENS.md`. Outputs unchanged (the golden tests).
+
 - [x] **4b-iii. Text read whole, its emphasis as nodes** (2026-12-12, from
       `TOKENS.md`, step 4; the schema's version goes up to 9): Emphasis
       paired by the parser over a unit (a line, a paragraph), as nodes, by

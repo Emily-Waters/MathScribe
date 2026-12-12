@@ -573,6 +573,10 @@ describe('headings and titles', () => {
       { kind: text, value: 'data', bold: true, href: 'https://example.com/run_1' }, { kind: text, value: ' now' },
     ])
     expect(titleSegments('[run](javascript:alert(1))')).toEqual([{ kind: text, value: '[run](javascript:alert(1))' }])
+    // (A link's brackets come first, as in CommonMark: a mark in its text pairs only with one in it.)
+    expect(titleSegments('*a [b* c](https://x.y)')).toEqual([
+      { kind: text, value: '*a ' }, { kind: text, value: 'b* c', href: 'https://x.y' },
+    ])
   })
 
   it('export emphasis bold and italic', () => {

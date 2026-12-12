@@ -513,18 +513,21 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         4b-ii, a text block's kinds of line and units, and 4b-iii, text read
         whole with its emphasis as nodes, are done: see `CHANGELOG.md`):
         - 4b-iv. One reader: text read once, by the tree, into segments
-          (text, subscripts, maths, each with its emphasis and link), which
-          blocks carry to the outputs, so `Title`, LaTeX and Word draw them
-          and read no text; text not from a sheet's line (a note, a plot's
-          label, a module's filled-in citation) read by the same reader.
-          `textSegments.ts`'s own reading goes, and chemistry's
-          `withFormulas` reads formula tokens. Block titles' text, `@scope(**a**
-          b) {`, read as text too. A subscript in words and a bare address
-          stay in runs, read by the one reader. Its side-by-side test
-          (`output/emphasis.sideBySide.test.ts`) and the `emphasised` it runs
-          beside go, and so does its one known difference: emphasis no longer
-          pairs across a link's brackets (`*a [b* c](…)`), as in CommonMark.
-          A table's cells (`CONTENT.cells`) are read as text whole too.
+          (text, subscripts, maths, each with its emphasis and link), in parts
+          (4b-iv-a, the outputs' text read by the tree's reader, is done: see
+          `CHANGELOG.md`):
+          - 4b-iv-b. Blocks carry segments, read once as the sheet is read,
+            to the outputs, so `Title`, LaTeX and Word draw them and read no
+            text; a subscript in words and a bare address read by the tree's
+            reader too (tokens of their own, staying in runs), so
+            `titleSegments`' own patterns (`TEXT_SUBSCRIPT`, `TEXT_ADDRESS`) go.
+          - 4b-iv-c. Text not from a sheet's line read by the same reader: a
+            note, an info line's maths (`splitInlineMath` in the app's
+            lines), a plot's words (`plotGraph.ts`), display names and
+            `wordsTex` (engine/core), a module's filled-in citation; and
+            chemistry's `withFormulas` reads formula tokens, not its own pattern.
+          - 4b-iv-d. Block titles' text, `@scope(**a** b) {`, and a table's
+            cells (`CONTENT.cells`) read as text whole, as a line's text is.
       - 4c. Values by context (principle 7): `{{` switches any mode that holds
         text to the expression mode, inline maths and labels in quotes
         included; filling values in walks value nodes, and `VALUE_IN_TEXT`'s

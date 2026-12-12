@@ -78,9 +78,6 @@ export const EMPHASIS_MARKS = { italic: 1, bold: 2 } as const
 /** The most marks a run of them can be and still be emphasis: `***`, bold and italic; a longer run is just text. */
 export const MOST_EMPHASIS_MARKS = EMPHASIS_MARKS.bold + EMPHASIS_MARKS.italic
 
-/** A run of emphasis marks, not after a `\`. */
-export const EMPHASIS_RUN = regex(src`${NOT_ESCAPED}${lit(EMPHASIS_MARK)}+`, 'g')
-
 /** `\*`, written for a plain asterisk in words. */
 const ESCAPED_EMPHASIS_MARK = regex(lit(TEXT_ESCAPE + EMPHASIS_MARK), 'g')
 

@@ -1,12 +1,14 @@
 /**
  * The chemistry module's kinds of node and token, each with the rules that
  * make it (grammar.ts), and its rule for a quantity's; the species token and
- * the quantity it's in answer how they're written (writers.ts).
+ * the quantity it's in answer how they're written (writers.ts), a formula in
+ * text how it's typeset.
  */
 import {
-  KindExtension, type ModulePart, NODE_KIND, NodeKind, TOKEN_CATEGORY, TOKEN_ROLE, TokenKind, type WriteAt, type Written,
+  KindExtension, type ModulePart, NODE_KIND, NodeKind, TOKEN_CATEGORY, TOKEN_ROLE, TokenKind, type Typeset, type WriteAt, type Written,
 } from '../../lib/plugin.ts'
 import { CHEM_NODE, CHEM_TOKEN, FORMULA_RULE, SPECIES_AFTER_UNIT, SPECIES_RULE } from './grammar.ts'
+import { formulaText } from './chemistry.ts'
 import { writtenQuantity, writtenSpecies } from './writers.ts'
 
 /**
@@ -39,6 +41,21 @@ class SpeciesQuantity extends KindExtension {
   }
 }
 
+/** A formula in braces in text, `{Na^+}`: typeset as inline maths (or a species' name as the word). */
+class FormulaToken extends TokenKind {
+  constructor() {
+    super({
+      kind: CHEM_TOKEN.formula,
+      describes: 'A formula in braces in text, {Na^+} in prose or a heading; or a reaction on a line of its own',
+      category: TOKEN_CATEGORY.opaque, role: TOKEN_ROLE.formula, textRules: [FORMULA_RULE],
+    })
+  }
+
+  override typeset(typed: string): Typeset {
+    return { text: formulaText(typed) }
+  }
+}
+
 /** The chemistry module's kinds of node and token, and its rule for a quantity's. */
 export const CHEM_PARTS: readonly ModulePart[] = [
   new NodeKind({ kind: CHEM_NODE.speciesOpener, describes: 'An @chem.species block’s opener: @chem.species {' }),
@@ -47,10 +64,6 @@ export const CHEM_PARTS: readonly ModulePart[] = [
   new NodeKind({ kind: CHEM_NODE.speciesLine, describes: 'One species named on a line of its own: @chem.species dietzeite = {…}' }),
   new NodeKind({ kind: CHEM_NODE.reaction, describes: 'A reaction on a line of its own, drawn: {2 H2 + O2 -> 2 H2O}' }),
   new SpeciesToken(),
-  new TokenKind({
-    kind: CHEM_TOKEN.formula,
-    describes: 'A formula in braces in text, {Na^+} in prose or a heading; or a reaction on a line of its own',
-    category: TOKEN_CATEGORY.opaque, role: TOKEN_ROLE.formula, textRules: [FORMULA_RULE],
-  }),
+  new FormulaToken(),
   new SpeciesQuantity(),
 ]

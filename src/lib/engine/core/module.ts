@@ -19,9 +19,9 @@ import { BUILTINS, type Member } from '../../builtins.ts'
 import { CORE_OWNER } from '../../tree/registry.ts'
 import { declareContexts, declareLineSyntaxes, type ContextInfo, type LineSyntax } from '../../tree/grammar.ts'
 import { declareTreeParts } from '../../tree/kinds.ts'
-import { KindExtension, type KindPart, type NodeKind, type TokenKind } from './kinds.ts'
+import { KindExtension, type KindAnswers, type KindPart, type NodeKind, type TokenKind, type Typeset } from './kinds.ts'
 import { declareFormatRules, type FormatRule } from '../../tree/format.ts'
-import type { Part } from '../../tree/nodes.ts'
+import type { Part, Token } from '../../tree/nodes.ts'
 import type { TargetSetting } from '../../tree/shapes.ts'
 import { fillTokens } from '../../tree/text.ts'
 import type { BuiltinConstant, NamespaceConstant } from '../../constants.ts'
@@ -613,18 +613,6 @@ export abstract class EngineModule {
   endLine(): void {}
 
   /**
-   * A token of its own in a sheet's text (prose, a heading, a title, a table's
-   * cell), of a `kind` its text rules read, as this sheet has it: text to draw
-   * in its place, read as the sheet's text is (a citation, `@cite[1]`, as
-   * `(Smith, 2020)`, from the sheet's references wherever they're written; a
-   * formula, `{Na^+}`, as inline maths), and what's wrong if it can't be
-   * (the text then the token as typed). Undefined: not its kind.
-   */
-  fillTextToken(_kind: string, _typed: string): { text: string; error?: string } | undefined {
-    return undefined
-  }
-
-  /**
    * A name in text, `{{r}}`, as this module shows it: a name its line form made
    * that has members but no value of its own (a reaction, shown as its
    * equation). Undefined leaves it to be worked out as any value.
@@ -776,12 +764,7 @@ export function installModule(module: EngineModule): void {
   if (replacing) defineFunctions(replacing, true)
   module.install()
   for (const member of module.builtinMembers()) BUILTINS.add(member)
-  const parts = module.parts()
-  declareTreeParts(module.id, parts)
-  for (const part of parts) {
-    if (part instanceof KindExtension) extensionsByKind.set(part.kind, [...kindExtensions(part.kind), part])
-    else kindsByName.set(part.kind, part)
-  }
+  declareTreeParts(module.id, kindIndex(module).parts)
   const grammar = module.grammar()
   if (grammar) {
     declareContexts(grammar.contexts ?? [])
@@ -840,17 +823,56 @@ export const isLabelUnit = (unitName: string) => shared().some((m) => m.isLabelU
 export const labelUnitTex = (unitName: string, alone: boolean) =>
   sharedAnswer((m) => m.labelUnitTex(unitName, alone))
 
-/** The installed modules' kinds, by name: each asked what a part of it is (writer.ts). */
-const kindsByName = new Map<string, TokenKind | NodeKind>()
+/** A module's parts about kinds, by kind: its own kinds, and its extensions of others'. */
+interface KindIndex {
+  readonly parts: readonly KindPart[]
+  readonly own: ReadonlyMap<string, TokenKind | NodeKind>
+  readonly extensions: ReadonlyMap<string, readonly KindExtension[]>
+}
 
-/** The installed modules' extensions of kinds they don't own, by kind, in the order they were installed. */
-const extensionsByKind = new Map<string, KindExtension[]>()
+/** Each module's parts, listed once: a sheet's modules keep their own (a sheet's references, cited from its text). */
+const kindIndexes = new WeakMap<EngineModule, KindIndex>()
 
-/** An installed module's kind, by its name; undefined for the core's (or a kind no module installed declares). */
-export const moduleKind = (kind: string): TokenKind | NodeKind | undefined => kindsByName.get(kind)
+function kindIndex(module: EngineModule): KindIndex {
+  const known = kindIndexes.get(module)
+  if (known) return known
+  const parts = module.parts()
+  const own = new Map<string, TokenKind | NodeKind>()
+  const extensions = new Map<string, KindExtension[]>()
+  for (const part of parts) {
+    if (part instanceof KindExtension) extensions.set(part.kind, [...(extensions.get(part.kind) ?? []), part])
+    else own.set(part.kind, part)
+  }
+  const index = { parts, own, extensions }
+  kindIndexes.set(module, index)
+  return index
+}
 
-/** The installed modules' extensions of a kind, each asked before the kind's owner, in the order they were installed. */
-export const kindExtensions = (kind: string): readonly KindExtension[] => extensionsByKind.get(kind) ?? []
+/**
+ * What a kind answers about one of its parts (`ask`, given `base`), asked of
+ * `modules`' parts (a sheet's, else the installed ones): its extensions first,
+ * in the modules' order, each given the next's answer as its base; then the
+ * module's kind that owns it, given its base kind's answer (or `none`'s,
+ * without one). A kind no module owns, the core's, answers as `none` does.
+ */
+export function kindAnswer<T>(
+  kind: string, ask: (part: KindAnswers, base: () => T) => T, none: (kind: string) => T, modules: readonly EngineModule[] = shared(),
+): T {
+  let own: TokenKind | NodeKind | undefined
+  const extensions: KindExtension[] = []
+  for (const module of modules) {
+    const index = kindIndex(module)
+    own ??= index.own.get(kind)
+    const its = index.extensions.get(kind)
+    if (its) extensions.push(...its)
+  }
+  const owned = (): T => {
+    if (!own) return none(kind)
+    const base = own.base
+    return ask(own, () => (base === undefined ? none(kind) : kindAnswer(base, ask, none, modules)))
+  }
+  return extensions.reduceRight((next: () => T, extension) => () => ask(extension, next), owned)()
+}
 
 export const isUnwrittenFunction = (name: string) => shared().some((m) => m.unwrittenFunctions.includes(name))
 
@@ -862,13 +884,17 @@ export const moduleNameSubscriptTex = (subscript: string, inPath = false) =>
 
 /**
  * Text not from a sheet's line (a display name, a text value, a table's label)
- * with each module's token in it as the module draws it (fillTextToken), as a
+ * with each module's token in it as its kind typesets it (KindAnswers.typeset), as a
  * sheet's text has them: a formula, `{KCl}`, as inline maths, a citation as the
  * sheet's style cites it; one a module can't draw stays as typed. `modules`: the
  * sheet's (which keep its state), else the installed ones.
  */
 export const withModuleTokens = (text: string, modules: readonly EngineModule[] = shared()) =>
-  fillTokens(text, (t) => firstAnswer(modules, (m) => m.fillTextToken(t.t, t.text))?.text)
+  fillTokens(text, (t) => typesetToken(t, modules)?.text)
+
+/** A module's token in a sheet's text as its kind typesets it, by `modules`' parts; undefined: as typed. */
+export const typesetToken = (token: Token, modules: readonly EngineModule[] = shared()): Typeset | undefined =>
+  kindAnswer<Typeset | undefined>(token.t, (part, base) => part.typeset(token.text, base), () => undefined, modules)
 
 /** What a LaTeX document's body needs in its preamble for the modules' notation. */
 export const modulePreamble = (tex: string) => shared().flatMap((m) => m.latexPreamble(tex))

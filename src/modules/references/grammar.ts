@@ -1,10 +1,11 @@
 /**
  * The references module's part of a sheet's tree: the `@references { }` block,
  * its lines each a reference, kept whole (a `//` in an address is the
- * address's, not a note); and a citation in text, `@cite[1]`, as one token.
+ * address's, not a note); and a citation in text, `@cite[1]`, as one token
+ * (its kinds: kinds.ts).
  */
 import {
-  BODY_END, CONTENT, LINE_CONTEXT, SIGIL, TOKEN_CATEGORY, ownedKinds, token, type ModuleGrammar, type ModulePart, NodeKind, type TextRule, TokenKind,
+  BODY_END, CONTENT, LINE_CONTEXT, SIGIL, ownedKinds, token, type ModuleGrammar, type TextRule,
 } from '../../lib/plugin.ts'
 import { CITATION_AT, REFERENCES_OPENER } from './syntax.ts'
 
@@ -31,7 +32,7 @@ export const REFERENCES_TOKEN = ownedKinds(REFERENCES_ID, {
 const REFERENCES_CONTEXT = 'references'
 
 /** A citation in text, `@cite[1]`: one token, which the reader fills in as the sheet's style cites it. */
-const CITATION_RULE: TextRule = {
+export const CITATION_RULE: TextRule = {
   describes: 'a citation of the sheet\'s references in text, @cite[1]',
   starts: SIGIL,
   read: (pos, text) => {
@@ -40,17 +41,6 @@ const CITATION_RULE: TextRule = {
     return m ? { parts: [token(REFERENCES_TOKEN.citation, m[0])], length: m[0].length } : undefined
   },
 }
-
-/** The references module's kinds of node and token, a citation with the rule that reads it. */
-export const REFERENCES_PARTS: readonly ModulePart[] = [
-  new NodeKind({ kind: REFERENCES_NODE.opener, describes: 'An @references block’s opener, with its style in its brackets: @references(style mla) {' }),
-  new NodeKind({ kind: REFERENCES_NODE.entry, describes: 'A reference in an @references block: author "Smith, John", year 2020, title "Physics"' }),
-  new NodeKind({ kind: REFERENCES_NODE.block, describes: 'An @references block: its opener, its references, and its }' }),
-  new TokenKind({
-    kind: REFERENCES_TOKEN.citation, describes: 'A citation of the sheet’s references in text: @cite[1], @cite[1, 3], @cite[1 p 23]',
-    category: TOKEN_CATEGORY.opaque, textRules: [CITATION_RULE],
-  }),
-]
 
 export const REFERENCES_GRAMMAR: ModuleGrammar = {
   contexts: [{ name: REFERENCES_CONTEXT, lineKind: REFERENCES_NODE.entry, content: CONTENT.whole }],

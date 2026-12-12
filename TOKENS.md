@@ -547,10 +547,10 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         to give: step 6.)
 - [ ] `[medium]` **6. A module's parts as classes, answering by kind**
       (Declaring a module's parts), in parts (6a, `TokenKind` and `NodeKind`
-      classes and `EngineModule.parts()`, and 6b-i, writing as a kind's
-      answer, are done: see `CHANGELOG.md`):
-      - 6b. Answers by kind, each given `base`, as writing is (6b-i):
-        typesetting, sig figs, colouring and formatting (`formatRules`). A
+      classes and `EngineModule.parts()`, and 6b-i and 6b-ii, writing and
+      typesetting as a kind's answers, are done: see `CHANGELOG.md`):
+      - 6b. Answers by kind, each given `base`, as writing and typesetting
+        are (6b-i, 6b-ii): sig figs, colouring and formatting (`formatRules`). A
         module's exception to a kind it doesn't own is declared. The core's
         switches on a module's kind go, and so does what a module repeats of
         its base's.

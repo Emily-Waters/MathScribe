@@ -21,8 +21,7 @@ import { textOf } from '../../tree/codec.ts'
 import { argumentTexts } from '../../tree/shapes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, isUnitPart, type Part } from '../../tree/nodes.ts'
 import { MORE_TERMS, readUnit } from './literals.ts'
-import { bareTupleHints, kindExtensions, moduleKind } from './module.ts'
-import { isCoreKind } from '../../tree/registry.ts'
+import { bareTupleHints, kindAnswer } from './module.ts'
 import { bareTuple } from './tuples.ts'
 import { addLiteral } from './numbers.ts'
 
@@ -164,15 +163,8 @@ const asTyped = ({ part, write }: WriteAt): Written => ({ text: isToken(part) ? 
  * writer, else as typed) or a module's kind, given its base's way (as typed,
  * without one).
  */
-function writtenAs(kind: string, at: WriteAt): Written {
-  const owned = (): Written => {
-    if (isCoreKind(kind)) return CORE_WRITERS[kind]?.(at) ?? asTyped(at)
-    const own = moduleKind(kind)
-    if (!own) return asTyped(at)
-    return own.write(at, () => (own.base === undefined ? asTyped(at) : writtenAs(own.base, at)))
-  }
-  return kindExtensions(kind).reduceRight((next: () => Written, extension) => () => extension.write(at, next), owned)()
-}
+const writtenAs = (kind: string, at: WriteAt): Written =>
+  kindAnswer(kind, (part, base) => part.write(at, base), (own) => CORE_WRITERS[own]?.(at) ?? asTyped(at))
 
 /** Parts as mathjs reads them, each as its kind writes it (writtenAs). */
 export function writeParts(parts: readonly Part[], notes: WriteNotes): string {

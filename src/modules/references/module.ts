@@ -11,11 +11,12 @@ import {
   type ReadsLines,
 } from '../../lib/plugin.ts'
 import { REFERENCES_TYPE, ReferencesConstruct } from './block.ts'
-import { REFERENCES_GRAMMAR, REFERENCES_PARTS, REFERENCES_ID, REFERENCES_TOKEN } from './grammar.ts'
+import { REFERENCES_GRAMMAR, REFERENCES_ID } from './grammar.ts'
+import { referencesParts } from './kinds.ts'
 import { REFERENCES_TOPICS } from './language.ts'
 import { referencesMenu } from './menu.ts'
 import { ReferencesReader, SheetReferences } from './reader.ts'
-import { CITATION, REFERENCES_BLOCK, citedOf } from './syntax.ts'
+import { REFERENCES_BLOCK } from './syntax.ts'
 import { ReferencesView } from './view.tsx'
 
 /** The references module's kinds of block (one object, as blockKinds asks). */
@@ -34,21 +35,14 @@ export class ReferencesModule extends EngineModule implements ReadsLines {
     return [new ReferencesReader(this.references)]
   }
 
-  /** A citation in text, `@cite[1]`, as the sheet's style cites it: `(Smith, 2020)`. */
-  override fillTextToken(kind: string, typed: string): { text: string; error?: string } | undefined {
-    if (kind !== REFERENCES_TOKEN.citation) return undefined
-    const cites = this.references.cite(citedOf(CITATION.exec(typed)!.groups!.cited))
-    return 'text' in cites ? cites : { text: typed, error: `${typed}: ${cites.error}` }
-  }
-
   /** Its topics of the language tree: what's said about its features, with examples the tests check (language.ts). */
   override languageTopics(): readonly PlacedTopic[] {
     return REFERENCES_TOPICS
   }
 
-  /** Its kinds of node and token: the `@references { }` block's, and a citation in text, with the rule that reads it. */
+  /** Its kinds of node and token: the `@references { }` block's, and a citation in text, typeset from this sheet's references. */
   override parts(): readonly ModulePart[] {
-    return REFERENCES_PARTS
+    return referencesParts(this.references)
   }
 
   /** Its part of a sheet's tree: the `@references { }` block. */

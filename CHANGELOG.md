@@ -241,6 +241,23 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **6b-ii. Typesetting as a kind's answer** (2026-12-12, from
+      `TOKENS.md`, step 6b): answers by kind, each given `base`: then
+      typesetting.
+
+  Resolved: a module's token in a sheet's text (prose, a heading, a title, a
+  table's cell) is typeset by its kind, `typeset(typed, base)`, where
+  `EngineModule.fillTextToken` asked every module with the kind and each
+  module switched on it. Chemistry's formula, `{Na^+}`, and the references'
+  citation, `@cite[1]` (references/kinds.ts), answer it; a citation is the
+  sheet's own, made by its module's `parts()` with the sheet's references. A
+  kind's answers are asked of a sheet's modules' parts, each instance's own
+  (`kindAnswer`, `typesetToken`): its extensions first, then its owner, given
+  its base kind's answer; writing (6b-i) asks the same way. A module's other
+  typesetting hooks (`subscriptTex`, `labelUnitTex`, `memberTex`,
+  `functionTex`) are about a name, a unit or a member, not a kind of the
+  tree's, so they move with 6d. The suite's golden outputs are unchanged.
+
 - [x] **6b-i. Writing as a kind's answer** (2026-12-12, from `TOKENS.md`,
       step 6b): answers by kind, each given `base`: writing first
       (`writers()` and `moduleWriters` become a kind's method).

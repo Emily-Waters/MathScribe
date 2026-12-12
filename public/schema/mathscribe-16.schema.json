@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "mathscribe/15",
+  "$id": "mathscribe/16",
   "title": "A MathScribe sheet",
   "description": "A sheet as a tree of nodes: every character of its text is in one token, so joining the tokens in order gives the text exactly.",
   "type": "object",
@@ -11,7 +11,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "mathscribe/15",
+      "const": "mathscribe/16",
       "description": "The schema the tree is written in, by version"
     },
     "body": {
@@ -2246,7 +2246,7 @@
       }
     },
     "node.assigned": {
-      "description": "The name a line assigns, with its settings, before its =: v:3:km/h (core)",
+      "description": "The name a line assigns, with its settings, before its =: v:3:km/h; or one of the names it unpacks into, r:3 in @tuple(r:3, theta) (core)",
       "type": "object",
       "required": [
         "kind",

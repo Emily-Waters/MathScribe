@@ -7,7 +7,7 @@
 import type { VariableSummary } from './values.ts'
 import type { LineValue } from '../engine/index.ts'
 import { NODE_KIND } from '../tree/nodes.ts'
-import { assignedOf, lineShape, type Target } from '../tree/shapes.ts'
+import { lineShape, type Target } from '../tree/shapes.ts'
 import { BLOCK_KIND, SYMBOL_KIND, isContainer, type Block, type CalcBlock, type SymbolKind } from './blocks.ts'
 import type { Sheet } from '../reading/sheetReader.ts'
 import { MEMBER_DOT, NAME, NEWLINE, SETTING_MARK, inClass, regex, src, words, type WordOf } from '../syntax.ts'
@@ -119,9 +119,9 @@ export function collectSymbols(sheet: Sheet, source: string): SheetSymbol[] {
           const { target } = lineShape(b.source)
           // `@tuple(a, b) = …`: each name is a variable.
           if (target?.kind === NODE_KIND.unpack) {
-            for (const entry of target.entries ?? []) {
+            for (const entry of target.unpacked ?? []) {
               // The name without its display settings (`theta:deg` → theta).
-              const name = assignedOf(entry)?.name
+              const name = entry.target?.name
               if (name) out.push(variable(name, b.line, b.line + 1, to, scope, undefined, assignedAt(b, name)))
             }
             break

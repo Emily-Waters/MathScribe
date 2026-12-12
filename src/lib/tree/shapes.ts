@@ -5,7 +5,7 @@
  *
  *   v:3:km/h = d / t         assigned       a name, with its settings
  *   f(x, y):3 = x^2 + y      functionHead   a one-line function's head, with settings for what it gives back
- *   @tuple(r:3, theta) = p   unpack         the names a tuple is unpacked into
+ *   @tuple(r:3, theta) = p   unpack         the names a tuple is unpacked into, each an assigned node
  *
  * A line whose left side is none of these (`x + 1 = 2`, `delta F =`) keeps its
  * tokens as they are. Like the lexer, it depends on the text alone.
@@ -82,6 +82,7 @@ export function lexLine(text: string): readonly Part[] {
  * next (`v:3:km/h` → v, `:3`, `:km/h`). (An unpacking's names are its call's.)
  */
 function targetNode(kind: string, parts: readonly Part[]): SyntaxNode {
+  if (kind === NODE_KIND.unpack) return node(kind, [unpackedCall(parts[0] as SyntaxNode)])
   const [first, ...rest] = parts
   const settings: Part[][] = []
   for (const p of rest) {
@@ -89,6 +90,36 @@ function targetNode(kind: string, parts: readonly Part[]): SyntaxNode {
     else settings.at(-1)!.push(p)
   }
   return node(kind, [first, ...settings.map((s) => node(NODE_KIND.setting, s))])
+}
+
+/**
+ * An unpacking's call, each of its names that's a name with its settings (and
+ * nothing else) an assigned node: `r:3` and `theta` in `@tuple(r:3, theta)`.
+ * The spaces around each, and what isn't a name (`2x`), are kept as they are.
+ */
+function unpackedCall(call: SyntaxNode): SyntaxNode {
+  const open = call.parts.findIndex((p) => isTokenOf(p, TOKEN_KIND.delimiter, ROUND_BRACKETS.open))
+  const out: Part[] = []
+  let entry: Part[] = []
+  const flush = () => {
+    let start = 0
+    while (start < entry.length && isSpace(entry[start])) start++
+    let end = entry.length
+    while (end > start && isSpace(entry[end - 1])) end--
+    const name = entry.slice(start, end)
+    const assigned = targetKind(name) === NODE_KIND.assigned ? [targetNode(NODE_KIND.assigned, name)] : name
+    out.push(...entry.slice(0, start), ...assigned, ...entry.slice(end))
+    entry = []
+  }
+  for (const p of argumentsOf(call)) {
+    if (!isTokenOf(p, TOKEN_KIND.delimiter, SEPARATOR)) entry.push(p)
+    else {
+      flush()
+      out.push(p)
+    }
+  }
+  flush()
+  return node(call.kind, [...call.parts.slice(0, open + 1), ...out, call.parts.at(-1)!])
 }
 
 // ---------------------------------------------------------------------------
@@ -117,14 +148,22 @@ export type TargetSetting = { readonly text: string } & (
   | { readonly shape: typeof SETTING_SHAPE.figures | typeof SETTING_SHAPE.written }
 )
 
-/** What a line assigns to, read: its kind, name, settings, and a head's parameters or the names unpacked into, as typed. */
+/** What a line assigns to, read: its kind, name, settings, and a head's parameters or the names unpacked into. */
 export interface Target {
   readonly kind: string
   /** The name assigned, or the function's (an unpacking has none: `@tuple`'s). */
   readonly name: string
   readonly settings: readonly TargetSetting[]
-  /** A function's parameters, or the names unpacked into, each as typed (`r:3`). */
+  /** A function's parameters, each as typed (`x`, `m to kg`). */
   readonly entries?: readonly string[]
+  /** The names unpacked into, in order. */
+  readonly unpacked?: readonly UnpackedName[]
+}
+
+/** One of an unpacking's names: as typed (`r:3`), and read, if it's a name with its settings (an assigned node). */
+export interface UnpackedName {
+  readonly text: string
+  readonly target?: Target
 }
 
 /** A line, read for its shape: what it assigns to, if anything, and what's after its `=`. */
@@ -173,9 +212,20 @@ export function readTarget(target: SyntaxNode): Target {
   const [first, ...rest] = target.parts
   const settings = settingsOf(rest)
   if (isToken(first)) return { kind: target.kind, name: first.text, settings }
+  const name = textOf((first as SyntaxNode).parts[0])
+  const args = argumentsOf(first as SyntaxNode)
   // (`f()` has one entry, empty: a function's parameters leave it out; an unpacking says it isn't a name.)
-  const entries = splitAt(argumentsOf(first as SyntaxNode), SEPARATOR).map((e) => e.trim())
-  return { kind: target.kind, name: textOf((first as SyntaxNode).parts[0]), settings, entries }
+  if (target.kind !== NODE_KIND.unpack) return { kind: target.kind, name, settings, entries: splitAt(args, SEPARATOR).map((e) => e.trim()) }
+  const unpacked: UnpackedName[] = [{ text: '' }]
+  for (const p of args) {
+    if (isTokenOf(p, TOKEN_KIND.delimiter, SEPARATOR)) unpacked.push({ text: '' })
+    else {
+      const last = unpacked.pop()!
+      const read = !isToken(p) && p.kind === NODE_KIND.assigned ? readTarget(p) : last.target
+      unpacked.push({ text: last.text + textOf(p), target: read })
+    }
+  }
+  return { kind: target.kind, name, settings, unpacked: unpacked.map((u) => ({ text: u.text.trim(), ...(u.target && { target: u.target }) })) }
 }
 
 /**
@@ -287,8 +337,3 @@ export function returnedOf(parts: readonly Part[]): string | undefined {
   return rest.map(textOf).join('').trim()
 }
 
-/** A name with its settings and nothing else, `theta:3:deg` (one of an unpacking's names), read; undefined if it isn't one. */
-export function assignedOf(text: string): Target | undefined {
-  const parts = lexExpression(text)
-  return targetKind(parts) === NODE_KIND.assigned ? readTarget(targetNode(NODE_KIND.assigned, parts)) : undefined
-}

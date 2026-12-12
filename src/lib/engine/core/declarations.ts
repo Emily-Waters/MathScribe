@@ -1,7 +1,7 @@
 /** Settings on an assigned name (`m:3:deg`, display names), and names being unpacked. */
 import { EXACT_SETTING, NOTATION, PERCENT, type Notation, type Precision } from '../../syntax.ts'
 import { NODE_KIND } from '../../tree/nodes.ts'
-import { SETTING_SHAPE, assignedOf, lineShape, type TargetSetting } from '../../tree/shapes.ts'
+import { SETTING_SHAPE, lineShape, type TargetSetting, type UnpackedName } from '../../tree/shapes.ts'
 import {
   UNIT, convert, formatValue, isQuantity, isValueMatrix, mapValues, quantity, sameDimension, type Value,
 } from '../../maths/library/index.ts'
@@ -70,9 +70,8 @@ export interface TupleName {
   notation?: Notation
 }
 
-/** One name of an unpacking, `theta:3:deg`; or an error saying what's wrong with it. */
-export function parseTupleName(entry: string): TupleName | { error: string } {
-  const target = assignedOf(entry)
+/** One name of an unpacking, `theta:3:deg`, read from its node; or an error saying what's wrong with it. */
+export function parseTupleName({ text: entry, target }: UnpackedName): TupleName | { error: string } {
   if (!target) {
     return { error: `"${entry}" isn't a variable name: write @tuple(a, b, c) = …, optionally with settings like b:3 or c:deg.` }
   }

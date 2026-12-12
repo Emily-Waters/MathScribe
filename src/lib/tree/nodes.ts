@@ -41,7 +41,7 @@ export const isToken = (part: Part): part is Token => 't' in part
  * are no migrations, while MathScribe is a prototype. (Share links hold a
  * sheet's text, not its tree, so they don't depend on the version.)
  */
-export const SCHEMA = { name: 'mathscribe', version: 15 } as const
+export const SCHEMA = { name: 'mathscribe', version: 16 } as const
 
 /** The schema's version as a tree carries it: `mathscribe/3`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`

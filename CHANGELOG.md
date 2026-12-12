@@ -241,6 +241,24 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **5c. An unpacking's names as targets** (2026-12-12, from
+      `TOKENS.md`, step 5): an unpacking's names as targets of their own in
+      the tree (`@tuple(r:3, theta:deg)`: each an assigned node with its
+      settings), so `parseTupleName` reads nodes, not each name's text lexed
+      again (`assignedOf`).
+
+  Resolved: in an unpacking's call, each name with its settings (and nothing
+  else) is an assigned node with its setting nodes, the spaces around it
+  kept outside it (`unpackedCall`, shapes.ts); what isn't a name (`2x`) stays
+  its tokens. `Target.unpacked` gives each name as typed and, if it's one,
+  read (`UnpackedName`), in place of `entries` (now a function's parameters
+  alone); `parseTupleName`, the engine's names a line assigns, the sheet's
+  index and `@solve`'s systems take these, and `assignedOf` is gone. Side by
+  side first: every unpacking in the sources, docs and showcase, with edge
+  cases (spaces, `2x`, an empty name, `:3.5`, a label, a template), and the
+  whole suite read each name the same both ways. The schema is 16 (the tree's
+  shape); outputs unchanged.
+
 - [x] **5b. Settings read by their shape** (2026-12-12, from `TOKENS.md`,
       step 5): `declarationOf` reads a setting node by its shape (a number, a
       word, a unit node, a string, a call), not its text by regex

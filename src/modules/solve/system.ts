@@ -9,7 +9,7 @@
  */
 import {
   assign, contains, countOccurrences, type Expr, type FormLine, isSymbol, LineForm, type LineResult, lineShape, type ModuleHost,
-  NODE_KIND, OP, operator, paren, parseTupleName, symbol, transform, SIGIL, soleCall, Solver, splitArgs, splitEquation, symbolTex, type TraceLine,
+  NODE_KIND, OP, operator, paren, parseTupleName, type UnpackedName, symbol, transform, SIGIL, soleCall, Solver, splitArgs, splitEquation, symbolTex, type TraceLine,
   type TupleName, typedNumbers, layoutEquation, STEP_KIND,
 } from '../../lib/plugin.ts'
 import { SOLVE_FUNCTION } from './syntax.ts'
@@ -29,11 +29,11 @@ export class SolveSystemForm extends LineForm {
     const shape = lineShape(line.text)
     const call = soleCall(shape.valueParts)
     if (shape.target?.kind !== NODE_KIND.unpack || call?.callee !== SOLVE_BUILTIN) return undefined
-    return solveSystem(shape.target.entries!, call.args, line, host)
+    return solveSystem(shape.target.unpacked!, call.args, line, host)
   }
 }
 
-function solveSystem(entries: readonly string[], equationsText: string, line: FormLine, host: ModuleHost): LineResult {
+function solveSystem(entries: readonly UnpackedName[], equationsText: string, line: FormLine, host: ModuleHost): LineResult {
   const fail = (error: string, tex = '') => ({ tex, error })
   const parsed = entries.map(parseTupleName)
   const bad = parsed.find((p) => 'error' in p)

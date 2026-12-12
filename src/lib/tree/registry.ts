@@ -206,7 +206,7 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.string]: 'A label in quotes: its quotes, and between them its words and the values in them, "Moles of {Na^+} in {{V}}"',
   [NODE_KIND.cell]: 'A cell of a row of cells: its text, read as text, without the spaces around it, 12.3 g in 1 | 12.3 g | pale blue',
   [NODE_KIND.title]: 'A block’s title, in its opener: its text, read as text, without the spaces around it, **Forces** on m_1 in @scope(## **Forces** on m_1) {',
-  [NODE_KIND.assigned]: 'The name a line assigns, with its settings, before its =: v:3:km/h',
+  [NODE_KIND.assigned]: 'The name a line assigns, with its settings, before its =: v:3:km/h; or one of the names it unpacks into, r:3 in @tuple(r:3, theta)',
   [NODE_KIND.functionHead]: 'A one-line function’s head, with settings for what it gives back, before its =: f(x, y):3',
   [NODE_KIND.unpack]: 'The names a tuple is unpacked into, each with its settings, before its =: @tuple(r:3, theta:deg)',
   [NODE_KIND.setting]: 'One of a name’s or a head’s settings, its : and what’s after it: :3, :km/h, :sci, :"Moles", :massName(H2O)',

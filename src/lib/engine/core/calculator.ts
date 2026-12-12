@@ -42,7 +42,7 @@ import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
 import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isToken, type Part } from '../../tree/nodes.ts'
 import { lexExpression } from '../../tree/lexer.ts'
 import { NOT_NAMES, isLayout, tokensIn } from '../../tree/tokens.ts'
-import { assignedOf, lexLine, lineShape, soleCall, type LineShape, type TargetSetting } from '../../tree/shapes.ts'
+import { lexLine, lineShape, soleCall, type LineShape, type TargetSetting, type UnpackedName } from '../../tree/shapes.ts'
 import { readStatement } from '../../tree/expressions.ts'
 import { explainedSyntaxError } from './syntaxErrors.ts'
 import { textOf } from '../../tree/codec.ts'
@@ -928,7 +928,7 @@ export class Calculator {
     const { target } = lineShape(text.trim())
     if (!target || target.kind === NODE_KIND.functionHead) return []
     return target.kind === NODE_KIND.unpack
-      ? (target.entries ?? []).flatMap((e) => assignedOf(e)?.name ?? [])
+      ? (target.unpacked ?? []).flatMap((u) => u.target?.name ?? [])
       : [target.name]
   }
 
@@ -998,11 +998,11 @@ export class Calculator {
    * `@tuple(a, b, c) = expr`: work out the tuple on the right (shown as
    * (a, b, c) = …), then store each of its values as a variable of its own.
    */
-  private evaluateUnpack(entries: readonly string[], rhs: string, showing: ShownSteps, explicit: boolean): LineResult {
+  private evaluateUnpack(entries: readonly UnpackedName[], rhs: string, showing: ShownSteps, explicit: boolean): LineResult {
     const parsed = entries.map(parseTupleName)
     const lhs = `\\left(${entries.map((n, i) => {
       const p = parsed[i]
-      return 'error' in p ? n : symbolTex(p.name)
+      return 'error' in p ? n.text : symbolTex(p.name)
     }).join(', ')}\\right)`
     const bad = parsed.find((p) => 'error' in p)
     if (bad && 'error' in bad) return { tex: lhs, error: bad.error }
@@ -1191,7 +1191,7 @@ export class Calculator {
     line.shape = shape
     const { target } = shape
     // `@tuple(a, b, c) = …` unpacks a tuple.
-    if (target?.kind === NODE_KIND.unpack && shape.value) return this.evaluateUnpack(target.entries!, shape.value, line.shown, line.explicit)
+    if (target?.kind === NODE_KIND.unpack && shape.value) return this.evaluateUnpack(target.unpacked!, shape.value, line.shown, line.explicit)
     if (target?.kind === NODE_KIND.functionHead && shape.value) {
       // (Bad parameters, like `g(x y)`, get defineFunction's error rather than mathjs's.)
       const params = target.entries!.filter(Boolean)
@@ -1781,7 +1781,7 @@ export class Calculator {
     const { target } = lineShape(input)
     if (!target || target.kind === NODE_KIND.functionHead) return []
     const names = target.kind === NODE_KIND.unpack
-      ? (target.entries ?? []).flatMap((e) => assignedOf(e)?.name ?? [])
+      ? (target.unpacked ?? []).flatMap((u) => u.target?.name ?? [])
       : [target.name]
     return names.flatMap((name) => {
       const v = this.vars.get(name)

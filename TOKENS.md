@@ -552,13 +552,9 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       every line's text with `splitNote` before the sheet is read), and a
       layout's and steps' openers' members (`LAYOUT_SYNTAX`, `STEPS_SYNTAX` on
       the opener's text: its `blockName` is one token, `@list(1).sci`). In
-      parts (5a, a target's settings as setting nodes in the tree, and 5b,
-      `declarationOf` reading them by their shape, are done: see
-      `CHANGELOG.md`):
-      - 5c. An unpacking's names as targets of their own in the tree
-        (`@tuple(r:3, theta:deg)`: each an assigned node with its settings),
-        so `parseTupleName` reads nodes, not each name's text lexed again
-        (`assignedOf`).
+      parts (5a, a target's settings as setting nodes in the tree, 5b,
+      `declarationOf` reading them by their shape, and 5c, an unpacking's
+      names as assigned nodes, are done: see `CHANGELOG.md`):
       - 5d. A sheet-wide declaration (`@c:4`) read from the tree: the
         builtin's precision node on a line of its own, not every line's text
         split by `splitNote` and matched before the sheet is read.

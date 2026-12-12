@@ -189,7 +189,7 @@ class ExpressionReader {
     if (i === undefined) return false
     const p = this.parts[i]
     // (A label in quotes is a string, not a name.)
-    if (!isToken(p)) return p.kind !== NODE_KIND.string
+    if (!isToken(p)) return p.kind !== NODE_KIND.string && p.kind !== NODE_KIND.openString
     switch (p.t) {
       case TOKEN_KIND.number: return !writtenAsTyped(p.text)
       case TOKEN_KIND.keyword: return isUncertaintyWord(p.text)

@@ -4,7 +4,7 @@
  * (`Unexpected end of expression (char 30)`, its place counted in the text
  * written for it). A line it could read is never looked at here.
  */
-import { KEYWORD, ROUND_BRACKETS, SQUARE_BRACKETS } from '../../syntax.ts'
+import { KEYWORD, QUOTE, ROUND_BRACKETS, SQUARE_BRACKETS } from '../../syntax.ts'
 import { MATHS_ERROR, mathsError } from '../../maths/library/index.ts'
 import { NODE_KIND, SYNTAX_PROBLEM, firstSyntaxProblem, type SyntaxProblem } from '../../tree/index.ts'
 import { readStatement } from '../../tree/expressions.ts'
@@ -20,6 +20,7 @@ const OPENER_OF: Readonly<Record<string, string>> = {
 const CLOSER_OF: Readonly<Record<string, string>> = {
   [ROUND_BRACKETS.open]: ROUND_BRACKETS.close,
   [SQUARE_BRACKETS.open]: SQUARE_BRACKETS.close,
+  [QUOTE]: QUOTE,
 }
 
 /**

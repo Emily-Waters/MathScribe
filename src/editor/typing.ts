@@ -6,7 +6,6 @@
  * after a number; `phi:3:de` a setting on a name; `run1.x_` a member of run1.
  */
 import { NODE_KIND, TOKEN_KIND, isBuiltinPart, isToken, type Part, type SyntaxNode } from '../lib/tree/index.ts'
-import { lexExpression } from '../lib/tree/lexer.ts'
 import { ASSIGN, CALL, DECIMAL_POINT, KEYWORD, MEMBER_DOT, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL, lit, regex, src } from '../lib/syntax.ts'
 import { LETTERS_AT_END, LETTERS_SO_FAR } from './syntax.ts'
 import { words, type WordOf } from '../lib/syntax/patterns.ts'
@@ -119,8 +118,17 @@ function inUnit(pieces: readonly Piece[]): Typing | null | undefined {
   return typed === undefined ? null : { kind: TYPING.unit, typed, afterTo: false }
 }
 
-/** What's being typed in a value in text, `{{c_`: its expression's text read as one. */
-export const typingInValue = (expression: string): Typing | undefined => typingAt(lexExpression(expression))
+/**
+ * The value in text being typed at the end of a line's parts, `{{c_` (an
+ * openValue node, as the tree reads one not closed: in prose, a heading, inline
+ * maths or a label in quotes), as its expression's parts so far; undefined if
+ * the line doesn't end in one.
+ */
+export function openValueAtEnd(parts: readonly Part[]): readonly Part[] | undefined {
+  const last = parts.at(-1)
+  if (!last || isToken(last)) return undefined
+  return last.kind === NODE_KIND.openValue ? last.parts.slice(1) : openValueAtEnd(last.parts)
+}
 
 /** In a note, `// the mass`: nothing. (A note runs to the end of the line: the spaces after it too.) */
 function note(pieces: readonly Piece[]): Typing | null | undefined {

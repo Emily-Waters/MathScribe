@@ -195,6 +195,8 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.precision]: 'A constant’s precision after its name, :4 or :exact in @c:4',
   [NODE_KIND.openCall]: 'A call whose closing bracket isn’t on its line: what’s called, its (, and its arguments to the end of the line, @table(',
   [NODE_KIND.value]: 'A value in text: its braces, and the expression between them, {{V:4 to mL}}',
+  [NODE_KIND.openValue]: 'A value in text not closed, to the end of the text: its {{ and its expression so far, {{c_',
+  [NODE_KIND.openString]: 'A label in quotes not closed, to the end of the line: its " and its words and values so far, "Moles in {{V',
   [NODE_KIND.link]: 'A link in text: its text in [ ], then its address in ( ), [the data](https://example.com/run1)',
   [NODE_KIND.bold]: 'Bold text: its marks, and what’s between them, **heavy**',
   [NODE_KIND.italic]: 'Italic text: its marks, and what’s between them, *slanted*',

@@ -20,7 +20,7 @@
  */
 import {
   ASSIGN, CARRIED_JOIN, CONSTANT_PRECISION, DOTTED_NAME, MATHJS_DELIMITERS, MATHJS_NAMED_DELIMITERS, NAME, NAME_CHAR, NAME_CHAR_RE, NUMBER, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR,
-  SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, QUOTE, UNCERTAINTY_WORDS, VALUE_BRACES, VALUE_IN_TEXT, regex, scan, src, stringAt,
+  SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, OPEN_VALUE_IN_TEXT, QUOTE, UNCERTAINTY_WORDS, VALUE_BRACES, VALUE_IN_TEXT, regex, scan, src, stringAt,
 } from '../syntax.ts'
 import { FIRST_UNIT, POWER, UNIT_WORD, isUnitName, nextUnit, unitGroupAt } from '../engine/core/literals.ts'
 import { isValueKind } from './registry.ts'
@@ -173,15 +173,28 @@ const one = (part: Part, length: number): Lexed => ({ parts: [part], length })
 /** A value at a position. */
 const VALUE_AT = regex(VALUE_IN_TEXT, 'y')
 
-/** A value at a position in text, `{{V:4 to mL}}`, as a node (its braces, and its expression's tokens between them), if there's one. */
+/** A value not closed at a position, running to the end of the text. */
+const OPEN_VALUE_AT = regex(OPEN_VALUE_IN_TEXT, 'y')
+
+/**
+ * A value at a position in text, `{{V:4 to mL}}`, as a node (its braces, and
+ * its expression's tokens between them), if there's one; or one not closed,
+ * `{{c_` to the end of the text, as an openValue node (its `{{` and its
+ * expression so far: the editor's, as it's typed).
+ */
 export function valueAt(text: string, pos: number): { node: SyntaxNode; length: number } | undefined {
   VALUE_AT.lastIndex = pos
   const m = VALUE_AT.exec(text)
-  if (!m) return undefined
-  const value = node(NODE_KIND.value, [
-    token(TOKEN_KIND.delimiter, VALUE_BRACES.open), ...lexExpression(m.groups!.value), token(TOKEN_KIND.delimiter, VALUE_BRACES.close),
-  ])
-  return { node: value, length: m[0].length }
+  if (m) {
+    const value = node(NODE_KIND.value, [
+      token(TOKEN_KIND.delimiter, VALUE_BRACES.open), ...lexExpression(m.groups!.value), token(TOKEN_KIND.delimiter, VALUE_BRACES.close),
+    ])
+    return { node: value, length: m[0].length }
+  }
+  OPEN_VALUE_AT.lastIndex = pos
+  const open = OPEN_VALUE_AT.exec(text)
+  if (!open) return undefined
+  return { node: node(NODE_KIND.openValue, [token(TOKEN_KIND.delimiter, VALUE_BRACES.open), ...lexExpression(open.groups!.value)]), length: open[0].length }
 }
 
 /**
@@ -206,6 +219,11 @@ export function withValueNodes(text: string, kind: string): Part[] {
   if (text.length > from) parts.push(token(kind, text.slice(from)))
   return parts
 }
+
+/** A label in quotes not closed, `"Moles in {{V`, as a node: its quote, and its words and values so far. */
+const openStringNode = (typed: string): SyntaxNode => node(NODE_KIND.openString, [
+  token(TOKEN_KIND.delimiter, QUOTE), ...withValueNodes(typed.slice(QUOTE.length), TOKEN_KIND.string),
+])
 
 /** A label in quotes, `"Moles of {Na^+} in {{V}}"`, as a node: its quotes, and between them its words and the values in them. */
 const stringNode = (typed: string): SyntaxNode => node(NODE_KIND.string, [
@@ -650,7 +668,9 @@ const CORE_RULES: LexRule[] = [
     describes: 'a label in quotes, as a node: its quotes, its words, and the values in them: "Moles of {Na^+} in {{V}}"',
     read: (pos, { text }) => {
       const length = stringAt(text, pos)
-      return length ? one(stringNode(text.slice(pos, pos + length)), length) : undefined
+      if (length) return one(stringNode(text.slice(pos, pos + length)), length)
+      // (One not closed, `"Moles in {{V` as it's typed: its words and values so far, to the end of the line.)
+      return text.startsWith(QUOTE, pos) ? one(openStringNode(text.slice(pos)), text.length - pos) : undefined
     },
   },
   {

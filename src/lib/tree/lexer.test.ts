@@ -127,6 +127,9 @@ describe('the expression lexer', () => {
     expect(lexed('x ± 1')).toBe(`${TOKEN_KIND.word}:x ${TOKEN_KIND.unknown}:± ${TOKEN_KIND.number}:1`)
     // (A label in quotes is a node: its quotes, its words, and the values in them.)
     expect(lexed('"hi there"')).toBe(`${NODE_KIND.string}(${TOKEN_KIND.delimiter}:" ${TOKEN_KIND.string}:hi there ${TOKEN_KIND.delimiter}:")`)
+    // (Not closed, as it's typed: to the end, its values too.)
+    expect(lexed('"in {{V')).toBe(
+      `${NODE_KIND.openString}(${TOKEN_KIND.delimiter}:" ${TOKEN_KIND.string}:in  ${NODE_KIND.openValue}(${TOKEN_KIND.delimiter}:{{ ${TOKEN_KIND.word}:V))`)
     expect(lexed('"in {{V}}"')).toBe(
       `${NODE_KIND.string}(${TOKEN_KIND.delimiter}:" ${TOKEN_KIND.string}:in  ${NODE_KIND.value}(${TOKEN_KIND.delimiter}:{{ ${TOKEN_KIND.word}:V ${TOKEN_KIND.delimiter}:}}) ${TOKEN_KIND.delimiter}:")`)
     expect(lexed('x $ y')).toBe(`${TOKEN_KIND.word}:x ${TOKEN_KIND.unknown}:$ ${TOKEN_KIND.word}:y`)

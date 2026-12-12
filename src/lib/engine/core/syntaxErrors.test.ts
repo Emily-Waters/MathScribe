@@ -11,6 +11,7 @@ describe('a line the library couldn’t read', () => {
     expect(errorOf('y = 2 +* 3')).toBe('A value is missing after +.')
     expect(errorOf('v = (2.0 m')).toBe("A ( is never closed: add a ) where what's in it ends.")
     expect(errorOf('y = sqrt(')).toBe("sqrt( is never closed: add a ) after what's passed to it.")
+    expect(errorOf('K:"Energy of {{E = 2')).toBe('A " is never closed: add a " where what\'s in it ends.')
     expect(errorOf('y = (1 + 2))')).toBe("There's a ) with no ( before it to close.")
     expect(errorOf('y = 1 2 3 +')).toBe("2 3 + can't come straight after 1: is something missing between them, such as an operator (*, +)?")
     expect(errorOf('y = x ? 1')).toBe('A condition needs a value for each case, after its ? and its : (x > 0 ? x : 0).')

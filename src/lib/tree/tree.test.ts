@@ -581,6 +581,8 @@ describe('text not from a sheet’s line, read as a line’s text is', () => {
   it('fills in its values, the value nodes the tree reads, in inline maths too', () => {
     expect(fillValues('{{V:4 to mL}} and $x = {{x}}$', (source, typed, inMaths) => `<${source}|${typed}|${inMaths}>`))
       .toBe('<V:4 to mL|{{V:4 to mL}}|false> and $x = <x|{{x}}|true>$')
+    // (One not closed, `{{x` to the end, is as typed: it's being typed.)
+    expect(fillValues('so {{x', () => '<>')).toBe('so {{x')
   })
 
   it('fills in a module’s tokens, only where the tree reads them', () => {

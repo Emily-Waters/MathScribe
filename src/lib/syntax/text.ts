@@ -179,6 +179,9 @@ export const TEXT_LEADING_MARK = {
   displayMaths: regex(src`^${lit(DISPLAY_MATHS_MARK)}`),
 } as const
 
+/** What a value's expression goes on with after its first character: no braces, or a pair one deep (a `@steps` block's). */
+const VALUE_GOES_ON = src`(?:${NO_BRACES}|${lit(BRACE_OPEN)}${NO_BRACES}*${lit(BRACE_CLOSE)})*`
+
 /** A value in text's braces, as typed: `{{c_Na}}`. */
 export const VALUE_BRACES = { open: BRACE_OPEN.repeat(2), close: BRACE_CLOSE.repeat(2) } as const
 
@@ -188,7 +191,13 @@ export const VALUE_BRACES = { open: BRACE_OPEN.repeat(2), close: BRACE_CLOSE.rep
  * own one deep after its start: a `@steps` block. A brace first is a formula's
  * around the value, `{{{ion}}}`, not the value's.)
  */
-export const VALUE_IN_TEXT = regex(src`${lit(VALUE_BRACES.open)}${named('value', src`${NO_BRACES}(?:${NO_BRACES}|${lit(BRACE_OPEN)}${NO_BRACES}*${lit(BRACE_CLOSE)})*`)}${lit(VALUE_BRACES.close)}`, 'g')
+export const VALUE_IN_TEXT = regex(src`${lit(VALUE_BRACES.open)}${named('value', src`${NO_BRACES}${VALUE_GOES_ON}`)}${lit(VALUE_BRACES.close)}`, 'g')
+
+/**
+ * A value in text not closed, running to the end of the text: `{{c_` as it's
+ * typed (its group: value, what's after its braces so far).
+ */
+export const OPEN_VALUE_IN_TEXT = regex(src`${lit(VALUE_BRACES.open)}${named('value', src`(?:${NO_BRACES}${VALUE_GOES_ON})?`)}$`)
 
 /**
  * Between the cells of a row of text (a typed table's: `1 | 12.3 g | pale blue`);

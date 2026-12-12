@@ -5,7 +5,7 @@
  * engine says it in MathScribe's words, in place of the library's message,
  * which counts its place in the text written for the library, not the sheet's.
  */
-import { ROUND_BRACKETS, SQUARE_BRACKETS } from '../syntax.ts'
+import { QUOTE, ROUND_BRACKETS, SQUARE_BRACKETS } from '../syntax.ts'
 import { words, type WordOf } from '../syntax/patterns.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from './nodes.ts'
 import { isTokenOf, partText } from './lexer.ts'
@@ -18,7 +18,7 @@ export type SyntaxProblemKind = WordOf<typeof SYNTAX_PROBLEM>
 /** A problem in a statement, and where it is. */
 export interface SyntaxProblem {
   readonly kind: SyntaxProblemKind
-  /** What it's about: the parts that fit nowhere, as typed (unexpected); the bracket never closed, a call's with its name, `sqrt(` (unclosed); '' (missing). */
+  /** What it's about: the parts that fit nowhere, as typed (unexpected); the bracket (or quote) never closed, a call's with its name, `sqrt(` (unclosed); '' (missing). */
   readonly text: string
   /** What's written just before it (a token's text: `+`, `to`, `=`), or '' if nothing is. */
   readonly after: string
@@ -65,6 +65,8 @@ export function firstSyntaxProblem(parts: readonly Part[]): SyntaxProblem | unde
 
 /** The bracket a node opens and never closes, as typed (a call's with its name: `sqrt(`); undefined if it closes it, or opens none. */
 function unclosed(node: SyntaxNode): string | undefined {
+  // (A label in quotes not closed: its quote.)
+  if (node.kind === NODE_KIND.openString) return QUOTE
   if (node.kind === NODE_KIND.openCall) {
     const open = node.parts.findIndex((p) => isTokenOf(p, TOKEN_KIND.delimiter, ROUND_BRACKETS.open))
     return node.parts.slice(0, open + 1).map(partText).join('')

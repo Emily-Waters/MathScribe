@@ -50,6 +50,11 @@ const SOURCE = [
   'm = @chem.substance({H2SO4}).H.', // 38
   'm = @chem.reaction({2 H2 + O2 -> 2 H2O}).H', // 39
   's = @plot(V, pH; fit linear).', // 40
+  '> the energy was {{E_', // 41
+  '# Energy {{E_', // 42
+  '> so $E = {{E_', // 43
+  'K:"Energy of {{E_', // 44
+  '> done, {{E_0}} ps', // 45
 ].join('\n')
 
 /** The labels suggested at the end of line `n`, filtered by what's typed. */
@@ -127,5 +132,11 @@ describe('suggestions', () => {
     expect(suggestions(20)).toBeNull()
     expect(suggestions(21)).toBeNull()
     expect(suggestions(30)).toBeNull() // prose in a @text block
+  })
+
+  it('offer names in a value being typed, `{{E_`, in prose, a heading, inline maths and a label', () => {
+    for (const n of [41, 42, 43, 44]) expect(suggestions(n), `line ${n}`).toEqual(['E_0', 'E_1'])
+    // (After a value that's closed, it's prose again.)
+    expect(suggestions(45)).toBeNull()
   })
 })

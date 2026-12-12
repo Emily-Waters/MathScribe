@@ -511,11 +511,9 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       - (4b, prose markup as tokens and nodes, is done, in its parts 4b-i to
         4b-iv-d: see `CHANGELOG.md`; blocks carrying segments moved to 4c.)
       - 4c. Values by context (principle 7), in parts (4c-i, filling values
-        in text from the tree's value nodes, and 4c-ii, values in inline maths
-        and in labels in quotes, are done: see `CHANGELOG.md`):
-        - 4c-iii. The editor's own value patterns (`VALUE_BEING_TYPED` in
-          `language.ts`, the last `{{` before the cursor in `intellisense.ts`)
-          go: the value node under the cursor, from the line's tree.
+        in text from the tree's value nodes, 4c-ii, values in inline maths
+        and in labels in quotes, and 4c-iii, the editor's value being typed
+        from the tree, are done: see `CHANGELOG.md`):
         - 4c-iv. Blocks carry segments, made as the sheet is read from the
           statement's nodes (a value node its value's maths), to the outputs,
           so `Title`, LaTeX and Word draw them and read no text

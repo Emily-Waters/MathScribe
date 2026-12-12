@@ -41,7 +41,7 @@ export const isToken = (part: Part): part is Token => 't' in part
  * are no migrations, while MathScribe is a prototype. (Share links hold a
  * sheet's text, not its tree, so they don't depend on the version.)
  */
-export const SCHEMA = { name: 'mathscribe', version: 12 } as const
+export const SCHEMA = { name: 'mathscribe', version: 13 } as const
 
 /** The schema's version as a tree carries it: `mathscribe/3`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`
@@ -259,6 +259,13 @@ export const NODE_KIND = {
   openCall: 'openCall',
   /** A value in text, `{{V:4 to mL}}`: its braces, and the expression between them. */
   value: 'value',
+  /**
+   * A value in text not closed, its expression running to the end of the text
+   * (`{{c_`, half typed): its `{{`, and its expression so far. Not filled in: it's shown as typed.
+   */
+  openValue: 'openValue',
+  /** A label in quotes not closed, running to the end of the line (`"Moles in {{V`, half typed): its `"`, and its words and values so far. */
+  openString: 'openString',
   /** Inline maths in text, `$x^2 = {{x^2}}$`: its dollars, and between them its LaTeX and the values in it. */
   maths: 'maths',
   /** A label in quotes, `"Moles of {Na^+} in {{V}}"`: its quotes, and between them its words and the values in them. */

@@ -241,6 +241,24 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4c-iii. The editor's value being typed, from the tree**
+      (2026-12-12, from `TOKENS.md`, step 4c; the schema's version goes up to
+      13): The editor's own value patterns (`VALUE_BEING_TYPED` in
+      `language.ts`, the last `{{` before the cursor in `intellisense.ts`) go:
+      the value node under the cursor, from the line's tree.
+
+  Resolved: a value not closed, `{{c_` to the end of the text, is an
+  `openValue` node (its `{{` and its expression so far), as a call not closed
+  is an `openCall`; a label in quotes not closed, `"Moles in {{V`, an
+  `openString`. Suggestions find the open value at the end of the line so far,
+  read in its place (`typing.ts` `openValueAtEnd`), in prose, a heading,
+  inline maths or a label, and read what's typed from its expression's
+  tokens; `inValue`, `VALUE_BEING_TYPED` and `typingInValue` go. An open value
+  isn't filled in (it's shown as typed); an open label says so as a calculation's
+  error, `A " is never closed`, in place of the maths library's. One change in
+  what's drawn: a stray `{{` never closed takes the rest of its text with it,
+  shown as typed (maths or emphasis after it isn't drawn).
+
 - [x] **4c-ii. Values in inline maths and in labels in quotes**
       (2026-12-12, from `TOKENS.md`, step 4c; the schema's version goes up to
       12): `{{` switches any mode that holds text to the expression mode,

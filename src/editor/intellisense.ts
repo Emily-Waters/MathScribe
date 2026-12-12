@@ -32,14 +32,14 @@ import { describeUnit, isUnitName, numberTex, symbolTex, unitNames, unitTex } fr
 import { STORAGE_KEYS } from '../config.ts'
 import { readStored, writeStored } from '../lib/data/storage.ts'
 import {
-  CURLY_BRACKETS, GREEK_CHARS, KEYWORD, MEMBER_DOT, MEMBER_INDEX, NAME, NAME_CHAR, PERCENT, ROUND_BRACKETS, SERIES_STAT_SUFFIX, SIGIL, VALUE_BRACES,
+  CURLY_BRACKETS, GREEK_CHARS, KEYWORD, MEMBER_DOT, MEMBER_INDEX, NAME, NAME_CHAR, PERCENT, ROUND_BRACKETS, SERIES_STAT_SUFFIX, SIGIL,
   inClass, lit, regex, src,
 } from '../lib/syntax.ts'
 import { memberName, parseMemberName, parseNumberedName, seriesMemberName, typedName } from '../lib/sheet/names.ts'
 import { BUILTIN_FUNCTIONS, KEYWORDS, MATH_CONSTANTS, SERIES_SUFFIXES, SETTING_WORDS } from './vocabulary.ts'
-import { inNote, inValue, isProseLine } from './language.ts'
+import { inNote, isProseLine } from './language.ts'
 import { inDataBlock, inNamelessBlock, readAs } from './sheetLines.ts'
-import { TYPING, typingAt, typingInValue } from './typing.ts'
+import { TYPING, openValueAtEnd, typingAt } from './typing.ts'
 import { greekCompletions, greekOnSpace } from './greek.ts'
 import { LETTERS_SO_FAR, WORD_CHARS_SO_FAR } from './syntax.ts'
 
@@ -309,8 +309,9 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
   const line = ctx.state.doc.lineAt(ctx.pos)
   const before = line.text.slice(0, ctx.pos - line.from)
   if (inDataBlock(ctx.state.doc, line.number)) return null
-  // Prose has no names, except in a value being typed: `{{c_`.
-  const value = inValue(before)
+  // The line so far, read in its place. Prose has no names, except in a value being typed: `{{c_`.
+  const read = readAs(ctx.state.doc, line.number, before).node
+  const value = openValueAtEnd(read.parts)
   // `{dietz…`: the names the sheet defines to write in braces (chemistry's species'), where one starts (in prose too).
   const bracedSoFar = BRACED_SO_FAR.exec(before)
   if (bracedSoFar) {
@@ -325,11 +326,8 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
   }
   if (!value && (isProseLine(before) || inNamelessBlock(ctx.state.doc, line.number))) return null
 
-  // What's being typed, from the tokens of the line so far, read in its place
-  // (or of the value being typed in text, `{{c_`).
-  const typing = value
-    ? typingInValue(before.slice(before.lastIndexOf(VALUE_BRACES.open) + VALUE_BRACES.open.length))
-    : typingAt(readAs(ctx.state.doc, line.number, before).node.parts)
+  // What's being typed, from the tokens of the line so far (or of the value being typed in text, `{{c_`).
+  const typing = typingAt(value ?? read.parts)
   const from = ctx.pos - (typing?.typed.length ?? 0)
 
   if (typing?.kind === TYPING.note) return null

@@ -15,7 +15,7 @@ import { tags } from '@lezer/highlight'
 // their kinds of line and their rules for expressions are then the tree's.)
 import {
   BLOCK_CLOSE, CLOSING_BRACKETS, CURLY_BRACKETS, HEADING_MARK, INDENT_WIDTH, LATEX_OPENER, COMMENT_START, OPENING_BRACKETS, PARAGRAPH_MARK,
-  VALUE_BRACES, NOTED_PIECE, closesBlock, inClass, indentOf, isComment, lit, readNoted, regex, src,
+  MATHS_MARK, QUOTE, VALUE_BRACES, NOTED_PIECE, closesBlock, inClass, indentOf, isComment, lit, readNoted, regex, src,
 } from '../lib/syntax.ts'
 import {
   LINE_ROLE, NODE_KIND, TOKEN_KIND, TOKEN_ROLE, TOP, bracketOf, isCallKind, isToken, stepLine, textOf, tokenRoleOf, type LineState, type Part, type SyntaxNode,
@@ -166,6 +166,9 @@ function expressionStyle(piece: Piece, text: string): Token | null {
   if (piece.unit) return TOKEN.unit
   if (piece.t === TOKEN_KIND.delimiter) {
     if (text === VALUE_BRACES.open || text === VALUE_BRACES.close) return TOKEN.value
+    // (Inline maths's dollars, around its LaTeX; a label's quotes, around its words.)
+    if (text === MATHS_MARK) return TOKEN.latex
+    if (text === QUOTE) return TOKEN.text
     // (Brackets, among the delimiters: the rest are operators.)
     return bracketOf({ t: piece.t, text }) ? TOKEN.bracket : TOKEN.operator
   }
@@ -181,7 +184,7 @@ const WHOLE_TOKEN_STYLE: Readonly<Record<string, Token>> = {
   [TOKEN_KIND.blockOpen]: TOKEN.brace,
   [TOKEN_KIND.blockClose]: TOKEN.brace,
   [TOKEN_KIND.marker]: TOKEN.marker,
-  [TOKEN_KIND.maths]: TOKEN.latex,
+  [TOKEN_KIND.tex]: TOKEN.latex,
 }
 
 /** The piece at a position on the line. */

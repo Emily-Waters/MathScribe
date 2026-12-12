@@ -4,7 +4,7 @@
  * it's read: the Calculator, the blocks open around the line, the blank lines
  * before it, and the section numbers so far.
  */
-import { Calculator, markupText, sheetModules, type CalcOptions, type EngineModule } from '../engine/index.ts'
+import { Calculator, filledValueTex, markupText, sheetModules, type CalcOptions, type EngineModule } from '../engine/index.ts'
 import type { VariableSummary } from '../sheet/values.ts'
 import { BLOCK_CLOSE, CURLY_BRACKETS, EXACT_SETTING, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL, SUB_LIST_MARKER, closesBlock } from '../syntax.ts'
 import { BLOCK_KIND, type Block, type Display, type GroupBlock, type LayoutBlock } from '../sheet/blocks.ts'
@@ -184,7 +184,7 @@ export class SheetReader {
   }
 
   /**
-   * Text with each `{{x}}` (a value node, as the tree reads text: not in `$…$`) as x's value at this point in the
+   * Text with each `{{x}}` (a value node, as the tree reads text, in `$…$` too) as x's value at this point in the
    * sheet, and the modules' notation (a formula, `{Na^+}`) as they draw it, in inline maths; and what's
    * wrong with the first value that can't be worked out.
    */
@@ -199,9 +199,9 @@ export class SheetReader {
     }
     // (Both a value, `{{x}}`, and a module's notation start with a curly bracket: without one, there's nothing more to fill.)
     if (!text.includes(CURLY_BRACKETS.open)) return { text, error }
-    const filled = fillValues(text, (source, whole) => {
+    const filled = fillValues(text, (source, whole, inMaths) => {
       const v = this.calc.inlineValue(source, this.context.steps)
-      if (v.tex !== undefined) return `$${v.tex}$`
+      if (v.tex !== undefined) return filledValueTex(v.tex, inMaths)
       error ??= `${whole}: ${v.error}`
       return whole
     })

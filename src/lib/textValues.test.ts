@@ -89,8 +89,10 @@ describe('values in text', () => {
     expect(blocksOf('diff = 0.25\n> {{diff to percent}}', BLOCK_KIND.text)[0].text).toBe('$25\\,\\%$')
   })
 
-  it('leave $…$ maths alone, and don’t become variables', () => {
-    expect(blocksOf(`${data}> $a = {{b}}$ and {{V[1]}}`, BLOCK_KIND.text)[0].text).toBe('$a = {{b}}$ and $27.55\\,\\mathrm{mL}$')
+  it('go into $…$ maths as its LaTeX, and don’t become variables', () => {
+    expect(blocksOf(`${data}> $V_1 = {{V[1]}}$ and {{V[1]}}`, BLOCK_KIND.text)[0].text).toBe('$V_1 = {27.55\\,\\mathrm{mL}}$ and $27.55\\,\\mathrm{mL}$')
+    // (One that can't be worked out stays as typed, and says why.)
+    expect(blocksOf(`${data}> $a = {{q_none}}$`, BLOCK_KIND.text)[0]).toMatchObject({ text: '$a = {{q_none}}$', error: '{{q_none}}: Undefined symbol q_none' })
     expect(sheet(`${data}> {{V[1]}}`).variables.map((v) => v.name)).not.toContain('inline__value')
   })
 

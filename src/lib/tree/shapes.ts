@@ -210,10 +210,12 @@ export function importOf(parts: readonly Part[]): ImportOf | undefined {
   const args = trimmed(argumentsOf(call))
   if (!args.length) return { name }
   const [file, ...others] = args
-  if (others.length || !isTokenOf(file, TOKEN_KIND.string)) return undefined
-  const quoted = textOf(file)
-  const inside = quoted.slice(QUOTE.length, -QUOTE.length)
-  if (!quoted.startsWith(QUOTE) || !quoted.endsWith(QUOTE) || quoted.length < 2 * QUOTE.length || inside.includes(QUOTE)) return undefined
+  // (Its file, a string in quotes: its words alone, no value in them.)
+  if (others.length || isToken(file) || file.kind !== NODE_KIND.string) return undefined
+  const words = file.parts.slice(1, -1)
+  if (!words.every((p) => isTokenOf(p, TOKEN_KIND.string))) return undefined
+  const inside = words.map(textOf).join('')
+  if (inside.includes(QUOTE)) return undefined
   return { name, file: inside }
 }
 

@@ -241,6 +241,32 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4c-ii. Values in inline maths and in labels in quotes**
+      (2026-12-12, from `TOKENS.md`, step 4c; the schema's version goes up to
+      12): `{{` switches any mode that holds text to the expression mode,
+      inline maths and labels in quotes included: inline maths a node of its
+      LaTeX and values, a label in quotes a node of its text and values, so a
+      value in either is filled in (today "Inside $…$, {{…}} is left alone",
+      the language tree says: that changes). A display-name template's
+      `{{parameter}}`s (`fillWords`, the last of `VALUE_IN_TEXT`'s replacing)
+      are its value nodes too.
+
+  Resolved: inline maths is a `maths` node (its `$`s, `tex` tokens of its
+  LaTeX, and value nodes), in place of the `maths` token; a label in quotes a
+  `string` node (its `"`s, `string` tokens of its words, and value nodes), in
+  place of the `string` token: `lexer.ts` `withValueNodes` reads both, and
+  `valueAt` a value (moved from `lines.ts`). `fillValues` fills a value in
+  maths too, telling its `fill` so: the reader and display names put it in as
+  a LaTeX group, `{…}`, there (`filledValueTex`), and as `$…$` in words; a
+  template's parameters are filled by it as well, so `VALUE_IN_TEXT` is only
+  the tree's. Maths's LaTeX over a line break is split as text is, its node
+  the one thing. The editor colours a maths node's `$`s as LaTeX and a
+  label's quotes as its words, as before; an import's file is its string
+  node's words. The language tree says a value in maths goes in as its LaTeX,
+  with an example; the showcase has one (`$v_f^2 = {{v_f^2}}$`), its page
+  looked at in LaTeX and Word. Blocks the same over the corpus but for the
+  new lines; golden outputs unchanged.
+
 - [x] **4c-i. Filling values in text from the tree's value nodes**
       (2026-12-12, from `TOKENS.md`, step 4c): filling values in walks value
       nodes, and `VALUE_IN_TEXT`'s replacing in `sheetReader.ts` and

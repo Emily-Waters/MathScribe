@@ -553,7 +553,7 @@ describe('text read whole: emphasis as nodes, and markup over a line break', () 
 
   it('reads a paragraph’s lines as one: emphasis and maths over a line break, each line keeping its own tokens', () => {
     const statement = textStatement('*two $a +', 'b$ lines*')
-    expect(said(statement.parts)).toBe('italic(emphasis:* text:two  overLines(maths:$a + maths:b$) text: lines emphasis:*)')
+    expect(said(statement.parts)).toBe('italic(emphasis:* text:two  maths(delimiter:$ tex:a + tex:b delimiter:$) text: lines emphasis:*)')
     // (Each line as the editor reads it: on its own, its `$` and `*` no pair.)
     const [first] = statementOf(statement).lines
     expect(said(first.parts)).toBe('emphasis:* text:two $a +')
@@ -578,8 +578,9 @@ describe('text not from a sheet’s line, read as a line’s text is', () => {
     expect(wordPieces('m_{H2O}')).toEqual([{ sub: false, value: 'm' }, { sub: true, value: 'H2O' }])
   })
 
-  it('fills in its values, the value nodes the tree reads (not in inline maths)', () => {
-    expect(fillValues('{{V:4 to mL}} and ${{x}}$', (source, typed) => `<${source}|${typed}>`)).toBe('<V:4 to mL|{{V:4 to mL}}> and ${{x}}$')
+  it('fills in its values, the value nodes the tree reads, in inline maths too', () => {
+    expect(fillValues('{{V:4 to mL}} and $x = {{x}}$', (source, typed, inMaths) => `<${source}|${typed}|${inMaths}>`))
+      .toBe('<V:4 to mL|{{V:4 to mL}}|false> and $x = <x|{{x}}|true>$')
   })
 
   it('fills in a module’s tokens, only where the tree reads them', () => {

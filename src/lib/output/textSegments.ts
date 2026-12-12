@@ -7,9 +7,9 @@
  */
 import { moduleSubscriptTex } from '../engine/index.ts'
 import {
-  MATHS_MARK, SUBSCRIPT, subscriptOf, unescapeEmphasisMarks, unescapeMathsMarks, unescapeUnderscores, words, type WordOf,
+  SUBSCRIPT, subscriptOf, unescapeEmphasisMarks, unescapeMathsMarks, unescapeUnderscores, words, type WordOf,
 } from '../syntax.ts'
-import { NODE_KIND, TOKEN_KIND, isToken, readTextParts, textOf, type Part, type SyntaxNode } from '../tree/index.ts'
+import { NODE_KIND, TOKEN_KIND, isToken, mathsTex, readTextParts, textOf, type Part, type SyntaxNode } from '../tree/index.ts'
 import { TEX_EMPTY_GROUP } from '../latex/syntax.ts'
 
 /** Each kind of piece of text: plain text, a subscript, or inline maths. */
@@ -53,13 +53,13 @@ export function titleSegments(text: string): TitleSegment[] {
         if (p.kind === NODE_KIND.bold) walk(p.parts, { ...emphasis, bold: true })
         else if (p.kind === NODE_KIND.italic) walk(p.parts, { ...emphasis, italic: true })
         else if (p.kind === NODE_KIND.link) walk(linkWords(p), { ...emphasis, href: linkAddress(p) })
+        else if (p.kind === NODE_KIND.maths) add(TITLE_SEGMENT.math, mathsTex(p), emphasis)
         else add(TITLE_SEGMENT.text, textOf(p), emphasis)
         continue
       }
       // (A bold or italic node's marks are its emphasis, not its text.)
       if (p.t === TOKEN_KIND.emphasis) continue
-      if (p.t === TOKEN_KIND.maths) add(TITLE_SEGMENT.math, p.text.slice(MATHS_MARK.length, -MATHS_MARK.length), emphasis)
-      else if (p.t === TOKEN_KIND.subscript) {
+      if (p.t === TOKEN_KIND.subscript) {
         const sub = subscriptOf(p.text.slice(SUBSCRIPT.length))
         // A subscript in a module's notation (`m_{H2O}`, chemistry) is drawn as it says, in maths; anything else is a subscript of text.
         const tex = moduleSubscriptTex(sub)

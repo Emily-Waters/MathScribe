@@ -183,13 +183,18 @@ A line starting with \> is a paragraph of text.
 - Don't type a worked-out number into prose: write \{\{name\}\}, so it stays right.
 - Any expression works: \{\{2 \* m\}\}, \{\{delta F\}\}, \{\{t\[1\]\}\}, \{\{t.avg\}\}; and settings (\{\{x:3\}\}, \{\{x:sci\}\}) and to.
 - A value is worked out where the text is, so it must be defined above it: one that isn't is marked as an error, and left as typed.
-- Inside \$…\$, \{\{…\}\} is left alone. In the exports, each value is inline maths.
+- Inside \$…\$ it goes into the maths, as its LaTeX: \$v\_f = \{\{v\}\}\$. In the exports, each value is inline maths.
 - In a @steps block of its own, \{\{@steps.only.name.sym \{ v \}\}\}, it's worked out as a line of the sheet there would be, showing those steps (after the @steps blocks around the text): v = d/t.
 - \{\{@name(v)\}\} is how a name is drawn, with its display name: v, T² for squared.T:"\$T^2\$", t̄ for t.avg, a function's head. Several, @name(L, t), are listed with commas; on a line of its own it shows them too. Each must be defined above it.
 
 ```
 T = [1.21, 1.17] s
 > The mean period was {{T.avg}}.
+```
+
+```
+v = 2.0 m/s
+> So $v_f = {{v}}$, as expected.
 ```
 
 ```

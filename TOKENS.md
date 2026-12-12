@@ -511,14 +511,8 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       - (4b, prose markup as tokens and nodes, is done, in its parts 4b-i to
         4b-iv-d: see `CHANGELOG.md`; blocks carrying segments moved to 4c.)
       - 4c. Values by context (principle 7), in parts (4c-i, filling values
-        in text from the tree's value nodes, is done: see `CHANGELOG.md`):
-        - 4c-ii. `{{` switches any mode that holds text to the expression
-          mode, inline maths and labels in quotes included: inline maths a
-          node of its LaTeX and values, a label in quotes a node of its text
-          and values, so a value in either is filled in (today "Inside $…$,
-          {{…}} is left alone", the language tree says: that changes). A
-          display-name template's `{{parameter}}`s (`fillWords`, the last of
-          `VALUE_IN_TEXT`'s replacing) are its value nodes too.
+        in text from the tree's value nodes, and 4c-ii, values in inline maths
+        and in labels in quotes, are done: see `CHANGELOG.md`):
         - 4c-iii. The editor's own value patterns (`VALUE_BEING_TYPED` in
           `language.ts`, the last `{{` before the cursor in `intellisense.ts`)
           go: the value node under the cursor, from the line's tree.

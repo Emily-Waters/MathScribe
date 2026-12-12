@@ -199,6 +199,8 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.bold]: 'Bold text: its marks, and what’s between them, **heavy**',
   [NODE_KIND.italic]: 'Italic text: its marks, and what’s between them, *slanted*',
   [NODE_KIND.overLines]: 'Markup in text written over a line break, in a paragraph read whole: its pieces, and the line break between them, $a + ⏎ b$',
+  [NODE_KIND.maths]: 'Inline maths in text: its dollars, and between them its LaTeX and the values in it, $x^2 = {{x^2}}$',
+  [NODE_KIND.string]: 'A label in quotes: its quotes, and between them its words and the values in them, "Moles of {Na^+} in {{V}}"',
   [NODE_KIND.cell]: 'A cell of a row of cells: its text, read as text, without the spaces around it, 12.3 g in 1 | 12.3 g | pale blue',
   [NODE_KIND.title]: 'A block’s title, in its opener: its text, read as text, without the spaces around it, **Forces** on m_1 in @scope(## **Forces** on m_1) {',
   [NODE_KIND.assigned]: 'The name a line assigns, with its settings, before its =: v:3:km/h',
@@ -215,7 +217,7 @@ declareTokenKinds(CORE_OWNER, {
   [TOKEN_KIND.note]: { describes: 'A note, // … after what a line says, to the end of the line', category: TOKEN_CATEGORY.layout },
   [TOKEN_KIND.marks]: { describes: 'A heading’s #s', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.marker]: { describes: 'A line’s mark: a paragraph’s or a quote’s >, a list’s item’s - or 1., a rule’s ---, displayed maths’ $$', category: TOKEN_CATEGORY.punctuation },
-  [TOKEN_KIND.maths]: { describes: 'Inline maths in text, $x^2$, dollars and all', category: TOKEN_CATEGORY.text },
+  [TOKEN_KIND.tex]: { describes: 'LaTeX in inline maths, between its dollars and around its values: x^2 =  in $x^2 = {{x^2}}$', category: TOKEN_CATEGORY.text },
   [TOKEN_KIND.emphasis]: { describes: 'Emphasis marks in text, * or **: a run of them on its line; in a statement, a bold or italic node’s', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.escape]: { describes: 'A mark in text written as itself, after a \\: \\*, \\_, \\$', category: TOKEN_CATEGORY.text },
   [TOKEN_KIND.address]: { describes: 'An address, a link’s or one in words, shown as typed: https://example.com/run1', category: TOKEN_CATEGORY.literal },
@@ -236,6 +238,6 @@ declareTokenKinds(CORE_OWNER, {
   [TOKEN_KIND.delimiter]: {
     describes: 'An operator, a bracket or a separator, as mathjs’s delimiters: +, (, ,, ==', category: TOKEN_CATEGORY.punctuation,
   },
-  [TOKEN_KIND.string]: { describes: 'A label in quotes, as a mathjs string: "Mass of {Na^+}"', category: TOKEN_CATEGORY.literal },
+  [TOKEN_KIND.string]: { describes: 'A label’s words, in its quotes and around its values: Moles of {Na^+} in  in "Moles of {Na^+} in {{V}}"', category: TOKEN_CATEGORY.literal },
   [TOKEN_KIND.unknown]: { describes: 'A character nothing reads', category: TOKEN_CATEGORY.opaque },
 } satisfies Record<(typeof TOKEN_KIND)[keyof typeof TOKEN_KIND], TokenKindSpec>)

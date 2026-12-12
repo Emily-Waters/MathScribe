@@ -4,8 +4,8 @@
  * the templates that make them (`massName(x) = "m_{{x}}"`, used as
  * `m_w:massName(H2O) = …`).
  */
-import { VALUE_IN_TEXT, IS_NAME, regex, src } from '../../syntax.ts'
-import { splitInlineMath, wordsTex } from './text.ts'
+import { IS_NAME, regex, src } from '../../syntax.ts'
+import { filledValueTex, splitInlineMath, wordsTex } from './text.ts'
 import { fillValues } from '../../tree/index.ts'
 import { symbolTex } from './tex.ts'
 import type { LineResult } from './results.ts'
@@ -43,9 +43,9 @@ export class DisplayNames {
    */
   tex(label: string): { tex: string; error?: string } {
     let error: string | undefined
-    const withValuesIn = fillValues(label, (source, whole) => {
+    const withValuesIn = fillValues(label, (source, whole, inMaths) => {
       const v = this.host.inlineValue(source)
-      if (v.tex !== undefined) return `$${v.tex}$`
+      if (v.tex !== undefined) return filledValueTex(v.tex, inMaths)
       error ??= `In its display name, ${whole}: ${v.error}`
       return whole
     })
@@ -87,8 +87,8 @@ export class DisplayNames {
 
   /** A template's words with each `{{parameter}}` as its argument's text (other `{{…}}`, values, are left for the display name). */
   private fillWords(words: string, params: readonly string[], args: readonly string[]): string {
-    return words.replace(VALUE_IN_TEXT, (whole, inside: string) => {
-      const at = params.indexOf(inside.trim())
+    return fillValues(words, (source, whole) => {
+      const at = params.indexOf(source.trim())
       return at < 0 ? whole : args[at]
     })
   }

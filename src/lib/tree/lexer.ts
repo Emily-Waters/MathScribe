@@ -20,7 +20,7 @@
  */
 import {
   ASSIGN, CARRIED_JOIN, CONSTANT_PRECISION, DOTTED_NAME, MATHJS_DELIMITERS, MATHJS_NAMED_DELIMITERS, NAME, NAME_CHAR, NAME_CHAR_RE, NUMBER, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR,
-  SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, UNCERTAINTY_WORDS, regex, scan, src, stringAt,
+  SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, QUOTE, UNCERTAINTY_WORDS, VALUE_BRACES, VALUE_IN_TEXT, regex, scan, src, stringAt,
 } from '../syntax.ts'
 import { FIRST_UNIT, POWER, UNIT_WORD, isUnitName, nextUnit, unitGroupAt } from '../engine/core/literals.ts'
 import { isValueKind } from './registry.ts'
@@ -169,6 +169,48 @@ const NOT_LHS: ParseContext = { lhs: false }
 export const token = (t: string, text: string): Token => Object.freeze({ t, text })
 export const node = (kind: string, parts: readonly Part[]): SyntaxNode => Object.freeze({ kind, parts: Object.freeze([...parts]) })
 const one = (part: Part, length: number): Lexed => ({ parts: [part], length })
+
+/** A value at a position. */
+const VALUE_AT = regex(VALUE_IN_TEXT, 'y')
+
+/** A value at a position in text, `{{V:4 to mL}}`, as a node (its braces, and its expression's tokens between them), if there's one. */
+export function valueAt(text: string, pos: number): { node: SyntaxNode; length: number } | undefined {
+  VALUE_AT.lastIndex = pos
+  const m = VALUE_AT.exec(text)
+  if (!m) return undefined
+  const value = node(NODE_KIND.value, [
+    token(TOKEN_KIND.delimiter, VALUE_BRACES.open), ...lexExpression(m.groups!.value), token(TOKEN_KIND.delimiter, VALUE_BRACES.close),
+  ])
+  return { node: value, length: m[0].length }
+}
+
+/**
+ * Text that holds values (inline maths's LaTeX, a label's words), as its
+ * parts: each value a value node, and the rest tokens of a kind (principle 7:
+ * `{{` is a value wherever text is).
+ */
+export function withValueNodes(text: string, kind: string): Part[] {
+  const parts: Part[] = []
+  let from = 0
+  for (let pos = 0; pos < text.length;) {
+    const value = text.startsWith(VALUE_BRACES.open, pos) ? valueAt(text, pos) : undefined
+    if (!value) {
+      pos++
+      continue
+    }
+    if (pos > from) parts.push(token(kind, text.slice(from, pos)))
+    parts.push(value.node)
+    pos += value.length
+    from = pos
+  }
+  if (text.length > from) parts.push(token(kind, text.slice(from)))
+  return parts
+}
+
+/** A label in quotes, `"Moles of {Na^+} in {{V}}"`, as a node: its quotes, and between them its words and the values in them. */
+const stringNode = (typed: string): SyntaxNode => node(NODE_KIND.string, [
+  token(TOKEN_KIND.delimiter, QUOTE), ...withValueNodes(typed.slice(QUOTE.length, -QUOTE.length), TOKEN_KIND.string), token(TOKEN_KIND.delimiter, QUOTE),
+])
 
 /** An expression's text read into parts: tokens, and nodes (a quantity, a call, a module's). */
 export function lexExpression(text: string): readonly Part[] {
@@ -605,10 +647,10 @@ const CORE_RULES: LexRule[] = [
     },
   },
   {
-    describes: 'a label in quotes, as a mathjs string: "Mass of {Na^+}"',
+    describes: 'a label in quotes, as a node: its quotes, its words, and the values in them: "Moles of {Na^+} in {{V}}"',
     read: (pos, { text }) => {
       const length = stringAt(text, pos)
-      return length ? one(token(TOKEN_KIND.string, text.slice(pos, pos + length)), length) : undefined
+      return length ? one(stringNode(text.slice(pos, pos + length)), length) : undefined
     },
   },
   {

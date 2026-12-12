@@ -16,7 +16,7 @@ export {
 export { describeUnit, isUnitName, unitNames, withMicroPrefix } from './core/literals.ts'
 export { preprocess } from './core/writer.ts'
 export { numberTex, symbolTex, unitTex } from './core/tex.ts'
-export { splitInlineMath, wordsTex } from './core/text.ts'
+export { filledValueTex, splitInlineMath, wordsTex } from './core/text.ts'
 export { bareTuple } from './core/tuples.ts'
 export { expandNamespaceCalls } from './core/builtinCalls.ts'
 export {

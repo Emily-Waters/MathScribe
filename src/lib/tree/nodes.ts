@@ -41,7 +41,7 @@ export const isToken = (part: Part): part is Token => 't' in part
  * are no migrations, while MathScribe is a prototype. (Share links hold a
  * sheet's text, not its tree, so they don't depend on the version.)
  */
-export const SCHEMA = { name: 'mathscribe', version: 11 } as const
+export const SCHEMA = { name: 'mathscribe', version: 12 } as const
 
 /** The schema's version as a tree carries it: `mathscribe/3`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`
@@ -79,8 +79,8 @@ export const TOKEN_KIND = {
   marks: 'marks',
   /** A line's mark, at its start or end: a paragraph's or a quote's `>`, a list's item's `-` or `1.`, a rule's `---`, displayed maths' `$$`. */
   marker: 'marker',
-  /** Inline maths in text, `$x^2$`, dollars and all. */
-  maths: 'maths',
+  /** LaTeX in inline maths, between its dollars and around its values: `x^2 = ` in `$x^2 = {{x^2}}$`. */
+  tex: 'tex',
   /**
    * Emphasis marks in text, `*` or `**`: a run of them on its line; in a
    * statement, the marks of a bold or italic node (a mark nothing pairs is text).
@@ -259,6 +259,10 @@ export const NODE_KIND = {
   openCall: 'openCall',
   /** A value in text, `{{V:4 to mL}}`: its braces, and the expression between them. */
   value: 'value',
+  /** Inline maths in text, `$x^2 = {{x^2}}$`: its dollars, and between them its LaTeX and the values in it. */
+  maths: 'maths',
+  /** A label in quotes, `"Moles of {Na^+} in {{V}}"`: its quotes, and between them its words and the values in them. */
+  string: 'string',
   /** A cell of a row of cells (CONTENT.cells): its text's tokens, without the spaces around it. */
   cell: 'cell',
   /** A block's title, in its opener: its text's tokens (`**Forces** on m_1` in `@scope(## **Forces** on m_1) {`), without the spaces around it. */

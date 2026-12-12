@@ -1,11 +1,18 @@
 /** Words in display names and text, as LaTeX. */
-import { QUOTE, SUBSCRIPT_BASE, TEXT_QUOTES, unescapeMathsMarks, unescapeUnderscores } from '../../syntax.ts'
-import { TEX_LIST, escapeTexChars } from '../../latex/syntax.ts'
+import { MATHS_MARK, QUOTE, SUBSCRIPT_BASE, TEXT_QUOTES, unescapeMathsMarks, unescapeUnderscores } from '../../syntax.ts'
+import { TEX_GROUP, TEX_LIST, escapeTexChars } from '../../latex/syntax.ts'
 import { splitInlineMath, wordPieces } from '../../tree/index.ts'
 import { moduleSubscriptTex } from './module.ts'
 
 // (Where inline maths is in text is the tree's, as it reads text: tree/text.ts.)
 export { splitInlineMath } from '../../tree/index.ts'
+
+/**
+ * A value filled into text, as LaTeX: inline maths of its own, `$…$`, in
+ * words; a group, `{…}`, in inline maths it's written in (`$v = {{v}}$`).
+ */
+export const filledValueTex = (tex: string, inMaths: boolean) =>
+  (inMaths ? `${TEX_GROUP.open}${tex}${TEX_GROUP.close}` : `${MATHS_MARK}${tex}${MATHS_MARK}`)
 
 /** Words as upright LaTeX text, `\_` as a plain underscore, `\$` a plain dollar. */
 export const plainTextTex = (text: string) => (text ? `\\text{${escapeTexChars(unescapeMathsMarks(unescapeUnderscores(text)))}}` : '')

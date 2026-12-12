@@ -10,12 +10,12 @@
  * its text (codec.ts), and later its evaluation.
  */
 import {
-  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, COMMENT_START, EMPHASIS_MARK, ESCAPED_MARKS, LINK_ADDRESS, LINK_TEXT, TEXT_ESCAPE, TEXT_LINK, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, VALUE_BRACES, VALUE_IN_TEXT, SUBSCRIPT, SUBSCRIPT_IN_WORDS, TEXT_ADDRESS, ADDRESS_STARTS, isSubscriptBase, isComment, lit, readNoted, regex, SPACES, src,
+  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, COMMENT_START, EMPHASIS_MARK, ESCAPED_MARKS, LINK_ADDRESS, LINK_TEXT, TEXT_ESCAPE, TEXT_LINK, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, VALUE_BRACES, SUBSCRIPT, SUBSCRIPT_IN_WORDS, TEXT_ADDRESS, ADDRESS_STARTS, isSubscriptBase, isComment, lit, readNoted, regex, SPACES, src,
   type NotedLine, type SplitLine,
 } from '../syntax.ts'
 import { CONTENT, contextInfo, syntaxesIn, type Body, type Content, type LineSyntax } from './grammar.ts'
 import { HEADING_MARKS } from './core.ts'
-import { closesBracket, isTokenOf, lexExpression, node, openBrackets, opensBracket, partText, readAfter } from './lexer.ts'
+import { closesBracket, isTokenOf, lexExpression, node, openBrackets, opensBracket, partText, readAfter, valueAt, withValueNodes } from './lexer.ts'
 import { lexLine, lineShape } from './shapes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { isLayout } from './tokens.ts'
@@ -293,8 +293,15 @@ export const declaredTextRules = () => textRules.map(({ owner, rule }) => ({ own
 
 /** Inline maths at a position. */
 const MATHS_AT = regex(INLINE_MATHS, 'y')
-/** A value at a position. */
-const VALUE_AT = regex(VALUE_IN_TEXT, 'y')
+
+/**
+ * Inline maths, `$x^2 = {{x^2}}$`, as a node: its dollars, and between them
+ * its LaTeX, with each value in it a value node (principle 7: `{{` is a value
+ * wherever text is, maths included).
+ */
+const mathsNode = (typed: string): SyntaxNode => node(NODE_KIND.maths, [
+  token(TOKEN_KIND.delimiter, MATHS_MARK), ...withValueNodes(typed.slice(MATHS_MARK.length, -MATHS_MARK.length), TOKEN_KIND.tex), token(TOKEN_KIND.delimiter, MATHS_MARK),
+])
 
 /** A link at a position. */
 const LINK_AT = regex(TEXT_LINK, 'y')
@@ -351,17 +358,11 @@ function markupAt(text: string, pos: number): { parts: Part[]; length: number } 
   if (c === MATHS_MARK) {
     MATHS_AT.lastIndex = pos
     const m = MATHS_AT.exec(text)
-    if (m) return { parts: [token(TOKEN_KIND.maths, m[0])], length: m[0].length }
+    if (m) return { parts: [mathsNode(m[0])], length: m[0].length }
   }
   if (text.startsWith(VALUE_BRACES.open, pos)) {
-    VALUE_AT.lastIndex = pos
-    const m = VALUE_AT.exec(text)
-    if (m) {
-      const value = node(NODE_KIND.value, [
-        token(TOKEN_KIND.delimiter, VALUE_BRACES.open), ...lexExpression(m.groups!.value), token(TOKEN_KIND.delimiter, VALUE_BRACES.close),
-      ])
-      return { parts: [value], length: m[0].length }
-    }
+    const value = valueAt(text, pos)
+    if (value) return { parts: [value.node], length: value.length }
   }
   if (c === EMPHASIS_MARK) {
     const length = emphasisRunAt(text, pos)

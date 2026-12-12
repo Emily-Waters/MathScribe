@@ -125,7 +125,10 @@ describe('the expression lexer', () => {
     expect(lexed('0.120 pm 0.005')).toBe(`${TOKEN_KIND.number}:0.120 ${TOKEN_KIND.keyword}:pm ${TOKEN_KIND.number}:0.005`)
     expect(lexed('2 m*pm')).toBe(`${NODE_KIND.quantity}(${TOKEN_KIND.number}:2 ${NODE_KIND.unit}:m*pm)`)
     expect(lexed('x ± 1')).toBe(`${TOKEN_KIND.word}:x ${TOKEN_KIND.unknown}:± ${TOKEN_KIND.number}:1`)
-    expect(lexed('"hi there"')).toBe(`${TOKEN_KIND.string}:"hi there"`)
+    // (A label in quotes is a node: its quotes, its words, and the values in them.)
+    expect(lexed('"hi there"')).toBe(`${NODE_KIND.string}(${TOKEN_KIND.delimiter}:" ${TOKEN_KIND.string}:hi there ${TOKEN_KIND.delimiter}:")`)
+    expect(lexed('"in {{V}}"')).toBe(
+      `${NODE_KIND.string}(${TOKEN_KIND.delimiter}:" ${TOKEN_KIND.string}:in  ${NODE_KIND.value}(${TOKEN_KIND.delimiter}:{{ ${TOKEN_KIND.word}:V ${TOKEN_KIND.delimiter}:}}) ${TOKEN_KIND.delimiter}:")`)
     expect(lexed('x $ y')).toBe(`${TOKEN_KIND.word}:x ${TOKEN_KIND.unknown}:$ ${TOKEN_KIND.word}:y`)
   })
 
@@ -184,11 +187,11 @@ describe('the expression lexer', () => {
     })
   })
 
-  it('reads a value in text as a node holding its expression (not one in $…$ maths)', () => {
+  it('reads a value in text as a node holding its expression (in $…$ maths too)', () => {
     const line = (text: string) => shape(statementNodeOf(encode(text).body[0]).parts)
     expect(line('> V is {{V:4 to mL}}, $x_{{1}}$.')).toBe(
       // (The shape's parts are joined with a space, after the text's own.)
-      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:V is  ${NODE_KIND.value}(${TOKEN_KIND.delimiter}:{{ ${TOKEN_KIND.word}:V ${TOKEN_KIND.delimiter}:: ${TOKEN_KIND.number}:4 ${TOKEN_KIND.keyword}:to ${NODE_KIND.unit}:mL ${TOKEN_KIND.delimiter}:}}) ${TOKEN_KIND.text}:,  ${TOKEN_KIND.maths}:$x_{{1}}$ ${TOKEN_KIND.text}:.`,
+      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:V is  ${NODE_KIND.value}(${TOKEN_KIND.delimiter}:{{ ${TOKEN_KIND.word}:V ${TOKEN_KIND.delimiter}:: ${TOKEN_KIND.number}:4 ${TOKEN_KIND.keyword}:to ${NODE_KIND.unit}:mL ${TOKEN_KIND.delimiter}:}}) ${TOKEN_KIND.text}:,  ${NODE_KIND.maths}(${TOKEN_KIND.delimiter}:$ ${TOKEN_KIND.tex}:x_ ${NODE_KIND.value}(${TOKEN_KIND.delimiter}:{{ ${TOKEN_KIND.number}:1 ${TOKEN_KIND.delimiter}:}}) ${TOKEN_KIND.delimiter}:$) ${TOKEN_KIND.text}:.`,
     )
     // (A formula in text is a module's markup: chemistry's. `$$` is just text, and so is `x_{max}`'s brace.)
     expect(line('> Add {Na^+} to x_{max} for $$5')).toBe(
@@ -214,7 +217,7 @@ describe('the expression lexer', () => {
     // (Only a web or mail address makes a link, and a link's text is words: maths or a value in it makes none, as the outputs read it.)
     // (An address in words is a token of its own, shown as typed; here it ends at the space, its `)` with it.)
     expect(line('> [a](b) [$x$](https://a.b)')).toBe(
-      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:[a](b) [ ${TOKEN_KIND.maths}:$x$ ${TOKEN_KIND.text}:]( ${TOKEN_KIND.address}:https://a.b)`,
+      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:[a](b) [ ${NODE_KIND.maths}(${TOKEN_KIND.delimiter}:$ ${TOKEN_KIND.tex}:x ${TOKEN_KIND.delimiter}:$) ${TOKEN_KIND.text}:]( ${TOKEN_KIND.address}:https://a.b)`,
     )
     // (A subscript in words after a letter or digit; none in an address, nor after `\\_`; a bold address's marks are its bold's.)
     expect(line('> 2p_z, \\_x, see **https://x.y/a_b** now')).toBe(
@@ -223,7 +226,7 @@ describe('the expression lexer', () => {
     )
     // (`\\$` is a plain dollar: no inline maths starts or ends at one.)
     expect(line('> It costs \\$5, $x\\$y$ is maths.')).toBe(
-      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:It costs  ${TOKEN_KIND.escape}:\\$ ${TOKEN_KIND.text}:5,  ${TOKEN_KIND.maths}:$x\\$y$ ${TOKEN_KIND.text}: is maths.`,
+      `${TOKEN_KIND.marker}:> ${TOKEN_KIND.text}:It costs  ${TOKEN_KIND.escape}:\\$ ${TOKEN_KIND.text}:5,  ${NODE_KIND.maths}(${TOKEN_KIND.delimiter}:$ ${TOKEN_KIND.tex}:x\\$y ${TOKEN_KIND.delimiter}:$) ${TOKEN_KIND.text}: is maths.`,
     )
   })
 

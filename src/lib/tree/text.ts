@@ -125,6 +125,9 @@ export function readText(lines: readonly SyntaxNode[]): Part[] {
   ]
 }
 
+/** The tokens split over a line break as they are, each piece on its line: text, and LaTeX in a maths node. */
+const SPLIT_AS_TEXT: ReadonlySet<string> = new Set([TOKEN_KIND.text, TOKEN_KIND.tex])
+
 /**
  * Parts read from a paragraph's joined text, starting at `start` in it, with
  * each line break put back in place of its joining space: a token a break
@@ -157,8 +160,9 @@ function withBreaks(parts: readonly Part[], start: number, breaks: readonly Brea
         pieces.push(tokenOf(part.t, piece))
         said++
       }
-      // (Text over a line break is text on each line; markup over one, `$a +` ⏎ `b$`, is one thing.)
-      if (part.t !== TOKEN_KIND.text && said > 1) out.push(node(NODE_KIND.overLines, pieces))
+      // (Text over a line break is text on each line; markup over one, `{Na^+` ⏎ `}`, is one thing. Maths's LaTeX
+      // is split as text is: its maths node, `$a +` ⏎ `b$`, is the one thing.)
+      if (!SPLIT_AS_TEXT.has(part.t) && said > 1) out.push(node(NODE_KIND.overLines, pieces))
       else out.push(...pieces)
     }
     at += length
@@ -205,14 +209,17 @@ export function splitInlineMath(text: string): MathsPiece[] {
     }
     if (plain) out.push({ math: false, value: plain })
     plain = ''
-    out.push({ math: true, value: p.text.slice(MATHS_MARK.length, -MATHS_MARK.length) })
+    out.push({ math: true, value: mathsTex(p) })
   }
   if (plain) out.push({ math: false, value: plain })
   return out
 }
 
 /** Whether a part is inline maths. */
-const isMaths = (p: Part): p is Token => isToken(p) && p.t === TOKEN_KIND.maths
+const isMaths = (p: Part): p is SyntaxNode => !isToken(p) && p.kind === NODE_KIND.maths
+
+/** Inline maths's LaTeX as typed, between its dollars (its values as typed in it). */
+export const mathsTex = (maths: SyntaxNode): string => maths.parts.slice(1, -1).map(partText).join('')
 
 /** Text with `fix` made to each part outside its inline maths (the maths left as it is), as splitInlineMath reads it. */
 export const outsideMaths = (text: string, fix: (part: string) => string): string =>
@@ -230,12 +237,18 @@ export function fillTextTokens(text: string, kind: string, fill: (typed: string)
 
 /**
  * Text with each value in it, `{{V:4 to mL}}`, as `fill` makes it from its
- * expression as typed (`V:4 to mL`) and the whole value as typed; the rest as
- * it is. A value is what the tree reads as a value node: not one in inline
- * maths, which is the maths's.
+ * expression as typed (`V:4 to mL`), the whole value as typed, and whether
+ * it's in inline maths (`$v = {{v}}$`, where it goes in as LaTeX, not as maths
+ * of its own); the rest as it is. A value is what the tree reads as a value
+ * node.
  */
-export function fillValues(text: string, fill: (source: string, typed: string) => string): string {
-  return textParts(text).map((p) => (isToken(p) || p.kind !== NODE_KIND.value ? partText(p) : fill(valueSource(p), partText(p)))).join('')
+export function fillValues(text: string, fill: (source: string, typed: string, inMaths: boolean) => string): string {
+  const filled = (p: Part, inMaths: boolean): string => {
+    if (isToken(p)) return p.text
+    if (p.kind === NODE_KIND.value) return fill(valueSource(p), partText(p), inMaths)
+    return isMaths(p) ? p.parts.map((q) => filled(q, true)).join('') : partText(p)
+  }
+  return textParts(text).map((p) => filled(p, false)).join('')
 }
 
 /** A value node's expression as typed: what's between its braces. */

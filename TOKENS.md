@@ -550,7 +550,9 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       classes and `EngineModule.parts()`, and 6b-i and 6b-ii, writing and
       typesetting as a kind's answers, are done: see `CHANGELOG.md`):
       - 6b. Answers by kind, each given `base`, as writing and typesetting
-        are (6b-i, 6b-ii): sig figs, colouring and formatting (`formatRules`). A
+        are (6b-i, 6b-ii): colouring and formatting (`formatRules`). (Sig
+        figs are counted on the maths library's nodes, not the tree's, so
+        they're asked by kind in 7c.) A
         module's exception to a kind it doesn't own is declared. The core's
         switches on a module's kind go, and so does what a module repeats of
         its base's.
@@ -590,7 +592,12 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         plot.ts, `1 to ${conversion}` in solve.ts).
       - 7c. The working, sig figs, uncertainty and LaTeX walk our nodes; the
         maths adapter builds the library's nodes directly, so each traces back
-        to one of ours and hidden names (`t__2`, `delta__x`) stop carrying
+        to one of ours. Sig figs then ask a part's kind: a quantity of a
+        species, `2 mol {H2O}`, says it's an exact count (chemistry's
+        extension of the quantity, where `EngineModule.isExactCount` is asked
+        of the library's `2 * unit("mol molH2O")` now, with `1 mol`), and the
+        numbers that count are a part's kind's (`typedNumbers`). Hidden names
+        (`t__2`, `delta__x`) stop carrying
         meaning: the nine `parse…Name` functions go.
 - [ ] `[low]` **8. One reader per small language.** Names (base, subscript,
       Greek), numbers (digits, decimals, exponent, for sig figs), units, and

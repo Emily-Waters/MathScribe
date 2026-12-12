@@ -12,6 +12,7 @@ import { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, type SyntaxNode } from './nodes.ts
 import { isTokenOf } from './lexer.ts'
 import { isLayout, tokensOf } from './tokens.ts'
 import { importOf, lexLine, lineShape, returnedOf } from './shapes.ts'
+import { openerWordsIn } from './lines.ts'
 
 // (A heading's `#`s at the start of a line are the language's: syntax/text.ts.)
 export { HEADING_MARKS }
@@ -75,18 +76,18 @@ const SYNTAXES: LineSyntax[] = [
   },
   {
     kind: NODE_KIND.layoutOpener, contexts: SHEET, content: CONTENT.opener,
-    matches: (_, split) => LAYOUT_SYNTAX.read(split().body) !== null,
+    matches: (_, split) => LAYOUT_SYNTAX.read(openerWordsIn(split().body)) !== null,
     opens: { node: NODE_KIND.layout, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
   {
     // `@center {` in prose: some of its lines, laid out (its reader says which layouts go there).
     kind: NODE_KIND.layoutOpener, contexts: PROSE, content: CONTENT.opener,
-    matches: (_, split) => LAYOUT_SYNTAX.read(split().body) !== null,
+    matches: (_, split) => LAYOUT_SYNTAX.read(openerWordsIn(split().body)) !== null,
     opens: { node: NODE_KIND.layout, context: LINE_CONTEXT.prose, ends: BODY_END.brace },
   },
   {
     kind: NODE_KIND.stepsOpener, contexts: SHEET, content: CONTENT.opener,
-    matches: (_, split) => STEPS_SYNTAX.read(split().body) !== null,
+    matches: (_, split) => STEPS_SYNTAX.read(openerWordsIn(split().body)) !== null,
     opens: { node: NODE_KIND.steps, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
   {
@@ -107,7 +108,7 @@ const SYNTAXES: LineSyntax[] = [
 
 /** The prose layout a block's opener is, `@titlepage {`: undefined if it's none. */
 function proseLayoutOf(body: string): LayoutStyle | undefined {
-  const style = LAYOUT_SYNTAX.read(body)?.style
+  const style = LAYOUT_SYNTAX.read(openerWordsIn(body))?.style
   return style !== undefined && PROSE_LAYOUTS.has(style) ? style : undefined
 }
 

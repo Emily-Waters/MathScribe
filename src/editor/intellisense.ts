@@ -37,7 +37,7 @@ import { describeUnit, isUnitName, numberTex, symbolTex, unitNames, unitTex } fr
 import { STORAGE_KEYS } from '../config.ts'
 import { readStored, writeStored } from '../lib/data/storage.ts'
 import {
-  CURLY_BRACKETS, MEMBER_DOT, MEMBER_INDEX, NAME, NAME_CHAR, PERCENT, ROUND_BRACKETS, SERIES_STAT_SUFFIX, SIGIL,
+  CURLY_BRACKETS, MEMBER_DOT, MEMBER_INDEX, NAME, NAME_CHAR, PERCENT, SERIES_STAT_SUFFIX, SIGIL,
   inClass, lit, regex, src,
 } from '../lib/syntax.ts'
 import { memberName, parseMemberName, parseNumberedName, seriesMemberName, typedName } from '../lib/sheet/names.ts'
@@ -108,12 +108,6 @@ const constantTex = (c: BuiltinConstant | NamespaceConstant) => {
   const digits = isNamespaceConstant(c) ? c.written : String(c.value).replace('e+', 'e')
   return `${c.tex} = ${numberTex(digits)}${c.unit ? `\\,${unitTex(c.unit)}` : ''}`
 }
-
-/** A member's brackets and what's in them, `(3)` of `column(3)`. */
-const MEMBER_BRACKETS = regex(src`${lit(ROUND_BRACKETS.open)}[^${inClass(ROUND_BRACKETS.open, ROUND_BRACKETS.close)}\n]*${lit(ROUND_BRACKETS.close)}`, 'g')
-
-/** Namespaces as typed, each with its dot, as a path of names: `chem.mm.` → chem, mm. */
-const pathOf = (dotted: string) => dotted.replace(MEMBER_BRACKETS, '').split(MEMBER_DOT).filter(Boolean) // (a member's brackets, `column(3)`, aren't its name)
 
 /**
  * The namespace whose members come after a path: chem, mm → @chem.mm. In a
@@ -545,10 +539,6 @@ function tokenUnder(state: EditorState, n: number, offset: number): { at: TokenA
   return at && { at, tokens }
 }
 
-/** A block opener's name, `@list(1).sci`, as a path of names up to the one at an offset in it: list, sci. */
-const blockNamePath = (name: string, offset: number): string[] =>
-  pathOf(name.slice(SIGIL.length)).slice(0, pathOf(`${name.slice(SIGIL.length, offset)}${SIGIL}`).length)
-
 /** What hovering shows: where it is in the document, and its information. */
 export interface HoverInfo {
   readonly from: number
@@ -578,10 +568,12 @@ export function hoverAt(state: EditorState, pos: number): HoverInfo | null {
     return word && named?.kind === SYMBOL_KIND.braced ? { from: word.from, to: word.to, dom: symbolInfo(named) } : null
   }
 
-  // A block's opener, `@sci.multiline {`, `@scope(Box) {`: the word of its name under the pointer.
-  if (token.t === TOKEN_KIND.blockName) {
-    const member = BUILTINS.resolve(blockNamePath(token.text, pos - line.from - at))
-    return member ? show(at, memberInfo(member)) : null
+  // A block's opener, `@sci.multiline {`, `@scope(Box) {`: its name's words up to the one under the pointer (its first, from its `@`).
+  if (parent?.kind === NODE_KIND.blockName) {
+    const words = tokens.filter((t) => t.parent === parent && t.token.t === TOKEN_KIND.word)
+    const upTo = words.filter((t) => t.at <= at)
+    const member = BUILTINS.resolve((upTo.length ? upTo : words.slice(0, 1)).map((t) => t.token.text))
+    return member ? show(tokens.find((t) => t.parent === parent)!.at, memberInfo(member)) : null
   }
   // (Only a name, a unit or a keyword says anything: not prose's text, a note, a number, a bracket.)
   if (token.t !== TOKEN_KIND.word && token.t !== TOKEN_KIND.keyword) return null

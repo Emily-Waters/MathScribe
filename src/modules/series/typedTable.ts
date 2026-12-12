@@ -11,7 +11,7 @@
  * grid editor in the Output pane (tableEditor.tsx) writes the whole of it.
  */
 import {
-  BLOCK_CLOSE, BLOCK_KIND, CELL_SEPARATOR, NODE_KIND, NodeReader, ROUND_BRACKETS, SIGIL, TOKEN_KIND, blockParts, isToken, statementNodeOf, textOf,
+  BLOCK_CLOSE, BLOCK_KIND, CELL_SEPARATOR, NODE_KIND, NodeReader, SIGIL, TOKEN_KIND, blockArgument, blockNameIn, blockParts, isToken, statementNodeOf, textOf,
   type Part, type SheetReader, type TreeItem,
 } from '../../lib/plugin.ts'
 import { SERIES_NODE } from './grammar.ts'
@@ -21,15 +21,6 @@ import { TYPED_TABLE_SETTINGS } from './tableSettings.ts'
 
 /** What a table is called, `@table`: a typed table's opener, before its brackets, and a table of series' call. */
 export const TABLE_NAME = `${SIGIL}${SERIES_CALL.table}`
-
-/** A typed table's opener's brackets. */
-const BRACKETS = ROUND_BRACKETS
-
-/** What's in a typed table's opener's brackets, from its name as the tree read it (`@table(title "Runs")`): its settings. */
-export function openerSettingsText(name: string): string | undefined {
-  const rest = name.slice(TABLE_NAME.length)
-  return rest.startsWith(BRACKETS.open) && rest.endsWith(BRACKETS.close) ? rest.slice(BRACKETS.open.length, -BRACKETS.close.length) : undefined
-}
 
 /** A row's cells, from its parts as the tree read them: each cell's text, '' for an empty one (`a | | c`). */
 export function rowCells(parts: readonly Part[]): string[] {
@@ -45,8 +36,8 @@ export function rowCells(parts: readonly Part[]): string[] {
 /** A typed table's settings text (what's in its opener's brackets), from its tree item. */
 export function typedTableSettingsText(item: TreeItem): string | undefined {
   // (Its opener: its head's statement.)
-  const name = statementNodeOf(blockParts(item.node).head).parts.find((p) => isToken(p) && p.t === TOKEN_KIND.blockName)
-  return name ? openerSettingsText(textOf(name)) : undefined
+  const name = blockNameIn(statementNodeOf(blockParts(item.node).head).parts)
+  return name && blockArgument(name)
 }
 
 /** A typed table's rows, each its cells' text, as written (blank lines and comments left out), and the line each is on. */

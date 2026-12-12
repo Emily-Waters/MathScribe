@@ -3,7 +3,7 @@
 // ---------------------------------------------------------------------------
 import { MEMBER_DOT, NAME, NAME_CHAR, NAMESPACE, SIGIL } from './lexical.ts'
 import { lit, named, regex, src, words, type WordOf } from './patterns.ts'
-import { BLOCK_CLOSE, BLOCK_OPEN } from './blocks.ts'
+import { BLOCK_CLOSE, BLOCK_OPEN, type OpenerWords } from './blocks.ts'
 
 /**
  * How a block shows the lines in it (its `display`, from its words, `@hidden`):
@@ -88,9 +88,6 @@ export class StepsSyntax {
   /** A chain's words, each after its dot (its group: members). */
   private static readonly MEMBERS = named('members', src`(?:${lit(MEMBER_DOT)}${NAME})*`)
 
-  /** The opener: `@show.not.sub {` (its group: members, each after its dot). Any name is read as a word, so one that isn't gets a message. */
-  private static readonly OPENER = regex(src`^${SIGIL}${NAMESPACE.show}${StepsSyntax.MEMBERS}(?!${NAME_CHAR})\s*${lit(BLOCK_OPEN)}$`)
-
   /** A body in a block of its own on one line, `@show.only.name { x }` (its groups: members, inner). */
   private static readonly INLINE = regex(src`^${SIGIL}${NAMESPACE.show}${StepsSyntax.MEMBERS}(?!${NAME_CHAR})\s*${lit(BLOCK_OPEN)}${named('inner', '.*')}${lit(BLOCK_CLOSE)}$`)
 
@@ -104,10 +101,15 @@ export class StepsSyntax {
     return `${this.name(...members)} ${BLOCK_OPEN}`
   }
 
-  /** An opener, `@show.only.name.val {`, read; null if the line isn't one. */
-  read(body: string): StepsOpener | null {
-    const groups = StepsSyntax.OPENER.exec(body)?.groups
-    return groups ? this.opener(groups.members) : null
+  /**
+   * An opener, `@show.only.name.val {`, read from its words as the tree reads
+   * them (openerWords); null if it isn't one. Any name is read as a word, so
+   * one that isn't gets a message.
+   */
+  read(opener: OpenerWords | undefined): StepsOpener | null {
+    const [first, ...rest] = opener?.words ?? []
+    if (first?.name !== NAMESPACE.show || opener!.title !== undefined || opener!.words.some((w) => w.argument !== undefined)) return null
+    return this.chainOf(rest.map((w) => w.name))
   }
 
   /**
@@ -122,7 +124,11 @@ export class StepsSyntax {
 
   /** A chain's words as written after `@show`, `.not.sub`, read. */
   private opener(written: string): StepsOpener {
-    const members = written.split(MEMBER_DOT).slice(1)
+    return this.chainOf(written.split(MEMBER_DOT).slice(1))
+  }
+
+  /** A chain's words, read. */
+  private chainOf(members: string[]): StepsOpener {
     const error = this.problem(members)
     return error ? { members, error } : { members, chain: this.chain(members) }
   }

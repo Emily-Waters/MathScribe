@@ -5,14 +5,13 @@
  * has one list: another is said to be one too many, where it's written.
  */
 import {
-  BLOCK_CLOSE, BLOCK_KIND, NodeReader, TOKEN_KIND, blockParts, isToken, statementNodeOf, textOf, type CustomBlock, type SheetReader, type TreeItem,
+  BLOCK_CLOSE, BLOCK_KIND, NodeReader, blockArgument, blockNameIn, blockParts, statementNodeOf, type CustomBlock, type SheetReader, type TreeItem,
 } from '../../lib/plugin.ts'
 import { REFERENCES_TYPE, type ReferencesData } from './block.ts'
 import { LIST_SETTINGS, REFERENCE_SETTINGS } from './entries.ts'
 import { REFERENCES_NODE } from './grammar.ts'
 import { CITATION_STYLES_BY_NAME, citation, listOrder, type CitationStyle, type Listed } from './styles.ts'
 import { CITE_NAME, REFERENCES_NAME, type Cited } from './syntax.ts'
-import { openerSettingsText } from './text.ts'
 
 /** A sheet's references, as its reader found them: what a citation cites, and how. */
 export class SheetReferences {
@@ -44,8 +43,8 @@ export class SheetReferences {
 
 /** A list's settings' text (what's in its opener's brackets), from its tree item. */
 function listSettingsText(item: TreeItem): string | undefined {
-  const name = statementNodeOf(blockParts(item.node).head).parts.find((p) => isToken(p) && p.t === TOKEN_KIND.blockName)
-  return name ? openerSettingsText(textOf(name)) : undefined
+  const name = blockNameIn(statementNodeOf(blockParts(item.node).head).parts)
+  return name && blockArgument(name)
 }
 
 /** `@references { … }`: the sheet's list of references, read first and placed last. */

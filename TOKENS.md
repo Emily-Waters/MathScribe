@@ -545,21 +545,6 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         `CHANGELOG.md`. A braced name being typed, `{dietz` (`BRACED_SO_FAR`),
         is chemistry's syntax, in prose too, so its suggestions are its kind's
         to give: step 6.)
-- [ ] `[medium]` **5. Settings and targets as nodes.** `Target.settings`
-      becomes setting nodes (sig figs, a unit, notation, a label, a template, a
-      module's); `declarationOf` reads them, not strings by regex. So do a
-      sheet-wide declaration's (`@c:4`, `parseConstantDeclaration`, read over
-      every line's text with `splitNote` before the sheet is read), and a
-      layout's and steps' openers' members (`LAYOUT_SYNTAX`, `STEPS_SYNTAX` on
-      the opener's text: its `blockName` is one token, `@list(1).sci`). In
-      parts (5a, a target's settings as setting nodes in the tree, 5b,
-      `declarationOf` reading them by their shape, 5c, an unpacking's names
-      as assigned nodes, and 5d, a sheet-wide declaration read from the
-      tree, are done: see `CHANGELOG.md`):
-      - 5e. A block opener's words as nodes: its `blockName` a node of its
-        `@`, its words, their brackets and dots, so `LAYOUT_SYNTAX` and
-        `STEPS_SYNTAX` read the words, not the opener's text by regex (and
-        the editor's hover reads the word, not a path counted in the text).
 - [ ] `[medium]` **6. A module's parts as classes, answering by kind**
       (Declaring a module's parts), in parts:
       - 6a. `TokenKind` and `NodeKind` classes and `EngineModule.parts()`: a

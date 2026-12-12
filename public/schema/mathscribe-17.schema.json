@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "mathscribe/16",
+  "$id": "mathscribe/17",
   "title": "A MathScribe sheet",
   "description": "A sheet as a tree of nodes: every character of its text is in one token, so joining the tokens in order gives the text exactly.",
   "type": "object",
@@ -11,7 +11,7 @@
   "additionalProperties": false,
   "properties": {
     "schema": {
-      "const": "mathscribe/16",
+      "const": "mathscribe/17",
       "description": "The schema the tree is written in, by version"
     },
     "body": {
@@ -230,6 +230,9 @@
           "$ref": "#/$defs/node.cell"
         },
         {
+          "$ref": "#/$defs/node.blockName"
+        },
+        {
           "$ref": "#/$defs/node.title"
         },
         {
@@ -334,9 +337,6 @@
         },
         {
           "$ref": "#/$defs/token.subscript"
-        },
-        {
-          "$ref": "#/$defs/token.blockName"
         },
         {
           "$ref": "#/$defs/token.blockOpen"
@@ -2218,6 +2218,33 @@
         }
       }
     },
+    "node.blockName": {
+      "description": "A block’s @ name, at the start of its opener: its @, its words, their dots and brackets, @list(1).multiline, @constants, @latex (core)",
+      "type": "object",
+      "required": [
+        "kind",
+        "parts"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "const": "blockName"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/token"
+              },
+              {
+                "$ref": "#/$defs/node"
+              }
+            ]
+          }
+        }
+      }
+    },
     "node.title": {
       "description": "A block’s title, in its opener: its text, read as text, without the spaces around it, **Forces** on m_1 in @scope(## **Forces** on m_1) { (core)",
       "type": "object",
@@ -2990,23 +3017,6 @@
       "properties": {
         "t": {
           "const": "subscript"
-        },
-        "text": {
-          "type": "string"
-        }
-      }
-    },
-    "token.blockName": {
-      "description": "A block’s @ name, at the start of its opener: @list.multiline, @constants, @latex (core)",
-      "type": "object",
-      "required": [
-        "t",
-        "text"
-      ],
-      "additionalProperties": false,
-      "properties": {
-        "t": {
-          "const": "blockName"
         },
         "text": {
           "type": "string"

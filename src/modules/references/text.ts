@@ -8,20 +8,12 @@
  *     }
  */
 import {
-  BLOCK_CLOSE, BLOCK_OPEN, INDENT, LEADING_SPACES, NODE_KIND, ROUND_BRACKETS, TOKEN_KIND, blockParts, encode, isToken, statementNodeOf, textOf,
+  BLOCK_CLOSE, BLOCK_OPEN, INDENT, LEADING_SPACES, NODE_KIND, ROUND_BRACKETS, TOKEN_KIND, blockArgument, blockNameIn, blockParts, encode, isToken, statementNodeOf, textOf,
   type Part, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { LIST_SETTINGS, REFERENCE_SETTINGS, type ListSettings, type Reference } from './entries.ts'
 import { REFERENCES_NODE } from './grammar.ts'
 import { LINE_BREAK, REFERENCES_NAME } from './syntax.ts'
-
-/** What's in a list's opener's brackets, from its name as the tree read it (`@references(style mla)`): its settings. */
-export function openerSettingsText(name: string): string | undefined {
-  const rest = name.slice(REFERENCES_NAME.length)
-  return rest.startsWith(ROUND_BRACKETS.open) && rest.endsWith(ROUND_BRACKETS.close)
-    ? rest.slice(ROUND_BRACKETS.open.length, -ROUND_BRACKETS.close.length)
-    : undefined
-}
 
 /** A list of references in a sheet's text: where its text is (offsets), the line it starts on (from 1), and how far in it is. */
 export interface SheetList {
@@ -83,7 +75,7 @@ export function readReferences(text: string): ReferencesModel {
   const block = encode(text.trimStart()).body[0]
   const parts = block?.kind === REFERENCES_NODE.block ? blockParts(block) : undefined
   const tokenIn = (within: readonly Part[], t: string) => within.find((p) => isToken(p) && p.t === t)
-  const name = parts && tokenIn(statementNodeOf(parts.head).parts, TOKEN_KIND.blockName)
+  const name = parts && blockNameIn(statementNodeOf(parts.head).parts)
   const note = parts && tokenIn(parts.head.parts, TOKEN_KIND.note)
   const written = (parts?.body ?? [])
     .flatMap((p): SyntaxNode[] => (p.kind === NODE_KIND.entry ? [statementNodeOf(p)] : []))
@@ -92,7 +84,7 @@ export function readReferences(text: string): ReferencesModel {
     const { settings, error } = REFERENCE_SETTINGS.parse(line)
     return error ? { reference: settings, written: line, error } : { reference: settings }
   })
-  return { settings: LIST_SETTINGS.parse(name && openerSettingsText(textOf(name))).settings, note: note && textOf(note), lines }
+  return { settings: LIST_SETTINGS.parse(name && blockArgument(name)).settings, note: note && textOf(note), lines }
 }
 
 /** A list as text, `indent` in: its opener (its style in brackets, unless it's Harvard; its note), a reference a line, and its `}`. */

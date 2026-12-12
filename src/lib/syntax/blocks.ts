@@ -30,6 +30,21 @@ export const BLOCK_ARGS = src`${lit(OPEN)}(?:${QUOTE}[^${inClass(QUOTE)}\n]*${QU
  */
 export const BLOCK_NAME = regex(src`^${SIGIL}${NAME}(?:${BLOCK_ARGS})?(?:${lit(MEMBER_DOT)}${NAME}(?:${BLOCK_ARGS})?)*`)
 
+/** Each word of a block's name, after its `@` (its groups: dot, before any but the first; name; args, with its brackets): `columns(3)`, `.list`. */
+export const BLOCK_WORD = regex(src`${named('dot', optional(lit(MEMBER_DOT)))}${named('name', NAME)}${optional(named('args', BLOCK_ARGS))}`, 'g')
+
+/** A word of a block's name, as the tree reads it: its name, and what's in its brackets if it has them (`columns(3)` → columns, 3). */
+export interface BlockWord {
+  readonly name: string
+  readonly argument?: string
+}
+
+/** A block's opener, as the tree reads it: its name's words, and anything written between them and its `{` (a title, which only some take). */
+export interface OpenerWords {
+  readonly words: readonly BlockWord[]
+  readonly title?: string
+}
+
 /**
  * The opener of a block named after `@`, alone on its line with its brace:
  * blockOpener(CONSTANTS_BLOCK) reads `@constants {` (a name can be a pattern:

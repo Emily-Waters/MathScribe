@@ -41,7 +41,7 @@ export const isToken = (part: Part): part is Token => 't' in part
  * are no migrations, while MathScribe is a prototype. (Share links hold a
  * sheet's text, not its tree, so they don't depend on the version.)
  */
-export const SCHEMA = { name: 'mathscribe', version: 16 } as const
+export const SCHEMA = { name: 'mathscribe', version: 17 } as const
 
 /** The schema's version as a tree carries it: `mathscribe/3`. */
 export const schemaId = (version: number) => `${SCHEMA.name}${SCHEMA_VERSION_MARK}${version}`
@@ -92,8 +92,6 @@ export const TOKEN_KIND = {
   address: 'address',
   /** A subscript in words, after a letter or digit: `_z` of `2p_z`, `_{max}`. */
   subscript: 'subscript',
-  /** A block's `@` name, at the start of its opener: `@list.multiline`, `@constants`, `@chem.species`, `@latex`. */
-  blockName: 'blockName',
   /** A block's opening brace, ending its opener. */
   blockOpen: 'blockOpen',
   /** A block's closing brace, its closing line's `}`. */
@@ -277,6 +275,12 @@ export const NODE_KIND = {
   string: 'string',
   /** A cell of a row of cells (CONTENT.cells): its text's tokens, without the spaces around it. */
   cell: 'cell',
+  /**
+   * A block's `@` name, at the start of its opener: its `@`, its words, the
+   * dots between them and each one's brackets, with what's in them as text
+   * (`@list(1).multiline`, `@constants`, `@chem.species`, `@latex`).
+   */
+  blockName: 'blockName',
   /** A block's title, in its opener: its text's tokens (`**Forces** on m_1` in `@scope(## **Forces** on m_1) {`), without the spaces around it. */
   title: 'title',
   /** A link in text, `[the data](https://example.com/run1)`: its text's tokens in `[ ]`, then its address in `( )`. */

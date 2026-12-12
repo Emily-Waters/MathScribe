@@ -8,6 +8,7 @@ import { columnGrid, columnParts } from './constructs/columns.ts'
 import { DEFAULT_LATEX_OPTIONS, toLatexDocument } from './latex.ts'
 import { docxParts } from './docx.ts'
 import { LAYOUT_SYNTAX } from '../syntax.ts'
+import { openerWordsIn } from '../tree/index.ts'
 import { sheet, written } from '../../test/helpers.ts'
 
 /** The sheet's first block, a column block. */
@@ -18,20 +19,20 @@ const linesOf = (b: LayoutBlock) => columnGrid(b).rows.map((row) => row.map((cel
 
 describe('the opener', () => {
   it('takes how many columns a row has, or none', () => {
-    expect(LAYOUT_SYNTAX.read('@columns {')).toMatchObject({ columns: { breaks: [] } })
-    expect(LAYOUT_SYNTAX.read('@columns {')!.columns!.count).toBeUndefined()
-    expect(LAYOUT_SYNTAX.read('@columns(3).list {')).toMatchObject({ columns: { count: 3 }, style: 'list', members: ['columns(3)', 'list'] })
+    expect(LAYOUT_SYNTAX.read(openerWordsIn('@columns {'))).toMatchObject({ columns: { breaks: [] } })
+    expect(LAYOUT_SYNTAX.read(openerWordsIn('@columns {'))!.columns!.count).toBeUndefined()
+    expect(LAYOUT_SYNTAX.read(openerWordsIn('@columns(3).list {'))).toMatchObject({ columns: { count: 3 }, style: 'list', members: ['columns(3)', 'list'] })
   })
 
   it('keeps the count from 2 to 4, saying so', () => {
-    expect(LAYOUT_SYNTAX.read('@columns(6) {')).toMatchObject({ columns: { count: 4 }, warning: expect.stringContaining('6 is set as 4') })
-    expect(LAYOUT_SYNTAX.read('@columns(2.6) {')!.columns!.count).toBe(3)
-    expect(LAYOUT_SYNTAX.read('@columns(1) {')!.columns!.count).toBe(2)
+    expect(LAYOUT_SYNTAX.read(openerWordsIn('@columns(6) {'))).toMatchObject({ columns: { count: 4 }, warning: expect.stringContaining('6 is set as 4') })
+    expect(LAYOUT_SYNTAX.read(openerWordsIn('@columns(2.6) {'))!.columns!.count).toBe(3)
+    expect(LAYOUT_SYNTAX.read(openerWordsIn('@columns(1) {'))!.columns!.count).toBe(2)
   })
 
   it('says what’s wrong with a count that isn’t a number, or brackets on another member', () => {
-    expect(LAYOUT_SYNTAX.read('@columns(two) {')!.error).toContain('isn\'t a number')
-    expect(LAYOUT_SYNTAX.read('@center(2) {')!.error).toContain('@center takes nothing in brackets')
+    expect(LAYOUT_SYNTAX.read(openerWordsIn('@columns(two) {'))!.error).toContain('isn\'t a number')
+    expect(LAYOUT_SYNTAX.read(openerWordsIn('@center(2) {'))!.error).toContain('@center takes nothing in brackets')
   })
 })
 

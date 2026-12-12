@@ -16,13 +16,13 @@
  */
 import {
   ASSIGN, BLOCK_CLOSE, BLOCK_OPEN, CELL_SEPARATOR, INDENT, LEADING_SPACES, MATHS_MARK, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, encode, isToken,
-  NODE_KIND, NOT_NAMES, blockParts, builtinName, isBuiltinPart, tokensOf, closingIndex, outsideMaths, sheetStatements, sheetTokens, splitArgs, statementNodeOf, textOf, type Part, type SheetToken, type SyntaxNode,
+  NODE_KIND, NOT_NAMES, blockArgument, blockNameIn, blockParts, builtinName, isBuiltinPart, tokensOf, closingIndex, outsideMaths, sheetStatements, sheetTokens, splitArgs, statementNodeOf, textOf, type Part, type SheetToken, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { SERIES_NODE } from './grammar.ts'
 import { CALLS_WITH_SETTINGS, SERIES_CALL, type CallWithSettings as CallKind } from './syntax.ts'
 import { splitCallArgs } from './tableSettings.ts'
 import { SETTINGS_START } from './syntax.ts'
-import { TABLE_NAME, openerSettingsText, rowCells } from './typedTable.ts'
+import { TABLE_NAME, rowCells } from './typedTable.ts'
 
 // ---------------------------------------------------------------------------
 // Where the tables (and plots) are
@@ -162,7 +162,7 @@ export function readTypedTable(text: string): TypedTableModel {
   const parts = block?.kind === SERIES_NODE.table ? blockParts(block) : undefined
   // (Its name is its opener's, its head's statement's; its note its head's, after what the opener says.)
   const tokenIn = (within: readonly Part[], t: string) => within.find((p) => isToken(p) && p.t === t)
-  const name = parts && tokenIn(statementNodeOf(parts.head).parts, TOKEN_KIND.blockName)
+  const name = parts && blockNameIn(statementNodeOf(parts.head).parts)
   const note = parts && tokenIn(parts.head.parts, TOKEN_KIND.note)
   // (Each row is an entry's statement.)
   const written = (parts?.body ?? [])
@@ -170,7 +170,7 @@ export function readTypedTable(text: string): TypedTableModel {
     .filter((p) => p.kind === SERIES_NODE.tableRow).map((p) => rowCells(p.parts))
   const columns = Math.max(1, ...written.map((cells) => cells.length))
   const rows = (written.length ? written : [[]]).map((cells) => Array.from({ length: columns }, (_, i) => cells[i] ?? ''))
-  return { settings: (name && openerSettingsText(textOf(name))) ?? '', note: note && textOf(note), rows }
+  return { settings: (name && blockArgument(name)) ?? '', note: note && textOf(note), rows }
 }
 
 /** A cell as written in a row: a `|` of its own (outside maths) as maths, `$|$`, so it isn't read as the end of the cell. */

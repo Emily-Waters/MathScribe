@@ -11,7 +11,7 @@ import {
   type SectionTitle, type ImportBlock, type LayoutBlock,
 } from '../sheet/blocks.ts'
 import { mathsSegments, titleOrNone, titleSegments, type Segments } from '../sheet/segments.ts'
-import { NODE_KIND, TOKEN_KIND, isToken, statementOf, textOf, type Part, type SyntaxNode } from '../tree/index.ts'
+import { NODE_KIND, TOKEN_KIND, isToken, openerWords, statementOf, textOf, type Part, type SyntaxNode } from '../tree/index.ts'
 import { importOf, lineShape, returnedOf } from '../tree/shapes.ts'
 import { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, type FunctionBody } from '../engine/index.ts'
 import { constantDeclarationOf, readCsv } from './lineSyntax.ts'
@@ -144,7 +144,7 @@ function headingIn(node: SyntaxNode): { level: HeadingLevel; text: string } | un
 function titledIn(opener: SyntaxNode): TitledOpener | undefined {
   const said = opener.parts.filter((p) => !isTokenKind(p, TOKEN_KIND.space))
   const [named, ...rest] = said
-  const name = named && isTokenKind(named, TOKEN_KIND.blockName) ? textOf(named).slice(SIGIL.length) : ''
+  const name = named && !isToken(named) && named.kind === NODE_KIND.blockName ? textOf(named).slice(SIGIL.length) : ''
   if (!TITLED_BLOCK.has(name) || !isTokenKind(rest.at(-1), TOKEN_KIND.blockOpen)) return undefined
   const between = rest.slice(0, -1)
   if (!between.length) return { name, title: '' }
@@ -273,10 +273,9 @@ class ProseLayoutReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const { body: opened } = line.parts
     const { note } = line
     const titled = titledIn(openerOf(item))
-    const opener = titled ? undefined : LAYOUT_SYNTAX.read(opened)!
+    const opener = titled ? undefined : LAYOUT_SYNTAX.read(openerWords(openerOf(item)))!
     const style = opener?.style ?? LAYOUT_STYLE.text
     const titlePage = style === LAYOUT_STYLE.titlepage
     // (A text block's title, values and all, from before it, a heading's numbered as one; a title page's is its first line.)
@@ -369,7 +368,7 @@ class ProseLayoutReader extends NodeReader {
  */
 function layoutInProse(item: TreeItem, sheet: SheetReader): LayoutBlock {
   const { line } = item
-  const opener = LAYOUT_SYNTAX.read(line.parts.body)!
+  const opener = LAYOUT_SYNTAX.read(openerWords(openerOf(item)))!
   const block: LayoutBlock = {
     kind: BLOCK_KIND.layout, line: line.number, note: line.note, style: opener.style, members: opener.members, children: [],
     indent: line.indent, display: sheet.hiddenHere, endLine: item.last + 1, error: opener.error, warning: opener.warning,
@@ -404,9 +403,8 @@ class LayoutReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const { body } = line.parts
     const { note } = line
-    const opener = LAYOUT_SYNTAX.read(body)!
+    const opener = LAYOUT_SYNTAX.read(openerWords(openerOf(item)))!
     const block: LayoutBlock = {
       kind: BLOCK_KIND.layout, line: line.number, note, style: opener.style, marker: opener.marker, members: opener.members, children: [], indent: line.indent,
       columns: opener.columns,
@@ -431,9 +429,8 @@ class StepsReader extends NodeReader {
 
   read(item: TreeItem, sheet: SheetReader): void {
     const { line } = item
-    const { body } = line.parts
     const { note } = line
-    const opener = STEPS_SYNTAX.read(body)!
+    const opener = STEPS_SYNTAX.read(openerWords(openerOf(item)))!
     const block: LayoutBlock = {
       kind: BLOCK_KIND.layout, line: line.number, note, steps: opener.members, children: [], indent: line.indent,
       display: sheet.hiddenHere, error: opener.error,

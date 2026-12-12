@@ -10,8 +10,8 @@
  * its text (codec.ts), and later its evaluation.
  */
 import {
-  BLOCK_NAME, BLOCK_OPEN, CELL_SEPARATOR, COMMENT_START, EMPHASIS_MARK, ESCAPED_MARKS, LINK_ADDRESS, LINK_TEXT, TEXT_ESCAPE, TEXT_LINK, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, VALUE_BRACES, SUBSCRIPT, SUBSCRIPT_IN_WORDS, TEXT_ADDRESS, ADDRESS_STARTS, isSubscriptBase, isComment, lit, readNoted, regex, SPACES, src,
-  type NotedLine, type SplitLine,
+  BLOCK_NAME, BLOCK_OPEN, BLOCK_WORD, CELL_SEPARATOR, MEMBER_DOT, ROUND_BRACKETS, COMMENT_START, EMPHASIS_MARK, ESCAPED_MARKS, LINK_ADDRESS, LINK_TEXT, TEXT_ESCAPE, TEXT_LINK, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, VALUE_BRACES, SUBSCRIPT, SUBSCRIPT_IN_WORDS, TEXT_ADDRESS, ADDRESS_STARTS, isSubscriptBase, isComment, lit, readNoted, regex, SPACES, src,
+  type BlockWord, type NotedLine, type OpenerWords, type SplitLine,
 } from '../syntax.ts'
 import { CONTENT, contextInfo, syntaxesIn, type Body, type Content, type LineSyntax } from './grammar.ts'
 import { HEADING_MARKS } from './core.ts'
@@ -97,7 +97,7 @@ const openerBody: BodyReader = (text, into) => {
   const name = titled ? `${SIGIL}${titled.groups!.name}` : BLOCK_NAME.exec(rest)?.[0]
   if (titled?.groups!.open) {
     const { open, title, close } = titled.groups!
-    into.push(token(TOKEN_KIND.blockName, name!))
+    into.push(blockNameNode(name!))
     spaced(TOKEN_KIND.space, rest.slice(name!.length, titled[0].length - open.length - title.length - close.length), into)
     into.push(token(TOKEN_KIND.delimiter, open))
     const marks = HEADING_MARKS.exec(title)?.[0] ?? ''
@@ -106,7 +106,7 @@ const openerBody: BodyReader = (text, into) => {
     into.push(token(TOKEN_KIND.delimiter, close))
     rest = rest.slice(titled[0].length)
   } else if (name) {
-    into.push(token(TOKEN_KIND.blockName, name))
+    into.push(blockNameNode(name))
     rest = rest.slice(name.length)
   }
   const brace = OPENING_BRACE.exec(rest)
@@ -115,6 +115,72 @@ const openerBody: BodyReader = (text, into) => {
     into.push(token(TOKEN_KIND.blockOpen, BLOCK_OPEN))
     spaced(TOKEN_KIND.space, brace[0].slice(BLOCK_OPEN.length), into)
   }
+}
+
+/** A block's `@` name as typed (BLOCK_NAME), as its node: its `@`, then each word, with the dot before it and its brackets, what's in them a text token. */
+function blockNameNode(name: string): SyntaxNode {
+  const parts: Part[] = [token(TOKEN_KIND.sigil, SIGIL)]
+  for (const m of name.slice(SIGIL.length).matchAll(BLOCK_WORD)) {
+    const { dot, name: word, args } = m.groups!
+    if (dot) parts.push(token(TOKEN_KIND.delimiter, MEMBER_DOT))
+    parts.push(token(TOKEN_KIND.word, word))
+    if (args === undefined) continue
+    const inside = args.slice(ROUND_BRACKETS.open.length, -ROUND_BRACKETS.close.length)
+    parts.push(token(TOKEN_KIND.delimiter, ROUND_BRACKETS.open))
+    if (inside) parts.push(token(TOKEN_KIND.text, inside))
+    parts.push(token(TOKEN_KIND.delimiter, ROUND_BRACKETS.close))
+  }
+  return node(NODE_KIND.blockName, parts)
+}
+
+/** A block name node's words (blockNameNode): each word, and what's in its brackets if it has them. */
+export function blockWords(name: SyntaxNode): BlockWord[] {
+  const words: { name: string; argument?: string }[] = []
+  let inside: string | undefined
+  for (const p of name.parts) {
+    if (inside !== undefined) {
+      if (isTokenOf(p, TOKEN_KIND.delimiter, ROUND_BRACKETS.close)) {
+        words.at(-1)!.argument = inside
+        inside = undefined
+      } else inside += partText(p)
+    } else if (isTokenOf(p, TOKEN_KIND.word)) words.push({ name: (p as Token).text })
+    else if (isTokenOf(p, TOKEN_KIND.delimiter, ROUND_BRACKETS.open)) inside = ''
+  }
+  return words
+}
+
+/** What's in a block name's brackets, if it's one word with them (`@table(title "Runs")` → title "Runs"); undefined otherwise. */
+export function blockArgument(name: SyntaxNode): string | undefined {
+  const words = blockWords(name)
+  return words.length === 1 ? words[0].argument : undefined
+}
+
+/** The block name node an opener's parts start with, if they do. */
+export const blockNameIn = (parts: readonly Part[]): SyntaxNode | undefined => {
+  const first = parts[0]
+  return first && !isToken(first) && first.kind === NODE_KIND.blockName ? first : undefined
+}
+
+/**
+ * A block's opener (its statement's node), read for its words: its name's, and
+ * what's between them and its `{`, trimmed (undefined if nothing); undefined
+ * if it doesn't start with an `@` name or end with its `{`.
+ */
+export function openerWords(opener: SyntaxNode): OpenerWords | undefined {
+  const name = blockNameIn(opener.parts)
+  const brace = opener.parts.findIndex((p) => isTokenOf(p, TOKEN_KIND.blockOpen))
+  if (!name || brace < 0) return undefined
+  const title = opener.parts.slice(1, brace).map(partText).join('').trim()
+  return title ? { words: blockWords(name), title } : { words: blockWords(name) }
+}
+
+/** A line's body read as a block's opener (openerBody), for its words (openerWords); undefined if it isn't one. */
+export function openerWordsIn(body: string): OpenerWords | undefined {
+  // (Only a line starting with an @ and ending with a { can be one: most lines are passed over at once.)
+  if (!body.startsWith(SIGIL) || !body.trimEnd().endsWith(BLOCK_OPEN)) return undefined
+  const parts: Part[] = []
+  openerBody(body, parts)
+  return openerWords(node(NODE_KIND.blockOpener, parts))
 }
 
 /** A block's title: the spaces around it, and between them a title node of its text's tokens, as a line's text is read. */
@@ -155,7 +221,7 @@ function notedTokens(content: string, into: Part[], body: BodyReader = plainBody
 /** A raw block's opener, `@latex { \frac{a}{b} }`: its name, its `{`, then its text (on one line) all one token. */
 function rawOpenerTokens(content: string, into: Part[]): void {
   const name = BLOCK_NAME.exec(content)?.[0] ?? ''
-  if (name) into.push(token(TOKEN_KIND.blockName, name))
+  if (name) into.push(blockNameNode(name))
   const rest = content.slice(name.length)
   const at = rest.indexOf(BLOCK_OPEN)
   if (at < 0) return spaced(TOKEN_KIND.text, rest, into)

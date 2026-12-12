@@ -4,10 +4,10 @@
  * chained, and LayoutSyntax, which reads and writes their openers.
  */
 import type { BlockSettings, Columns, LayoutBlock } from '../sheet/blocks.ts'
-import { MEMBER_DOT, NAME, NAME_CHAR, NAMESPACE, SIGIL } from './lexical.ts'
+import { MEMBER_DOT, NAMESPACE, SIGIL } from './lexical.ts'
 import { NOTATION, type Notation } from './settings.ts'
-import { BLOCK_OPEN, TITLED_BLOCK, titledOpenerText } from './blocks.ts'
-import { inClass, lit, named, oneOf, optional, regex, src, words, type WordOf } from './patterns.ts'
+import { BLOCK_OPEN, TITLED_BLOCK, titledOpenerText, type OpenerWords } from './blocks.ts'
+import { words, type WordOf } from './patterns.ts'
 import { ROUND_BRACKETS } from './punctuation.ts'
 import { DISPLAY, STEPS_SYNTAX, isStepsChainWord, type StepsChain } from './steps.ts'
 
@@ -146,20 +146,6 @@ export interface LayoutMember {
  * title: it's titled by a `@scope(…)` or `@text(…)` around it.
  */
 export class LayoutSyntax {
-  /** One word, with what's in its brackets if it has them: `columns(3)` (its groups: name, argument). */
-  private static readonly MEMBER = regex(src`(?:^|${lit(MEMBER_DOT)})${named('name', NAME)}${optional(src`${lit(OPEN)}${named('argument', src`[^${inClass(OPEN, CLOSE)}\n]*`)}${lit(CLOSE)}`)}`, 'g')
-
-  /**
-   * The block's words at the start of some text, the first a layout's, then any
-   * number after dots: `@list`, `@sci.multiline`, `@columns(3).list` (its
-   * group: members). Any name after the first is read as a word, so one that
-   * isn't a layout's gets a message rather than being taken for something else.
-   */
-  private static readonly NAME = src`${SIGIL}${named('members', src`(?:${oneOf(LAYOUT_MEMBERS)})(?:\([^()\n]*\))?(?:\.${NAME}(?:\([^()\n]*\))?)*`)}(?!${NAME_CHAR})`
-
-  /** The opener: `@list {`, `@sci.multiline {` (its groups: members, and title, words before the `{`, which a layout block can't have). */
-  private static readonly OPENER = regex(src`^${LayoutSyntax.NAME}${optional(src`\s+${named('title', '.*?')}`)}\s*\{$`)
-
   /** The words that take something in brackets: `columns(3)`, `list(a)`. */
   private static readonly BRACKETED: ReadonlySet<string> = new Set([LAYOUT_ARRANGEMENT.columns, LAYOUT_STYLE.list])
 
@@ -181,11 +167,20 @@ export class LayoutSyntax {
     return this.openerText(b.members ?? [b.style ?? LAYOUT_STYLE.list])
   }
 
-  /** An opener, `@list(1).multiline {`, read; null if the line isn't one. */
-  read(body: string): LayoutOpener | null {
-    const groups = LayoutSyntax.OPENER.exec(body)?.groups
-    if (!groups) return null
-    const parts = this.members(groups.members)
+  /**
+   * An opener, `@list(1).multiline {`, read from its words as the tree reads
+   * them (openerWords); null if it isn't one: its first word isn't a layout's.
+   * Any word after the first is read, so one that isn't a layout's gets a message.
+   */
+  read(opener: OpenerWords | undefined): LayoutOpener | null {
+    const first = opener?.words[0]
+    if (!first || !isLayoutMember(first.name)) return null
+    const written = (w: LayoutMember) => (w.argument === undefined ? w.name : `${w.name}${OPEN}${w.argument}${CLOSE}`)
+    return this.opened(opener!.words.map((w) => ({ ...w, written: written(w) })), opener!.title)
+  }
+
+  /** An opener's words, each as written and read, and any title before its `{`, read. */
+  private opened(parts: readonly (LayoutMember & { written: string })[], title: string | undefined): LayoutOpener {
     const members = parts.map((p) => p.written)
     const opener: LayoutOpener = { members }
     const names = parts.map((p) => p.name)
@@ -193,7 +188,7 @@ export class LayoutSyntax {
     if (names.includes(LAYOUT_STYLE.text)) {
       const others = members.filter((_, i) => names[i] !== LAYOUT_STYLE.text)
       const around = others.length ? `, inside ${this.openerText(others)}` : ''
-      return { ...opener, style: LAYOUT_STYLE.text, error: `Prose is a ${SIGIL}${TITLED_BLOCK.text} block of its own: ${titledOpenerText(TITLED_BLOCK.text, groups.title ?? '')}${around}.` }
+      return { ...opener, style: LAYOUT_STYLE.text, error: `Prose is a ${SIGIL}${TITLED_BLOCK.text} block of its own: ${titledOpenerText(TITLED_BLOCK.text, title ?? '')}${around}.` }
     }
     const unknown = names.find((x) => !isLayoutMember(x) && !isStepsChainWord(x))
     if (unknown) {
@@ -206,8 +201,8 @@ export class LayoutSyntax {
       if (read.error) return { ...opener, error: read.error }
       opener.steps = read.chain
     }
-    if (groups.title) {
-      return { ...opener, error: `${this.name(...members)} takes no title: put it on a block around it, ${titledOpenerText(TITLED_BLOCK.scope, groups.title)} (or ${titledOpenerText(TITLED_BLOCK.text, groups.title)} for prose).` }
+    if (title) {
+      return { ...opener, error: `${this.name(...members)} takes no title: put it on a block around it, ${titledOpenerText(TITLED_BLOCK.scope, title)} (or ${titledOpenerText(TITLED_BLOCK.text, title)} for prose).` }
     }
     // Only columns and list take something in brackets.
     const bracketed = parts.find((p) => p.argument !== undefined && !LayoutSyntax.BRACKETED.has(p.name))
@@ -252,13 +247,6 @@ export class LayoutSyntax {
   /** The message for brackets on a member that takes none. */
   private noBrackets(name: string): string {
     return `${name} takes nothing in brackets; only ${asMember(LAYOUT_ARRANGEMENT.columns)}(n) and ${asMember(LAYOUT_STYLE.list)}(1) do.`
-  }
-
-  /** The words of a chain as written, `sci.multiline` or `columns(3).list`: each as written, and read. */
-  private members(chain: string): (LayoutMember & { written: string })[] {
-    return [...chain.matchAll(LayoutSyntax.MEMBER)].map((m) => ({
-      written: m[0].startsWith(MEMBER_DOT) ? m[0].slice(MEMBER_DOT.length) : m[0], name: m.groups!.name, argument: m.groups!.argument,
-    }))
   }
 }
 

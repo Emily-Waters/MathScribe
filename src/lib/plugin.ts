@@ -78,6 +78,8 @@ export type { TextRule } from './tree/lines.ts'
 // statementNodeOf: an entry's statement, its node of its line's kind; blockParts: a block's head, body and closer;
 // sheetStatements: each thing it says, as one line over however many it's written, every token where it is.)
 export { blockParts, encode, statementNodeOf, textOf, type BlockParts } from './tree/codec.ts'
+// A block's `@` name in its opener, its node (blockNameIn), and what's in its brackets (blockArgument): `@table(title "Runs") {`.
+export { blockArgument, blockNameIn } from './tree/lines.ts'
 export { sheetStatements, sheetTokens, type PlacedToken, type SheetStatement, type SheetToken, type Statement } from './tree/statements.ts'
 export type { FormatRule, TextChange } from './tree/format.ts'
 // (The punctuation a line is built from, `=`, `:`, `,`, brackets, is the language's: syntax/punctuation.ts, above.)

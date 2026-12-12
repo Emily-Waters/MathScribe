@@ -241,6 +241,42 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **5e. A block opener's words as nodes** (2026-12-12, from
+      `TOKENS.md`, step 5): a block opener's words as nodes: its `blockName`
+      a node of its `@`, its words, their brackets and dots, so
+      `LAYOUT_SYNTAX` and `STEPS_SYNTAX` read the words, not the opener's
+      text by regex (and the editor's hover reads the word, not a path
+      counted in the text).
+
+  Resolved: a block's `@` name is a `blockName` node (where it was a token):
+  its `@`, each word, the dots between them, and each one's brackets, with
+  what's in them a text token (`@columns( 3 ).list`, `@table(title "Mass
+  (g)")`; lines.ts, `blockNameNode`). `blockWords` reads its words, and
+  `openerWords` an opener's: its words, and anything between them and its
+  `{` (`openerWordsIn` for a line's body, when its kind is told).
+  `LAYOUT_SYNTAX.read` and `STEPS_SYNTAX.read` take these, from the opener's
+  node in the readers and as each line's kind is told, and their opener
+  patterns are gone (`@show`'s one-line body in a function, `readInline`,
+  is still read from its text). A typed table's and a list of references'
+  settings are what's in their name's brackets (`blockArgument`, in place of
+  each module's `openerSettingsText`). The editor colours the name as one,
+  as before, and its hover resolves the words up to the one under the
+  pointer (`blockNamePath` and `pathOf` go). Side by side first, over the
+  whole suite: the same openers read both ways. Three malformed openers, in
+  no sheet, now read as the layouts they start with, each with the message
+  a layout gives: `@list(1)x {` and `@list.(1) {` (a title, which a layout
+  takes none of) and `@list("(") {` (not a list's marker); before, each was
+  a block of no kind. The schema is 17.
+
+  With it, step 5 is done: **5. Settings and targets as nodes.**
+  `Target.settings` becomes setting nodes (sig figs, a unit, notation, a
+  label, a template, a module's); `declarationOf` reads them, not strings
+  by regex. So do a sheet-wide declaration's (`@c:4`,
+  `parseConstantDeclaration`, read over every line's text with `splitNote`
+  before the sheet is read), and a layout's and steps' openers' members
+  (`LAYOUT_SYNTAX`, `STEPS_SYNTAX` on the opener's text: its `blockName` is
+  one token, `@list(1).sci`). (5a to 5e, here.)
+
 - [x] **5d. A sheet-wide declaration from the tree** (2026-12-12, from
       `TOKENS.md`, step 5): a sheet-wide declaration (`@c:4`) read from the
       tree: the builtin's precision node on a line of its own, not every

@@ -129,8 +129,8 @@ function piecesOf(lines: readonly SyntaxNode[]): Piece[] {
     if (isToken(p)) pieces.push({ t: p.t, end: (end += p.text.length), callee: call && i === 0, defines: head, unit })
     // (An `@` name, `@chem.mm:3`, is coloured as one: a function if it's called, else a constant.)
     else if (p.kind === NODE_KIND.builtin) pieces.push({ t: p.kind, end: (end += textOf(p).length), callee: call && i === 0 })
-    // (A block's title is coloured as one, whatever's in it.)
-    else if (p.kind === NODE_KIND.title) pieces.push({ t: p.kind, end: (end += textOf(p).length) })
+    // (A block's name and its title are each coloured as one, whatever's in them.)
+    else if (p.kind === NODE_KIND.blockName || p.kind === NODE_KIND.title) pieces.push({ t: p.kind, end: (end += textOf(p).length) })
     // (A one-line function's head, `f(x)` in `f(x) = x^2`: its name is a definition.)
     else add(p.parts, isCallKind(p.kind), head || p.kind === NODE_KIND.functionHead, unit || p.kind === NODE_KIND.unit)
   })
@@ -182,7 +182,7 @@ function expressionStyle(piece: Piece, text: string): Token | null {
 /** How each token coloured all at once is coloured: notes, and a block opener's name, title (a node, coloured as one) and brace. */
 const WHOLE_TOKEN_STYLE: Readonly<Record<string, Token>> = {
   [TOKEN_KIND.note]: TOKEN.note,
-  [TOKEN_KIND.blockName]: TOKEN.keyword,
+  [NODE_KIND.blockName]: TOKEN.keyword,
   [NODE_KIND.title]: TOKEN.title,
   [TOKEN_KIND.blockOpen]: TOKEN.brace,
   [TOKEN_KIND.blockClose]: TOKEN.brace,

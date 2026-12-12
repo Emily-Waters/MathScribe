@@ -6,7 +6,7 @@ import { LIBRARY } from '../content/library.ts'
 import {
   CORE_OWNER, NODE_KIND, SCHEMA, TOKEN_KIND, declareNodeKinds, ownedKinds, ownerOf, isBlockKind, declaredNodeKinds, decode, encode, isCallKind, isSheetTree, isToken, schemaId, splitLines,
   blockParts, statementNodeOf, statementOf, textOf, treeProblems, type Part, type SheetTree, type SyntaxNode,
-  fillTokens, fillValues, outsideMaths, splitInlineMath, wordPieces,
+  fillTokens, fillValues, openerWords, openerWordsIn, outsideMaths, splitInlineMath, wordPieces,
 } from './index.ts'
 import { SERIES_TOKEN } from '../../modules/series/grammar.ts'
 import { clearLineCache, notedOf } from './lines.ts'
@@ -340,10 +340,23 @@ describe('the kinds of line, and the blocks they open', () => {
   it('reads a titled block’s opener: its name, its title in its brackets (any #s first), then its {', () => {
     const tokens = (source: string) => statementNodeOf(blockParts(encode(source).body[0]).head).parts.map(partSaid)
     expect(tokens('@scope(## Energy (kinetic)) {  // part 2\n}')).toEqual([
-      `${TOKEN_KIND.blockName}:@scope`, `${TOKEN_KIND.delimiter}:(`, `${TOKEN_KIND.marks}:##`, `${TOKEN_KIND.space}: `,
+      `${NODE_KIND.blockName}(${TOKEN_KIND.sigil}:@ ${TOKEN_KIND.word}:scope)`, `${TOKEN_KIND.delimiter}:(`, `${TOKEN_KIND.marks}:##`, `${TOKEN_KIND.space}: `,
       `${NODE_KIND.title}(${TOKEN_KIND.text}:Energy (kinetic))`, `${TOKEN_KIND.delimiter}:)`, `${TOKEN_KIND.space}: `, `${TOKEN_KIND.blockOpen}:{`,
     ])
-    expect(tokens('@text {\n}')).toEqual([`${TOKEN_KIND.blockName}:@text`, `${TOKEN_KIND.space}: `, `${TOKEN_KIND.blockOpen}:{`])
+    expect(tokens('@text {\n}')).toEqual([`${NODE_KIND.blockName}(${TOKEN_KIND.sigil}:@ ${TOKEN_KIND.word}:text)`, `${TOKEN_KIND.space}: `, `${TOKEN_KIND.blockOpen}:{`])
+  })
+
+  it('reads a block’s @ name as a node: its @, its words, the dots between them, and each one’s brackets, what’s in them as text', () => {
+    const name = (source: string) => partSaid(statementNodeOf(blockParts(encode(source).body[0]).head).parts[0])
+    expect(name('@columns( 3 ).list.sci {\n}')).toBe(
+      'blockName(sigil:@ word:columns delimiter:( text: 3  delimiter:) delimiter:. word:list delimiter:. word:sci)')
+    expect(name('@table(title "Mass (g)") {\n}')).toBe('blockName(sigil:@ word:table delimiter:( text:title "Mass (g)" delimiter:))')
+    expect(name('@list() {\n}')).toBe('blockName(sigil:@ word:list delimiter:( delimiter:))')
+    // (Read for its words: each, and what's in its brackets.)
+    const opener = statementNodeOf(blockParts(encode('@columns(3).list {\n}').body[0]).head)
+    expect(openerWords(opener)).toEqual({ words: [{ name: 'columns', argument: '3' }, { name: 'list' }] })
+    expect(openerWordsIn('@list(1) Notes {')).toEqual({ words: [{ name: 'list', argument: '1' }], title: 'Notes' })
+    expect(openerWordsIn('@list(1) Notes')).toBeUndefined()
   })
 
   it('reads a block that isn’t closed to the end, and a } with none open as a line', () => {
@@ -546,7 +559,7 @@ describe('text read whole: emphasis as nodes, and markup over a line break', () 
   it('reads a block’s title and a table’s cells as text, each on its own', () => {
     const { head, body } = blockParts(encode('@scope(## **Forces** on *m_1*) {\n    @table {\n        *a* | b*\n    }\n}').body[0])
     expect(said(statementNodeOf(head).parts)).toBe(
-      'blockName:@scope delimiter:( marks:## title(bold(emphasis:** text:Forces emphasis:**) text: on  italic(emphasis:* text:m subscript:_1 emphasis:*)) delimiter:) blockOpen:{')
+      'blockName(sigil:@ word:scope) delimiter:( marks:## title(bold(emphasis:** text:Forces emphasis:**) text: on  italic(emphasis:* text:m subscript:_1 emphasis:*)) delimiter:) blockOpen:{')
     const [row] = blockParts(body[0]).body
     // (A mark doesn't pair across a cell's `|`: `b*` is text.)
     expect(said(statementNodeOf(row).parts)).toBe('cell(italic(emphasis:* text:a emphasis:*)) delimiter:| cell(text:b text:*)')

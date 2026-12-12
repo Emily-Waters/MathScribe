@@ -205,6 +205,7 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.maths]: 'Inline maths in text: its dollars, and between them its LaTeX and the values in it, $x^2 = {{x^2}}$',
   [NODE_KIND.string]: 'A label in quotes: its quotes, and between them its words and the values in them, "Moles of {Na^+} in {{V}}"',
   [NODE_KIND.cell]: 'A cell of a row of cells: its text, read as text, without the spaces around it, 12.3 g in 1 | 12.3 g | pale blue',
+  [NODE_KIND.blockName]: 'A block’s @ name, at the start of its opener: its @, its words, their dots and brackets, @list(1).multiline, @constants, @latex',
   [NODE_KIND.title]: 'A block’s title, in its opener: its text, read as text, without the spaces around it, **Forces** on m_1 in @scope(## **Forces** on m_1) {',
   [NODE_KIND.assigned]: 'The name a line assigns, with its settings, before its =: v:3:km/h; or one of the names it unpacks into, r:3 in @tuple(r:3, theta)',
   [NODE_KIND.functionHead]: 'A one-line function’s head, with settings for what it gives back, before its =: f(x, y):3',
@@ -226,9 +227,6 @@ declareTokenKinds(CORE_OWNER, {
   [TOKEN_KIND.escape]: { describes: 'A mark in text written as itself, after a \\: \\*, \\_, \\$', category: TOKEN_CATEGORY.text },
   [TOKEN_KIND.address]: { describes: 'An address, a link’s or one in words, shown as typed: https://example.com/run1', category: TOKEN_CATEGORY.literal },
   [TOKEN_KIND.subscript]: { describes: 'A subscript in words, after a letter or digit: _z of 2p_z, _{max}', category: TOKEN_CATEGORY.text },
-  [TOKEN_KIND.blockName]: {
-    describes: 'A block’s @ name, at the start of its opener: @list.multiline, @constants, @latex', category: TOKEN_CATEGORY.word,
-  },
   [TOKEN_KIND.blockOpen]: { describes: 'A block’s opening brace, ending its opener', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.blockClose]: { describes: 'A block’s closing brace, its closing line’s }', category: TOKEN_CATEGORY.punctuation },
   [TOKEN_KIND.rows]: { describes: 'Imported data’s rows, as they are', category: TOKEN_CATEGORY.text },

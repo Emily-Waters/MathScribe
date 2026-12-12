@@ -12,8 +12,8 @@ import { captionNumbers } from '../../components/blocks/captions.ts'
 import { BLOCK_KIND, isContainer } from '../../lib/sheet/blocks.ts'
 import { formatTableSettings, parseTableSettings } from './tableSettings.ts'
 
-/** A line in an `@layout.hidden` block: worked out, not shown. */
-const hidden = (line: string) => `@layout.hidden {\n    ${line}\n}`
+/** A line in an `@hidden` block: worked out, not shown. */
+const hidden = (line: string) => `@hidden {\n    ${line}\n}`
 
 const DATA = 't = [0.10 s, 0.20 s]\nx = [0.012 m, 0.047 m]\n'
 
@@ -65,7 +65,7 @@ describe('a table in LaTeX', () => {
   })
 
   it('is centred where it is in a list, where a float can’t go, its caption by \\captionof', () => {
-    const inList = tableOf(`${DATA}@layout.list {\n    @table(t; title "Times")\n}`, 'center')
+    const inList = tableOf(`${DATA}@list {\n    @table(t; title "Times")\n}`, 'center')
     expect(inList).toContain('\t\\captionof{table}{Times}')
     expect(inList).not.toContain('\\begin{table}')
   })

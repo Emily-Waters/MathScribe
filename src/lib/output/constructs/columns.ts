@@ -1,19 +1,19 @@
 /**
- * How an `@layout.column` block splits into columns, the same for the app and
+ * How an `@columns` block splits into columns, the same for the app and
  * both exports (each draws them: PreviewPane, and ColumnArrangement in layout.ts).
  */
 import { BLOCK_KIND, isContainer, isOmitted, listItems, type Block, type LayoutBlock } from '../../sheet/blocks.ts'
 import { COLUMN_COUNT } from '../../syntax.ts'
 
 /**
- * Whether a block inside `@layout.column` is a column of its own: a `{ }` block,
+ * Whether a block inside `@columns` is a column of its own: a `{ }` block,
  * a layout block (not a sub-list, which belongs to its item), or a card (constants, species' names).
  */
 const isColumnOfItsOwn = (b: Block) =>
   (isContainer(b) && !(b.kind === BLOCK_KIND.layout && b.nested)) || b.kind === BLOCK_KIND.card
 
 /**
- * An `@layout.column` block's columns, row by row. Each block inside is a
+ * An `@columns` block's columns, row by row. Each block inside is a
  * column, and the lines between them are split into columns at blank lines;
  * columns with nothing shown are left out. With no breaks at all, the lines are
  * shared out evenly between `column(n)` columns (2 if it doesn't say). A row has
@@ -36,7 +36,7 @@ export function columnGrid(b: LayoutBlock): { perRow: number; rows: Block[][][] 
 }
 
 /**
- * An `@layout.column` block's columns, row by row, each as a block of its own:
+ * An `@columns` block's columns, row by row, each as a block of its own:
  * its lines, laid out as the block's are, with no title. A numbered list's count
  * carries on from column to column.
  */

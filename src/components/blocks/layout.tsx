@@ -1,5 +1,5 @@
 /**
- * The view of `@layout` blocks in the Rendered tab: a list (with sub-lists),
+ * The view of layout blocks in the Rendered tab: a list (with sub-lists),
  * columns, or the lines arranged as the layout says (the app's side of
  * lib/output/constructs/layout.ts).
  */
@@ -12,7 +12,7 @@ import { BlockMessages } from './shared.tsx'
 import { RenderedBlock } from './index.tsx'
 import { BlockTitle } from './blocks.tsx'
 
-/** `@layout.…`: a list (with sub-lists), or its lines arranged as its layout says. */
+/** `@list`, `@center`, …: a list (with sub-lists), or its lines arranged as its layout says. */
 export function LayoutView({ block }: { block: LayoutBlock }) {
   if (block.display === DISPLAY.hidden && !hasError(block)) return null
   // (A text block's title, a heading if written as one; a title page's, its first line; another's note.)

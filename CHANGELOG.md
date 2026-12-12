@@ -241,6 +241,26 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4e-ii. Layouts bare** (2026-12-12, from `TOKENS.md`, step 4e):
+      layouts bare, `@layout` gone, `columns` for `column`; one chain of a
+      block's words (a layout, display words, step words), read as one
+      opener node (and with step 5, its words as nodes).
+
+  Resolved: a layout block opens with its words written bare and chained,
+  the first one of them: `@center {`, `@list(1).multiline {`,
+  `@columns(3).list {`, `@sci.align {`, `@hidden {`. `@layout.…` is no
+  longer read (no namespace `layout`), and `@column` is `@columns`. Each
+  word is a builtin at the top of @ (`LayoutWordMember`, which chains), so
+  its name is reserved for a constant, and hovers and suggestions find it:
+  after `@sci.` the words not chosen yet. A word after the first that isn't
+  one is named (`@center.bold: bold isn't a layout's word`); messages write
+  the words as `@list`, `@sci`. The opener was one `blockName` token
+  already, so the tree is unchanged (the schema's descriptions say it). The
+  language tree, docs, showcase, templates, AI primer and tests are written
+  the new way; outputs are unchanged (the golden snapshots of the reference
+  examples are the same, under their new names). Step words on the chain
+  are 4e-iii's.
+
 - [x] **4e-i. A builtin call in text** (2026-12-12, from `TOKENS.md`, step
       4e): a builtin call in text read by the tree as a call node (an `@`
       starting a word, a builtin's name, its brackets), drawn by its owner

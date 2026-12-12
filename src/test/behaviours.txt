@@ -150,28 +150,28 @@
 
 @scope(## Layout) {
     m = 2.00 kg
-    @layout.align {
+    @align {
         F_W = m * 9.81 m/s^2   // lined up at their first =
         a_W = F_W / m
         > Text between starts a new run.
         E = m * 9.81 m/s^2 * 1.50 m
     }
-    @layout.align.multiline {
+    @align.multiline {
         E_p = m * 9.81 m/s^2 * 1.50 m   // each = on its own row, all lined up
         E_k = E_p / 2
     }
     t = 16.9770 s pm 0.0004 s
     T_1 = t / 15
-    @layout.dec {
+    @dec {
         delta T_1   // the working's values in plain digits too: 0.0004 s
     }
-    @layout.list(1) {
+    @list(1) {
         > First
         > Second
     }
 }
 
-@layout.hidden {
+@hidden {
     t_mean = 1.21 s pm 0.02 s
     g_text:"$g_{\mathrm{text}}$" = 9.8 m/s^2
 }
@@ -370,20 +370,20 @@
 }
 
 @scope(## More layout) {
-    @layout.column {
+    @columns {
         m_c = 2.00 kg   // given values side by side
         g_c = 9.81 m/s^2
         h_c = 1.50 m
     }
     E_c = m_c * g_c * h_c
-    @layout.center {
+    @center {
         E_c to kJ   // 0.0294 kJ, centred
     }
-    @layout.list(a) {
+    @list(a) {
         > Find the mass
         > Find the weight
     }
-    @layout.sci {
+    @sci {
         N_big = 6.02e23 * 2.00   // 1.20e24
     }
 }

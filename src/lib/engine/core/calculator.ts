@@ -494,7 +494,7 @@ export class Calculator {
     const name = target?.kind === NODE_KIND.assigned ? target.name : undefined
     if (!name) return { tex: '', error: `Inside ${SIGIL}${CONSTANTS_BLOCK}, each line is "name = value".` }
     if (isReservedConstantName(name)) {
-      return { tex: '', error: `${SIGIL}${name} is built in (a namespace, or the constants block), so a constant can't be called ${name}.` }
+      return { tex: '', error: `${SIGIL}${name} is built in (a namespace, a block, a layout's word), so a constant can't be called ${name}.` }
     }
     this.pushScope()
     try {
@@ -517,7 +517,7 @@ export class Calculator {
   /**
    * Define a function's block (sheetFunctions.ts defineBlock): `opener` is its
    * head and its `=` (`f(x, y) =`), `body` reads its lines at each call.
-   * `multiline`: it's inside an `@layout.multiline` block, so every line
+   * `multiline`: it's inside an `@multiline` block, so every line
    * calling it is laid out that way; `steps`: the chains of the `@steps` blocks
    * around it (its default steps: see UserFunction.steps). Its result: the
    * function's signature as LaTeX, or what's wrong with its head.
@@ -1407,7 +1407,7 @@ export class Calculator {
     // Calls to the sheet's functions: show the working inside each one first.
     // When the whole right-hand side is one call, the line itself then reads
     // `r = f(y, z) = <its expression> = … = result`.
-    // Lines shown before this one (e.g. the equation being solved), except in @layout.sci.
+    // Lines shown before this one (e.g. the equation being solved), except in @sci.
     const trace: TraceLine[] = !worksOut ? [] : [...(ctx.prelude ?? [])]
     let wholeLineTraced = false
     /** For a line that's just a function call: the sig figs of what it returns. */

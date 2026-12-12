@@ -1596,13 +1596,13 @@ exports[`the Reference tab’s examples > Functions: t = [1.0, 2.0, 3.0, 4.0] s 
 4: v = slope(t, d) = \\frac\\sum_i=1^4 (t_i- \\bart) (d_i- \\bard)\\sum_i=1^4 (t_i- \\bart)^2 = \\frac(t_1- \\bart) (d_1- \\bard)+ (t_2- \\bart) (d_2- \\bard)+ (t_3- \\bart) (d_3- \\bard)+ (t_4- \\bart) (d_4- \\bard)(t_1- \\bart)^2+(t_2- \\bart)^2+(t_3- \\bart)^2+(t_4- \\bart)^2 = \\frac(1.0 s- 2.5 s) (2.1 m- 5.0 m)+ (2.0 s- 2.5 s) (3.9 m- 5.0 m)+ (3.0 s- 2.5 s) (6.2 m- 5.0 m)+ (4.0 s- 2.5 s) (7.8 m- 5.0 m)(1.0 s- 2.5 s)^2+(2.0 s- 2.5 s)^2+(3.0 s- 2.5 s)^2+(4.0 s- 2.5 s)^2 = 1.9 m/s"
 `;
 
-exports[`the Reference tab’s examples > How lines are shown: @layout.hidden { 1`] = `
+exports[`the Reference tab’s examples > How lines are shown: @hidden { 1`] = `
 "2: m = 2.00 kg
 3: g_0 = 9.81 m/s^2
 5: F = m g_0 = 2.00 kg\\times 9.81 m/s^2 = 19.6 N"
 `;
 
-exports[`the Reference tab’s examples > How lines are shown: @layout.multiline { 1`] = `
+exports[`the Reference tab’s examples > How lines are shown: @multiline { 1`] = `
 "3: F = 19.6 N
 5: p = 2.00 kg\\times 3.00 m/s = 6.00 kg· m/s"
 `;
@@ -1641,33 +1641,33 @@ exports[`the Reference tab’s examples > How lines are shown: v = 3.00 m/s pm 0
 9: r = 1.000 m/s"
 `;
 
-exports[`the Reference tab’s examples > Layout: @layout.center { 1`] = `"2: E = 2.00 kg\\times (3.00e8 m/s)^2 = 1.80e17 J"`;
+exports[`the Reference tab’s examples > Layout: @center { 1`] = `"2: E = 2.00 kg\\times (3.00e8 m/s)^2 = 1.80e17 J"`;
 
-exports[`the Reference tab’s examples > Layout: @layout.column { 1`] = `
+exports[`the Reference tab’s examples > Layout: @columns { 1`] = `
 "2: m = 2.00 kg
 3: g_0 = 9.81 m/s^2
 5: \\theta = 30.0°
 6: d = 3.50 m"
 `;
 
-exports[`the Reference tab’s examples > Layout: @layout.column { 2`] = `""`;
+exports[`the Reference tab’s examples > Layout: @columns { 2`] = `""`;
 
-exports[`the Reference tab’s examples > Layout: @layout.list { 1`] = `""`;
+exports[`the Reference tab’s examples > Layout: @list { 1`] = `""`;
 
-exports[`the Reference tab’s examples > Layout: @layout.list(1) { 1`] = `
+exports[`the Reference tab’s examples > Layout: @list(1) { 1`] = `
 "2: m = 2.00 kg
 3: F = m\\times 9.81 m/s^2 = 2.00 kg\\times 9.81 m/s^2 = 19.6 N"
 `;
 
-exports[`the Reference tab’s examples > Layout: @layout.list(a) { 1`] = `""`;
-
-exports[`the Reference tab’s examples > Layout: @layout.titlepage { 1`] = `""`;
+exports[`the Reference tab’s examples > Layout: @list(a) { 1`] = `""`;
 
 exports[`the Reference tab’s examples > Layout: @scope(Assumptions) { 1`] = `""`;
 
 exports[`the Reference tab’s examples > Layout: @text { 1`] = `""`;
 
 exports[`the Reference tab’s examples > Layout: @text(Discussion) { 1`] = `""`;
+
+exports[`the Reference tab’s examples > Layout: @titlepage { 1`] = `""`;
 
 exports[`the Reference tab’s examples > Layout: k = 24.5 N/m 1`] = `"1: k = 24.5 N/m"`;
 

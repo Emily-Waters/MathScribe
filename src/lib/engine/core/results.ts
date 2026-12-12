@@ -261,7 +261,7 @@ export interface DataColumn {
 }
 
 /**
- * `.sci` / `.dec` for a line: the nearest `@layout` block's. A name's `:sci` or
+ * `.sci` / `.dec` for a line: the nearest layout block's. A name's `:sci` or
  * `:dec` beats a variable's own notation (`x` after `x:sci = …`), which beats
  * the block's.
  */

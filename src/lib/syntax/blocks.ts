@@ -1,7 +1,7 @@
 /**
  * What blocks look like: the braces that open and close them, `@scope { }` and
  * `@text { }`, `@latex { }`, the import line (whose data is indented under it),
- * and indentation. (`@layout`'s
+ * and indentation. (Layout
  * blocks are in layout.ts, `@constants { }` in constants.ts.)
  */
 import { CALL, LEADING_SPACES, MEMBER_DOT, NAME, NAME_CHAR, SIGIL, builtinOpening } from './lexical.ts'
@@ -25,7 +25,7 @@ export const BLOCK_ARGS = src`${lit(OPEN)}(?:${QUOTE}[^${inClass(QUOTE)}\n]*${QU
 
 /**
  * A block's `@` name, at the start of its opener, with what's in its brackets
- * and any members (and what's in theirs): `@layout.column(3).list`, `@constants`,
+ * and any members (and what's in theirs): `@columns(3).list`, `@constants`,
  * `@chem.species`, `@latex`, `@table(title "Runs")`.
  */
 export const BLOCK_NAME = regex(src`^${SIGIL}${NAME}(?:${BLOCK_ARGS})?(?:${lit(MEMBER_DOT)}${NAME}(?:${BLOCK_ARGS})?)*`)

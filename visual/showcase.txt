@@ -1,4 +1,4 @@
-@layout.titlepage {
+@titlepage {
     MathScribe output check
     Every kind of block, for the exports
     A sheet for looking at, not a test that runs on its own
@@ -34,7 +34,7 @@ E = 1/2 * m * v_f^2 + m * g * d * sin(theta) - 1/2 * m * (0.50 m/s)^2 + m * g * 
 @steps.only.name.val.unc {
     G = m * g
 }
-@layout.multiline {
+@multiline {
     H = m * g * cos(theta)
     F_net = F_par - 0.20 * H
 }
@@ -97,7 +97,7 @@ v:"Speed v_x" = [x / t]
 salts = ["{KCl}", "{KBr}", "{KI}", "{NaCl}", "{NaBr}"]
 @table(t, x, v; title "Runs, timed", labels salts)
 @table(x[t > 0.2 s]; lines header) // the later points
-@layout.hidden {
+@hidden {
     salt:"" = salts
 }
 @table(salt, t; numbers off) // a column shown without a name: its header empty
@@ -126,14 +126,14 @@ delta y.avg
 # Layouts
 
 @scope(Assumptions) {
-    @layout.list {
+    @list {
         > The ramp is frictionless
         > Air resistance is negligible
             > the block is small and slow
     }
 }
 
-@layout.list(1) {
+@list(1) {
     m_2 = 1.50 kg
     W = m_2 * g
         > its weight
@@ -141,38 +141,38 @@ delta y.avg
 }
 
 @scope(### Parts) {
-    @layout.list(A) {
+    @list(A) {
         > Find the mass
         > Find the weight
             > in newtons
     }
 }
 
-@layout.list(I) {
+@list(I) {
     > Why is it slower?
 }
 
-@layout.list(a) {
+@list(a) {
     F_W = m_2 * g
 }
 
-@layout.center {
+@center {
     v_bottom = sqrt(2 * g * 1.20 m)
 }
 
-@layout.align {
+@align {
     F_W = m_2 * g   // lined up at =
     a_W = F_W / m_2
     > Text between starts again.
     t_W = sqrt(2 * 1.20 m / a_W)
 }
 
-@layout.align.multiline {
+@align.multiline {
     E_p = m_2 * g * 1.20 m
     E_k = E_p / 2
 }
 
-@layout.column {
+@columns {
     > Left column
     a_1 = 2.0 m/s^2
 

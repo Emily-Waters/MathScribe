@@ -437,7 +437,7 @@ describe('the kinds of line, and the blocks they open', () => {
   })
 
   it('carries on only expressions by their brackets: not prose (whose paragraph is a unit of its own) or a heading', () => {
-    expect(shape(encode('@layout.text Notes {\n    see (below\n        more\n}').body)).toEqual([
+    expect(shape(encode('@text(Notes) {\n    see (below\n        more\n}').body)).toEqual([
       NODE_KIND.prose, `  ${NODE_KIND.proseOpener}`, `  ${NODE_KIND.proseLine}`, `    ${NODE_KIND.proseLine}`, `    ${NODE_KIND.proseLine}`,
       `  ${NODE_KIND.blockCloser}`,
     ])
@@ -512,7 +512,7 @@ describe('a text block’s kinds of line, and its units', () => {
   })
 
   it('keeps a title page’s lines each a line of its own, read as text', () => {
-    const [block] = encode('@layout.titlepage {\n    Title\n    # not a heading\n    by me\n}').body
+    const [block] = encode('@titlepage {\n    Title\n    # not a heading\n    by me\n}').body
     expect(shape(blockParts(block).body)).toEqual([NODE_KIND.proseLine, NODE_KIND.proseLine, NODE_KIND.proseLine])
   })
 })

@@ -6,6 +6,13 @@ import { lit, named, regex, src, words, type WordOf } from './patterns.ts'
 import { BLOCK_CLOSE, BLOCK_OPEN } from './blocks.ts'
 
 /**
+ * How a block shows the lines in it (its `display`, from its words, `@hidden`):
+ * hidden, or as they are. (Which steps of each: `@steps`, below.)
+ */
+export const DISPLAY = words({ hidden: 'hidden' })
+export type Display = WordOf<typeof DISPLAY>
+
+/**
  * The kinds of step a line's working is made of, in the order they're shown;
  * `@steps` chooses which a line shows by these words. For `F = m * a`, with
  * `m = 2.0 kg`, `a = 3.0 m/s^2`:
@@ -123,12 +130,12 @@ export class StepsSyntax {
     const words = [...STEP_WORDS, ...STEPS_START.words, STEPS_NOT].map(asWord).join(', ')
     if (!members.length) return `${name} says nothing: give it the steps to show, as ${this.name(STEP_KIND.name, STEP_KIND.val)}, or ${this.name(STEPS_START.full, STEPS_NOT, STEP_KIND.sub)}. Its words are ${words}.`
     const unknown = members.find((m) => !isStepWord(m) && !STEPS_START.has(m) && m !== STEPS_NOT)
-    if (unknown) return `${name}: ${asWord(unknown)} isn't a step. ${this.name()}'s words are ${words}; how lines are laid out is ${SIGIL}${NAMESPACE.layout}'s.`
+    if (unknown) return `${name}: ${asWord(unknown)} isn't a step. ${this.name()}'s words are ${words}; how lines are laid out is a layout's, as ${SIGIL}${DISPLAY.hidden} is.`
     const nots = members.filter((m) => m === STEPS_NOT).length
     if (nots > 1) return `${name} has ${asWord(STEPS_NOT)} twice: the words after the first are all left out.`
     const notAt = members.indexOf(STEPS_NOT)
     const after = notAt < 0 ? [] : members.slice(notAt + 1)
-    if (after.some((m) => m === STEPS_START.full)) return `${name} leaves out every step: to show nothing of these lines, use ${SIGIL}${NAMESPACE.layout}.hidden.`
+    if (after.some((m) => m === STEPS_START.full)) return `${name} leaves out every step: to show nothing of these lines, use ${SIGIL}${DISPLAY.hidden}.`
     const starts = members.filter(STEPS_START.has)
     if (starts.length > 1 || (starts.length && !STEPS_START.has(members[0]))) {
       return `${name}: ${STEPS_START.words.map(asWord).join(', ')} each say where the steps start, so a chain has one, first.`
@@ -141,7 +148,7 @@ export class StepsSyntax {
     const both = added.find((w) => after.includes(w))
     if (both) return `${name} both shows and leaves out ${asWord(both)}.`
     if (start === STEPS_START.full && STEP_KIND.words.every((k) => after.includes(k))) {
-      return `${name} leaves out every step: to show nothing of these lines, use ${SIGIL}${NAMESPACE.layout}.hidden.`
+      return `${name} leaves out every step: to show nothing of these lines, use ${SIGIL}${DISPLAY.hidden}.`
     }
     return undefined
   }

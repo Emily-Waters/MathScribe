@@ -481,8 +481,8 @@ describe('functions', () => {
     expect(value(`${head}rel(A) = delta A / A\nv = rel(2 * k1)`)).toBe('0.012')
   })
 
-  it('lays out every call of a function defined in @layout.multiline one = per row', () => {
-    expect(last('@layout.multiline {\n    area(r) = pi * r^2\n}\nr_1 = 2.0 cm\nA = area(r_1)').tex).toContain('\\begin{aligned}')
+  it('lays out every call of a function defined in @multiline one = per row', () => {
+    expect(last('@multiline {\n    area(r) = pi * r^2\n}\nr_1 = 2.0 cm\nA = area(r_1)').tex).toContain('\\begin{aligned}')
     expect(last('area(r) = pi * r^2\nr_1 = 2.0 cm\nA = area(r_1)').tex).not.toContain('\\begin{aligned}')
   })
 })
@@ -545,9 +545,9 @@ describe('notation on the name', () => {
   })
 })
 
-describe('@layout.sci and @layout.dec', () => {
-  /** A line inside an @layout block with these members. */
-  const inLayout = (members: string, line: string, before = '') => `${before}@layout.${members} {\n    ${line}\n}`
+describe('@sci and @dec', () => {
+  /** A line inside a layout block with these members. */
+  const inLayout = (members: string, line: string, before = '') => `${before}@${members} {\n    ${line}\n}`
 
   it('show a line’s result in that notation, named or not', () => {
     expect(shown(inLayout('sci', 'p^2', 'p = 0.0707\n'))).toBe('p^2 = 0.0707^2 = 5.00e-3')
@@ -560,7 +560,7 @@ describe('@layout.sci and @layout.dec', () => {
   })
 
   it('apply to every line in the block, below a name’s or a variable’s own notation, and an inner block’s', () => {
-    const src = 'p:dec = 2.5e-3\n@layout.sci {\n    a = 0.0707 * 2\n    b:dec = 0.0707 * 2\n    p\n    @layout.dec {\n        c = 0.0707 * 3\n    }\n}'
+    const src = 'p:dec = 2.5e-3\n@sci {\n    a = 0.0707 * 2\n    b:dec = 0.0707 * 2\n    p\n    @dec {\n        c = 0.0707 * 3\n    }\n}'
     expect(resultOfLine(src, 3)).toBe('1.41e-1')
     expect(resultOfLine(src, 4)).toBe('0.141') // the name's :dec
     expect(resultOfLine(src, 5)).toBe('0.0025') // p keeps its own :dec
@@ -723,8 +723,8 @@ describe('vectors', () => {
     expect(shown('@steps.only.name.sym {\n    v:xyz = <1.0, 2.0> m\n}\nw = v_y')).toBe('w = v_y = 2.0 m')
   })
 
-  it('add the components as rows under a line in @layout.multiline', () => {
-    const tex = last('F = <3.0, 4.0> N\n@layout.multiline {\n    G:xyz = F + 2 * F\n}').tex
+  it('add the components as rows under a line in @multiline', () => {
+    const tex = last('F = <3.0, 4.0> N\n@multiline {\n    G:xyz = F + 2 * F\n}').tex
     expect(tex).toMatch(/^\\begin\{aligned\}\\vec\{G\} &= \\vec\{F\}\+ 2 \\vec\{F\} \\\\ &=.* \\\\ G_\{x\} &= 9\.0\\,\\mathrm\{N\} \\\\ G_\{y\} &= 12\\,\\mathrm\{N\}\\end\{aligned\}$/)
   })
 
@@ -834,7 +834,7 @@ describe('atan2', () => {
 describe('display settings on a block', () => {
   const src = [
     'm = 2.00 kg',
-    '@layout.multiline {', '    F = m * 9.81 m/s^2', '}',
+    '@multiline {', '    F = m * 9.81 m/s^2', '}',
     '@steps.only.name.val.unc {', '    G = m * 9.81 m/s^2', '}',
     '@steps.only.name.sym {', '    H = m * 9.81 m/s^2', '}',
   ].join('\n')
@@ -853,7 +853,7 @@ describe('display settings on a block', () => {
 
   it('shows the values in the working in the block’s notation too', () => {
     const src = 't = 16.9770 s pm 0.0004 s\nT_1 = t / 15\n'
-    expect(last(`${src}@layout.dec {\n    delta T_1\n}`).tex).toContain('\\frac{1}{15}\\times 0.0004\\,\\mathrm{s}')
+    expect(last(`${src}@dec {\n    delta T_1\n}`).tex).toContain('\\frac{1}{15}\\times 0.0004\\,\\mathrm{s}')
     expect(last(`${src}delta T_1`).tex).toContain('4 \\times 10^{-4}')
   })
 

@@ -259,10 +259,10 @@ class CloseReader extends NodeReader {
 const PROSE_COLUMN_BREAK = 2
 
 /**
- * `@text(Discussion) {` and `@layout.titlepage {`: the lines up to the `}` are
+ * `@text(Discussion) {` and `@titlepage {`: the lines up to the `}` are
  * prose, not calculations. A text block is Markdown (markdown.ts): lines run
  * together into paragraphs, a blank line starts a new one, and it has headings,
- * lists, quotes, rules and displayed maths of its own; inside `@layout.column`,
+ * lists, quotes, rules and displayed maths of its own; inside `@columns`,
  * two blank lines start the next column, a text block of its own. On a title
  * page each line stays a line of its own, a blank line leaves a gap, and the
  * first line is the title.
@@ -289,7 +289,7 @@ class ProseLayoutReader extends NodeReader {
     const block: LayoutBlock = {
       ...make(line.number), title: title.title, section, note, columns: opener?.columns, warning: opener?.warning, error: opener?.error ?? title.error,
     }
-    // Inside `@layout.column`, where a blank line starts a paragraph, two start the next column: a text block of its own.
+    // Inside `@columns`, where a blank line starts a paragraph, two start the next column: a text block of its own.
     const around = sheet.open.at(-1)
     const inColumns = !titlePage && around?.kind === BLOCK_KIND.layout && !!around.columns
     const blocks = [block]
@@ -303,7 +303,7 @@ class ProseLayoutReader extends NodeReader {
       const bodyLine = inner.line
       const { number, trimmed: text } = bodyLine
       const current = blocks.at(-1)!
-      // (`@layout.center { }` in it: some of its lines, laid out, between its paragraphs.)
+      // (`@center { }` in it: some of its lines, laid out, between its paragraphs.)
       if (inner.node.kind === NODE_KIND.layout) {
         markdown.end()
         current.children.push(layoutInProse(inner, sheet))
@@ -362,7 +362,7 @@ class ProseLayoutReader extends NodeReader {
 }
 
 /**
- * `@layout.center {` inside prose: its lines up to its `}` are prose too,
+ * `@center {` inside prose: its lines up to its `}` are prose too,
  * Markdown, laid out as it says (`LAYOUTS_IN_PROSE`; any other layout is an
  * error, its lines still read).
  */
@@ -394,7 +394,7 @@ function layoutInProse(item: TreeItem, sheet: SheetReader): LayoutBlock {
 }
 
 /**
- * `@layout.list(1) {`, `@layout.sci.multiline {`: the lines up to its `}` are
+ * `@list(1) {`, `@sci.multiline {`: the lines up to its `}` are
  * laid out together, shown as its members say (and stay in scope after it).
  */
 class LayoutReader extends NodeReader {
@@ -478,7 +478,7 @@ class GroupReader extends NodeReader {
 const SCOPE_TITLE_EXAMPLE = '## Title'
 
 /**
- * A `{ }` or `@layout` block's lines, read in it (in what its opener declares,
+ * A `{ }` or layout block's lines, read in it (in what its opener declares,
  * added to the context it's in), then its `}` (left open, to the end of the
  * sheet, if it has none).
  */

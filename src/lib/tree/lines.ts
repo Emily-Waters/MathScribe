@@ -88,7 +88,7 @@ const OPENING_BRACE = regex(src`${lit(BLOCK_OPEN)}${SPACES}$`)
 
 /**
  * A block opener's body: its `@` name at the start, if it has one
- * (`@layout.list`), its `{` at the end, and its title between.
+ * (`@list`), its `{` at the end, and its title between.
  */
 const openerBody: BodyReader = (text, into) => {
   let rest = text

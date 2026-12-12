@@ -50,8 +50,8 @@ export const PLUS_MINUS_SIGN = '±'
 
 /**
  * What starts everything built in rather than written in the sheet: constants
- * (`@c`), functions (`@tuple(…)`, `@table(…)`), namespaces (`@chem.total(…)`,
- * `@layout.list {`) and blocks (`@scope(Title) {`, `@constants {`).
+ * (`@c`), functions (`@tuple(…)`, `@table(…)`), namespaces (`@chem.total(…)`)
+ * and blocks (`@scope(Title) {`, `@constants {`, `@list.multiline {`).
  * MathScribe's own functions are written with it; mathjs's maths isn't (sin, sqrt, norm).
  */
 export const SIGIL = '@'
@@ -66,8 +66,8 @@ export const CALL = words({ import: 'import', tuple: 'tuple', inv: 'inv', name: 
 /** The logarithms as a sheet writes them: `ln(x)` the natural log, `log(x)` base 10, `log(x, b)` base b. */
 export const LOGARITHM = words({ natural: 'ln', common: 'log' })
 
-/** MathScribe's namespaces under @, whose members are written with a dot: `@layout.list`, `@steps.not.sub`. (An engine module adds its own: `@chem`.) */
-export const NAMESPACE = words({ layout: 'layout', steps: 'steps' })
+/** MathScribe's namespaces under @, whose members are written with a dot: `@steps.not.sub`. (An engine module adds its own: `@chem`.) */
+export const NAMESPACE = words({ steps: 'steps' })
 
 /** A call by name, up to its opening bracket: `import (`. */
 const opening = (call: string) => src`${call}\s*${lit(ROUND_BRACKETS.open)}`

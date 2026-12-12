@@ -16,11 +16,11 @@ export type { Sheet }
  *   @constants {       → constants, usable anywhere as @name; `}` closes it
  *   f(a, b) = a * b    → a function, worked out where it's called
  *
- * Layout blocks are in @layout, and hold the lines up to their `}`:
- *   @layout.list(1) {   → numbered list (list: bullets, center: centered)
+ * Layout blocks (`@list`, `@center`, …) hold the lines up to their `}`:
+ *   @list(1) {   → numbered list (list: bullets, center: centered)
  *       a = …               each line is an item; indent further for a sub-list
  *   }
- *   @layout.titlepage {  → a title page: the first line the title, the lines after it centered under it
+ *   @titlepage {  → a title page: the first line the title, the lines after it centered under it
  * They also set how the lines inside are shown, the blocks inside them too
  * (which steps of each, `@steps` blocks do):
  *   .hidden  worked out, but not shown

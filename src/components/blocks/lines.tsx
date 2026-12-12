@@ -64,12 +64,12 @@ function FigureView({ figure }: { figure: ResultBlock }) {
   return <View data={figure.data} />
 }
 
-/** Whether a line is set as rows of `@layout.align`'s grid: an equation shown on its own (no working above it, figure or error). */
+/** Whether a line is set as rows of `@align`'s grid: an equation shown on its own (no working above it, figure or error). */
 export const isAlignedLine = (b: Block): b is CalcBlock =>
   b.kind === BLOCK_KIND.calc && !b.hidden && !b.error && !b.trace?.length && !b.figure && !!b.tex
 
 /**
- * A line in `@layout.align`: its rows in the block's grid, lined up at their
+ * A line in `@align`: its rows in the block's grid, lined up at their
  * relation (what's left of it on the right of its column, from it on, on the
  * left of the next), then anything to say about it across both.
  */

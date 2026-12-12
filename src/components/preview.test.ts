@@ -24,7 +24,7 @@ const SOURCE = [
   '@scope(Block) {',
   '    y = 1',
   '}',
-  '@layout.list(1) {',
+  '@list(1) {',
   '    z = 3',
   '        > a sub-item',
   '}',

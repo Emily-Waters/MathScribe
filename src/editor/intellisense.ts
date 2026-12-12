@@ -115,7 +115,7 @@ const pathOf = (dotted: string) => dotted.replace(MEMBER_BRACKETS, '').split(MEM
 /**
  * The namespace whose members come after a path: chem, mm → @chem.mm. In a
  * chained namespace, the members already chosen are part of the path:
- * layout, val → @layout. Undefined if the path doesn't lead to one.
+ * steps, val → @steps. Undefined if the path doesn't lead to one.
  */
 function namespaceAt(path: readonly string[]): BuiltinNamespace | undefined {
   let ns = BUILTINS
@@ -338,9 +338,9 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
   if (!typing) return null
 
   switch (typing.kind) {
-    // `@…`, `@chem.…`, `@layout.sci.…`: the members of the namespace being typed in. Blocks, and
-    // anything in @layout, only at the start of a line, where blocks open; in a chained
-    // namespace, the members not chosen yet.
+    // `@…`, `@chem.…`, `@sci.…`: the members of the namespace being typed in. Blocks, and
+    // a layout's words, only at the start of a line, where blocks open; in a chained
+    // namespace or a chain of words, the members not chosen yet.
     case TYPING.builtin: {
       const { path, lineStart, call } = typing
       // `@chem.substance({H2O}).`: the members of what the call makes (FunctionMember.made).
@@ -351,6 +351,13 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
         return options.length ? { from, options, validFor: WORD_SO_FAR } : null
       }
       if (call?.members.length) return null
+      // `@sci.`: the words that chain with those chosen (a layout block's), not chosen yet.
+      if (path.length && path.every((p) => BUILTINS.member(p)?.chains)) {
+        if (!lineStart) return null
+        const chosen = new Set(path)
+        const options = BUILTINS.members.filter((m) => m.chains && !chosen.has(m.name)).flatMap((m) => memberOptions(m, ''))
+        return { from, options, validFor: WORD_CHARS_SO_FAR }
+      }
       const ns = namespaceAt(path)
       if (!ns || (ns.atLineStart && !lineStart)) return null
       const top = ns === BUILTINS
@@ -524,7 +531,7 @@ const hoverInfo = hoverTooltip((view, pos) => {
   const name = state.sliceDoc(word.from, word.to)
   const show = (from: number, dom: HTMLElement) => ({ pos: from, end: word.to, above: true, create: () => ({ dom }) })
 
-  // `@c`, `@chem.mm.Na`, `@layout.sci.multiline`, `@constants`: what that built-in member is
+  // `@c`, `@chem.mm.Na`, `@sci.multiline`, `@constants`: what that built-in member is
   // (or, at the top, a constant of your own).
   const builtinPrefix = BUILTIN_BEFORE.exec(before)
   if (builtinPrefix) {

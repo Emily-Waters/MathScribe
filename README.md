@@ -59,7 +59,7 @@ the browser.
 - **Word** (`.docx`): real Word equations you can edit (not pictures). Notes sit
   at the right margin beside their equation (under it, when the equation is too
   wide to share the line), a block's title is a heading (a plain one, bold),
-  `@layout.list` / `@layout.list(1)` blocks are Word lists, and headings use
+  `@list` / `@list(1)` blocks are Word lists, and headings use
   Word's Heading styles, so they appear in the navigation pane. For Google Docs,
   upload the file to Drive and open it with Google Docs; its equations become
   Google Docs equations.
@@ -132,7 +132,7 @@ amber one; hover the bar to read the message.
 | Ctrl+/ | Comment or uncomment the line (or selected lines) with `//` |
 | Ctrl+Z / Ctrl+Y | Undo / redo |
 
-On a Mac, use ⌘ for Ctrl. `{ }` blocks (`@layout.list { }` too) and an import's rows fold
+On a Mac, use ⌘ for Ctrl. `{ }` blocks (`@list { }` too) and an import's rows fold
 from the arrows in the gutter, and so do sections: a `#` heading folds up to the next
 `#`, a `##` up to the next `##` or `#` (or the end of the block it's in). Section lines
 are lightly highlighted, subsections more lightly, so the sheet's outline stands out.
@@ -149,9 +149,9 @@ Accept suggestions.
 | Typing | Suggests |
 | --- | --- |
 | a name | variables defined above and in scope (not another block's locals), with their value; a function's parameters inside its body; your functions with their parameters (accepting one puts the cursor between the brackets); a series itself (`t`), `t[n]` for one of its values, and after `t.` its statistics (`avg`, `count`, …); built-in functions, `pi`/`e`, and keywords |
-| `@` | constants with their description and value, including your own `@constants`; `@chem`; and, at the start of a line, `@layout` and `@constants { }` |
+| `@` | constants with their description and value, including your own `@constants`; `@chem`; and, at the start of a line, the blocks and a layout's words (`@list`, `@hidden`, …) |
 | `@chem.` | its elements, with their molar masses, and its functions `mm` and `total` |
-| `@layout.`, at the start of a line | the layouts (`text`, `list`, `center`, `titlepage`), `column` and display settings (`hidden`, `sym`, `val`, …); after another dot, the ones not chosen yet |
+| `@list.`, `@sci.`, …, at the start of a line | a layout's other words (`list`, `center`, `titlepage`, `columns`, `hidden`, `multiline`, …), the ones not chosen yet |
 | a unit, after a number or `to` | units, with what they are in SI (`angstrom = 1e-10 m`); `percent` after `to` |
 | `#` after a line's text | display commands, with what each does |
 | `\` and a Greek letter's name | the letter: `\Delta` gives Δ (see Greek letters) |
@@ -262,7 +262,7 @@ Nothing is sent from MathScribe: the prompt only goes to your clipboard. Errors 
 what the AI wrote are marked line by line, as in any sheet. In a test or
 assignment, the questions come first and each solution is a `{ }` block at the
 end, which starts by defining the question's values; put the solution
-blocks in `@layout.hidden { }` to hide them. The dialog remembers your last choices.
+blocks in `@hidden { }` to hide them. The dialog remembers your last choices.
 
 ## Syntax
 
@@ -274,7 +274,7 @@ MathScribe is.
 A sheet is lines, worked out from top to bottom: calculations (`F = m * a`),
 headings (`# Title`), prose (`> Some text`, with `{{name}}` for a value), comments
 (`// …`), and blocks: `@scope(Title) {` … `}` keeps its variables to itself, `@text(Title) {`
-holds prose. An `@layout` block (`@layout.list`, `@layout.multiline`) arranges the lines in it, and a
+holds prose. A layout block (`@list`, `@multiline`) arranges the lines in it, and a
 `@steps` block (`@steps.only.name.val`) says which steps of them to show; a note goes after `//`. Values carry units, significant figures
 and uncertainties through every calculation by themselves.
 
@@ -346,7 +346,7 @@ renamed, change it there too.
   built with `syntax/patterns.ts`; `src/lib/literals.test.ts` checks it
 - `src/lib/syntax/`: the sheet language's words and patterns, one file per
   concept (punctuation, mathjs's operators, names, numbers, settings, text
-  markup, Markdown documents, blocks, constants, notes, `@layout`), written
+  markup, Markdown documents, blocks, constants, notes, layouts), written
   with `patterns.ts` (`src`, `named`, `lit`, `inClass`, `words`). Other
   languages have a `syntax.ts` beside their code: LaTeX's (`latex/`), the
   Word export's (`output/`), the data formats' (`data/`), the editor's
@@ -519,8 +519,8 @@ renamed, change it there too.
   of its own (`ReadsLines`: chemistry's `@chem.species { }`) adds their readers;
   `lineSyntax.ts`: sheet-wide constant declarations, and imported data's rows, read once
 - `src/lib/output/constructs/`: one class per kind of block (a heading, a calculation,
-  an `@layout` block, …) that writes its blocks to each export; `layout.ts` has a
-  class per layout, `columns.ts` how `@layout.column` splits into columns. The exports ask each block's construct to write it, and the
+  a layout block, …) that writes its blocks to each export; `layout.ts` has a
+  class per layout, `columns.ts` how `@columns` splits into columns. The exports ask each block's construct to write it, and the
   Rendered tab has a view per kind in `src/components/blocks/`, file for file
   beside them (`lines.tsx`, `blocks.tsx`, `layout.tsx`; `BLOCK_VIEWS` in `index.tsx`;
   what they draw with in `shared.tsx`, what the Output pane gives them in `context.ts`)

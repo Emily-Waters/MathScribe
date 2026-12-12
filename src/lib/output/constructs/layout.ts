@@ -1,5 +1,5 @@
 /**
- * The construct for `@layout` blocks, and one class for each layout: how its
+ * The construct for layout blocks, and one class for each layout: how its
  * lines are arranged in each export. A block with no layout (`@steps.only.name.val { }`,
  * only display settings) keeps its lines as they are.
  */
@@ -44,7 +44,7 @@ class PlainLayout extends Layout {
   }
 }
 
-/** `@layout.center`: the lines centred. */
+/** `@center`: the lines centred. */
 class CenterLayout extends Layout {
   /** LaTeX's environment for it. */
   private static readonly ENVIRONMENT = 'center'
@@ -60,7 +60,7 @@ class CenterLayout extends Layout {
 }
 
 /**
- * `@layout.align`: the equations in a row lined up at their first relation,
+ * `@align`: the equations in a row lined up at their first relation,
  * one under another (anything else between them as it is, starting a new run).
  */
 class AlignLayout extends Layout {
@@ -74,8 +74,8 @@ class AlignLayout extends Layout {
 }
 
 /**
- * `@layout.list`: each line an item, with sub-lists indented under them;
- * bulleted, or numbered as its marker says (`@layout.list(a)`, see LIST_MARKER).
+ * `@list`: each line an item, with sub-lists indented under them;
+ * bulleted, or numbered as its marker says (`@list(a)`, see LIST_MARKER).
  */
 class ListLayout extends Layout {
   /** The deepest level of sub-list Word's numbering has (0, 1, 2). */
@@ -151,7 +151,7 @@ class ListLayout extends Layout {
   }
 }
 
-/** `@layout.titlepage`: the title, large and bold, the lines centred under it, on a page of their own. */
+/** `@titlepage`: the title, large and bold, the lines centred under it, on a page of their own. */
 class TitlePageLayout extends Layout {
   /**
    * How LaTeX sets it: its environment, the title's size (\LARGE, bold: about
@@ -207,7 +207,7 @@ const NO_LAYOUT = LAYOUTS[LAYOUT_STYLE.text]
 const layoutOf = (b: LayoutBlock): Layout => (b.style ? LAYOUTS[b.style] : NO_LAYOUT)
 
 /**
- * `@layout.column`: the block's columns (columnGrid) side by side, row by row,
+ * `@columns`: the block's columns (columnGrid) side by side, row by row,
  * under its title; each column laid out as the block's layout says.
  */
 class ColumnArrangement extends Layout {
@@ -265,7 +265,7 @@ const listLayoutOf = (b: Block): ListLayout | undefined => {
   return layout instanceof ListLayout ? layout : undefined
 }
 
-/** `@layout.list(1) { … }` and the other layouts: lines arranged, shown as its display settings say. */
+/** `@list(1) { … }` and the other layouts: lines arranged, shown as its display settings say. */
 export class LayoutConstruct extends Construct<LayoutBlock> {
   readonly kind = BLOCK_KIND.layout
 

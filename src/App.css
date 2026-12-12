@@ -1365,7 +1365,7 @@ body {
   margin-left: 4px;
 }
 
-/* ---------- Layout blocks (@layout.center / .list / .titlepage) ---------- */
+/* ---------- Layout blocks (@center / .list / .titlepage) ---------- */
 
 .layout {
   margin: 8px 0;
@@ -1381,7 +1381,7 @@ body {
 }
 
 /*
- * @layout.align: one grid for the block, each equation's rows in its two columns
+ * @align: one grid for the block, each equation's rows in its two columns
  * (what's left of the relation, flush right; from it on, flush left), so every
  * line's = is under the one above; anything else across both.
  */
@@ -1439,7 +1439,7 @@ body {
   padding-left: 1.8em;
 }
 
-/* @layout.column: the columns side by side, in rows; each column's top lined up with the others' */
+/* @columns: the columns side by side, in rows; each column's top lined up with the others' */
 .layout__columns {
   display: grid;
   gap: 8px 24px;

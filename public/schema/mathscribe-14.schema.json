@@ -623,7 +623,7 @@
       }
     },
     "node.layoutOpener": {
-      "description": "An @layout block’s opener: @layout.list(1) { (core)",
+      "description": "A layout block’s opener: @list(1) { (core)",
       "type": "object",
       "required": [
         "kind",
@@ -650,7 +650,7 @@
       }
     },
     "node.layout": {
-      "description": "An @layout block: its opener, its lines, and its } (core)",
+      "description": "A layout block: its opener, its lines, and its } (core)",
       "type": "object",
       "required": [
         "kind",
@@ -731,7 +731,7 @@
       }
     },
     "node.proseOpener": {
-      "description": "A prose block’s opener: @text(Title) {, @layout.titlepage { (core)",
+      "description": "A prose block’s opener: @text(Title) {, @titlepage { (core)",
       "type": "object",
       "required": [
         "kind",
@@ -2967,7 +2967,7 @@
       }
     },
     "token.blockName": {
-      "description": "A block’s @ name, at the start of its opener: @layout.list.multiline, @constants, @latex (core)",
+      "description": "A block’s @ name, at the start of its opener: @list.multiline, @constants, @latex (core)",
       "type": "object",
       "required": [
         "t",

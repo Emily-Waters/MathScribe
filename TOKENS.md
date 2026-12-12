@@ -550,21 +550,20 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         so not behaviour-neutral: the language tree's topics and examples,
         `docs/REFERENCE.md`, the showcase and the tests change with it, and the
         schema's version goes up). In parts:
-        - 4e-ii. Layouts bare, `@layout` gone, `columns` for `column`; one
-          chain of a block's words (a layout, display words, step words),
-          read as one opener node (and with step 5, its words as nodes).
-        - 4e-iii. `@steps` as `@show`, and step words on a layout's chain.
+        - 4e-iii. `@steps` as `@show`, and step words on a layout's chain
+          (one chain of a block's words: a layout, display words, step
+          words, read as one opener; with step 5, its words as nodes).
         - 4e-iv. A block's body on its opener's line, `@center { x = a + b }`
           (any block: a statement and its `}` after its `{`).
         Builtins' names are reserved: a constant can't take one (`@center`,
-        `@show`), and says so.
+        `@show`), and says so (a layout's words are, since 4e-ii).
 - [ ] `[medium]` **5. Settings and targets as nodes.** `Target.settings`
       becomes setting nodes (sig figs, a unit, notation, a label, a template, a
       module's); `declarationOf` reads them, not strings by regex. So do a
       sheet-wide declaration's (`@c:4`, `parseConstantDeclaration`, read over
       every line's text with `splitNote` before the sheet is read), and a
       layout's and steps' openers' members (`LAYOUT_SYNTAX`, `STEPS_SYNTAX` on
-      the opener's text: its `blockName` is one token, `@layout.list`).
+      the opener's text: its `blockName` is one token, `@list(1).sci`).
 - [ ] `[medium]` **6. A module's parts as classes, answering by kind**
       (Declaring a module's parts), in parts:
       - 6a. `TokenKind` and `NodeKind` classes and `EngineModule.parts()`: a

@@ -77,7 +77,7 @@ export interface TreeItem {
 /**
  * How the lines being read are shown, from the blocks they're read in (the
  * design doc's context chain): each block's opener adds what it declares
- * (`@layout.multiline {`, `@steps.not.sub {`) to its parent's, and a function's
+ * (`@multiline {`, `@steps.not.sub {`) to its parent's, and a function's
  * block, read at a call, is read in the context of the line that calls it (drawn
  * where it's called).
  */

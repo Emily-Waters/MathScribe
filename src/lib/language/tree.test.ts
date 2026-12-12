@@ -59,10 +59,13 @@ describe('what the language has, each in the tree (so nothing’s left undescrib
     const missing: string[] = []
     for (const member of BUILTINS.walk()) {
       if (member.internal !== undefined || member instanceof ConstantMember || member instanceof Namespace) continue
-      // (A chained namespace's members are written after any others of it: @layout.list(1).multiline.)
+      // (A chained namespace's members are written after any others of it, @steps.only.name; a word that
+      // chains, after any others, @list(1).multiline.)
       const path = member.path
       const chain = new RegExp(String.raw`${SIGIL}${path[0]}(\.\w+(\(\d+\))?)*\.${path.at(-1)}\b`)
-      if (!(path.length > 1 ? chain.test(written) : written.includes(`${SIGIL}${path[0]}`))) missing.push(`${SIGIL}${path.join('.')}`)
+      const chained = new RegExp(String.raw`${SIGIL}(\w+(\(\w*\))?\.)*${path[0]}\b`)
+      const found = path.length > 1 ? chain.test(written) : member.chains ? chained.test(written) : written.includes(`${SIGIL}${path[0]}`)
+      if (!found) missing.push(`${SIGIL}${path.join('.')}`)
     }
     expect(missing).toEqual([])
   })

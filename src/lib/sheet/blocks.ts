@@ -59,7 +59,7 @@ export interface Faulted {
   error?: string
 }
 
-/** A block that can be hidden (in `@layout.hidden { }`): worked out, but not shown. */
+/** A block that can be hidden (in `@hidden { }`): worked out, but not shown. */
 export interface Hideable {
   hidden?: boolean
 }
@@ -69,7 +69,7 @@ export interface Spans {
   endLine: number
 }
 
-/** The display settings an opener gives the lines inside it (an `@layout` block's members; a `{ }` block's only hides, inside a hidden one). */
+/** The display settings an opener gives the lines inside it (a layout block's members; a `{ }` block's only hides, inside a hidden one). */
 export interface BlockSettings {
   /** How the lines inside are shown (`.sym`, `.val`, `.full`), or hidden (`.hidden`). */
   display?: Display
@@ -185,18 +185,18 @@ export interface SectionTitle {
 }
 
 /**
- * `@layout.list(1) { … }`: a block that only arranges its lines (centered,
+ * `@list(1) { … }`: a block that only arranges its lines (centered,
  * as a list, as prose, as a title page) or sets how they're shown (`@steps.only.name.val`,
- * `@layout.hidden`). Unlike `@scope` blocks, it doesn't scope variables. Indenting
+ * `@hidden`). Unlike `@scope` blocks, it doesn't scope variables. Indenting
  * further inside a list makes a sub-list.
  */
 export interface LayoutBlock extends ContainerBlock {
   kind: typeof BLOCK_KIND.layout
-  /** No style: the lines as they are, with only display settings (`@layout.multiline {`, a `@steps` block). */
+  /** No style: the lines as they are, with only display settings (`@multiline {`, a `@steps` block). */
   style?: LayoutStyle
-  /** A list's marker, `@layout.list(a)` (a sub-list's, from the list it's in); none: bulleted. */
+  /** A list's marker, `@list(a)` (a sub-list's, from the list it's in); none: bulleted. */
   marker?: ListMarker
-  /** Its members as written, `sci`, `multiline` in `@layout.sci.multiline` (for messages). */
+  /** Its members as written, `sci`, `multiline` in `@sci.multiline` (for messages). */
   members?: readonly string[]
   /** A `@steps` block's words as written, `not`, `sub` in `@steps.not.sub` (for messages; its lines are as they are). */
   steps?: readonly string[]
@@ -208,19 +208,19 @@ export interface LayoutBlock extends ContainerBlock {
   indent: number
   /** Indentation of its first line; a line indented further starts a sub-list. */
   itemIndent?: number
-  /** `@layout.column`: its lines side by side in columns (see columnGrid). */
+  /** `@columns`: its lines side by side in columns (see columnGrid). */
   columns?: Columns
   /** A numbered list's first number: a column's, carrying on from the column before it. */
   firstNumber?: number
 }
 
 /**
- * How an `@layout.column` block splits into columns: at each blank line
+ * How an `@columns` block splits into columns: at each blank line
  * (`breaks`, the indexes of the children that start a column), and at each block
  * inside, which is a column of its own.
  */
 export interface Columns {
-  /** How many columns a row has, `@layout.column(3)`, if it says. */
+  /** How many columns a row has, `@columns(3)`, if it says. */
   count?: number
   breaks: number[]
 }
@@ -347,7 +347,7 @@ export function isOmitted(b: Block): boolean {
 
 /**
  * Whether a block only sets how its lines are shown, `@steps.only.name.val { … }`: an
- * `@layout` block with no layout, columns, title or note, nothing wrong, and
+ * layout block with no layout, columns, title or note, nothing wrong, and
  * not hidden. Its lines flow on with the lines around it, as if written there.
  */
 export const onlyShows = (b: Block): b is LayoutBlock =>

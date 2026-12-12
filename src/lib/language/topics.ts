@@ -131,15 +131,15 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }],
       },
       {
-        explain: '@ starts everything built in rather than written in the sheet: constants (@c), the @constants { } '
-          + 'block, MathScribe\'s own functions (@tuple, @table, @plot, @solve, …) and namespaces, whose '
-          + 'members are written with a dot (@layout.list, @chem.substance). mathjs\'s maths isn\'t (sin, sqrt, '
-          + 'norm).',
+        explain: '@ starts everything built in rather than written in the sheet: constants (@c), blocks '
+          + '(@constants { }, @center { }), MathScribe\'s own functions (@tuple, @table, @plot, @solve, …) and '
+          + 'namespaces, whose members are written with a dot (@chem.substance). mathjs\'s maths isn\'t (sin, '
+          + 'sqrt, norm).',
         rules: [
           'The names of MathScribe\'s functions are free for your own: tuple(a, b) = … defines a function of '
             + 'yours.',
-          'Your own constants are @name too, so they can\'t be called layout, chem, constants, or one of '
-            + 'MathScribe\'s functions.',
+          'Your own constants are @name too, so they can\'t take a builtin\'s name: chem, constants, a '
+            + 'layout\'s word (center, sci, …), or one of MathScribe\'s functions.',
         ],
         examples: [{ source: 'E = @h * @c / 532 nm to eV' }],
       },
@@ -330,7 +330,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         explain: '@scope(Title) { … } is a block whose variables are its own: what\'s assigned inside is local to it.',
         rules: [
           'Indent the lines inside 4 spaces.',
-          'To work a block out without showing it, put it in @layout.hidden { }.',
+          'To work a block out without showing it, put it in @hidden { }.',
           'Don\'t end a line with : to start a block: write @scope(Title) {.',
           'Inside a block you can read everything defined above it, in the blocks around it too.',
           'What\'s assigned inside is gone at its }; a name that\'s outside too is shadowed, and the outer value '
@@ -917,7 +917,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           'Which steps show is only ever set by a @steps block: a single line takes its own by sitting in one.',
           'An error, each explained: .not twice; .not or .only with nothing after it; a step both shown and left '
             + 'out; .not after .only; more than one of .full, .only and .sheet, or one not first; a word that isn\'t '
-            + 'a step; every step left out (for that, @layout.hidden).',
+            + 'a step; every step left out (for that, @hidden).',
         ],
         examples: [{
           source: [
@@ -962,7 +962,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }],
       },
       {
-        explain: '@layout.sci shows results in scientific notation, @layout.dec in plain digits: for lines with no name '
+        explain: '@sci shows results in scientific notation, @dec in plain digits: for lines with no name '
           + 'to put :sci on.',
         rules: [
           'They only change how the lines are shown: a variable doesn\'t keep the notation (write x:sci = … for '
@@ -972,20 +972,20 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         examples: [{
           source: [
             'p = 0.0707',
-            '@layout.sci {',
+            '@sci {',
             '    p^2',
             '}',
           ].join('\n'),
         }],
       },
       {
-        explain: '@layout.hidden works out the lines inside without showing them; what they define is usable after it.',
+        explain: '@hidden works out the lines inside without showing them; what they define is usable after it.',
         rules: [
           'Hidden lines and blocks are left out of the exports too. A hidden line with an error is shown anyway.',
         ],
         examples: [{
           source: [
-            '@layout.hidden {',
+            '@hidden {',
             '    m = 2.00 kg',
             '    g_0 = 9.81 m/s^2',
             '}',
@@ -994,16 +994,16 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }],
       },
       {
-        explain: '@layout.multiline puts each = of every line inside on its own row, each line\'s rows lined up at their =.',
+        explain: '@multiline puts each = of every line inside on its own row, each line\'s rows lined up at their =.',
         rules: [
-          'Each line is lined up on its own, not with the lines around it: to line them all up, use @layout.align.multiline.',
+          'Each line is lined up on its own, not with the lines around it: to line them all up, use @align.multiline.',
           'A line with only one = left to show stays on one line.',
           'A function (f(x) = …) defined inside is shown multiline on every line that calls it, wherever that is.',
         ],
         examples: [{
           source: [
             'm = 2.00 kg',
-            '@layout.multiline {',
+            '@multiline {',
             '    F = m * 9.81 m/s^2',
             '    area(r) = pi * r^2',
             '}',
@@ -1013,18 +1013,18 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }],
       },
       {
-        explain: 'Settings apply to the blocks inside too, and a @steps block inside another builds on it. @layout\'s '
-          + 'settings combine (@layout.sci.multiline), and with a layout (@layout.list(1).multiline); for steps as '
+        explain: 'Settings apply to the blocks inside too, and a @steps block inside another builds on it. A layout\'s '
+          + 'words combine (@sci.multiline), and with a layout (@list(1).multiline); for steps as '
           + 'well, put a @steps block inside.',
         rules: [
-          'Some of @layout\'s can\'t both apply, and are warned of: of two layouts the first is used; of .sci and '
-            + '.dec the last; on prose only .hidden does anything.',
-          'An @layout or @steps block doesn\'t scope its variables: for that, put a @scope block inside it, which '
+          'Some words can\'t both apply, and are warned of: of two layouts the first is used; of sci and '
+            + 'dec the last; on prose only hidden does anything.',
+          'A layout or @steps block doesn\'t scope its variables: for that, put a @scope block inside it, which '
             + 'takes its settings.',
         ],
         examples: [{
           source: [
-            '@layout.multiline {',
+            '@multiline {',
             '    @steps.only.name.val {',
             '        F = 2.00 kg * 9.81 m/s^2',
             '        @steps.sym {',
@@ -1050,7 +1050,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
     title: 'Layout',
     entries: [
       {
-        explain: '@layout.list makes the lines up to its } bullets; indent further for a sub-list.',
+        explain: '@list makes the lines up to its } bullets; indent further for a sub-list.',
         rules: [
           'Indent further for a sub-list; anywhere else, indenting the lines inside is for reading only.',
           'A layout block only arranges lines: what\'s assigned inside stays available after it (a @scope block '
@@ -1062,7 +1062,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         ],
         examples: [{
           source: [
-            '@layout.list {',
+            '@list {',
             '    > The box is one-dimensional',
             '    > The walls are infinitely high',
             '        > so ψ = 0 at the walls',
@@ -1071,7 +1071,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }, {
           source: [
             '@scope(Assumptions) {',
-            '    @layout.list {',
+            '    @list {',
             '        > The track is level',
             '        > Air resistance is negligible',
             '    }',
@@ -1080,7 +1080,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }],
       },
       {
-        explain: '@layout.list(1) numbers the list instead: its brackets hold how the first item is marked. (1) '
+        explain: '@list(1) numbers the list instead: its brackets hold how the first item is marked. (1) '
           + 'numbers it 1, 2, 3; (a) and (A) letter it a, b, c or A, B, C; (i) and (I) use roman numerals.',
         rules: [
           'A numbered list\'s sub-lists are numbered too: under 1 they\'re a; under a or A, i; under i or I, 1.',
@@ -1089,7 +1089,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         ],
         examples: [{
           source: [
-            '@layout.list(1) {',
+            '@list(1) {',
             '    m = 2.00 kg',
             '    F = m * 9.81 m/s^2',
             '        > the weight, pulling down',
@@ -1097,7 +1097,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           ].join('\n'),
         }, {
           source: [
-            '@layout.list(a) {',
+            '@list(a) {',
             '    > Find the mass',
             '    > Find the weight',
             '}',
@@ -1105,18 +1105,18 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }],
       },
       {
-        explain: '@layout.center centers the lines.',
+        explain: '@center centers the lines.',
         examples: [{
           source: [
-            '@layout.center {',
+            '@center {',
             '    E = 2.00 kg * (3.00e8 m/s)^2',
             '}',
           ].join('\n'),
         }],
       },
       {
-        explain: '@layout.align lines up the equations inside at their first =, one under another, as a derivation '
-          + 'is written. With .multiline, each = of every line is on its own row, all of them lined up.',
+        explain: '@align lines up the equations inside at their first =, one under another, as a derivation '
+          + 'is written. As @align.multiline, each = of every line is on its own row, all of them lined up.',
         rules: [
           'Anything else between the equations (text, a line with working inside a function, an error) is shown as it '
             + 'is, and the equations after it line up again among themselves.',
@@ -1124,7 +1124,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         examples: [{
           source: [
             'm = 2.00 kg',
-            '@layout.align {',
+            '@align {',
             '    F_net = m * 9.81 m/s^2',
             '    a = F_net / m',
             '    v = a * 3.0 s',
@@ -1133,7 +1133,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }, {
           source: [
             'm = 2.00 kg',
-            '@layout.align.multiline {',
+            '@align.multiline {',
             '    F = m * 9.81 m/s^2',
             '    W = F * 1.50 m',
             '}',
@@ -1141,7 +1141,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }],
       },
       {
-        explain: '@layout.titlepage makes a title page of prose: the first line is the title, bold and larger; each '
+        explain: '@titlepage makes a title page of prose: the first line is the title, bold and larger; each '
           + 'line after it is centered on its own. The exports start a new page after it.',
         rules: [
           'Its lines are prose (no >, nothing worked out; {{values}} and $…$ work), each a line of its own; a '
@@ -1150,7 +1150,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         ],
         examples: [{
           source: [
-            '@layout.titlepage {',
+            '@titlepage {',
             '    Lab 3: Motion on a ramp',
             '    Emily Waters',
             '    PHYS 101, Section B',
@@ -1159,21 +1159,21 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }],
       },
       {
-        explain: 'Besides its layout, an @layout block can set how every line inside is shown: .multiline, .sci, .dec '
-          + 'and .hidden (see How lines are shown; which steps they show is @steps\').',
+        explain: 'Besides its layout, a layout block can set how every line inside is shown: @multiline, @sci, @dec '
+          + 'and @hidden (see How lines are shown; which steps they show is @steps\').',
         rules: [
-          'A layout of a single line is a block of one line: @layout.center {, the line, }.',
+          'A layout of a single line is a block of one line: @center {, the line, }.',
         ],
         examples: [{
           source: [
             'm = 2.00 kg',
-            '@layout.multiline {',
+            '@multiline {',
             '    F = m * 9.81 m/s^2',
             '}',
-            '@layout.sci {',
+            '@sci {',
             '    N = 6.02e23 * 2.00',
             '}',
-            '@layout.dec {',
+            '@dec {',
             '    lambda = 5.32e-7 m',
             '}',
           ].join('\n'),
@@ -1186,14 +1186,14 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           'Nothing in it is worked out: a line that looks like a calculation is just text.',
           'Its title is as a @scope block\'s: optional, a heading at its level with #s (@text(## Discussion) {), '
             + 'a plain bold title without.',
-          'Its variables aren\'t its own, as it has none. To hide it or set it in columns, put it in @layout.hidden '
-            + '{ } or @layout.column { }.',
+          'Its variables aren\'t its own, as it has none. To hide it or set it in columns, put it in @hidden '
+            + '{ } or @columns { }.',
           '# Heading, ## and ### are headings of the block\'s own: not numbered, and smaller than a # line outside one.',
           '- item is a bulleted list and 1. item a numbered one (from the first item\'s number); indent an item '
             + 'further to make a list inside the one above it.',
           '> starts a quote, --- on a line of its own is a rule across the page, and $$…$$ (on one line or several, '
             + 'on lines of their own) is maths displayed on its own line.',
-          '@layout.center { } inside it centers the lines up to its }, Markdown too, between the paragraphs around it.',
+          '@center { } inside it centers the lines up to its }, Markdown too, between the paragraphs around it.',
         ],
         examples: [{
           source: [
@@ -1226,7 +1226,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
             '@text {',
             '    The sample was',
             '',
-            '    @layout.center {',
+            '    @center {',
             '        **potassium alum**',
             '    }',
             '',
@@ -1236,10 +1236,10 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         }],
       },
       {
-        explain: '@layout.column sets the lines inside side by side in columns: a blank line starts the next '
-          + 'column, and each block inside is a column of its own. A row has up to 4; @layout.column(n) sets n a '
+        explain: '@columns sets the lines inside side by side in columns: a blank line starts the next '
+          + 'column, and each block inside is a column of its own. A row has up to 4; @columns(n) sets n a '
           + 'row (2 to 4). With no breaks, the lines are shared out evenly. It combines with a layout, which then '
-          + 'applies within each column: @layout.column(3).list(1).',
+          + 'applies within each column: @columns(3).list(1).',
         rules: [
           'Each block inside (a @scope block, another layout block, @constants) is a column of its own, '
             + 'whatever blank lines are in it.',
@@ -1250,7 +1250,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         ],
         examples: [{
           source: [
-            '@layout.column {',
+            '@columns {',
             '    m = 2.00 kg',
             '    g_0 = 9.81 m/s^2',
             '',
@@ -1263,7 +1263,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
             'm = 2.00 kg',
             'g_0 = 9.81 m/s^2',
             'theta = 30.0 deg',
-            '@layout.column {',
+            '@columns {',
             '    @scope(Forces) {',
             '        F_g = m * g_0',
             '    }',
@@ -1274,7 +1274,7 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
           ].join('\n'),
         }, {
           source: [
-            '@layout.column {',
+            '@columns {',
             '    @text(Method) {',
             '        Release the cart from rest at the top of the ramp.',
             '',

@@ -13,7 +13,7 @@ export interface Template {
 }
 
 /** A lab report: title page, purpose, method, data, calculations, results, discussion and conclusion. */
-const LAB_REPORT = `@layout.titlepage {
+const LAB_REPORT = `@titlepage {
     Lab 1: Title of the experiment
     Your name
     Course, section
@@ -25,7 +25,7 @@ const LAB_REPORT = `@layout.titlepage {
 
 # Method
 @scope(Procedure) {
-    @layout.list(1) {
+    @list(1) {
         > Set up the apparatus.
         > Take each reading three times.
         > Record each with its uncertainty.
@@ -57,7 +57,7 @@ v_fit = p.slope         // speed from the fit
 `
 
 /** A problem set: title page, then each problem with its given values and its answer. */
-const PROBLEM_SET = `@layout.titlepage {
+const PROBLEM_SET = `@titlepage {
     Problem Set 1
     Your name
     Course

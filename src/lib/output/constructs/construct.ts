@@ -1,6 +1,6 @@
 /**
  * A construct: one kind of block of a sheet, and everything it does in one
- * place. Each kind (a heading, a calculation, an @layout block, …) is a class
+ * place. Each kind (a heading, a calculation, a layout block, …) is a class
  * that writes its blocks to each export, so adding a kind of block means adding
  * a construct, and the exports only ask each block's construct to write it.
  *
@@ -25,7 +25,7 @@ export interface LatexOut {
   block(b: Block): string
   /** Blocks in a row, as LaTeX: hidden ones left out, equations in a row gathered into one display. */
   join(blocks: Block[]): string
-  /** The same, with the equations in a row lined up at their relations, in one `align*` (`@layout.align`). */
+  /** The same, with the equations in a row lined up at their relations, in one `align*` (`@align`). */
   joinAligned(blocks: Block[]): string
   /** A block as the content of `\item`. */
   item(b: Block): string
@@ -37,7 +37,7 @@ export interface DocxOut {
   block(b: Block, ctx: Ctx): Item[]
   /** Blocks in a row, hidden ones left out. */
   blocks(list: Block[], ctx: Ctx): Item[]
-  /** The same, with the equations in a row lined up at their relations (`@layout.align`). */
+  /** The same, with the equations in a row lined up at their relations (`@align`). */
   alignedBlocks(list: Block[], ctx: Ctx): Item[]
 }
 

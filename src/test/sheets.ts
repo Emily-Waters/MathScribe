@@ -16,7 +16,7 @@ import BEHAVIOURS_TEXT from './behaviours.txt?raw'
  */
 export const BEHAVIOURS: string = BEHAVIOURS_TEXT
 
-/** Hydrogen orbitals: functions, casts, sheet-wide constants, ≈, %, Å and @layout.multiline. */
+/** Hydrogen orbitals: functions, casts, sheet-wide constants, ≈, %, Å and @multiline. */
 export const ORBITALS = `@a_0:3 to angstrom
 
 psi_prob(r, psi) = 4 * pi * r^2 * psi^2   // radial probability density
@@ -44,7 +44,7 @@ sigma(Z, r to angstrom) = Z*r/@a_0
     r = 3.000 angstrom
     s = sigma(Z, r)
     theta = 0.00 deg
-    @layout.multiline {
+    @multiline {
         psi_210 = (32pi)^(-(1/2)) * (Z/@a_0)^(3/2) * s * e^(-(s/2)) * cos(theta)
     }
     P = psi_prob(r, psi_210)

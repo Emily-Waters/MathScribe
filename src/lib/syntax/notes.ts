@@ -1,7 +1,7 @@
 /**
  * The note after a line, after its `//`: `F = m * a  // weight`, shown beside
  * the line. (A line that's all comment, `// check the units`, is never shown:
- * text.ts.) How a line is shown is set by the `@layout` block around it.
+ * text.ts.) How a line is shown is set by the layout block around it.
  */
 import { words, type WordOf } from './patterns.ts'
 import { COMMENT_START } from './text.ts'

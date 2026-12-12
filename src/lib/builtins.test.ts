@@ -29,29 +29,30 @@ describe('the tree', () => {
     expect(builtinAt(['chem'])).toBeInstanceOf(Namespace)
     expect(builtinAt(['chem', 'total'])).toBeInstanceOf(FunctionMember)
     expect(builtinAt(['latex'])).toBeInstanceOf(BlockMember)
-    expect(builtinAt(['layout', 'list'])).toBeInstanceOf(LayoutMember)
-    expect(builtinAt(['layout', 'sci'])?.kind).toBe(MEMBER_KIND.modifier)
-    expect(builtinAt(['layout', 'sci'])).toBeInstanceOf(ModifierMember)
+    expect(builtinAt(['list'])).toBeInstanceOf(LayoutMember)
+    expect(builtinAt(['sci'])?.kind).toBe(MEMBER_KIND.modifier)
+    expect(builtinAt(['sci'])).toBeInstanceOf(ModifierMember)
     expect(builtinAt(['steps', 'sub'])).toBeInstanceOf(StepsWordMember)
   })
 
-  it('reads a chained namespace’s members in any order', () => {
-    expect(builtinAt(['layout', 'list', 'sci'])?.name).toBe('sci')
+  it('reads a chained namespace’s members, and a chain of words, in any order', () => {
+    expect(builtinAt(['list', 'sci'])?.name).toBe('sci')
     expect(builtinAt(['steps', 'full', 'not', 'sub'])?.name).toBe('sub')
-    expect(builtinAt(['layout', 'sci', 'nope'])).toBeUndefined()
+    expect(builtinAt(['sci', 'nope'])).toBeUndefined()
+    expect(builtinAt(['sci', 'c'])).toBeUndefined()
   })
 
-  it('knows what’s only written at the start of a line: blocks, @layout and @steps', () => {
+  it('knows what’s only written at the start of a line: blocks, a layout’s words and @steps', () => {
     expect(builtinAt(['latex'])!.atLineStart).toBe(true)
-    expect(builtinAt(['layout'])!.atLineStart).toBe(true)
-    expect(builtinAt(['layout', 'sci'])!.atLineStart).toBe(true)
+    expect(builtinAt(['center'])!.atLineStart).toBe(true)
+    expect(builtinAt(['sci'])!.atLineStart).toBe(true)
     expect(builtinAt(['steps', 'sub'])!.atLineStart).toBe(true)
     expect(builtinAt(['chem'])!.atLineStart).toBe(false)
     expect(builtinAt(['c'])!.atLineStart).toBe(false)
   })
 
   it('reserves the names at the top that aren’t constants', () => {
-    expect(BUILTINS.members.map((m) => m.name).filter(isReservedConstantName).sort()).toEqual(['chem', 'constants', 'formula', 'import', 'interp', 'inv', 'latex', 'layout', 'name', 'plot', 'references', 'scope', 'solve', 'steps', 'table', 'text', 'tuple', 'vector'])
+    expect(BUILTINS.members.map((m) => m.name).filter(isReservedConstantName).sort()).toEqual(['align', 'center', 'chem', 'columns', 'constants', 'dec', 'formula', 'hidden', 'import', 'interp', 'inv', 'latex', 'list', 'multiline', 'name', 'plot', 'references', 'sci', 'scope', 'solve', 'steps', 'table', 'text', 'titlepage', 'tuple', 'vector'])
     expect(isReservedConstantName('c')).toBe(false)
   })
 

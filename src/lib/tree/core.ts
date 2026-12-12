@@ -68,7 +68,7 @@ const SYNTAXES: LineSyntax[] = [
     opens: { node: NODE_KIND.prose, context: LINE_CONTEXT.prose, ends: BODY_END.brace },
   },
   {
-    // `@layout.titlepage {`: lines of prose, each one of its own.
+    // `@titlepage {`: lines of prose, each one of its own.
     kind: NODE_KIND.proseOpener, contexts: SHEET, content: CONTENT.opener,
     matches: (_, split) => proseLayoutOf(split().body) !== undefined,
     opens: { node: NODE_KIND.prose, context: LINE_CONTEXT.titlePage, ends: BODY_END.brace },
@@ -79,7 +79,7 @@ const SYNTAXES: LineSyntax[] = [
     opens: { node: NODE_KIND.layout, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
   {
-    // `@layout.center {` in prose: some of its lines, laid out (its reader says which layouts go there).
+    // `@center {` in prose: some of its lines, laid out (its reader says which layouts go there).
     kind: NODE_KIND.layoutOpener, contexts: PROSE, content: CONTENT.opener,
     matches: (_, split) => LAYOUT_SYNTAX.read(split().body) !== null,
     opens: { node: NODE_KIND.layout, context: LINE_CONTEXT.prose, ends: BODY_END.brace },
@@ -105,7 +105,7 @@ const SYNTAXES: LineSyntax[] = [
   { kind: NODE_KIND.functionReturn, contexts: SHEET, content: CONTENT.expression, matches: (_, split) => returnedOf(lexLine(split().body)) !== undefined },
 ]
 
-/** The prose layout a block's opener is, `@layout.titlepage {`: undefined if it's none. */
+/** The prose layout a block's opener is, `@titlepage {`: undefined if it's none. */
 function proseLayoutOf(body: string): LayoutStyle | undefined {
   const style = LAYOUT_SYNTAX.read(body)?.style
   return style !== undefined && PROSE_LAYOUTS.has(style) ? style : undefined

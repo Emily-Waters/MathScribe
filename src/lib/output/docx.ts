@@ -38,7 +38,7 @@ function blocks(list: Block[], ctx: Ctx): Item[] {
 
 /**
  * The same, with the equations in a row lined up at their relations, as one
- * equation of `aligned` rows (`@layout.align`), each note after its line.
+ * equation of `aligned` rows (`@align`), each note after its line.
  */
 function alignedBlocks(list: Block[], ctx: Ctx): Item[] {
   const out: Item[] = []

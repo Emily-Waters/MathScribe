@@ -143,7 +143,7 @@ describe('formatting a sheet', () => {
   })
 
   it('keeps a list’s sub-lists', () => {
-    expect(keepsMeaning('@layout.list Steps {\n  a = 1\n    b = 2\n  c = 3\n}')).toBe('@layout.list Steps {\n    a = 1\n      b = 2\n    c = 3\n}')
+    expect(keepsMeaning('@list Steps {\n  a = 1\n    b = 2\n  c = 3\n}')).toBe('@list Steps {\n    a = 1\n      b = 2\n    c = 3\n}')
   })
 
   it('moves imported data’s rows with their import', () => {
@@ -151,7 +151,7 @@ describe('formatting a sheet', () => {
   })
 
   it('keeps prose, raw LaTeX, comments and strings as written', () => {
-    const source = '@layout.text Notes {\n  see (a, )\n   more\n}\n@latex {\n  \\left(a,\n  b\\right)\n}\n// f(a, )\nt = "(a, )"'
+    const source = '@text(Notes) {\n  see (a, )\n   more\n}\n@latex {\n  \\left(a,\n  b\\right)\n}\n// f(a, )\nt = "(a, )"'
     expect(keepsMeaning(source)).toBe(source)
   })
 

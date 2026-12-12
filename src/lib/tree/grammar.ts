@@ -60,7 +60,7 @@ export const CONTENT = {
   cells: 'cells',
   /** A heading's `#`s, then its title (all of it: a `#` in a title is the title's; values in it as in `text`). */
   heading: 'heading',
-  /** A block's opener: its `@` name if it has one, its title and its `{`, then its note (`@layout.list Steps {  // to do`, `Forces {`). */
+  /** A block's opener: its `@` name if it has one, its title and its `{`, then its note (`@list Steps {  // to do`, `Forces {`). */
   opener: 'opener',
   /** A function's block's opener: its head read as an expression is, then its `{`, then its note (`f(x, y) = {  // speed`). */
   functionOpener: 'functionOpener',

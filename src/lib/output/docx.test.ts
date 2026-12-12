@@ -112,8 +112,8 @@ describe('the Word export', () => {
     expect(strFromU8(files['word/settings.xml'])).toContain('<w:compatSetting w:name="compatibilityMode" w:uri="http://schemas.microsoft.com/office/word" w:val="15"/>')
   })
 
-  it('sets @layout.align’s row of equations as one equation, a matrix row for each, lined up', () => {
-    const doc = exportOf('@layout.align {\n    m = 2.00 kg   // mass\n    F = m * 9.81 m/s^2\n    > Between.\n    a = 3\n}')['word/document.xml']
+  it('sets @align’s row of equations as one equation, a matrix row for each, lined up', () => {
+    const doc = exportOf('@align {\n    m = 2.00 kg   // mass\n    F = m * 9.81 m/s^2\n    > Between.\n    a = 3\n}')['word/document.xml']
     // (Text between them starts another: two equations, the first of two rows.)
     expect(doc.match(/<m:oMathPara>/g)).toHaveLength(2)
     expect(doc.match(/<m:mr>/g)).toHaveLength(3)
@@ -130,7 +130,7 @@ describe('the Word export', () => {
   })
 
   it('in a list, keeps the note on the item’s line with a tab', () => {
-    const doc = exportOf('@layout.list(1) {\n    F = 2.0 N   // weight\n}')['word/document.xml']
+    const doc = exportOf('@list(1) {\n    F = 2.0 N   // weight\n}')['word/document.xml']
     expect(doc).not.toContain('<w:tbl>')
     expect(doc).toMatch(/<w:numId w:val="1"\/>.*<w:tab w:val="right"/)
   })
@@ -168,7 +168,7 @@ describe('the Word export', () => {
   })
 
   it('numbers sections and leaves out hidden lines and errors', () => {
-    const doc = exportOf('# Setup\n@layout.hidden {\n    m = 2.00 kg\n}\nbad = 1 +\nF = 3.0 N')['word/document.xml']
+    const doc = exportOf('# Setup\n@hidden {\n    m = 2.00 kg\n}\nbad = 1 +\nF = 3.0 N')['word/document.xml']
     expect(doc).toContain('<w:pStyle w:val="Heading1"/>')
     expect(doc).toContain('1\u2003')
     expect(doc.match(/<m:oMath>/g)).toHaveLength(1)
@@ -192,7 +192,7 @@ describe('the Word export', () => {
   })
 
   it('makes lists Word lists, each numbered list starting at 1', () => {
-    const parts = exportOf('@layout.list(1) {\n    > one\n    > two\n}\n@layout.list {\n    > three\n        > four\n}')
+    const parts = exportOf('@list(1) {\n    > one\n    > two\n}\n@list {\n    > three\n        > four\n}')
     expect(parts['word/document.xml'].match(/<w:numId w:val="1"\/>/g)).toHaveLength(2)
     expect(parts['word/document.xml']).toContain('<w:ilvl w:val="1"/><w:numId w:val="3"/>')
     expect(parts['word/numbering.xml']).toContain('<w:num w:numId="3"><w:abstractNumId w:val="0"/>')
@@ -200,7 +200,7 @@ describe('the Word export', () => {
   })
 
   it('numbers each list with its marker, every level of it', () => {
-    const parts = exportOf('@layout.list(A) {\n    > one\n        > two\n}')
+    const parts = exportOf('@list(A) {\n    > one\n        > two\n}')
     expect(parts['word/numbering.xml']).toMatch(/<w:abstractNum w:abstractNumId="3">.*?<w:numFmt w:val="upperLetter"\/>/)
     expect(parts['word/numbering.xml']).toContain('<w:num w:numId="1"><w:abstractNumId w:val="3"/>')
     // (Its sub-list is numbered i, ii, iii.)
@@ -209,7 +209,7 @@ describe('the Word export', () => {
   })
 
   it('makes a title page: the title bold and larger, the lines centered, then a new page', () => {
-    const doc = exportOf('@layout.titlepage {\n    Lab 3\n    Emily Waters\n}\n# Method')['word/document.xml']
+    const doc = exportOf('@titlepage {\n    Lab 3\n    Emily Waters\n}\n# Method')['word/document.xml']
     expect(doc).toMatch(/<w:pStyle w:val="Title"\/>.*<w:b\/><w:sz w:val="34"\/>.*Lab 3.*<w:jc w:val="center"\/>.*Emily Waters.*<w:br w:type="page"\/>.*Method/)
   })
 

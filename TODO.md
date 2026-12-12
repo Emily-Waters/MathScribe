@@ -108,7 +108,7 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       method chemistry courses ask for.
 - [ ] `[medium]` **Title page and page breaks**: labelled fields (author, course,
       instructor, date) on a page of their own, and `#pagebreak`.
-      Progress (noted in the sweep of 2026-11-22): `@layout.titlepage` makes a
+      Progress (noted in the sweep of 2026-11-22): `@titlepage` makes a
       title page of its own (the title, then each line centred, then a new
       page) in the Rendered tab and both exports. Still to do: labelled fields,
       and a page break anywhere (`#pagebreak`).
@@ -116,7 +116,7 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       (`check sigma < sigma_allow`), shown as OK or NOT OK, with a summary of
       every check in the sheet.
 - [ ] `[low]` **Text formatting**: underline in prose (bold, italic and links
-      are done: `**…**`, `*…*`, `[text](url)`, and an @layout.text block is
+      are done: `**…**`, `*…*`, `[text](url)`, and an @text block is
       Markdown, with unnumbered headings of its own); "1)"-style headings;
       figure and table references. Underline is a markup token once
       `TOKENS.md`'s step 4b reads prose markup from the tree.
@@ -213,10 +213,10 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       as the sum's uncertainty first (δS = √(δA² + δB²)), then the quotient's
       relatively. Only if sheets need it; for now such formulas use
       derivatives.
-- [ ] `[low]` **Snippets**: `def`, `@layout.list(1) { }` blocks, `@constants {
+- [ ] `[low]` **Snippets**: `def`, `@list(1) { }` blocks, `@constants {
       }`. (Noted 2026-11-23: every `@` block, `@constants`, `@latex`,
       `@formula`, `@chem.species`, already completes as `@name {` … `}`, from
-      its BlockMember; `@layout`'s don't.) (`def` functions were removed on 2026-11-16: a function is one line
+      its BlockMember; a layout's words don't.) (`def` functions were removed on 2026-11-16: a function is one line
       now, so the snippet would be `f(x) = …`.)
 
 ## 6. Sheets, output, and sharing
@@ -237,12 +237,12 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       - "The most important rule" at the primer's head and the prompt's end
         (every calculation a calculation line, never LaTeX), and rules on
         what `$…$` and `@latex` are for.
-      - `@layout.sym` for formulas: a line in it whose names have no values yet shown
-        rather than an error, so a formula sheet is `@layout.sym { … }` of
+      - `@sym` for formulas: a line in it whose names have no values yet shown
+        rather than an error, so a formula sheet is `@sym { … }` of
         calculation lines; the formula-sheet option and the example sheet
         using it.
       Progress (2026-11-23): formulas have a form of their own, `@formula {
-      }` (not `@layout.sym`, which is only how lines are shown), and the
+      }` (not `@sym`, which is only how lines are shown), and the
       formula-sheet option asks for it; `@latex`'s entry says it's for what
       MathScribe can't write. The prompt's length is still to rethink.
       To think about: a much smaller primer (the syntax a sheet needs, not
@@ -252,7 +252,7 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       calculations), and trying the prompt on several AIs before settling.
 - [ ] `[medium]` **Equations wider than the output pane**: they scroll sideways
       (with a scrollbar), which is easy to miss. Break a very long line onto
-      rows, one `=` each, as `@layout.multiline` does, when it doesn't fit. (Found in
+      rows, one `=` each, as `@multiline` does, when it doesn't fit. (Found in
       a browser pass, 2026-11-16, along with notes that cut equations off beside
       them, fixed then: a note goes below an equation that doesn't fit beside
       it.)
@@ -280,26 +280,26 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       - `@format.ratio(a, b)`: a ratio as a : b.
 
       To settle first: whether `@format` holds functions on values
-      (`@format.inv(x)`), settings that chain like `@layout`'s
+      (`@format.inv(x)`), settings that chain like a layout's words
       (`@format.sci.frac`), or both; and whether the `:` settings on names
       become the same words (`x:sci` ≡ `@format.sci`), so how a value is shown
       has one vocabulary.
       **Decided (2026-11-15):** the chained approach. `@format`'s members chain
-      like `@layout`'s, in any order (`@format.inv.sci`), so the open questions
+      like a layout's words, in any order (`@format.inv.sci`), so the open questions
       left are where a chain is written (on an expression, `@format.inv.sci(x)`;
       on a block, `@format.sci { … }`; or both) and whether the `:` settings on
       names become the same words.
       **Decided (2026-11-16):** `@format.inv(x)` is 1/x (it acts as ^-1), but
       written by inverting the fraction (m/V as V/m), not with ^-1 appended. A
       chain is written on a value, `@format.sci.frac(x)` (in `{{…}}` text and
-      table columns too); blocks already have `@layout.sci { }`. The `:`
+      table columns too); blocks already have `@sci { }`. The `:`
       settings on names are the same words (`x:eng` ≡ `@format.eng(x)`). First
       members: inv, sci, dec, eng, frac, percent, exact; the vectors module
       adds polar as its own; not prefix(k) (`to kN` does it) or abs (mathjs's
       maths).
       **Set aside (2026-11-16):** after weighing it up (formatting in `{{…}}`
       text and table columns, eng and frac, against a fourth place to set
-      notation beside `:sci` and `@layout.sci`, and frac's clash with
+      notation beside `:sci` and `@sci`, and frac's clash with
       sig figs), `@format` waits until there's a clearer need: investigate how
       people would use it first (which notations they reach for, and where a
       `:` can't go). Flipping a fraction, which changes the value rather than

@@ -114,7 +114,7 @@ export function gather(eqs: Equation[], share = 1): string {
 /**
  * An equation on rows (.multiline's, or broken to fit) set on its last row's
  * baseline, `aligned[b]`, so the note beside it is on its last row, after what
- * it says (as `@layout.align` puts it), not halfway down; one on one row as it is.
+ * it says (as `@align` puts it), not halfway down; one on one row as it is.
  */
 const noteOnLastRow = (tex: string) => (tex.startsWith(ALIGNED.open) && !tex.startsWith(ALIGNED_ON_LAST_ROW)
   ? `${ALIGNED_ON_LAST_ROW}${tex.slice(ALIGNED.open.length)}`
@@ -283,7 +283,7 @@ function stepsOf(tex: string): { steps: string[]; relations: string[] } {
   return { steps, relations }
 }
 
-/** One row of equations lined up at their relation (`@layout.align`): what's left of it, and from it on (`= a = b`). */
+/** One row of equations lined up at their relation (`@align`): what's left of it, and from it on (`= a = b`). */
 export interface AlignedRow {
   left: string
   right: string
@@ -308,7 +308,7 @@ function splitTopLevel(tex: string, mark: string): string[] {
 }
 
 /**
- * An equation's rows as `@layout.align` lines them up: split at its first
+ * An equation's rows as `@align` lines them up: split at its first
  * relation, `F` and `= m a = 6.0 N`; a .multiline one's rows each so (`= m a`,
  * then `= 6.0 N` with nothing left of it). One with no relation is all left of it.
  */
@@ -336,7 +336,7 @@ export const alignedEquation = (eqs: readonly Equation[], note?: (note: Segments
   `${ALIGNED.open}${alignedBody(eqs, note)}${ALIGNED.close}`
 
 /**
- * Equations in a row in `@layout.align`, as one `align*`: lined up at their
+ * Equations in a row in `@align`, as one `align*`: lined up at their
  * first relation (each row of a .multiline one at its own), each note after its line.
  */
 export function align(eqs: Equation[]): string {

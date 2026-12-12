@@ -24,18 +24,18 @@ describe('a plain dollar', () => {
 
 describe('lists', () => {
   it('are itemize, or enumerate labelled with their marker where it isn’t the one LaTeX would use', () => {
-    expect(body(exportOf('@layout.list {\n    > one\n}'))).toContain('\\begin{itemize}\n\\item')
-    const numbered = body(exportOf('@layout.list(1) {\n    > one\n        > two\n}'))
+    expect(body(exportOf('@list {\n    > one\n}'))).toContain('\\begin{itemize}\n\\item')
+    const numbered = body(exportOf('@list(1) {\n    > one\n        > two\n}'))
     expect(numbered).toContain('\\begin{enumerate}\n\\item')
     expect(numbered).not.toContain('\\renewcommand')
-    const lettered = body(exportOf('@layout.list(A) {\n    > one\n        > two\n}'))
+    const lettered = body(exportOf('@list(A) {\n    > one\n        > two\n}'))
     expect(lettered).toContain('\\begin{enumerate}\n\\renewcommand{\\labelenumi}{\\Alph{enumi}.}\n\\item')
     expect(lettered).toContain('\\begin{enumerate}\n\\renewcommand{\\labelenumii}{(\\roman{enumii})}\n\\item')
   })
 })
 
-describe('@layout.align', () => {
-  const ALIGNED = '@layout.align {\n    m = 2.00 kg   // mass\n    F_net = m * 9.81 m/s^2\n    > Between.\n    a = 3\n}'
+describe('@align', () => {
+  const ALIGNED = '@align {\n    m = 2.00 kg   // mass\n    F_net = m * 9.81 m/s^2\n    > Between.\n    a = 3\n}'
 
   it('lines up a row of equations at their first =, in one align*, each note after its line', () => {
     const tex = body(exportOf(ALIGNED))
@@ -46,7 +46,7 @@ describe('@layout.align', () => {
   })
 
   it('lines up each row of a .multiline line at its own =', () => {
-    expect(body(exportOf('m = 2.00 kg\n@layout.align.multiline {\n    F = m * 9.81 m/s^2\n    G = 2 * F\n}'))).toContain([
+    expect(body(exportOf('m = 2.00 kg\n@align.multiline {\n    F = m * 9.81 m/s^2\n    G = 2 * F\n}'))).toContain([
       '\\begin{align*}',
       '  F &= m\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} \\\\',
       '  &= 2.00\\,\\mathrm{kg}\\times 9.81\\,\\mathrm{m}/\\mathrm{s}^{2} \\\\',
@@ -68,7 +68,7 @@ describe('equations', () => {
   it('in a row share one gather*, with notes as tags; a comment or a hidden block doesn’t split them', () => {
     const tex = body(exportOf('m = 2.00 kg   // mass\n// h = 3\nF = m * 9.81 m/s^2'))
     expect(tex.match(/\\begin\{gather\*\}/g)).toHaveLength(1)
-    const hidden = body(exportOf('m = 2.00 kg   // mass\n@layout.hidden {\n    h = 3\n}\nF = m * 9.81 m/s^2'))
+    const hidden = body(exportOf('m = 2.00 kg   // mass\n@hidden {\n    h = 3\n}\nF = m * 9.81 m/s^2'))
     expect(hidden.match(/\\begin\{gather\*\}/g)).toHaveLength(1)
     // Nor does a block that only sets how its lines are shown: they're in the row.
     const shownAs = body(exportOf('F = 2 N\n@steps.only.name.sym {\n    G = 2 * F\n}\n@steps.only.name.val.unc {\n    H = 3 * F\n}\nK = 4 * F'))

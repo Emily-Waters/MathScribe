@@ -23,7 +23,7 @@ export interface UserFunction {
   /** A function's block's lines, read at each call (none for a one-line function). */
   body?: FunctionBody
   definedIn: Variables
-  /** Defined in @layout.multiline: every line that calls it is laid out one = per row. */
+  /** Defined in @multiline: every line that calls it is laid out one = per row. */
   multiline: boolean
   /**
    * The chains of the `@steps` blocks around where it's written: the steps its

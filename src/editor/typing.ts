@@ -14,7 +14,7 @@ import { words, type WordOf } from '../lib/syntax/patterns.ts'
 export const TYPING = words({
   /** A note, `// the mass`: nothing's suggested in one. */
   note: 'note',
-  /** An `@` name: `@h`, `@chem.mm.N`, `@layout.sci.` (its namespaces' path, and what's typed of the next). */
+  /** An `@` name: `@h`, `@chem.mm.N`, `@sci.` (its namespaces' path, and what's typed of the next). */
   builtin: 'builtin',
   /** A setting after a `:` on a name being assigned, unpacked, or a function's result: `phi:3:de`. */
   setting: 'setting',
@@ -160,7 +160,7 @@ function afterCall(pieces: readonly Piece[]): Typing | null | undefined {
   return { kind: TYPING.builtin, path, typed, lineStart, call: { args: call.args ?? '', members } }
 }
 
-/** `@chem.mm.N`, `@layout.sci.`: the namespaces' path, and what's typed of the next member. */
+/** `@chem.mm.N`, `@sci.`: the namespaces' path, and what's typed of the next member. */
 function builtin(pieces: readonly Piece[]): Typing | null | undefined {
   const last = pieces.at(-1)!
   let start: number
@@ -180,7 +180,7 @@ function builtin(pieces: readonly Piece[]): Typing | null | undefined {
     path = names
     start = pieces.length - 1
   } else if (isDelimiter(last, MEMBER_DOT)) {
-    // `@layout.sci.`: a name and a dot.
+    // `@sci.`: a name and a dot.
     const before = pieces.at(-2)
     if (before?.t !== NODE_KIND.builtin) return undefined
     path = before.text.slice(SIGIL.length).split(MEMBER_DOT)

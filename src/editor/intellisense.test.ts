@@ -32,7 +32,7 @@ const SOURCE = [
   'n = 1e5', // 20
   'k = 2.0 kg   // mass in kil', // 21
   'X = @chem.s', // 22
-  '@layout.ti', // 23
+  '@ti', // 23
   'phi:3:de', // 24
   'Steps:', // 25
   '@tuple(r:3, theta:de', // 26
@@ -42,7 +42,7 @@ const SOURCE = [
   '    the mass ps', // 30
   '}', // 31
   'h = @n', // 32
-  '@layout.sci.', // 33
+  '@sci.', // 33
   'M = @chem.m', // 34
   'u = 3.0 m/mi', // 35
   'r = a_0 K', // 36
@@ -95,9 +95,9 @@ describe('suggestions', () => {
     expect(suggestions(13)).toEqual(['@h', '@hbar'])
   })
 
-  it('offer the layouts and display settings after @layout. at the start of a line (not ones already chosen), and not @layout after it', () => {
-    expect(suggestions(23)).toEqual(['titlepage'])
-    expect(suggestions(33)).toEqual(['list', 'center', 'align', 'titlepage', 'column', 'hidden', 'multiline', 'dec'])
+  it('offer a layout’s words at the start of a line, and after one and a dot the others not chosen yet', () => {
+    expect(suggestions(23)).toEqual(['@titlepage'])
+    expect(suggestions(33)).toEqual(['list', 'center', 'align', 'titlepage', 'columns', 'hidden', 'multiline', 'dec'])
     expect(suggestions(32)).toEqual(['@N_A', '@name'])
   })
 

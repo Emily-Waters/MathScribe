@@ -31,7 +31,7 @@ export class SheetReader {
   readonly calc: Calculator
   /** The sheet's blocks at the top. */
   readonly root: Block[] = []
-  /** Blocks currently open, innermost last: `{ }` groups, `@layout.list { }` layout blocks, and the sub-lists indented inside lists. */
+  /** Blocks currently open, innermost last: `{ }` groups, `@list { }` layout blocks, and the sub-lists indented inside lists. */
   readonly open: OpenBlock[] = []
   /** The block a call to a function's block is being read into, while it is: its own lines' return line gives the call's value. */
   functionCall: GroupBlock | undefined
@@ -160,7 +160,7 @@ export class SheetReader {
 
   /**
    * A block's closing line, `}`: it ends the innermost open block (and any
-   * sub-lists in it), a `{ }` group or an `@layout.list { }`.
+   * sub-lists in it), a `{ }` group or an `@list { }`.
    */
   closeAt(closer: Line): void {
     this.beforeLine(closer)

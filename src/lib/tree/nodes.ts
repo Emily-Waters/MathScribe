@@ -92,7 +92,7 @@ export const TOKEN_KIND = {
   address: 'address',
   /** A subscript in words, after a letter or digit: `_z` of `2p_z`, `_{max}`. */
   subscript: 'subscript',
-  /** A block's `@` name, at the start of its opener: `@layout.list.multiline`, `@constants`, `@chem.species`, `@latex`. */
+  /** A block's `@` name, at the start of its opener: `@list.multiline`, `@constants`, `@chem.species`, `@latex`. */
   blockName: 'blockName',
   /** A block's opening brace, ending its opener. */
   blockOpen: 'blockOpen',
@@ -142,15 +142,15 @@ export const NODE_KIND = {
   blockOpener: 'blockOpener',
   /** A `{ }` block: its opener, its lines, and its `}`. */
   block: 'block',
-  /** `@layout.list {`. */
+  /** `@list {`. */
   layoutOpener: 'layoutOpener',
-  /** An `@layout` block: its opener, its lines, and its `}`. */
+  /** A layout block: its opener, its lines, and its `}`. */
   layout: 'layout',
   /** `@steps.not.sub {`. */
   stepsOpener: 'stepsOpener',
   /** A `@steps` block: its opener, its lines, and its `}`. */
   steps: 'steps',
-  /** `@text(Title) {`, `@layout.titlepage {`: prose up to its `}`. */
+  /** `@text(Title) {`, `@titlepage {`: prose up to its `}`. */
   proseOpener: 'proseOpener',
   /** A line of prose in one: a paragraph's, or one carrying on a quote's or a list's item. */
   proseLine: 'proseLine',
@@ -328,11 +328,11 @@ export const builtinName = (builtin: SyntaxNode): string =>
 
 /** The core's contexts: what a line can be inside, which decides how it's read. */
 export const LINE_CONTEXT = {
-  /** The sheet, or a `{ }`, `@layout` or function's block in it. */
+  /** The sheet, or a `{ }`, layout or function's block in it. */
   sheet: 'sheet',
   /** A `@text` block: Markdown, its lines grouped into paragraphs, quotes and list items. */
   prose: 'prose',
-  /** A `@layout.titlepage` block: each line one of its own. */
+  /** A `@titlepage` block: each line one of its own. */
   titlePage: 'titlePage',
   /** An `@latex { }` block. */
   latex: 'latex',

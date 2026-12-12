@@ -21,7 +21,7 @@
  * FormatRule). (The
  * lines of a continued line are joined with a space, so a line break between
  * two of its tokens is the same to the engine as the space it replaces.) Where
- * indentation means something, it's kept: an `@layout` block's lines keep how
+ * indentation means something, it's kept: a layout block's lines keep how
  * much further in than its first line each is (a list's sub-list); imported
  * data's rows move with their import; raw LaTeX and prose are kept as written.
  * Formatting a formatted sheet changes nothing.

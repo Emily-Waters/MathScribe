@@ -6,9 +6,9 @@
  *   ├─ c, h, e, …         physics constants (constants.ts)
  *   ├─ tuple              values in order, @tuple(1.0, 2.0) m; and unpacked, @tuple(a, b) = …
  *   ├─ import             imported data, @import("run1.csv"), a line of its own
- *   ├─ layout             layout blocks, @layout.list { }, whose members chain: @layout.list(1).multiline
- *   │  ├─ text, list, …   the layouts
- *   │  └─ hidden, sym, …  the display settings
+ *   ├─ list, center, …    a layout block's words, which chain: @list(1).multiline { }
+ *   ├─ columns            the layouts, the arrangement,
+ *   ├─ hidden, sci, …     and the display settings
  *   ├─ constants          the @constants { } block
  *   ├─ latex              the @latex { } block
  *   └─ chem, vector, …    an engine module's own members, added when it's installed
@@ -70,9 +70,14 @@ export abstract class Member {
     return this.path.join(JOIN)
   }
 
-  /** Whether it's only written at the start of a line, where blocks open (a block, or anything in @layout). */
+  /** Whether it's only written at the start of a line, where blocks open (a block, a layout's word). */
   get atLineStart(): boolean {
     return this.parent?.atLineStart ?? false
+  }
+
+  /** Whether it chains with the others that do, each after a dot, in any order: a layout block's words, `@list(1).multiline`. */
+  get chains(): boolean {
+    return false
   }
 
   /**
@@ -170,8 +175,22 @@ export class BlockMember extends Member {
   }
 }
 
-/** A layout in @layout: `@layout.list`. */
-export class LayoutMember extends Member {
+/**
+ * A layout block's word: a layout, an arrangement or a display setting, each
+ * at the top of @ and chained with the others, `@list(1).multiline {`.
+ */
+export abstract class LayoutWordMember extends Member {
+  override get atLineStart(): boolean {
+    return true
+  }
+
+  override get chains(): boolean {
+    return true
+  }
+}
+
+/** A layout: `@list`. */
+export class LayoutMember extends LayoutWordMember {
   readonly kind = MEMBER_KIND.layout
   readonly style: LayoutStyle
 
@@ -181,8 +200,8 @@ export class LayoutMember extends Member {
   }
 }
 
-/** How lines are arranged on the page in @layout: `@layout.column`. */
-export class ArrangementMember extends Member {
+/** How lines are arranged on the page: `@columns`. */
+export class ArrangementMember extends LayoutWordMember {
   readonly kind = MEMBER_KIND.arrangement
   readonly arrangement: LayoutArrangement
 
@@ -192,8 +211,8 @@ export class ArrangementMember extends Member {
   }
 }
 
-/** A display setting in @layout: `@layout.multiline`. */
-export class ModifierMember extends Member {
+/** A display setting: `@multiline`. */
+export class ModifierMember extends LayoutWordMember {
   readonly kind = MEMBER_KIND.modifier
   readonly modifier: LayoutModifier
 
@@ -214,7 +233,7 @@ interface NamespaceOptions {
   call?: FunctionMember
   /** Its members are only written at the start of a line (they open blocks). */
   atLineStart?: boolean
-  /** Its members chain, each after another dot, in any order: `@layout.list(1).multiline`. */
+  /** Its members chain, each after another dot, in any order: `@steps.only.name.val`. */
   chained?: boolean
   /** It's a module's own (see Member.internal): what to write instead, said when it's typed. */
   internal?: string
@@ -268,7 +287,8 @@ export class Namespace extends Member {
   /**
    * The member a path of names leads to: chem, mm, Na → @chem.mm.Na. In a
    * chained namespace, the members after the first are its members too
-   * (layout, val, multiline → @layout.multiline).
+   * (steps, only, val → @steps.val); so are those after a member that
+   * chains (center, sci → @sci).
    */
   resolve(path: readonly string[]): Member | undefined {
     if (!path.length) return this
@@ -276,6 +296,7 @@ export class Namespace extends Member {
     const next = this.byName.get(path[0])
     if (!next) return undefined
     if (path.length === 1) return next
+    if (next.chains) return path.every((p) => this.byName.get(p)?.chains) ? this.byName.get(path.at(-1)!) : undefined
     return next instanceof Namespace ? next.resolve(path.slice(1)) : undefined
   }
 
@@ -347,26 +368,26 @@ class InvFunction extends FunctionMember {
 }
 
 // ---------------------------------------------------------------------------
-// @layout's members
+// A layout block's words
 // ---------------------------------------------------------------------------
 
-/** What each layout written after `@layout.` does, `@layout.list { … }` (text is `@text`'s). */
+/** What each layout does, `@list { … }` (text is `@text`'s). */
 const LAYOUT_DESCRIPTIONS: Record<Exclude<LayoutStyle, typeof LAYOUT_STYLE.text>, string> = {
   list: 'The lines inside as a list: bulleted, or numbered as its brackets say, list(1), list(a), list(A), list(i) or list(I) '
     + '(indent further for a sub-list)',
   center: 'The lines inside, centered',
-  align: 'The equations inside lined up at their first =, one under another (with .multiline, each row at its own =)',
+  align: 'The equations inside lined up at their first =, one under another (@align.multiline: each row at its own =)',
   titlepage: 'A title page of prose: the first line is the title, bold and larger; each line after it centered, then a new page',
 }
 
-/** What `@layout.column` does. */
-const COLUMN_DESCRIPTION = 'The lines inside side by side in columns: a blank line starts the next, and each block inside is one; '
-  + 'column(n) for n a row (2 to 4), or the lines shared out evenly if there are no breaks'
+/** What `@columns` does. */
+const COLUMNS_DESCRIPTION = 'The lines inside side by side in columns: a blank line starts the next, and each block inside is one; '
+  + '@columns(n) for n a row (2 to 4), or the lines shared out evenly if there are no breaks'
 
-/** What each display setting does, `@layout.sci.multiline { … }`. */
+/** What each display setting does, `@sci.multiline { … }`. */
 const LAYOUT_MODIFIER_DESCRIPTIONS: Record<LayoutModifier, string> = {
   hidden: 'Work the lines inside out, but don’t show them (an error still shows)',
-  multiline: 'Each = of every line inside on its own row, each line’s rows lined up (not with each other: that’s .align)',
+  multiline: 'Each = of every line inside on its own row, each line’s rows lined up (not with each other: that’s @align)',
   sci: 'Results inside in scientific notation',
   dec: 'Results inside in plain decimal digits, no powers of ten',
 }
@@ -406,11 +427,9 @@ export const BUILTINS = new Namespace('', 'Built in', [
   new BlockMember(TITLED_BLOCK.scope, 'A block whose variables are its own, gone after its }: titled by what’s in its brackets, '
     + '@scope(## Kinematics) { } a subsection’s heading, @scope(Kinematics) { } a plain title, or untitled, @scope { }'),
   new BlockMember(TITLED_BLOCK.text, 'Prose, written as Markdown, nothing calculated: titled as @scope is, @text(Discussion) { }'),
-  new Namespace(NAMESPACE.layout, 'Blocks that arrange lines (list, center, titlepage, column) or set how they’re shown (hidden, multiline, sci, dec)', [
-    ...Object.entries(LAYOUT_DESCRIPTIONS).map(([style, description]) => new LayoutMember(style as LayoutStyle, description)),
-    new ArrangementMember(LAYOUT_ARRANGEMENT.column, COLUMN_DESCRIPTION),
-    ...LAYOUT_MODIFIER.words.map((modifier) => new ModifierMember(modifier, LAYOUT_MODIFIER_DESCRIPTIONS[modifier])),
-  ], { atLineStart: true, chained: true }),
+  ...Object.entries(LAYOUT_DESCRIPTIONS).map(([style, description]) => new LayoutMember(style as LayoutStyle, description)),
+  new ArrangementMember(LAYOUT_ARRANGEMENT.columns, COLUMNS_DESCRIPTION),
+  ...LAYOUT_MODIFIER.words.map((modifier) => new ModifierMember(modifier, LAYOUT_MODIFIER_DESCRIPTIONS[modifier])),
   new Namespace(NAMESPACE.steps, 'Blocks that choose the steps of working their lines show: @steps.not.sub { }, @steps.only.name.val { }', [
     ...Object.entries(STEPS_WORD_DESCRIPTIONS).map(([word, description]) => new StepsWordMember(word, description)),
   ], { atLineStart: true, chained: true }),

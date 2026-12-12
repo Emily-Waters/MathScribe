@@ -4,12 +4,12 @@
  * it's read: the Calculator, the blocks open around the line, the blank lines
  * before it, and the section numbers so far.
  */
-import { Calculator, filledValueTex, markupText, sheetModules, type CalcOptions, type EngineModule } from '../engine/index.ts'
+import { Calculator, filledValueTex, sheetModules, type CalcOptions, type EngineModule } from '../engine/index.ts'
 import type { VariableSummary } from '../sheet/values.ts'
 import { titleOrNone, titleSegments, type Segments } from '../sheet/segments.ts'
-import { BLOCK_CLOSE, CURLY_BRACKETS, EXACT_SETTING, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL, SUB_LIST_MARKER, closesBlock } from '../syntax.ts'
+import { BLOCK_CLOSE, EXACT_SETTING, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL, SUB_LIST_MARKER, closesBlock } from '../syntax.ts'
 import { BLOCK_KIND, type Block, type Display, type GroupBlock, type LayoutBlock } from '../sheet/blocks.ts'
-import { NODE_KIND, blockParts, encode, fillValues, isBlockKind, isToken, splitLines, statementNodeOf, statementOf, type SyntaxNode } from '../tree/index.ts'
+import { NODE_KIND, blockParts, encode, fillTokens, fillValues, isBlockKind, isToken, splitLines, statementNodeOf, statementOf, type SyntaxNode, type Token } from '../tree/index.ts'
 import { parseConstantDeclaration } from './lineSyntax.ts'
 import { Line, SHEET_CONTEXT, readsLines, type LineContext, type NodeReader, type TreeItem } from './reader.ts'
 import { lineReaders } from './readers.ts'
@@ -185,34 +185,50 @@ export class SheetReader {
   }
 
   /**
-   * Text with each `{{x}}` (a value node, as the tree reads text, in `$…$` too) as x's value at this point in the
-   * sheet, and the modules' notation (a formula, `{Na^+}`) as they draw it, in inline maths; and what's
-   * wrong with the first value that can't be worked out.
+   * Text (a table's cell) with each `{{x}}` (a value node, as the tree reads text, in `$…$` too) as x's value
+   * at this point in the sheet, in inline maths, and the modules' tokens (a citation, a formula, `{Na^+}`) as
+   * they draw them; and what's wrong with the first token, else the first value, that can't be filled in.
    */
   withValues(written: string): { text: string; error?: string } {
-    // What the sheet's modules fill in as this sheet has it first (a citation: EngineModule.fillText).
-    let text = written
-    let error: string | undefined
-    for (const m of this.modules) {
-      const own = m.fillText(text)
-      text = own.text
-      error ??= own.error
-    }
-    // (Both a value, `{{x}}`, and a module's notation start with a curly bracket: without one, there's nothing more to fill.)
-    if (!text.includes(CURLY_BRACKETS.open)) return { text, error }
-    const filled = fillValues(text, (source, whole, inMaths) => {
-      const v = this.calc.inlineValue(source, this.context.steps)
-      if (v.tex !== undefined) return filledValueTex(v.tex, inMaths)
-      error ??= `${whole}: ${v.error}`
-      return whole
+    const wrong = new TextErrors()
+    const text = fillTokens(written, (t) => this.tokenText(t, wrong))
+    const filled = fillValues(text, (source, typed, inMaths) => {
+      const tex = this.valueTex(source, typed, wrong)
+      return tex === undefined ? typed : filledValueTex(tex, inMaths)
     })
-    return { text: markupText(filled), error }
+    return { text: filled, error: wrong.first }
   }
 
-  /** A block's text or title as it's drawn (its segments), with its values filled in (withValues), and what's wrong with the first that can't be. */
+  /**
+   * A block's text or title as it's drawn, its segments made from its nodes: a value its value's maths here
+   * (in inline maths, a group in it), a module's token as the module draws it; and what's wrong with the first
+   * token, else the first value, that can't be (which stays as typed).
+   */
   drawnWithValues(written: string): { text: Segments; error?: string } {
-    const { text, error } = this.withValues(written)
-    return { text: titleSegments(text), error }
+    const wrong = new TextErrors()
+    const text = titleSegments(written, {
+      value: (source, typed) => this.valueTex(source, typed, wrong),
+      token: (t) => this.tokenText(t, wrong),
+    })
+    return { text, error: wrong.first }
+  }
+
+  /** What the sheet's modules draw in place of a token of theirs in its text (EngineModule.fillTextToken); none if it's no module's. */
+  private tokenText(token: Token, wrong: TextErrors): string | undefined {
+    for (const m of this.modules) {
+      const own = m.fillTextToken(token.t, token.text)
+      if (!own) continue
+      if (own.error) wrong.token(own.error)
+      return own.text
+    }
+    return undefined
+  }
+
+  /** A value in text, `{{x}}`, as LaTeX at this point in the sheet; none if it can't be worked out. */
+  private valueTex(source: string, typed: string, wrong: TextErrors): string | undefined {
+    const v = this.calc.inlineValue(source, this.context.steps)
+    if (v.tex === undefined) wrong.value(`${typed}: ${v.error}`)
+    return v.tex
   }
 
   /** A block's title as it's drawn, none if it has none (drawnWithValues). */
@@ -315,3 +331,22 @@ const lastLine = (b: Block): number => ('endLine' in b && b.endLine) || b.line
 
 /** Whether a layout block is a list (bulleted or numbered), whose items can have sub-lists. */
 const isList = (b: LayoutBlock) => b.style === LAYOUT_STYLE.list
+
+/** What's wrong in some text: the first token a module can't fill in, else the first value that can't be worked out. */
+class TextErrors {
+  private tokenError: string | undefined
+  private valueError: string | undefined
+
+  token(error: string): void {
+    this.tokenError ??= error
+  }
+
+  value(error: string): void {
+    this.valueError ??= error
+  }
+
+  get first(): string | undefined {
+    return this.tokenError ?? this.valueError
+  }
+}
+

@@ -524,7 +524,7 @@ export abstract class EngineModule {
     return undefined
   }
 
-  /** Text in a display name with this module's notation as inline maths, `$…$` (`{Na^+}` as chemistry). */
+  /** Text in a display name or a text value with this module's notation as inline maths, `$…$` (`{Na^+}` as chemistry); a sheet's own text is filled token by token (fillTextToken). */
   markupText(text: string): string {
     return text
   }
@@ -624,14 +624,15 @@ export abstract class EngineModule {
   endLine(): void {}
 
   /**
-   * Its notation in a sheet's text (prose, a heading, a table's cell) filled in
-   * as this sheet has it, outside `$…$` maths, before the text's values are
-   * (a citation, `@cite[1]`, as `(Smith, 2020)`, from the sheet's references
-   * wherever they're written); and what's wrong with the first it can't fill,
-   * which is left as typed.
+   * A token of its own in a sheet's text (prose, a heading, a title, a table's
+   * cell), of a `kind` its text rules read, as this sheet has it: text to draw
+   * in its place, read as the sheet's text is (a citation, `@cite[1]`, as
+   * `(Smith, 2020)`, from the sheet's references wherever they're written; a
+   * formula, `{Na^+}`, as inline maths), and what's wrong if it can't be
+   * (the text then the token as typed). Undefined: not its kind.
    */
-  fillText(text: string): { text: string; error?: string } {
-    return { text }
+  fillTextToken(_kind: string, _typed: string): { text: string; error?: string } | undefined {
+    return undefined
   }
 
   /**

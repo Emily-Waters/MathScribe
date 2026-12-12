@@ -11,11 +11,11 @@ import {
 
 import { CHEM_WRITERS } from './writers.ts'
 
-import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, isSpeciesUnit, readableSpecies, setSpeciesNames, showSpeciesOnLine, speciesOf, speciesTex, usesFormulas, withFormulas } from './chemistry.ts'
+import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, isSpeciesUnit, readableSpecies, setSpeciesNames, showSpeciesOnLine, speciesOf, speciesTex, usesFormulas, withFormulas, formulaText } from './chemistry.ts'
 import { SPECIES_RATIO_UNIT, isOneMole, isSpeciesCount, speciesOfConstant, speciesProblem, withSpecies, withoutSpecies, withoutSpeciesUnits } from './species.ts'
 import { chemNamespace } from './namespace.ts'
 import { isElement } from './elements.ts'
-import { CHEM_GRAMMAR, CHEM_ID } from './grammar.ts'
+import { CHEM_GRAMMAR, CHEM_ID, CHEM_TOKEN } from './grammar.ts'
 import { ReactionForm } from './reaction.ts'
 import { SpeciesAdoption } from './adopt.ts'
 import { SubstanceForm, Substances } from './substance.ts'
@@ -119,6 +119,11 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
 
   override markupText(text: string): string {
     return withFormulas(text)
+  }
+
+  /** A formula in a sheet's text, `{Na^+}`, as inline maths (or a species' name as the word). */
+  override fillTextToken(kind: string, typed: string): { text: string } | undefined {
+    return kind === CHEM_TOKEN.formula ? { text: formulaText(typed) } : undefined
   }
 
   /** Formulas, `\ce{…}`, need mhchem. */

@@ -218,8 +218,9 @@ export function splitInlineMath(text: string): MathsPiece[] {
 /** Whether a part is inline maths. */
 const isMaths = (p: Part): p is SyntaxNode => !isToken(p) && p.kind === NODE_KIND.maths
 
-/** Inline maths's LaTeX as typed, between its dollars (its values as typed in it). */
-export const mathsTex = (maths: SyntaxNode): string => maths.parts.slice(1, -1).map(partText).join('')
+/** Inline maths's LaTeX as typed, between its dollars: its values as typed in it, or as `value` makes them. */
+export const mathsTex = (maths: SyntaxNode, value: (node: SyntaxNode) => string = partText): string =>
+  maths.parts.slice(1, -1).map((p) => (!isToken(p) && p.kind === NODE_KIND.value ? value(p) : partText(p))).join('')
 
 /** Text with `fix` made to each part outside its inline maths (the maths left as it is), as splitInlineMath reads it. */
 export const outsideMaths = (text: string, fix: (part: string) => string): string =>
@@ -232,7 +233,12 @@ export const outsideMaths = (text: string, fix: (part: string) => string): strin
  * a value, a subscript's braces or an address.
  */
 export function fillTextTokens(text: string, kind: string, fill: (typed: string) => string): string {
-  return textParts(text).map((p) => (isToken(p) && p.t === kind ? fill(p.text) : partText(p))).join('')
+  return fillTokens(text, (t) => (t.t === kind ? fill(t.text) : undefined))
+}
+
+/** Text with each token in it as `fill` makes it, if it makes it (a module's, of any kind: see fillTextTokens); the rest as it is. */
+export function fillTokens(text: string, fill: (token: Token) => string | undefined): string {
+  return textParts(text).map((p) => (isToken(p) ? fill(p) ?? p.text : partText(p))).join('')
 }
 
 /**
@@ -252,7 +258,7 @@ export function fillValues(text: string, fill: (source: string, typed: string, i
 }
 
 /** A value node's expression as typed: what's between its braces. */
-const valueSource = (value: SyntaxNode) => value.parts.slice(1, -1).map(partText).join('')
+export const valueSource = (value: SyntaxNode) => value.parts.slice(1, -1).map(partText).join('')
 
 /** A piece of words: a subscript (as typed after its `_`, without braces), or the text between. */
 export interface WordPiece {

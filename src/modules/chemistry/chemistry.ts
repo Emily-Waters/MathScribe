@@ -55,14 +55,16 @@ export function isNameFormula(subscript: string): boolean {
  * member, goes on the whole formula: LaTeX won't take one straight after the
  * subscript a formula can end in.)
  */
-export const withFormulas = (text: string) =>
-  fillTextTokens(text, CHEM_TOKEN.formula, (typed) => {
-    const inside = typed.slice(SPECIES_BRACES.open.length, -SPECIES_BRACES.close.length)
-    // A species' name on its own is shown as its declaration (or the line) says: as the word, or its formula.
-    const named = activeSpeciesNames?.named(inside.trim())
-    if (named && (lineSpeciesDisplay ?? named.display) === SPECIES_DISPLAY.name) return named.name
-    return `$${TEX_GROUP.open}${formulaTex(activeSpeciesNames?.expandFormula(inside) ?? inside)}${TEX_GROUP.close}$`
-  })
+export const withFormulas = (text: string) => fillTextTokens(text, CHEM_TOKEN.formula, formulaText)
+
+/** A formula in text, `{Na^+}`, as text to draw: inline maths (see withFormulas), or a species' name shown as the word. */
+export function formulaText(typed: string): string {
+  const inside = typed.slice(SPECIES_BRACES.open.length, -SPECIES_BRACES.close.length)
+  // A species' name on its own is shown as its declaration (or the line) says: as the word, or its formula.
+  const named = activeSpeciesNames?.named(inside.trim())
+  if (named && (lineSpeciesDisplay ?? named.display) === SPECIES_DISPLAY.name) return named.name
+  return `$${TEX_GROUP.open}${formulaTex(activeSpeciesNames?.expandFormula(inside) ?? inside)}${TEX_GROUP.close}$`
+}
 
 /** Whether LaTeX uses a formula (so a LaTeX document needs mhchem). */
 export const usesFormulas = (tex: string) => tex.includes(`${CE_COMMAND}${TEX_GROUP.open}`)

@@ -39,7 +39,7 @@ export {
   type DerivedVariable, type DisplayName, type InstallableModule, type LineInProgress, type LineStage, type ModuleBlockKind, type ModuleClass, type FormLine, type LookSetting, type ModuleGrammar, type ModuleHost, type PreparedLine, type SettingPlace,
   type TupleLook, type TupleLooks, type FigurePicture, type FunctionBodyRewrite, type ModuleFigureKind, type RowFunction,
 } from './engine/core/module.ts'
-// (markupText: text with every module's notation in it as inline maths, as a sheet's text and titles have it: `{KCl}` a formula.)
+// (markupText: text not from a sheet's line, a display name's or a text value's, with every module's notation in it as inline maths: `{KCl}` a formula. A sheet's own text asks for each token: EngineModule.fillTextToken.)
 export { markupText } from './engine/core/module.ts'
 
 // The sheet's language: its words and patterns, and what's built in under `@`.

@@ -513,19 +513,19 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       - 4c. Values by context (principle 7), in parts (4c-i, filling values
         in text from the tree's value nodes, 4c-ii, values in inline maths
         and in labels in quotes, 4c-iii, the editor's value being typed
-        from the tree, and 4c-iv-a, blocks carrying their text and titles as
-        segments, are done: see `CHANGELOG.md`):
-        - 4c-iv-b. The segments made from the statement's nodes, not from the
-          filled string (a value node its value's maths; a module's token,
-          a citation or a formula, as the module draws it, through a hook in
-          place of `fillText` and `markupText` on a sheet's text), so
-          `withValues` goes for text and titles. Run side by side over the
-          corpus first.
+        from the tree, 4c-iv-a, blocks carrying their text and titles as
+        segments, and 4c-iv-b, the segments made from the text's nodes, are
+        done: see `CHANGELOG.md`):
         - 4c-iv-c. Notes carried as segments too (a calculation's, a block's,
           a card's entries', a trace line's, a module's block's), so the
           outputs draw every sheet's text from segments (`titleSegments` on a
           string stays only for text not from a sheet's line, 4b-iv-c: a
-          card's title, a reference's entry, a table's cells).
+          card's title, a reference's entry, a table's cells). Then
+          `EngineModule.markupText` (a module's notation in a display name or
+          a text value, chemistry's alone) goes for `fillTextToken`, which a
+          sheet's text asks: one way for a module to fill its tokens in text,
+          wherever the text is from (a citation in a label then cited too:
+          decide whether it should be).
       - 4d. The editor's hovers and suggestions from the token under the
         pointer, read from the whole line's tree, not by patterns on the text
         before it (`BUILTIN_BEFORE`, `UNIT_PLACE`, a namespace before a dot,

@@ -7,7 +7,7 @@
  * Output pane's place to edit it (editor.tsx).
  */
 import {
-  BlockMember, EngineModule, fillTextTokens, type Extension, type Member, type ModuleBlockKind, type ModuleGrammar, type NodeReader, type PlacedTopic,
+  BlockMember, EngineModule, type Extension, type Member, type ModuleBlockKind, type ModuleGrammar, type NodeReader, type PlacedTopic,
   type ReadsLines,
 } from '../../lib/plugin.ts'
 import { REFERENCES_TYPE, ReferencesConstruct } from './block.ts'
@@ -15,7 +15,7 @@ import { REFERENCES_GRAMMAR, REFERENCES_ID, REFERENCES_TOKEN } from './grammar.t
 import { REFERENCES_TOPICS } from './language.ts'
 import { referencesMenu } from './menu.ts'
 import { ReferencesReader, SheetReferences } from './reader.ts'
-import { CITATION, CITE_NAME, REFERENCES_BLOCK, citedOf } from './syntax.ts'
+import { CITATION, REFERENCES_BLOCK, citedOf } from './syntax.ts'
 import { ReferencesView } from './view.tsx'
 
 /** The references module's kinds of block (one object, as blockKinds asks). */
@@ -35,16 +35,10 @@ export class ReferencesModule extends EngineModule implements ReadsLines {
   }
 
   /** A citation in text, `@cite[1]`, as the sheet's style cites it: `(Smith, 2020)`. */
-  override fillText(text: string): { text: string; error?: string } {
-    if (!text.includes(CITE_NAME)) return { text }
-    let error: string | undefined
-    const filled = fillTextTokens(text, REFERENCES_TOKEN.citation, (whole) => {
-      const cites = this.references.cite(citedOf(CITATION.exec(whole)!.groups!.cited))
-      if ('text' in cites) return cites.text
-      error ??= `${whole}: ${cites.error}`
-      return whole
-    })
-    return { text: filled, error }
+  override fillTextToken(kind: string, typed: string): { text: string; error?: string } | undefined {
+    if (kind !== REFERENCES_TOKEN.citation) return undefined
+    const cites = this.references.cite(citedOf(CITATION.exec(typed)!.groups!.cited))
+    return 'text' in cites ? cites : { text: typed, error: `${typed}: ${cites.error}` }
   }
 
   /** Its topics of the language tree: what's said about its features, with examples the tests check (language.ts). */

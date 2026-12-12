@@ -241,6 +241,29 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **4c-iv-b. Segments made from the text's nodes** (2026-12-12, from
+      `TOKENS.md`, step 4c-iv): The segments made from the statement's
+      nodes, not from the filled string (a value node its value's maths; a
+      module's token, a citation or a formula, as the module draws it,
+      through a hook in place of `fillText` and `markupText` on a sheet's
+      text), so `withValues` goes for text and titles. Run side by side over
+      the corpus first.
+
+  Resolved: `titleSegments` takes what's filled in (`TextFills`): a value node
+  is a maths segment of its value's LaTeX (in inline maths, a group in it,
+  `mathsTex` filling it), and a module's token is what the module draws in its
+  place, read as text in the token's emphasis. A module answers for its tokens
+  with `EngineModule.fillTextToken(kind, typed)` (references, a citation;
+  chemistry, a formula, `formulaText`), in place of `fillText` on the whole
+  text, which goes. `SheetReader.drawnWithValues` makes a block's text and
+  title so, never filling a string; `withValues` stays for a table's cells
+  (strings still), filling tokens then values by the same answers
+  (`fillTokens`). What's wrong is the first token, else the first value, as
+  before. Side by side (each block's segments and error made both ways, over
+  the corpus, the visual sheets, sheets of edge cases and the whole suite):
+  the same, 385 texts in 232 sheets; outputs unchanged, byte for byte.
+  `markupText` stays for text not from a sheet's line (4c-iv-c).
+
 - [x] **4c-iv-a. Blocks carry their text and titles as segments**
       (2026-12-12, from `TOKENS.md`, step 4c-iv): Blocks carry segments to
       the outputs, so `Title`, LaTeX and Word draw them and read no text

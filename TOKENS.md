@@ -559,10 +559,9 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         typesetting where it's asked, so `beginLine`, `useLineSettings` and
         `endLine` go, with the globals they set (`setSpeciesNames`,
         `showSpeciesOnLine` in chemistry/module.ts). In parts (6d-i, a call's
-        LaTeX by its function, is done: see `CHANGELOG.md`):
-        - 6d-ii. Names and units: a subscript's and a member's LaTeX
-          (`subscriptTex`, `nameSubscriptTex`, `memberTex`) and label units
-          (`isLabelUnit`, `labelUnitTex`) asked of the part they're about.
+        LaTeX by its function, and 6d-ii, a value given by the part that makes
+        it, are done: see `CHANGELOG.md`; a name's subscript and member, and
+        label units, wait for step 8, which reads them as nodes):
         - 6d-iii. Chemistry's state for a line handed to it where it's asked:
           `beginLine`, `useLineSettings`, `endLine` and the globals go.
         - 6d-iv. The rest (values, messages, the working, tuples), each moved
@@ -594,7 +593,10 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         meaning: the nine `parse…Name` functions go.
 - [ ] `[low]` **8. One reader per small language.** Names (base, subscript,
       Greek), numbers (digits, decimals, exponent, for sig figs), units, and
-      chemistry's formula node. The unit regexes in `tex.ts` and chemistry's
+      chemistry's formula node. A name's subscript and member, and a label
+      unit, are then asked of their node's kind, not as text (from 6d:
+      `subscriptTex`, `nameSubscriptTex`, `memberTex`, `isLabelUnit`,
+      `labelUnitTex`, which the engine asks with text till then). The unit regexes in `tex.ts` and chemistry's
       formula regexes go. Units are read from parts, never from the maths
       library's text (`kg*m/s^2`, `(J)/(mol K)`, `mol*molEDTA`), so a change of
       library touches only the adapter:

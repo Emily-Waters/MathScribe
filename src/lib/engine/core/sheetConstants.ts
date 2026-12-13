@@ -7,7 +7,7 @@
  */
 import { convert, formatValue, isQuantity, quantity } from '../../maths/library/index.ts'
 import { MAX_DIGITS, countSigFigs } from '../../maths/sigfigs.ts'
-import { DEFAULT_CONSTANT_SIG_FIGS, isNamespaceConstant, suggestConstant, type BuiltinConstant, type NamespaceConstant } from '../../constants.ts'
+import { DEFAULT_CONSTANT_SIG_FIGS, isNamespaceConstant, suggestConstant, type BuiltinConstant } from '../../constants.ts'
 import { builtinConstant, builtinConstantKeys } from '../../builtins.ts'
 import { CONSTANTS_BLOCK, EXACT_SETTING, MEMBER_DOT, SETTING_MARK, SIGIL, VALUE_THEN_UNIT, type Precision } from '../../syntax.ts'
 import { constantKey, constantRefName, typedConstant } from '../../sheet/names.ts'
@@ -19,10 +19,11 @@ import type { CustomConstant } from './functions.ts'
 import type { InScope } from './scope.ts'
 
 /** What the constants need of the Calculator they're the sheet's of. */
-export interface ConstantsHost extends Pick<InScope, 'store'> {
-  /** A built-in constant's value as the modules give it (a species' molar mass, with its species). */
-  constantValue(value: unknown, builtin: BuiltinConstant | NamespaceConstant | undefined): unknown
-}
+export type ConstantsHost = Pick<InScope, 'store'>
+
+/** A built-in constant's value once rounded, as its namespace gives it (NamespaceConstant.given). */
+const givenValue = (value: unknown, builtin: BuiltinConstant | undefined) =>
+  builtin && isNamespaceConstant(builtin) && builtin.given ? builtin.given(value) : value
 
 /** A number or quantity rounded to `digits` sig figs, in its own display unit. */
 export function roundTo(value: unknown, digits: number): unknown {
@@ -114,8 +115,8 @@ export class SheetConstants {
       // measurement has, so it never limits a result.
       const allDigits = custom ? custom.sf : writtenSf ?? countSigFigs(String(builtin!.value))
       this.host.store(hidden, {
-        // (A built-in constant of a species, @chem.mm.Na, is given it once rounded.)
-        value: this.host.constantValue(exact ? full : roundTo(full, digits), builtin),
+        // (A namespace's constant is given what it says once rounded: @chem.mm.Na its species.)
+        value: givenValue(exact ? full : roundTo(full, digits), builtin),
         sf: exact ? allDigits : digits,
         contributions: custom?.contributions,
         uncSf: custom?.uncSf,

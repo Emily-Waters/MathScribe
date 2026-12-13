@@ -132,7 +132,7 @@ export class ReactionForm extends LineForm {
   }
 
   /** A reaction in text, `{{r}}`: its equation, as written (an overall one, as it adds up). */
-  inlineTex(name: string, host: ModuleHost): string | undefined {
+  override inlineTex(name: string, host: ModuleHost): string | undefined {
     const known = this.known(name, host)
     return known && formulaTex(known.written)
   }

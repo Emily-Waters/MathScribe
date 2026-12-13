@@ -241,6 +241,21 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **6d-ii. A value given by the part that makes it** (2026-12-12, from
+      `TOKENS.md`, step 6d): `EngineModule`'s remaining hooks moved onto the
+      part they're about (`constantValue`, …).
+
+  Resolved: a namespace's constant says what its value is given once rounded
+  (`NamespaceConstant.given`: `@chem.mm.Na`, its species), in place of the
+  core's `species` field and `EngineModule.constantValue`; a name in text,
+  `{{r}}`, is shown as the line form that made it says (`LineForm.inlineTex`:
+  a reaction, a substance; `moduleInlineTex`), in place of
+  `EngineModule.inlineNameTex`. (`firstAnswer` asks a module's parts too.)
+  The hooks a name's subscript and member, and label units, are asked with
+  (`subscriptTex`, `nameSubscriptTex`, `memberTex`, `isLabelUnit`,
+  `labelUnitTex`) are asked with text, which no part is about yet: they move
+  in step 8, which reads names and units as nodes. Outputs unchanged.
+
 - [x] **6d-i. A call's LaTeX by its function** (2026-12-12, from
       `TOKENS.md`, step 6d): `EngineModule`'s remaining hooks moved onto the
       part they're about (`functionTex`, …).

@@ -30,7 +30,7 @@ import type { CsvColumn } from '../../data/csv.ts'
 
 import { isTuple } from './math.ts'
 import {
-  EngineModule, LINE_STAGE, LINE_STAGES, LineStep, firstAnswer, moduleLineSteps, inDependencyOrder, installModule, moduleExplainedMessage, moduleReadableMessage, withModuleTokens,
+  EngineModule, LINE_STAGE, LINE_STAGES, LineStep, firstAnswer, moduleLineSteps, inDependencyOrder, installModule, moduleExplainedMessage, moduleInlineTex, moduleReadableMessage, withModuleTokens,
   type DerivedVariable, type DisplayName, type LineInProgress, type LineStage, type LookSetting, type ModuleHost, type TupleLook,
 } from './module.ts'
 import { strayLineFormCall } from './builtinCalls.ts'
@@ -139,10 +139,7 @@ export class Calculator {
   private traceDepth = 0
   private nextSource = 0
   /** The sheet's constants: its own, the precision and unit it gives any, and writing `@name`s out (sheetConstants.ts). */
-  private readonly constants = new SheetConstants({
-    ...this.inScope,
-    constantValue: (value, builtin) => this.modules.reduce((v, m) => m.constantValue(v, builtin), value),
-  })
+  private readonly constants = new SheetConstants(this.inScope)
   /** Counting a result's significant figures (sigFigs.ts). */
   private readonly sigFigs = new SigFigs({
     valueOf: (node) => evaluate(node, this.scope),
@@ -428,7 +425,7 @@ export class Calculator {
     if (inline?.chain) return this.inlineSteps(inline.inner, stepsOf([...steps, inline.chain], this.sheetSteps))
     const text = expandDots(this.rewriteLine(source.trim()))
     // (A name a module shows itself, a reaction's: modules are asked first.)
-    const own = IS_NAME.test(text) ? firstAnswer(this.modules, (m) => m.inlineNameTex(text, this.host)) : undefined
+    const own = IS_NAME.test(text) ? moduleInlineTex(this.modules, text, this.host) : undefined
     if (own !== undefined) return { tex: own }
     const settings = NAME_THEN_SETTINGS.exec(text)
     // A name on its own is read as a line of its own, so it shows as the variable

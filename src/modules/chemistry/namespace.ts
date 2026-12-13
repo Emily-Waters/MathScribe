@@ -10,8 +10,9 @@
  *   └─ species     the block naming species, @chem.species { … }
  */
 import {
-  BlockMember, ConstantMember, type Expansion, FunctionMember, LineFormMember, type MadeByCall, type MadeMember, Namespace, SIGIL, symbolTex,
+  BlockMember, ConstantMember, type Expansion, FunctionMember, LineFormMember, type MadeByCall, type MadeMember, Namespace, SIGIL, symbolTex, type Value,
 } from '../../lib/plugin.ts'
+import { withSpecies } from './species.ts'
 import { ANY_SPECIES_FUNCTION, CHEM_FUNCTION, CHEM_NAMESPACE, SPECIES_BLOCK, SPECIES_BRACES, STOICHIOMETRIC_COEFFICIENT } from './syntax.ts'
 import { ELEMENTS, MOLAR_MASS_UNIT, elementDescription, type ElementSymbol } from './elements.ts'
 import { type SpeciesNames, formulaTex, parseFormula, parseReaction, reactionMemberName, splitCoefficient } from './chemistry.ts'
@@ -140,7 +141,7 @@ const elementMembers = () => (Object.keys(ELEMENTS) as ElementSymbol[]).map((sym
   unit: MOLAR_MASS_UNIT,
   tex: `M_{${formulaTex(symbol)}}`,
   description: elementDescription(symbol),
-  species: symbol,
+  given: (value) => withSpecies(value as Value, symbol),
 }))
 
 /** What to write instead of `@chem.mm`, which is the module's own. */

@@ -1,7 +1,7 @@
 /** Species in units: giving a value its species, taking them off, and the strict rules. */
 import {
-  BASE_DIMENSION, type BuiltinConstant, type CallExpr, declareUnit, type Expr, isConstant, isNamespaceConstant, isQuantity,
-  isUnitCall, magnitude, mapValues, multiply, type NamespaceConstant, parse, quantity, type Quantity, sameDimension, source, transform,
+  BASE_DIMENSION, type CallExpr, declareUnit, type Expr, isConstant, isQuantity,
+  isUnitCall, magnitude, mapValues, multiply, parse, quantity, type Quantity, sameDimension, source, transform,
   UNIT, type UnitPart, unitCallText, unitParts, unitText, type Value, valuesOf, dimensionPower, isValueMatrix, NOT_JUST_DIGITS,
 } from '../../lib/plugin.ts'
 import { SPECIES_KINDS, SpeciesError, isSpeciesUnit, speciesOf, speciesPowers, speciesUnit, type SpeciesKind } from './chemistry.ts'
@@ -54,10 +54,6 @@ export function withSpecies(x: Value, formula: string): Value {
   }
   return multiply(x, quantity(1, speciesUnits(x, formula)))
 }
-
-/** A built-in constant's value, given its species if it's of one (@chem.mm.Na: a molar mass of Na). */
-export const speciesOfConstant = (value: unknown, constant: BuiltinConstant | NamespaceConstant | undefined): unknown =>
-  constant && isNamespaceConstant(constant) && constant.species ? withSpecies(value as Value, constant.species) : value
 
 /** An expression with the species taken out of its units, for showing it without them: unit("g massofa") → unit("g"). */
 export function withoutSpeciesUnits(node: Expr): Expr {

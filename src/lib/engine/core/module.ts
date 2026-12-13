@@ -22,7 +22,6 @@ import { KindExtension, type KindAnswers, type KindPart, type NodeKind, type Tok
 import type { Part, Token } from '../../tree/nodes.ts'
 import type { TargetSetting } from '../../tree/shapes.ts'
 import { fillTokens } from '../../tree/text.ts'
-import type { BuiltinConstant, NamespaceConstant } from '../../constants.ts'
 import type { Contributions } from '../../sheet/values.ts'
 import type { PlacedTopic } from '../../language/tree.ts'
 import type { Notation, Precision } from '../../syntax.ts'
@@ -235,6 +234,15 @@ export abstract class LineForm extends LineStep {
 
   /** The line worked out, if it's this form's; undefined if it isn't. */
   abstract evaluate(line: FormLine, host: ModuleHost): LineResult | undefined
+
+  /**
+   * A name in text, `{{r}}`, as this form shows it: a name it made that has
+   * members but no value of its own (a reaction, shown as its equation).
+   * Undefined leaves it to be worked out as any value.
+   */
+  inlineTex(_name: string, _host: ModuleHost): string | undefined {
+    return undefined
+  }
 
   /** As a step: offered the line as it stands; a form whose name is a namespace defines what it says, nothing if it says nothing. */
   run(line: LineInProgress, host: ModuleHost): LineResult | undefined {
@@ -712,15 +720,6 @@ export abstract class EngineModule {
   /** After a line is worked out, whatever happened. */
   endLine(): void {}
 
-  /**
-   * A name in text, `{{r}}`, as this module shows it: a name its line form made
-   * that has members but no value of its own (a reaction, shown as its
-   * equation). Undefined leaves it to be worked out as any value.
-   */
-  inlineNameTex(_name: string, _host: ModuleHost): string | undefined {
-    return undefined
-  }
-
   // -------------------------------------------------------------------------
   // Values: counted, given, checked and written
   // -------------------------------------------------------------------------
@@ -728,11 +727,6 @@ export abstract class EngineModule {
   /** Whether a number times a unit, as typed, is an exact count (no sig-fig limit). */
   isExactCount(_number: Expr, _unit: Expr, _literals: Map<number, string>): boolean {
     return false
-  }
-
-  /** A built-in constant's value as this module gives it (a molar mass given its species). */
-  constantValue(value: unknown, _constant: BuiltinConstant | NamespaceConstant | undefined): unknown {
-    return value
   }
 
   /** What's wrong with a line's value, by this module's rules, if anything. */
@@ -855,10 +849,10 @@ const shared = (): EngineModule[] => [...installed.values()]
 
 /**
  * The first module's answer to a hook that a module may answer or leave
- * (returning undefined): undefined if none answers. The modules are asked in
- * order, each only if those before it left it.
+ * (returning undefined): undefined if none answers. The modules (or a module's
+ * parts) are asked in order, each only if those before it left it.
  */
-export function firstAnswer<T>(modules: readonly EngineModule[], ask: (m: EngineModule) => T | undefined): T | undefined {
+export function firstAnswer<T, M = EngineModule>(modules: readonly M[], ask: (m: M) => T | undefined): T | undefined {
   for (const m of modules) {
     const answer = ask(m)
     if (answer !== undefined) return answer
@@ -918,6 +912,7 @@ interface PartIndex {
   readonly members: readonly Member[]
   /** Its steps of a line's pipeline: its forms, then its other steps. */
   readonly steps: readonly LineStep[]
+  readonly forms: readonly LineForm[]
 }
 
 /** Each module's parts, listed once: a sheet's modules keep their own (a sheet's references, cited from its text). */
@@ -956,7 +951,7 @@ function partIndex(module: EngineModule): PartIndex {
       else own.set(part.kind, part)
     }
   }
-  const index = { parts, own, extensions, blocks, figures, units, functions, calls, settings, topics, members, steps: [...forms, ...otherSteps] }
+  const index = { parts, own, extensions, blocks, figures, units, functions, calls, settings, topics, members, steps: [...forms, ...otherSteps], forms }
   partIndexes.set(module, index)
   return index
 }
@@ -986,6 +981,10 @@ export function kindAnswer<T>(
   }
   return extensions.reduceRight((next: () => T, extension) => () => ask(extension, next), owned)()
 }
+
+/** A name in text, `{{r}}`, as the line form of `modules` that made it shows it (LineForm.inlineTex); undefined if none does. */
+export const moduleInlineTex = (modules: readonly EngineModule[], name: string, host: ModuleHost) =>
+  firstAnswer(modules, (m) => firstAnswer(partIndex(m).forms, (form) => form.inlineTex(name, host)))
 
 export const isUnwrittenFunction = (name: string) => shared().some((m) => partIndex(m).calls.get(name)?.unwritten)
 

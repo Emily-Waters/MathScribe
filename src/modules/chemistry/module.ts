@@ -5,13 +5,13 @@
  * meets it, through EngineModule's hooks.
  */
 import {
-  type BuiltinConstant, type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isOp, isSymbol, isUnitCall, OP,  type ModulePart,
-  type ModuleHost, type NamespaceConstant, type NodeReader, type ReadsLines, unwrap,
+  type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isOp, isSymbol, isUnitCall, OP,  type ModulePart,
+  type NodeReader, type ReadsLines, unwrap,
 } from '../../lib/plugin.ts'
 
 
 import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, isSpeciesUnit, readableSpecies, setSpeciesNames, showSpeciesOnLine, speciesOf, speciesTex, usesFormulas } from './chemistry.ts'
-import { SPECIES_RATIO_UNIT, isOneMole, isSpeciesCount, speciesOfConstant, speciesProblem, withSpecies, withoutSpecies, withoutSpeciesUnits } from './species.ts'
+import { SPECIES_RATIO_UNIT, isOneMole, isSpeciesCount, speciesProblem, withSpecies, withoutSpecies, withoutSpeciesUnits } from './species.ts'
 import { chemNamespace } from './namespace.ts'
 import { isElement } from './elements.ts'
 import { CHEM_ID } from './grammar.ts'
@@ -161,19 +161,9 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
     showSpeciesOnLine(undefined)
   }
 
-  /** A reaction in text, `{{r}}`, is its equation; a substance, `{{alum}}`, its formula. */
-  override inlineNameTex(name: string, host: ModuleHost): string | undefined {
-    return this.reactions.inlineTex(name, host) ?? this.substances.inlineTex(name, host)
-  }
-
   /** `1 mol` (per one mole, as in a molar mass), and a whole number of a species (`2 mol {H2O}`, a coefficient) are exact. */
   override isExactCount(number: Expr, unit: Expr, literals: Map<number, string>): boolean {
     return isSpeciesCount(number, unit, literals) || isOneMole(number, unit, literals)
-  }
-
-  /** A built-in constant of a species (@chem.mm.Na) is given it once rounded. */
-  override constantValue(value: unknown, constant: BuiltinConstant | NamespaceConstant | undefined): unknown {
-    return speciesOfConstant(value, constant)
   }
 
   /** A value with species follows their rules, whatever it was worked out from. */

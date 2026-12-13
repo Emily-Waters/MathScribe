@@ -207,6 +207,11 @@ export class SubstanceForm extends LineForm {
     this.substances = substances
   }
 
+  /** A substance in text, `{{alum}}`: its formula. */
+  override inlineTex(name: string, host: ModuleHost): string | undefined {
+    return this.substances.inlineTex(name, host)
+  }
+
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
     // (Its parts read only for a line with a substance's call, or a member, in it at all.)
     if (!line.text.includes(MEMBER_DOT)) return undefined

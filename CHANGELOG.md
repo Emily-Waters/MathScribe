@@ -241,6 +241,20 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **6c-ii. Kinds of block and figure as parts** (2026-12-12, from
+      `TOKENS.md`, step 6c): the other kinds of part as classes:
+      `BlockKind`, `FigureKind`.
+
+  Resolved: a module's kind of block is a `BlockKind` (its `type`, construct,
+  view and caption) and its kind of figure a `FigureKind` (its `type`, view,
+  LaTeX, preamble and picture), listed in its `parts()` with its kinds of
+  token and node; `moduleBlockKind` and `moduleFigureKind` find them by type
+  among the installed modules' parts. `EngineModule.blockKinds()` and
+  `figureKinds()`, with `ModuleBlockKind` and `ModuleFigureKind`, go: the
+  series' table and plot, the references' list and the plugin test's orbit
+  are parts. Outputs unchanged (the golden tests; the showcase compiles to
+  LaTeX and Word).
+
 - [x] **6c-i. Kinds of line and contexts as parts** (2026-12-12, from
       `TOKENS.md`, step 6c): the other kinds of part as classes: `LineKind`
       (`syntaxes`, `contexts`).

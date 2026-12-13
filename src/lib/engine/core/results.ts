@@ -183,7 +183,7 @@ export interface CalcResult {
   /**
    * A drawing a module makes of the line, shown above its equation: a `@plot(…)`
    * line's plot (its `tex` is then the fits' equations, if any). Its kind is the
-   * module's (EngineModule.figureKinds).
+   * module's (a FigureKind).
    */
   figure?: ResultBlock
   /**
@@ -210,7 +210,7 @@ export interface LineValue {
   readonly approx: boolean
 }
 
-/** A block of a module's own kind a line is shown as (CalcResult.block): its kind (EngineModule.blockKinds) and what it shows. */
+/** A block of a module's own kind a line is shown as (CalcResult.block): its kind (a BlockKind) and what it shows. */
 export interface ResultBlock {
   readonly type: string
   readonly data: unknown

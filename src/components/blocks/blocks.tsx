@@ -147,7 +147,7 @@ export function GroupView({ block }: { block: GroupBlock }) {
   )
 }
 
-/** A block of a module's own kind: drawn by the view its module gives for its `type` (EngineModule.blockKinds). */
+/** A block of a module's own kind: drawn by the view its module gives for its `type` (a BlockKind). */
 export function CustomView({ block }: { block: CustomBlock }) {
   const kind = moduleBlockKind(block.type)
   if (block.hidden && !block.error) return null

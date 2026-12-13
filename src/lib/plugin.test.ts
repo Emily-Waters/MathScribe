@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import {
   BLOCK_KIND, CONTENT, ConstantMember, Construct, EngineModule, LINE_CONTEXT, LINE_STAGE, LineStep, NodeReader, SIGIL, latexKit,
   TOKEN_KIND, isToken, declareUnit, multiply, ownedKinds, quantity, type Part, type Value,
-  type CustomBlock, type LineInProgress, type LineResult, type Member, type ModuleBlockKind, type ModulePart, NodeKind,
+  type CustomBlock, type LineInProgress, type LineResult, type Member, BlockKind, type ModulePart, NodeKind,
   type NodeReader as Reader, type ReadsLines, type SheetReader, type TreeItem,
 } from './plugin.ts'
 import { Calculator, moduleSettingWords, sheetModules } from './engine/index.ts'
@@ -54,10 +54,12 @@ class OrbitReader extends NodeReader {
   }
 }
 
-const ORBIT_KIND: ModuleBlockKind = {
+/** Its kind of block, a part of it too: written by its construct, drawn by its view. */
+const ORBIT_KIND = new BlockKind({
+  type: ORBIT.block,
   construct: new OrbitConstruct(),
   view: ({ block }) => createElement('p', { className: 'orbit' }, `Orbit of ${(block.data as Orbit).moon}`),
-}
+})
 
 /** Its kind of node, a part of its own: a kind of line, told by how it starts (its rules, if it had any, with it). */
 const PARTS: readonly ModulePart[] = [
@@ -65,6 +67,7 @@ const PARTS: readonly ModulePart[] = [
     kind: ORBIT.node, describes: 'An orbit: @mars.orbit Phobos',
     line: { contexts: [LINE_CONTEXT.sheet], content: CONTENT.noted, matches: (_, split) => split().body.startsWith(ORBIT.opener) },
   }),
+  ORBIT_KIND,
 ]
 
 /** A Martian day, as a word in a line: written out before the line is worked out. */
@@ -114,9 +117,6 @@ class MarsModule extends EngineModule implements ReadsLines {
     return [new OrbitReader()]
   }
 
-  override blockKinds(): Readonly<Record<string, ModuleBlockKind>> {
-    return { [ORBIT.block]: ORBIT_KIND }
-  }
 }
 
 describe('a module of one’s own', () => {

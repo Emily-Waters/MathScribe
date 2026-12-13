@@ -36,8 +36,8 @@ export { settingsTopic, type SettingsTopicPlace } from './language/reference.ts'
 // The module itself, and what the engine offers it.
 export {
   EngineModule, LINE_STAGE, LINE_STAGES, LineForm, LineStep, SETTING_PLACE, registerModules,
-  type DerivedVariable, type DisplayName, type InstallableModule, type LineInProgress, type LineStage, type ModuleBlockKind, type ModuleClass, type FormLine, type LookSetting, type ModuleHost, type ModulePart, type PreparedLine, type SettingPlace,
-  type TupleLook, type TupleLooks, type FigurePicture, type FunctionBodyRewrite, type ModuleFigureKind, type RowFunction,
+  type DerivedVariable, type DisplayName, type InstallableModule, type LineInProgress, type LineStage, BlockKind, type ModuleClass, type FormLine, type LookSetting, type ModuleHost, type ModulePart, type PreparedLine, type SettingPlace,
+  type TupleLook, type TupleLooks, type FigurePicture, type FunctionBodyRewrite, FigureKind, type RowFunction,
 } from './engine/core/module.ts'
 // (withModuleTokens: text not from a sheet's line, a display name's or a text value's, with every module's token in it as the module draws it, as a sheet's text has them: a kind's typeset.)
 export { withModuleTokens } from './engine/core/module.ts'
@@ -128,7 +128,7 @@ export { nestBrackets } from './maths/brackets.ts'
 // (Text not from a sheet's line, read as a line's text is: its inline maths, a display name's subscripts (wordPieces).)
 export { outsideMaths, wordPieces } from './tree/text.ts'
 // A module's own kinds of block: a construct for the exports, and a view for the Rendered tab.
-// (And of figure, a drawing above a line's equation: ModuleFigureKind, from the engine.)
+// (And of figure, a drawing above a line's equation: FigureKind, from the engine.)
 export { Construct, type DocxOut, type LatexOut } from './output/constructs/construct.ts'
 export * as latexKit from './output/latexKit.ts'
 export * as docxKit from './output/docxKit.ts'

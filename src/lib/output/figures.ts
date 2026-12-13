@@ -1,6 +1,6 @@
 /**
  * Figures as pictures, for the Word export: each figure (a plot) as its
- * module draws it (ModuleFigureKind.picture: an SVG), drawn onto a canvas and
+ * module draws it (FigureKind.picture: an SVG), drawn onto a canvas and
  * saved as a PNG. Browser only.
  */
 import { moduleFigureKind, type FigurePicture, type ResultBlock } from '../engine/index.ts'

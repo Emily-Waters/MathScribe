@@ -320,15 +320,15 @@ export interface DerivedVariable {
 export const SETTING_PLACE = { functionResult: 'functionResult', unpacked: 'unpacked' } as const
 export type SettingPlace = (typeof SETTING_PLACE)[keyof typeof SETTING_PLACE]
 
-/** A part a module adds (TOKENS.md, "Declaring a module's parts"): so far, a kind of token or node of its own, or its rules for another's (kinds.ts). */
-export type ModulePart = KindPart
 
 /** A kind of module: its class, by which another module says it needs it. */
 // (Whatever its constructor takes: a module makes its own state.)
 export type ModuleClass = abstract new (...args: never[]) => EngineModule
 
-/** A module's own kind of block: how it's written to LaTeX and Word, and drawn in the Rendered tab. */
-export interface ModuleBlockKind {
+/** A module's own kind of block, as declared (see BlockKind). */
+export interface BlockKindDeclared {
+  /** Its `type`, a `CustomBlock`'s, which the module's readers make. */
+  readonly type: string
   readonly construct: Construct<CustomBlock>
   readonly view: (props: { block: CustomBlock }) => ReactNode
   /**
@@ -339,6 +339,25 @@ export interface ModuleBlockKind {
   readonly caption?: (block: CustomBlock) => CaptionKind | undefined
 }
 
+/**
+ * A module's own kind of block, a part of it: its `type`, how a block of it is
+ * written to LaTeX and Word (its construct) and drawn in the Rendered tab (its
+ * view), and its caption, if it has one.
+ */
+export class BlockKind implements BlockKindDeclared {
+  readonly type: string
+  readonly construct: Construct<CustomBlock>
+  readonly view: (props: { block: CustomBlock }) => ReactNode
+  readonly caption?: (block: CustomBlock) => CaptionKind | undefined
+
+  constructor(declared: BlockKindDeclared) {
+    this.type = declared.type
+    this.construct = declared.construct
+    this.view = declared.view
+    this.caption = declared.caption
+  }
+}
+
 /** A figure as a picture: an SVG at its size, with the colour behind it, for an output that takes pictures (Word). */
 export interface FigurePicture {
   readonly svg: string
@@ -347,13 +366,10 @@ export interface FigurePicture {
   readonly background: string
 }
 
-/**
- * A module's own kind of figure: a drawing it makes of a line (a plot), shown
- * above the line's equation (CalcResult.figure). The line stays a calculation,
- * with its equation, note and messages; the figure is how its data is drawn in
- * each output.
- */
-export interface ModuleFigureKind {
+/** A module's own kind of figure, as declared (see FigureKind). */
+export interface FigureKindDeclared {
+  /** Its `type`, a line form's `figure`'s (a plot line's). */
+  readonly type: string
   /** In the Rendered tab. */
   readonly view: (props: { data: unknown }) => ReactNode
   /** As LaTeX (a pgfplots graph). */
@@ -363,6 +379,31 @@ export interface ModuleFigureKind {
   /** As a picture, for Word (drawn onto a canvas where there is one: lib/output/figures.ts). */
   readonly picture: (data: unknown) => FigurePicture
 }
+
+/**
+ * A module's own kind of figure, a part of it: a drawing it makes of a line (a
+ * plot), shown above the line's equation (CalcResult.figure). The line stays a
+ * calculation, with its equation, note and messages; the figure is how its
+ * data is drawn in each output.
+ */
+export class FigureKind implements FigureKindDeclared {
+  readonly type: string
+  readonly view: (props: { data: unknown }) => ReactNode
+  readonly latex: (data: unknown) => string
+  readonly preamble: readonly string[]
+  readonly picture: (data: unknown) => FigurePicture
+
+  constructor(declared: FigureKindDeclared) {
+    this.type = declared.type
+    this.view = declared.view
+    this.latex = declared.latex
+    this.preamble = declared.preamble
+    this.picture = declared.picture
+  }
+}
+
+/** A part a module adds (TOKENS.md, "Declaring a module's parts"): a kind of token or node of its own, its rules for another's (kinds.ts), a kind of block or of figure. */
+export type ModulePart = KindPart | BlockKind | FigureKind
 
 /** A module class that can be installed: made with no arguments (each sheet makes its own, keeping its own state). */
 export type InstallableModule = new () => EngineModule
@@ -426,7 +467,9 @@ export abstract class EngineModule {
    * What it adds, each part an instance of the class for its kind of part:
    * its kinds of token and node, each with the rules that make it (a kind of
    * line with how it's told, and the context it fills), and its rules for
-   * kinds it doesn't own (declared when it's installed, in order).
+   * kinds it doesn't own (declared when it's installed, in order); its kinds
+   * of block (`BlockKind`: a `CustomBlock` its readers make, written and
+   * drawn) and of figure (`FigureKind`: a line form's drawing, a plot).
    */
   parts(): readonly ModulePart[] {
     return []
@@ -535,23 +578,6 @@ export abstract class EngineModule {
   // -------------------------------------------------------------------------
   // Blocks of its own, and the editor
   // -------------------------------------------------------------------------
-
-  /**
-   * Its own kinds of block, by their `type` (`CustomBlock`, which its readers
-   * make): how each is written to LaTeX and Word (its construct) and drawn in
-   * the Rendered tab (its view). Return the same object each time (a constant).
-   */
-  blockKinds(): Readonly<Record<string, ModuleBlockKind>> {
-    return {}
-  }
-
-  /**
-   * Its own kinds of figure, by their `type` (a line form's `figure`, as a plot
-   * line's): how each is drawn in each output. Return the same object each time (a constant).
-   */
-  figureKinds(): Readonly<Record<string, ModuleFigureKind>> {
-    return {}
-  }
 
   /**
    * What it adds to the editor, for its own syntax: CodeMirror extensions
@@ -799,11 +825,14 @@ export const isLabelUnit = (unitName: string) => shared().some((m) => m.isLabelU
 export const labelUnitTex = (unitName: string, alone: boolean) =>
   sharedAnswer((m) => m.labelUnitTex(unitName, alone))
 
-/** A module's parts about kinds, by kind: its own kinds, and its extensions of others'. */
+/** A module's parts, by kind: its own kinds, its extensions of others', its kinds of block and of figure, by type. */
 interface KindIndex {
+  /** Its parts about the tree's kinds, in order. */
   readonly parts: readonly KindPart[]
   readonly own: ReadonlyMap<string, TokenKind | NodeKind>
   readonly extensions: ReadonlyMap<string, readonly KindExtension[]>
+  readonly blocks: ReadonlyMap<string, BlockKind>
+  readonly figures: ReadonlyMap<string, FigureKind>
 }
 
 /** Each module's parts, listed once: a sheet's modules keep their own (a sheet's references, cited from its text). */
@@ -812,14 +841,21 @@ const kindIndexes = new WeakMap<EngineModule, KindIndex>()
 function kindIndex(module: EngineModule): KindIndex {
   const known = kindIndexes.get(module)
   if (known) return known
-  const parts = module.parts()
+  const parts: KindPart[] = []
   const own = new Map<string, TokenKind | NodeKind>()
   const extensions = new Map<string, KindExtension[]>()
-  for (const part of parts) {
-    if (part instanceof KindExtension) extensions.set(part.kind, [...(extensions.get(part.kind) ?? []), part])
-    else own.set(part.kind, part)
+  const blocks = new Map<string, BlockKind>()
+  const figures = new Map<string, FigureKind>()
+  for (const part of module.parts()) {
+    if (part instanceof BlockKind) blocks.set(part.type, part)
+    else if (part instanceof FigureKind) figures.set(part.type, part)
+    else {
+      parts.push(part)
+      if (part instanceof KindExtension) extensions.set(part.kind, [...(extensions.get(part.kind) ?? []), part])
+      else own.set(part.kind, part)
+    }
   }
-  const index = { parts, own, extensions }
+  const index = { parts, own, extensions, blocks, figures }
   kindIndexes.set(module, index)
   return index
 }
@@ -876,12 +912,12 @@ export const typesetToken = (token: Token, modules: readonly EngineModule[] = sh
 export const modulePreamble = (tex: string) => shared().flatMap((m) => m.latexPreamble(tex))
 
 /** A module's own kind of block, by its type: its construct and view (undefined if no module installed has it). */
-export const moduleBlockKind = (type: string): ModuleBlockKind | undefined =>
-  sharedAnswer((m) => m.blockKinds()[type])
+export const moduleBlockKind = (type: string): BlockKind | undefined =>
+  sharedAnswer((m) => kindIndex(m).blocks.get(type))
 
 /** A module's own kind of figure, by its type: how it's drawn (undefined if no module installed has it). */
-export const moduleFigureKind = (type: string): ModuleFigureKind | undefined =>
-  sharedAnswer((m) => m.figureKinds()[type])
+export const moduleFigureKind = (type: string): FigureKind | undefined =>
+  sharedAnswer((m) => kindIndex(m).figures.get(type))
 
 /** What the modules add to the editor. */
 export const moduleEditorExtensions = (): Extension[] => shared().flatMap((m) => [...m.editorExtensions()])

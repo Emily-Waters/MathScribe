@@ -9,7 +9,7 @@ import { BLOCK_KIND, isContainer, type Block, type CaptionKind } from '../../lib
 /**
  * Each block's number among its kind of caption's in the sheet, in the order
  * they're written (blocks inside others too), as the exports number them: a
- * block of a module's own kind has one if its kind says (ModuleBlockKind's
+ * block of a module's own kind has one if its kind says (BlockKind's
  * `caption`); hidden and wrong ones, which the exports leave out, aren't counted.
  */
 export function captionNumbers(blocks: readonly Block[]): Map<Block, number> {

@@ -21,7 +21,7 @@ export { bareTuple } from './core/tuples.ts'
 export { expandNamespaceCalls } from './core/builtinCalls.ts'
 export {
   EngineModule, LineForm, typesetToken, withModuleTokens, moduleBlockKind, moduleFigureKind, registerModules, sheetModules, moduleEditorExtensions, moduleLanguageTopics, modulePreamble, moduleSettingWords, moduleSubscriptTex,
-  type FigurePicture, type ModuleBlockKind, type ModuleFigureKind, type ModuleHost,
+  BlockKind, FigureKind, type FigurePicture, type ModuleHost,
 } from './core/module.ts'
 // (What the rest of MathScribe may use of a module itself is the module's own `public.ts`:
 // modules/series/public.ts. It's imported from there, not through here, so it needn't load the engine.)

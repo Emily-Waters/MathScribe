@@ -415,7 +415,7 @@ renamed, change it there too.
   (`lineSettings`), what its kinds of token are (a `TokenKind`'s role, which
   the editor colours by), the names its blocks define (`CardBlock.defines`), and
   whether a line form's name is a namespace (`LineForm.assignsNamespace`). A
-  module can have kinds of block of its own (`blockKinds`: a `CustomBlock`'s
+  module can have kinds of block of its own (a `BlockKind` among its parts: a `CustomBlock`'s
   construct and view) and add to the editor (`editorExtensions`: series' ⚙
   menus, `modules/series/tableMenu.ts`).
   `src/lib/engine/boundaries.test.ts` checks all of it: the core needs no module,
@@ -429,7 +429,7 @@ renamed, change it there too.
   after the semicolon, read and written; `tableMenu.ts` beside them: their ⚙ menus
 - `src/modules/series/plotGraph.ts`: the linear fit, axes, and drawing a plot as SVG;
   `plotLatex.ts` beside it: a plot as a pgfplots graph; `plotFigure.ts`: a plot as the module's
-  kind of figure (`ModuleFigureKind`: drawn above its line's equations, in each output)
+  kind of figure (a `FigureKind`, among its parts: drawn above its line's equations, in each output)
 - `src/lib/output/figures.ts`: figures (a module's drawing of a line, such as a plot) as
   pictures for the Word export, drawn on a canvas from the SVG the module gives
 - `src/lib/maths/brackets.ts`: choosing ( ), [ ] and { } by nesting in the output

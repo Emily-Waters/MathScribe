@@ -7,7 +7,7 @@
  * Output pane's place to edit it (editor.tsx).
  */
 import {
-  BlockMember, EngineModule, type Extension, type Member, type ModuleBlockKind, type ModulePart, type NodeReader, type PlacedTopic,
+  BlockMember, EngineModule, type Extension, type Member, BlockKind, type ModulePart, type NodeReader, type PlacedTopic,
   type ReadsLines,
 } from '../../lib/plugin.ts'
 import { REFERENCES_TYPE, ReferencesConstruct } from './block.ts'
@@ -19,10 +19,8 @@ import { ReferencesReader, SheetReferences } from './reader.ts'
 import { REFERENCES_BLOCK } from './syntax.ts'
 import { ReferencesView } from './view.tsx'
 
-/** The references module's kinds of block (one object, as blockKinds asks). */
-const REFERENCES_BLOCK_KINDS: Readonly<Record<string, ModuleBlockKind>> = {
-  [REFERENCES_TYPE]: { construct: new ReferencesConstruct(), view: ReferencesView },
-}
+/** The list of references, as a block of its own (block.ts). */
+const REFERENCES_BLOCK_KIND = new BlockKind({ type: REFERENCES_TYPE, construct: new ReferencesConstruct(), view: ReferencesView })
 
 export class ReferencesModule extends EngineModule implements ReadsLines {
   readonly id = REFERENCES_ID
@@ -40,14 +38,9 @@ export class ReferencesModule extends EngineModule implements ReadsLines {
     return REFERENCES_TOPICS
   }
 
-  /** Its kinds of node and token: the `@references { }` block's, and a citation in text, typeset from this sheet's references. */
+  /** Its kinds of node and token (the `@references { }` block's, and a citation in text, typeset from this sheet's references), and the list as a block of its own. */
   override parts(): readonly ModulePart[] {
-    return referencesParts(this.references)
-  }
-
-  /** The list of references, as a block of its own (block.ts). */
-  override blockKinds(): Readonly<Record<string, ModuleBlockKind>> {
-    return REFERENCES_BLOCK_KINDS
+    return [...referencesParts(this.references), REFERENCES_BLOCK_KIND]
   }
 
   /** A ⚙ after the list's `{`, which opens its panel (menu.ts). */

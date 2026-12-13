@@ -80,7 +80,7 @@ const unknownKind = (type: string) => `No module installed has the kind of block
 
 /**
  * A block of a module's own kind: written by the construct its module gives for
- * its `type` (EngineModule.blockKinds).
+ * its `type` (a BlockKind).
  */
 export class CustomConstruct extends Construct<CustomBlock> {
   readonly kind = BLOCK_KIND.custom

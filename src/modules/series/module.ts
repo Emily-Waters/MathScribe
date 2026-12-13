@@ -7,7 +7,7 @@
  * ModuleHost.
  */
 import {
-  EngineModule, LINE_STAGE, type Extension, type LineForm, type LineStep, LineFormMember, type Member, type ModuleBlockKind, type ModuleFigureKind, type ModulePart,
+  EngineModule, LINE_STAGE, type Extension, type LineForm, type LineStep, LineFormMember, type Member, BlockKind, type ModulePart,
   type NodeReader, type ReadsLines,
 } from '../../lib/plugin.ts'
 import { TypedTableReader } from './typedTable.ts'
@@ -16,7 +16,7 @@ import { fitMemberTex, fitMessage } from './fitNames.ts'
 import { StrayBracketsStep } from './brackets.ts'
 import { SERIES_PARTS, SERIES_ID } from './grammar.ts'
 import { SHADING_PREAMBLE, TABLE_PREAMBLE, TableConstruct, usesShading, usesTables } from './tableBlock.ts'
-import { SERIES_BLOCK, SERIES_FIGURE, TABLE_CAPTION, type TableData } from './tableData.ts'
+import { SERIES_BLOCK, TABLE_CAPTION, type TableData } from './tableData.ts'
 import { TableView } from './tableView.tsx'
 import { SERIES_CALL } from './syntax.ts'
 import { PlotForm, PlotFunction } from './plot.ts'
@@ -31,18 +31,17 @@ import { memberLabelsExtension } from './memberLabels.ts'
 import { SERIES_TOPICS } from './language.ts'
 import type { CallExpr, Expr, FunctionBodyRewrite, ModuleHost, PlacedTopic } from '../../lib/plugin.ts'
 
-/** The series module's kinds of block (one object, as blockKinds asks). */
-const SERIES_BLOCK_KINDS: Readonly<Record<string, ModuleBlockKind>> = {
-  [SERIES_BLOCK.table]: {
-    construct: new TableConstruct(),
-    view: TableView,
-    // (A table with a title has a numbered caption: `Table 2: Runs`.)
-    caption: (block) => ((block.data as TableData).title === undefined ? undefined : TABLE_CAPTION),
-  },
-}
+/** A table, `@table(…)`, as a block of its own (tableBlock.ts). */
+const TABLE_BLOCK = new BlockKind({
+  type: SERIES_BLOCK.table,
+  construct: new TableConstruct(),
+  view: TableView,
+  // (A table with a title has a numbered caption: `Table 2: Runs`.)
+  caption: (block) => ((block.data as TableData).title === undefined ? undefined : TABLE_CAPTION),
+})
 
-/** The series module's kinds of figure (one object, as figureKinds asks). */
-const SERIES_FIGURE_KINDS: Readonly<Record<string, ModuleFigureKind>> = { [SERIES_FIGURE.plot]: PLOT_FIGURE }
+/** Its parts: its kinds of token and node (grammar.ts), a table as a block, and a plot, `@plot(…)`, as a figure above its line's equations (plotFigure.ts). */
+const PARTS: readonly ModulePart[] = [...SERIES_PARTS, TABLE_BLOCK, PLOT_FIGURE]
 
 export class SeriesModule extends EngineModule implements ReadsLines {
   readonly id = SERIES_ID
@@ -87,25 +86,15 @@ export class SeriesModule extends EngineModule implements ReadsLines {
     return rowFunctionBody(written, params, host)
   }
 
-  /** Its kinds of token and node: a call's settings after its `;`, as one token, and a typed table's; and its rules for `...` and a list's shared unit. */
+  /** Its kinds of token and node (a call's settings after its `;`, as one token, and a typed table's; its rules for `...` and a list's shared unit), a table as a block, and a plot as a figure. */
   override parts(): readonly ModulePart[] {
-    return SERIES_PARTS
+    return PARTS
   }
 
   /** A ⚙ after a table or plot in the editor, whose panel edits its settings. */
   override editorExtensions(): readonly Extension[] {
     // (A table's and plot's ⚙, and a series' members' names before its values.)
     return [tableMenu, memberLabelsExtension]
-  }
-
-  /** A table, `@table(…)`, as a block of its own (tableBlock.ts). */
-  override blockKinds(): Readonly<Record<string, ModuleBlockKind>> {
-    return SERIES_BLOCK_KINDS
-  }
-
-  /** A plot, `@plot(…)`, as a figure above its line's equations (plotFigure.ts). */
-  override figureKinds(): Readonly<Record<string, ModuleFigureKind>> {
-    return SERIES_FIGURE_KINDS
   }
 
   /** A named plot's missing p.slope explained: a plot has one only with a fit (fitNames.ts). */

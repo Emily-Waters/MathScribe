@@ -11,7 +11,7 @@
  *                                     module's (chemistry's species' names)
  *   import                            imported data
  *   custom                            a module's own kind of block (its `type`), which
- *                                     the module writes and draws (EngineModule.blockKinds)
+ *                                     the module writes and draws (a BlockKind)
  */
 import type { DataColumn, Definition, LineValue, ResultBlock, TraceLine } from '../engine/index.ts'
 import type { VariableSummary } from './values.ts'
@@ -287,8 +287,8 @@ export interface ImportBlock extends BlockBase, Spans, Noted, Faulted, Hideable 
 }
 
 /**
- * A block of a module's own kind: its `type` (which the module's construct and
- * view are found by, EngineModule.blockKinds), and what the module read into it
+ * A block of a module's own kind: its `type` (by which its module's BlockKind,
+ * its construct and view, is found), and what the module read into it
  * (`data`). The core treats it as any block: it can be noted, go wrong, be
  * hidden, and define names; what's in it is the module's.
  */
@@ -310,7 +310,7 @@ export interface CustomBlock<D = unknown> extends BlockBase, Spans, Noted, Fault
 
 /**
  * A kind of numbered caption, as it's named: `Table` in `Table 2: Runs`. A
- * module's kind of block says which its blocks have (ModuleBlockKind's
+ * module's kind of block says which its blocks have (BlockKind's
  * `caption`; the series module's tables, `Table`), and each output numbers
  * each kind in the order they're written.
  */

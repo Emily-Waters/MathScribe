@@ -241,6 +241,23 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7a-viii. A row's values by parts** (2026-12-12, from `TOKENS.md`,
+      step 7a): the engine's steps pass parts, not `line.text`;
+      `withRowValues` went with the text rewrites.
+
+  Resolved: a column's or rule's expression for a row has each series it
+  uses written as that row's value by its parts (`rowValuesWritten` in the
+  series' columns.ts), in place of a pattern over the text
+  (`SERIES_IN_EXPRESSION`, `NUMBER_BEFORE`, gone): a word for a series, but
+  not what's called, a member after its dot, a unit's (a unit node, so
+  `2.0 m/s`'s s too), an `@` name's, or a name after a number. Its callers
+  still give it text (`withRowValues` lexes it), as they're given text
+  (step 7b). Side by side with the pattern over the whole suite, the visual
+  sheets and edge lines (tables' columns, rules, `.avg`, `t[1]`, `to cm`,
+  `2s` and `2 s` for a series s, calls, `@c`, a label, a where, a rule by
+  row called with series, a plot): the same. Outputs unchanged; a test of its
+  own (columns.test.ts).
+
 - [x] **7a-vii. A function's body by its parts** (2026-12-12, from
       `TOKENS.md`, step 7a): the engine's steps pass parts, not `line.text`;
       a module's `functionBody` went with the text rewrites.

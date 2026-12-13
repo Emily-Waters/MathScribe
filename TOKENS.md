@@ -561,11 +561,12 @@ each as it says.
         and 7a-iv, `delta` references by parts, and 7a-v, `(a pm b) unit`
         read as a quantity and written out by parts, and 7a-vi, a species'
         name as its formula by parts (`rewriteLine`), and 7a-vii, a
-        function's body by its parts (`functionBody`), are done: see
+        function's body by its parts (`functionBody`), and 7a-viii, a row's
+        values by parts (`withRowValues`), are done: see
         `CHANGELOG.md`; `expandDots` stays for the text it's still given
         elsewhere, and for a line the tree reads with an error.) The text
         rewrites still done on a line go: `expandDots`, constants' expansion
-        (`SheetConstants.expand`, for the text it's given), `withRowValues`, `returnLine`, a
+        (`SheetConstants.expand`, for the text it's given), `returnLine`, a
         solve system's arguments.
       - 7b. The text helpers in `topLevel.ts` go (`splitArgs`, `splitEquation`,
         `topLevelAt`, `closingBracketAt`, `splitTopLevel`), each caller given

@@ -3,12 +3,10 @@
  * one worked out row by row from the series it uses (`v = x / t`).
  */
 import {
-  ASSIGN, SHOWN_STEPS, type DisplayName, IS_NAME, type ModuleHost, MEMBER_DOT, NAME, NAME_CHAR, ROUND_BRACKETS, SIGIL, inClass, lit, regex,
-  seriesMemberName, src, symbolsIn, symbolTex, unpackedColumnName, DECIMAL_POINT,
+  ASSIGN, SHOWN_STEPS, type DisplayName, IS_NAME, type ModuleHost, MEMBER_DOT, NAME, regex,
+  seriesMemberName, src, symbolsIn, symbolTex, unpackedColumnName,
+  NODE_KIND, TOKEN_KIND, isCallKind, isToken, isTokenOf, lexExpression, node, textOf, type Part,
 } from '../../lib/plugin.ts'
-
-/** A number just before, then spaces: what a unit follows (`2.0 m`). */
-const NUMBER_BEFORE = regex(src`\d${lit(DECIMAL_POINT)}?\s+$`)
 
 /** A column of a table or plot: its name (if it has one), its header as TeX, and the variable holding each row's value. */
 export interface SeriesColumn {
@@ -24,20 +22,57 @@ export interface SeriesColumn {
 /** A column of a table worked out row by row, with a name: `v = x / t` (1: the name, 2: the expression). */
 export const TABLE_COLUMN = regex(src`^(${NAME})\s*${ASSIGN}(?!${ASSIGN})\s*(.+)$`)
 
-/** A series' name where it stands for a value: not part of a longer name, a call, or a unit after a number. */
-export const SERIES_IN_EXPRESSION = regex(src`(?<!${NAME_CHAR}|[${inClass(MEMBER_DOT, SIGIL)}])(${NAME})(?!${NAME_CHAR}|\s*${lit(ROUND_BRACKETS.open)})`, 'g')
-
 /**
  * A table column's expression for row `n`: each series it uses, replaced by
- * that row's value's name (`x / t` → `x__3 / t__3`, x[3] / t[3]).
+ * that row's value's name (`x / t` → `x__3 / t__3`, x[3] / t[3]), by its
+ * parts (rowValuesWritten).
  */
 export function withRowValues(expr: string, series: Map<string, Map<number, string>>, n: number): string {
-  return expr.replace(SERIES_IN_EXPRESSION, (match: string, name: string, offset: number) => {
-    const member = series.get(name)?.get(n)
-    // (A unit right after a number, `2.0 m`, stays a unit.)
-    if (!member || NUMBER_BEFORE.test(expr.slice(0, offset))) return match
-    return member
-  })
+  const parts = lexExpression(expr)
+  const written = rowValuesWritten(parts, series, n)
+  return written === parts ? expr : written.map(textOf).join('')
+}
+
+/** The kinds of node whose words aren't names a row's value goes in for: a unit's, `2.0 m/s`, and an `@` name's. */
+const NOT_SERIES: ReadonlySet<string> = new Set([NODE_KIND.unit, NODE_KIND.builtin])
+
+/**
+ * An expression's parts (as the lexer reads them) for row `n`: each series it
+ * uses, a name standing for a value, as that row's value (`x / t` → `x__3 /
+ * t__3`). Not what's called (`t(2)`), a member after its dot (`x.t`), a unit
+ * (`2.0 m/s`), or a name after a number (`2 t`, as a unit is); the same parts
+ * if none is.
+ */
+export function rowValuesWritten(parts: readonly Part[], series: Map<string, Map<number, string>>, n: number): readonly Part[] {
+  let changed = false
+  const out: Part[] = []
+  // (The last part before this one that isn't a space.)
+  let before: Part | undefined
+  for (const [i, p] of parts.entries()) {
+    const after = before
+    if (!isTokenOf(p, TOKEN_KIND.space)) before = p
+    if (!isToken(p)) {
+      if (NOT_SERIES.has(p.kind)) {
+        out.push(p)
+        continue
+      }
+      const [callee, ...rest] = p.parts
+      const inner = isCallKind(p.kind) ? [callee, ...rowValuesWritten(rest, series, n)] : rowValuesWritten(p.parts, series, n)
+      const same = inner.length === p.parts.length && inner.every((q, k) => q === p.parts[k])
+      out.push(same ? p : node(p.kind, inner))
+      changed ||= !same
+      continue
+    }
+    const member = p.t === TOKEN_KIND.word ? series.get(p.text)?.get(n) : undefined
+    const afterDot = isTokenOf(parts[i - 1], TOKEN_KIND.delimiter, MEMBER_DOT)
+    if (member === undefined || afterDot || isTokenOf(after, TOKEN_KIND.number)) {
+      out.push(p)
+      continue
+    }
+    out.push(...lexExpression(member))
+    changed = true
+  }
+  return changed ? out : parts
 }
 
 /**

@@ -5,7 +5,7 @@
  * meets it, through EngineModule's hooks.
  */
 import {
-  type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isOp, isSymbol, isUnitCall, OP,  type ModulePart,
+  type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isOp, isSymbol, isUnitCall, OP, type ModulePart, type Part,
   type NodeReader, type ReadsLines, unwrap,
 } from '../../lib/plugin.ts'
 
@@ -143,8 +143,8 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   // -------------------------------------------------------------------------
 
   /** A species' name in braces is its formula: `{dietzeite}` is `{7Ca(IO3)2*8CaCrO4}`. */
-  override rewriteLine(text: string): string {
-    return this.names.expand(text)
+  override rewriteLine(parts: readonly Part[]): readonly Part[] {
+    return this.names.expandParts(parts)
   }
 
   /** Units and messages show a named species by its name (see speciesTex). */

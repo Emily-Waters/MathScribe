@@ -241,6 +241,26 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7a-vi. A species' name as its formula by parts** (2026-12-12, from
+      `TOKENS.md`, step 7a): the engine's steps pass parts, not `line.text`;
+      a module's `rewriteLine` went with the text rewrites.
+
+  Resolved: `EngineModule.rewriteLine` takes a line's parts and gives parts
+  (the same parts if it changes nothing); chemistry's rewrites each species
+  token, a name in its braces as its formula (`SpeciesNames.expandParts`,
+  `{dietzeite}` → `{7Ca(IO3)2*8CaCrO4}`, in a reaction's braces too), in
+  place of a pattern over the text (`SpeciesNames.expand` and its pattern are
+  gone). The calculator reads the line's parts for it and writes them back
+  as text only if a module changed them. Side by side with the text rewrite
+  over the whole suite, the visual sheets and edge lines (two names, a
+  coefficient against a name, `{{…}}` values in prose, `to … {…}`, a name
+  inside a longer word, spaces in the braces): the same, but where the
+  text rewrite reached into a label or a string, `m:"mass of {dietzeite}"`,
+  `t = "label {alum}"`, which it turned into the formula, drawn as one; the
+  braces there are text, now left as typed, so a label shows a named
+  species by its name, as prose and units do (a chemistry test says so).
+  Outputs otherwise unchanged.
+
 - [x] **7a-v. A bracketed value with its uncertainty as a quantity, and
       written out by parts** (2026-12-12, from `TOKENS.md`, step 7a): the
       engine's steps pass parts, not `line.text`; `(a pm b) unit` waited for

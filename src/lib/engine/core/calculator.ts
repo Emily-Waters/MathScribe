@@ -970,9 +970,11 @@ export class Calculator {
       : `${readableMembers(name)} wasn't worked out: its line has an error, so this would go on with an old value. Fix that line first.`
   }
 
-  /** A line's text as the modules read it before anything else does (a species' name as its formula). */
+  /** A line's text as the modules read it before anything else does (a species' name as its formula), by its parts. */
   private rewriteLine(text: string): string {
-    return this.modules.reduce((t, m) => m.rewriteLine(t), text)
+    const parts = lexLine(text)
+    const rewritten = this.modules.reduce((p, m) => m.rewriteLine(p), parts)
+    return rewritten === parts ? text : rewritten.map(textOf).join('')
   }
 
   /** The steps the sheet's lines show, where no `@show` block says otherwise (and what `@show.sheet` starts from). */

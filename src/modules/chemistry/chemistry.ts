@@ -24,9 +24,10 @@
  * the module's own constants.
  */
 import { isElement, type ElementSymbol } from './elements.ts'
-import { ExplainedError, MEMBER_DOT, oneOf, regex, SIGIL, src, TEX_GROUP } from '../../lib/plugin.ts'
+import { ExplainedError, MEMBER_DOT, isTokenOf, oneOf, regex, rewriteParts, SIGIL, src, TEX_GROUP, token, type Part } from '../../lib/plugin.ts'
+import { CHEM_TOKEN } from './grammar.ts'
 import {
-  AFTER_A_NAME, BETWEEN_SPECIES, BRACE_CLOSE, BRACE_OPEN, BRACED_SPECIES, CE_COMMAND, CHARGE, CHARGE_SUFFIX, CHEM_FUNCTION, CHEM_NAMESPACE, COEFFICIENT,
+  AFTER_A_NAME, BETWEEN_SPECIES, CE_COMMAND, CHARGE, CHARGE_SUFFIX, CHEM_FUNCTION, CHEM_NAMESPACE, COEFFICIENT,
   COUNT, ELECTRON, ELEMENT_COUNT, FORMULA_MARK, FORMULA_SPACE, FORMULA_SUBSCRIPT, GROUP_BRACKETS, HYDRATE_DOT, NOT_IN_A_NAME, PLAIN_FORMULA,
   REACTION_ARROW, SPECIES_BRACES, SUM_ARROW, SPECIES_DISPLAY, SPECIES_FUNCTION, STATE_SUFFIX, SYMBOL, type SpeciesDisplay,
 } from './syntax.ts'
@@ -456,14 +457,21 @@ export class SpeciesNames {
   }
 
   /**
-   * Text with each name in braces as its formula: `5.00 g {dietzeite}` →
-   * `5.00 g {7Ca(IO3)2*8CaCrO4}`, and in a reaction, `{2 dietzeite -> …}`. A name
-   * counts where a formula would start: at the start of the braces, or after a
-   * space or a coefficient. (A value in braces, `{{x}}`, is left alone.)
+   * A line's parts with each name in a species' braces as its formula:
+   * `5.00 g {dietzeite}` → `5.00 g {7Ca(IO3)2*8CaCrO4}`, and in a reaction,
+   * `{2 dietzeite -> …}`. A name counts where a formula would start
+   * (expandFormula). Only a species' braces: in a label or a string, `{dietzeite}`
+   * is text, drawn as prose draws it.
    */
-  expand(text: string): string {
-    if (!this.byName.size || !text.includes(SPECIES_BRACES.open)) return text
-    return text.replace(BRACED, (_whole: string, inside: string) => `{${this.expandFormula(inside)}}`)
+  expandParts(parts: readonly Part[]): readonly Part[] {
+    if (!this.byName.size) return parts
+    return rewriteParts(parts, (p) => {
+      if (!isTokenOf(p, CHEM_TOKEN.species)) return undefined
+      const { text } = p as { text: string }
+      const inside = text.slice(SPECIES_BRACES.open.length, -SPECIES_BRACES.close.length)
+      const expanded = this.expandFormula(inside)
+      return expanded === inside ? [p] : [token(CHEM_TOKEN.species, `${SPECIES_BRACES.open}${expanded}${SPECIES_BRACES.close}`)]
+    })
   }
 
   /**
@@ -484,9 +492,6 @@ export class SpeciesNames {
     return regex(src`(^|\s|\d)(${oneOf(names)})(?=$|${AFTER_A_NAME})`, 'g')
   }
 }
-
-/** A formula in single braces, not a value's `{{…}}` (1: what's inside). */
-const BRACED = regex(src`(?<!${BRACE_OPEN})${BRACED_SPECIES}(?!${BRACE_CLOSE})`, 'g')
 
 /** The sheet's species names while it's worked out and drawn: units and messages show a named species by its name. */
 let activeSpeciesNames: SpeciesNames | undefined

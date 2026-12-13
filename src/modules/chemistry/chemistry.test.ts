@@ -518,6 +518,8 @@ describe('@chem.species: names for species', () => {
     expect(value(`${named}${D}m = 5.00 g {dietzeite}\nn = m / D.M`)).toBe('0.00126 mol dietzeite')
     // The name and the formula are one species: they cancel.
     expect(value(`${named}${D}m = 5.00 g {7Ca(IO3)2*8CaCrO4}\nn = m / D.M`)).toBe('0.00126 mol dietzeite')
+     // (In a label, braces are text, drawn as prose draws a named species: by its name.)
+    expect(readable(last(`${named}m:"mass of {dietzeite}" = 5.00 g {dietzeite}`).tex)).toContain('mass of dietzeite')
   })
 
   it('can be used above where they’re named', () => {

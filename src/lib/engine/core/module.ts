@@ -739,9 +739,9 @@ export abstract class EngineModule {
   // A line's pipeline
   // -------------------------------------------------------------------------
 
-  /** A line's text before anything reads it (a species' name as its formula). (A text rewrite: it goes in TOKENS.md, step 7a.) */
-  rewriteLine(text: string): string {
-    return text
+  /** A line's parts before anything reads them (a species' name as its formula): the same parts if it changes nothing. */
+  rewriteLine(parts: readonly Part[]): readonly Part[] {
+    return parts
   }
 
   /** Before a line is worked out. (These three go with the text hooks above: step 8.) */

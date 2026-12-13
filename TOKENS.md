@@ -559,12 +559,13 @@ each as it says.
         settings taken off the name by its parts, and 7a-iii, a built-in
         call's expansion as parts, and constants and `to percent` by parts,
         and 7a-iv, `delta` references by parts, and 7a-v, `(a pm b) unit`
-        read as a quantity and written out by parts, are done: see
+        read as a quantity and written out by parts, and 7a-vi, a species'
+        name as its formula by parts (`rewriteLine`), are done: see
         `CHANGELOG.md`; `expandDots` stays for the text it's still given
         elsewhere, and for a line the tree reads with an error.) The text
         rewrites still done on a line go: `expandDots`, constants' expansion
         (`SheetConstants.expand`, for the text it's given), a module's
-        `rewriteLine` and `functionBody`, `withRowValues`, `returnLine`, a
+        `functionBody`, `withRowValues`, `returnLine`, a
         solve system's arguments.
       - 7b. The text helpers in `topLevel.ts` go (`splitArgs`, `splitEquation`,
         `topLevelAt`, `closingBracketAt`, `splitTopLevel`), each caller given

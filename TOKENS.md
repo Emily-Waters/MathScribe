@@ -562,12 +562,15 @@ each as it says.
         read as a quantity and written out by parts, and 7a-vi, a species'
         name as its formula by parts (`rewriteLine`), and 7a-vii, a
         function's body by its parts (`functionBody`), and 7a-viii, a row's
-        values by parts (`withRowValues`), are done: see
+        values by parts (`withRowValues`), and 7a-ix, a solve system's
+        equations by their parts, are done: see
         `CHANGELOG.md`; `expandDots` stays for the text it's still given
         elsewhere, and for a line the tree reads with an error.) The text
-        rewrites still done on a line go: `expandDots`, constants' expansion
-        (`SheetConstants.expand`, for the text it's given), `returnLine`, a
-        solve system's arguments.
+        rewrites still done on a line go: `expandDots`, and constants'
+        expansion (`SheetConstants.expand`), for the text they're still
+        given. (`returnLine` rewrites nothing: it makes a line, `name =
+        what's returned`, as text to be read, as `inlineValue` and a series
+        alone do; those go with 7b's workarounds.)
       - 7b. The text helpers in `topLevel.ts` go (`splitArgs`, `splitEquation`,
         `topLevelAt`, `closingBracketAt`, `splitTopLevel`), each caller given
         parts instead: a plot's dataset, `(t, x)` (plot.ts
@@ -575,7 +578,9 @@ each as it says.
         expanded on nodes; the editor's grid (`tableText.ts`, `tableMenu.ts`).
         So do the workarounds that build text to lex it
         (`lexExpression(\`1 ${said}\`)` in series.ts, the plot's call in
-        plot.ts, `1 to ${conversion}` in solve.ts).
+        plot.ts, `1 to ${conversion}` in solve.ts), and the lines the engine
+        makes as text to be read (`returnLine`'s `name = …`, `inlineValue`'s,
+        a series alone's, a function's call's `held = …`).
       - 7c. The working, sig figs, uncertainty and LaTeX walk our nodes; the
         maths adapter builds the library's nodes directly, so each traces back
         to one of ours. Sig figs then ask a part's kind: a quantity of a

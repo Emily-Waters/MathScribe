@@ -93,6 +93,8 @@ export interface ModuleHost extends InScope {
   evaluateNode(node: Expr): unknown
   /** Text with each `@constant` as the value it stands for (or what's wrong with one). */
   expandConstants(text: string): { text: string; error?: string }
+  /** Parts with each `@constant` as the value it stands for (or what's wrong with one). */
+  expandConstantParts(parts: readonly Part[]): { parts: readonly Part[]; error?: string }
   /** Whether the sheet defines a function of this name (which then wins over a built-in one). */
   isUserFunction(name: string): boolean
   /** The sheet's function of this name, if it works row by row (`G(L, T) = [4 * pi^2 * L / T^2]`: FunctionBodyRewrite.byRow). */

@@ -9,8 +9,8 @@
  */
 import {
   assign, contains, countOccurrences, type Expr, type FormLine, isSymbol, LineForm, type LineResult, lineShape, type ModuleHost,
-  NODE_KIND, OP, operator, paren, parseTupleName, type UnpackedName, symbol, transform, SIGIL, soleCall, Solver, splitArgs, splitEquation, symbolTex, type TraceLine,
-  type TupleName, typedNumbers, layoutEquation, STEP_KIND,
+  NODE_KIND, OP, operator, paren, parseTupleName, type UnpackedName, symbol, transform, SIGIL, soleCall, Solver, splitEquation, symbolTex, type TraceLine,
+  type TupleName, typedNumbers, layoutEquation, STEP_KIND, argumentParts, textOf, type Part, ARGUMENT_JOIN,
 } from '../../lib/plugin.ts'
 import { SOLVE_FUNCTION } from './syntax.ts'
 
@@ -29,11 +29,12 @@ export class SolveSystemForm extends LineForm {
     const shape = lineShape(line.text)
     const call = soleCall(shape.valueParts)
     if (shape.target?.kind !== NODE_KIND.unpack || call?.callee !== SOLVE_BUILTIN) return undefined
-    return solveSystem(shape.target.unpacked!, call.args, line, host)
+    return solveSystem(shape.target.unpacked!, argumentParts(call.call), line, host)
   }
 }
 
-function solveSystem(entries: readonly UnpackedName[], equationsText: string, line: FormLine, host: ModuleHost): LineResult {
+/** A system solved: `entries`, the names unpacked into; `args`, the call's arguments, each by its parts (an equation each). */
+function solveSystem(entries: readonly UnpackedName[], args: readonly (readonly Part[])[], line: FormLine, host: ModuleHost): LineResult {
   const fail = (error: string, tex = '') => ({ tex, error })
   const parsed = entries.map(parseTupleName)
   const bad = parsed.find((p) => 'error' in p)
@@ -43,14 +44,16 @@ function solveSystem(entries: readonly UnpackedName[], equationsText: string, li
   const twice = names.find((n, i) => names.indexOf(n) !== i)
   if (twice) return fail(`${twice} is listed twice.`)
 
-  const constants = host.expandConstants(equationsText)
-  if (constants.error) return fail(constants.error)
-  const texts = splitArgs(constants.text)
+  // (Each equation with its constants written out, by its parts.)
+  const expanded = args.map((a) => host.expandConstantParts(a))
+  const error = expanded.find((e) => e.error)?.error
+  if (error) return fail(error)
+  const texts = expanded.map((e) => e.parts.map(textOf).join(''))
   if (texts.length !== names.length) {
     return fail(`${names.length} unknowns need ${names.length} equations, but there ${texts.length === 1 ? 'is' : 'are'} ${texts.length}: `
       + `@tuple(${names.join(', ')}) = @solve(${names.map((_, i) => `equation ${i + 1}`).join(', ')}).`)
   }
-  const literals = typedNumbers(constants.text)
+  const literals = typedNumbers(texts.join(ARGUMENT_JOIN))
 
   let equations: Equation[]
   try {

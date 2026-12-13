@@ -87,7 +87,7 @@ export { blockArgument, blockNameIn } from './tree/lines.ts'
 export { sheetStatements, sheetTokens, type PlacedToken, type SheetStatement, type SheetToken, type Statement } from './tree/statements.ts'
 export type { FormatRule, TextChange } from './tree/format.ts'
 // (The punctuation a line is built from, `=`, `:`, `,`, brackets, is the language's: syntax/punctuation.ts, above.)
-export { SETTING_SHAPE, argumentsOf, lineShape, soleCall, trimmed, type TargetSetting, type UnpackedName } from './tree/shapes.ts'
+export { SETTING_SHAPE, argumentParts, argumentsOf, lineShape, soleCall, trimmed, type TargetSetting, type UnpackedName } from './tree/shapes.ts'
 
 // Reading a sheet into blocks.
 export { NodeReader, SheetWideReader, bodyLines, type ReadsLines, type TreeItem } from './reading/reader.ts'

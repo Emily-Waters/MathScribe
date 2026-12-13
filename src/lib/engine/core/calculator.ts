@@ -212,6 +212,7 @@ export class Calculator {
     parse: (text) => parse(preprocess(text, this.isVariable).text),
     evaluateNode: (node) => evaluate(node, this.scope) as unknown,
     expandConstants: (text) => this.constants.expand(text),
+    expandConstantParts: (parts) => this.constants.expandParts(parts),
     isUserFunction: (name) => this.functions.has(name),
     rowFunction: (name) => {
       const def = this.functions.named(name)

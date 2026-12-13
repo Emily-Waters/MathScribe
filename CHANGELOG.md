@@ -241,6 +241,23 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7a-ix. A solve system's equations by their parts** (2026-12-12,
+      from `TOKENS.md`, step 7a): the engine's steps pass parts, not
+      `line.text`; a solve system's arguments went with the text rewrites.
+
+  Resolved: `@tuple(x, y) = @solve(eq_1, eq_2)` takes its equations as the
+  call's arguments' parts (`argumentParts`, now in plugin.ts), each with its
+  constants written out by its parts (`ModuleHost.expandConstantParts`), in
+  place of expanding the arguments' text and splitting it at its commas
+  (`splitArgs`); each equation is split at its `=` as text still (step 7b).
+  Side by side with the text over the whole suite, the visual sheets and
+  edge lines (constants, `@c`, an unknown constant, one equation, none, a
+  trailing comma, a call's commas, `@chem.mm.Na`, a `;`): the same, then
+  whole outputs before and after: the same. Outputs unchanged. `returnLine`,
+  listed with the rewrites, rewrites nothing: it makes a line as text to be
+  read, so it goes with step 7b's workarounds, with the other lines the
+  engine makes.
+
 - [x] **7a-viii. A row's values by parts** (2026-12-12, from `TOKENS.md`,
       step 7a): the engine's steps pass parts, not `line.text`;
       `withRowValues` went with the text rewrites.

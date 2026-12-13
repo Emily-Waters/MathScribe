@@ -565,9 +565,33 @@ each as it says.
         are read by `RANGE_PART` till step 8.
       - 7c. The working, sig figs, uncertainty and LaTeX walk our nodes; the
         maths adapter builds the library's nodes directly, so each traces back
-        to one of ours. With it, `1 to ${conversion}` in solve.ts (from 7b):
-        a unit as the library reads it after `to`, written by the modules'
-        writers. Sig figs then ask a part's kind: a quantity of a
+        to one of ours. The library may change: what's built is said by what
+        it means (`buildExpr` in the adapter's interface, the sheet's own
+        operators), the walk over our nodes is the core's, and only the
+        adapter knows the library's nodes. In steps:
+        - 7c-i. Done (see `CHANGELOG.md`): expressions are built from their
+          parts (core/builder.ts), each kind's builder, a module's for its
+          kinds (a vector, a species); `1 to ${conversion}` in solve.ts is
+          gone (`ModuleHost.conversionUnit`). What the tree can't build is
+          still read by the library from the writers' text: an error the tree
+          read (`missing`, `error` nodes), an open range (`t[2:]`), an object
+          (`{}`), a member left (`A. Student`), and MathScribe's own `pm` and
+          `delta` where they reach the library. The last two the library
+          misreads today, silently: `pm` as picometres (`<(1 pm 0.1), 2> m`
+          is ⟨0.1 µm², 2 m⟩; `f(x) = x * (2.0 pm 0.1) kg`, then `f(2)`, is
+          4.00 × 10⁻¹³ kg·m), so each needs its own message, or its working
+          out, before the writers (writer.ts) and `preprocess` go.
+        - 7c-ii. Each built node knows its part: sig figs read a number's
+          typed form from its part, not by its value (`typedNumbers`, the
+          `Map<number, string>` of literals, which mixes up `2.0` and `2.00`
+          in one expression), and a quantity of a species says it's an exact
+          count by its part's kind.
+        - 7c-iii. The working and uncertainty typeset names from their parts
+          (a member chain, an index), not by taking hidden names apart.
+        - 7c-iv. Hidden names stop carrying meaning: what's asked of one
+          (scope, aggregates, the editor's suggestions, the sheet index) is
+          asked of what declared it, and the nine `parse…Name` functions go.
+        Sig figs then ask a part's kind: a quantity of a
         species, `2 mol {H2O}`, says it's an exact count (chemistry's
         extension of the quantity, where `EngineModule.isExactCount` is asked
         of the library's `2 * unit("mol molH2O")` now, with `1 mol`), and the

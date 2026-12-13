@@ -5,11 +5,11 @@
  * rearranged are solved numerically from a starting guess, if one is given.
  */
 import {
-  assign, call as callExpr, compile, constant, contains, type Contributions, CONVERSION_TAIL, countOccurrences, evaluate, evaluateCompiled, EXACT,
+  assign, call as callExpr, compile, constant, contains, type Contributions, countOccurrences, evaluate, evaluateCompiled, EXACT,
   type Expr, FN, type FormLine, IS_NAME, isQuantity, isRealValue, LINE_STAGE, LineForm, type LineResult, magnitudeOf,
-  type ModuleHost, normalise, OP, type OperatorExpr, operator, paren, parse, POLYNOMIAL_KIND, type PreparedLine, preprocess, quantity,
+  type ModuleHost, normalise, OP, operator, paren, POLYNOMIAL_KIND, type PreparedLine, quantity,
   sameDimension, sameValue, heldName, Solver, equationSides, piecesOf, unreadExpression, symbol, symbolTex, UNIT, withMagnitude,
-  ASSIGN, NODE_KIND, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, builtinName, isBuiltinPart, isToken, textOf, type Part, type SyntaxNode,
+  ASSIGN, KEYWORD, NODE_KIND, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, builtinName, isBuiltinPart, isToken, textOf, type Part, type SyntaxNode,
   exprText, lexExpression, type FunctionBodyRewrite, saidParts,
 } from '../../lib/plugin.ts'
 import { SOLVE_FUNCTION } from './syntax.ts'
@@ -48,7 +48,7 @@ export class SolveForm extends LineForm {
 interface SolveCall {
   readonly target?: string
   readonly args: readonly (readonly Part[])[]
-  readonly conversion?: string
+  readonly conversion?: SyntaxNode
 }
 
 /** Parts as typed. */
@@ -65,6 +65,15 @@ const isDelimiterPart = (p: Part | undefined, d: string) => !!p && isToken(p) &&
 const isSolveCall = (p: Part | undefined): p is SyntaxNode => !!p && !isToken(p) && (p.kind === NODE_KIND.call || p.kind === NODE_KIND.openCall)
   && isBuiltinPart(p.parts[0]) && builtinName(p.parts[0]) === `${SIGIL}${SOLVE_FUNCTION}`
 
+/** A conversion of the call, `@solve(…) to km/h`: its node; undefined if it isn't one. */
+function convertedFrom(node: Part, call: SyntaxNode): SyntaxNode | undefined {
+  if (isToken(node) || node.kind !== NODE_KIND.binary) return undefined
+  const [left, operator, unit, ...rest] = saidParts(node.parts)
+  const isTo = !!operator && isToken(operator) && operator.t === TOKEN_KIND.keyword && operator.text === KEYWORD.to
+  return left === call && isTo && unit !== undefined && (isToken(unit) || unit.kind !== NODE_KIND.missing) && rest.every((p) => isToken(p) && p.t !== TOKEN_KIND.delimiter)
+    ? node : undefined
+}
+
 /**
  * A `@solve(…)` line, read from its parts: `x = @solve(…)` or a bare `@solve(…)`,
  * the call the whole of what it works out, or followed by `to unit`; its
@@ -80,10 +89,10 @@ function readSolve(parts: readonly Part[]): SolveCall | { error: string } | unde
   while (first && !isToken(first) && first.kind === NODE_KIND.binary) first = first.parts[0]
   if (!isSolveCall(first)) return undefined
   if (first.kind === NODE_KIND.openCall || !isDelimiterPart(first.parts.at(-1), ROUND_BRACKETS.close)) return { error: '@solve( is missing its closing bracket.' }
-  const whole = value.map(textOf).join('').trim()
-  const tail = whole.slice(whole.indexOf(textOf(first)) + textOf(first).length).trim()
-  const conversion = CONVERSION_TAIL.exec(tail)?.[1]
-  if (tail && !conversion) return { error: NOT_WHOLE }
+  // (After it, nothing, or `to unit`: the call the left of a conversion, and nothing else.)
+  const [whole, ...more] = value
+  const conversion = whole === first ? undefined : convertedFrom(whole, first)
+  if (more.length || (whole !== first && !conversion)) return { error: NOT_WHOLE }
   // (Its arguments, between the call's own commas, as the lexer reads them: an equation's `=` is its own.)
   const args = piecesOf(unreadExpression(first.parts.slice(2, -1)), SEPARATOR)
   return { target: named ? textOf(top[0]).trim() : undefined, args, conversion }
@@ -178,7 +187,7 @@ function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: Mo
     let shown = expr
     if (conversion) {
       // (Read as a unit, whatever the sheet's variables are called.)
-      const unitNode = (parse(preprocess(`1 to ${conversion}`, () => false).text) as OperatorExpr).args[1]
+      const unitNode = host.conversionUnit(conversion)
       // Angles from asin/acos/atan come out as plain numbers in radians.
       const targetUnit = evaluate(unitNode)
       if (typeof value === 'number' && isQuantity(targetUnit) && sameDimension(targetUnit, quantity(UNIT.radian))) {

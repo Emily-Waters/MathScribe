@@ -135,7 +135,7 @@ const CORE_WRITERS: Readonly<Record<string, PartWriter>> = {
 const LIBRARY_LOGARITHMS: ReadonlySet<string> = new Set([FN.log10, FN.log2])
 
 /** A unit that's one word, which could be a variable's name. */
-const SINGLE_UNIT = regex(src`^[A-Za-z]+$`)
+export const SINGLE_UNIT = regex(src`^[A-Za-z]+$`)
 
 /**
  * The numbers in an expression, each by its value, as typed (`2.0`, `1.50e3`),
@@ -186,16 +186,20 @@ export function writeParts(parts: readonly Part[], notes: WriteNotes): string {
  * names, followed by more terms (`1/2 m v^2`: m is read as metres).
  */
 export function preprocess(src: string, isVariable: (id: string) => boolean): { text: string; shadowed: string[] } {
-  const bare = bareTuple(src)
-  if (bare) {
-    // (A module may have a way to write it: a vector, <a, b>.)
-    const hints = bareTupleHints(bare)
-    const written = `${SIGIL}${CALL.tuple}${bare}`
-    const tuple = hints.length ? `for other coordinates, ${written}` : `write ${written}`
-    throw new Error(`A bracketed list with commas, ${bare}, isn't a value: ${[...hints, tuple].join('; ')}.`)
-  }
+  refuseBareTuple(src)
   const notes: WriteNotes = { isVariable, shadowed: new Set() }
   return { text: writeParts(readExpression(lexExpression(src)), notes), shadowed: [...notes.shadowed] }
+}
+
+/** What's wrong with an expression that's a bracketed list with commas, `(1, 2)`, which isn't a value (thrown); nothing if it isn't one. */
+export function refuseBareTuple(src: string): void {
+  const bare = bareTuple(src)
+  if (!bare) return
+  // (A module may have a way to write it: a vector, <a, b>.)
+  const hints = bareTupleHints(bare)
+  const written = `${SIGIL}${CALL.tuple}${bare}`
+  const tuple = hints.length ? `for other coordinates, ${written}` : `write ${written}`
+  throw new Error(`A bracketed list with commas, ${bare}, isn't a value: ${[...hints, tuple].join('; ')}.`)
 }
 
 /**

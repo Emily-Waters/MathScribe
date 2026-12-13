@@ -5,13 +5,13 @@
  * text how it's typeset.
  */
 import {
-  CONTENT, KindExtension, type ModulePart, NODE_KIND, NodeKind, TOKEN_CATEGORY, TOKEN_ROLE, TokenKind, type Typeset, type WriteAt, type Written,
+  CONTENT, KindExtension, type ModulePart, NODE_KIND, NodeKind, TOKEN_CATEGORY, TOKEN_ROLE, TokenKind, type Typeset, type WriteAt, type Written, type BuildAt, type Built,
 } from '../../lib/plugin.ts'
 import {
   CHEM_NODE, CHEM_TOKEN, FORMULA_RULE, REACTION_TOLD, SPECIES_AFTER_UNIT, SPECIES_CONTEXT, SPECIES_LINE_TOLD, SPECIES_OPENER_TOLD, SPECIES_RULE,
 } from './grammar.ts'
 import { formulaText } from './chemistry.ts'
-import { writtenQuantity, writtenSpecies } from './writers.ts'
+import { builtQuantity, builtSpecies, writtenQuantity, writtenSpecies } from './writers.ts'
 
 /**
  * A formula in braces in an expression: the species a value is of, or a
@@ -30,6 +30,10 @@ class SpeciesToken extends TokenKind {
   override write(at: WriteAt, base: () => Written): Written {
     return writtenSpecies(at) ?? base()
   }
+
+  override build(at: BuildAt, base: () => Built): Built {
+    return builtSpecies(at) ?? base()
+  }
 }
 
 /** After a unit, a species is part of its quantity: `2.0 mol {EDTA}`, mol of EDTA; written with it, `(2.0 * unit("mol molEDTA"))`. */
@@ -40,6 +44,10 @@ class SpeciesQuantity extends KindExtension {
 
   override write(at: WriteAt, base: () => Written): Written {
     return writtenQuantity(at) ?? base()
+  }
+
+  override build(at: BuildAt, base: () => Built): Built {
+    return builtQuantity(at) ?? base()
   }
 }
 

@@ -22,7 +22,7 @@ import { SheetFunctions } from './sheetFunctions.ts'
 import { ValueTex } from './valueTex.ts'
 import { WorkingTex, type ValuesInWorking } from './workingTex.ts'
 import {
-  FN, MATHS_ERROR, OP, UNIT, abs, baseMagnitude, isComplexValue, evaluate, evaluateText, exprText, findAll, fixPrefix, isAssign, isCall, isConstant, isFunctionAssign, isOp, isOperator,
+  FN, MATHS_ERROR, OP, UNIT, abs, baseMagnitude, isComplexValue, evaluate, exprText, findAll, fixPrefix, isAssign, isCall, isConstant, isFunctionAssign, isOp, isOperator,
   isQuantity, isSymbol, isValueMatrix, magnitude, mapValues, mathsError, multiply, parse, quantity, sameDimension, symbol, transform,
   unitText, valuesOf, withFixedPrefix, type CallExpr, type Expr, type Quantity, type SymbolExpr, type Value,
 } from '../../maths/library/index.ts'
@@ -37,6 +37,7 @@ import {
 } from './module.ts'
 import { strayLineFormCall } from './builtinCalls.ts'
 import { formulaSides, preprocess, typedNumbers } from './writer.ts'
+import { NotBuilt, buildConversionUnit, buildExpression, buildFormulaSides } from './builder.ts'
 import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, SHOWN_STEPS, showsWorking, stepsOf, type ShownSteps, stepOf, type Step, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError } from './results.ts'
 import { NAME_THEN_SETTINGS, parenPmWritten, pmSides } from './uncertainty.ts'
 import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
@@ -125,7 +126,7 @@ export class Calculator {
     variables: () => this.vars,
     expandConstants: (text) => this.constants.expand(text),
     expandConstantParts: (parts) => this.constants.expandParts(parts),
-    parse: (text) => parse(preprocess(text, this.isVariable).text),
+    parse: (text) => this.expression(text).expr,
     tex: (node, source) => this.working.tex(node, typedNumbers(source)),
     lookSetting: (settings) => this.lookSettingOf(settings)?.look,
     lookOfWritten: (expression) => firstAnswer(tupleLooksOf(this.modules), (l) => l.ofWritten(expression)),
@@ -209,8 +210,9 @@ export class Calculator {
     newSource: () => this.nextSource++,
     evaluateLine: (text, shown) => this.evaluateLine(text, shown, false),
     evaluateParsed: (node, line) => this.evaluateParsed(node, line),
-    parse: (text) => parse(preprocess(text, this.isVariable).text),
+    parse: (text) => this.expression(text).expr,
     evaluateNode: (node) => evaluate(node, this.scope) as unknown,
+    conversionUnit: (conversion) => buildConversionUnit(conversion),
     expandConstants: (text) => this.constants.expand(text),
     expandConstantParts: (parts) => this.constants.expandParts(parts),
     isUserFunction: (name) => this.functions.has(name),
@@ -239,7 +241,7 @@ export class Calculator {
       const named = expandDots(text)
       const error = this.aggregates.defineNamedIn(named)
       if (error) throw new Error(error)
-      return evaluateText(preprocess(named, this.isVariable).text, this.scope) as unknown
+      return evaluate(this.expression(named).expr, this.scope) as unknown
     },
     total: (contributions, like) => this.uncertainty.total(contributions, like),
     valueTex: (value, sf, unc, uncSf, forced) => this.display.valueTex(value, sf, unc, uncSf, forced),
@@ -545,7 +547,7 @@ export class Calculator {
     try {
       const expanded = this.constants.expand(value)
       if (expanded.error) return ''
-      const tex = this.working.tex(parse(preprocess(expanded.text, this.isVariable).text), typedNumbers(value))
+      const tex = this.working.tex(this.expression(expanded.text).expr, typedNumbers(value))
       return nestBrackets(target ? `${symbolTex(target.name)} = ${tex}` : tex)
     } catch {
       return ''
@@ -1076,7 +1078,7 @@ export class Calculator {
   private expressionTex(expr: string): string {
     const literals = typedNumbers(expr)
     try {
-      return this.working.tex(parse(preprocess(expr, this.isVariable).text), literals)
+      return this.working.tex(this.expression(expr).expr, literals)
     } catch {
       return `\\text{${expr}}`
     }
@@ -1088,14 +1090,21 @@ export class Calculator {
    * its `=`s set as an expression would be (`F = m * a` → F = ma).
    */
   formulaTex(line: string): { tex: string; error?: string } {
-    const sides = formulaSides(line)
-    if (sides.some((s) => !s)) return { tex: '', error: 'A formula has something on each side of its =: F = m * a.' }
+    let sides: (Expr | undefined)[] | undefined
+    try {
+      sides = buildFormulaSides(line)
+    } catch (e) {
+      if (!(e instanceof NotBuilt)) throw e
+    }
+    // (What the tree can't build, the library reads from its text, as written: TOKENS.md 7c.)
+    const texts = sides ? undefined : formulaSides(line)
+    if ((sides ?? texts!).some((s) => !s)) return { tex: '', error: 'A formula has something on each side of its =: F = m * a.' }
     const literals = typedNumbers(line)
     // Every name a symbol, as typed: a formula states a relation, so a variable's or series' display name
     // (T:"Period", on a line before it) isn't its T.
     this.namesAsSymbols = true
     try {
-      return { tex: sides.map((s) => this.working.tex(parse(s), literals)).join(' = ') }
+      return { tex: (sides ?? texts!.map((s) => parse(s))).map((s) => this.working.tex(s!, literals)).join(' = ') }
     } catch (e) {
       return { tex: '', error: `This formula couldn't be read: ${e instanceof Error ? e.message : String(e)}` }
     } finally {
@@ -1308,6 +1317,21 @@ export class Calculator {
     return undefined
   }
 
+  /**
+   * An expression's text as the maths library's nodes, and the units in it that
+   * are also variables' names, followed by more terms (`1/2 m v^2`: m is metres).
+   */
+  private expression(src: string): { expr: Expr; shadowed: string[] } {
+    try {
+      return buildExpression(src, this.isVariable)
+    } catch (e) {
+      if (!(e instanceof NotBuilt)) throw e
+    }
+    // (What the tree can't build, the library reads from its text, as written: TOKENS.md 7c.)
+    const { text, shadowed } = preprocess(src, this.isVariable)
+    return { expr: parse(text), shadowed }
+  }
+
   /** A line worked out as an assignment or an expression: written for mathjs, evaluated, and shown. */
   private work(line: CoreLine): LineResult {
     const { declaration } = line
@@ -1323,13 +1347,13 @@ export class Calculator {
     let uncNode: Expr | undefined
     const warnings: string[] = []
     try {
-      const { text, shadowed } = preprocess(pm ? lhs + pm[0] : line.text, this.isVariable)
+      const { expr, shadowed } = this.expression(pm ? lhs + pm[0] : line.text)
       if (shadowed.length) {
         warnings.push(`"${shadowed.join('", "')}" after a number is read as a unit, not your variable. `
           + `Write 2 * ${shadowed[0]} to use the variable.`)
       }
-      node = parse(text)
-      if (pm) uncNode = parse(preprocess(percent ? pm[1].slice(0, -1) : pm[1], this.isVariable).text)
+      node = expr
+      if (pm) uncNode = this.expression(percent ? pm[1].slice(0, -1) : pm[1]).expr
     } catch (e) {
       return { tex: '', error: (e as Error).message }
     }

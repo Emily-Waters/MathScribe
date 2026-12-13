@@ -19,6 +19,7 @@ import {
 } from 'mathjs'
 import { words } from '../../syntax/patterns.ts'
 import { LOGARITHM } from '../../syntax/lexical.ts'
+import { OPERATOR } from '../../syntax/operators.ts'
 import { ESCAPE_IN_TEXT, MATHJS_SAYS, UNDEFINED_SYMBOL, OP_SYMBOL, TEXT_ESCAPE, TEXT_LITERAL, UNIT_LOOKS } from './syntax.ts'
 
 /** The library's instance: the one every sheet works with, so units and functions added to it work everywhere. */
@@ -355,6 +356,121 @@ export const paren = (content: Expr): ParenExpr => new math.ParenthesisNode(cont
 
 /** `name = value`. */
 export const assign = (name: SymbolExpr, value: Expr): AssignExpr => new math.AssignmentNode(name, value)
+
+// ---------------------------------------------------------------------------
+// Expressions built from what a sheet says (core/builder.ts): each by what it
+// means, as the tree reads it, the operators by the sheet's own (OPERATOR)
+// ---------------------------------------------------------------------------
+
+/** The library's name for each operator between two terms, by the sheet's (parse.js's names for them). */
+const BINARY_FN: Readonly<Record<string, string>> = {
+  [OPERATOR.or]: 'or', [OPERATOR.xor]: 'xor', [OPERATOR.and]: 'and',
+  [OPERATOR.bitOr]: 'bitOr', [OPERATOR.bitXor]: 'bitXor', [OPERATOR.bitAnd]: 'bitAnd',
+  [OPERATOR.equal]: 'equal', [OPERATOR.unequal]: 'unequal', [OPERATOR.smaller]: 'smaller', [OPERATOR.larger]: 'larger',
+  [OPERATOR.smallerEq]: 'smallerEq', [OPERATOR.largerEq]: 'largerEq',
+  [OPERATOR.leftShift]: 'leftShift', [OPERATOR.rightArithShift]: 'rightArithShift', [OPERATOR.rightLogShift]: 'rightLogShift',
+  [OPERATOR.to]: OP.to, [OPERATOR.in]: OP.to,
+  [OPERATOR.add]: OP.add, [OPERATOR.subtract]: OP.subtract,
+  [OPERATOR.multiply]: OP.multiply, [OPERATOR.divide]: OP.divide, [OPERATOR.dotMultiply]: 'dotMultiply', [OPERATOR.dotDivide]: 'dotDivide',
+  [OPERATOR.mod]: 'mod', [OPERATOR.percent]: 'mod',
+  [OPERATOR.pow]: OP.pow, [OPERATOR.dotPow]: 'dotPow',
+}
+
+/** The library's name for each operator before a term, by the sheet's. */
+const PREFIX_FN: Readonly<Record<string, string>> = {
+  [OPERATOR.subtract]: OP.unaryMinus, [OPERATOR.add]: OP.unaryPlus, [OPERATOR.bitNot]: 'bitNot', [OPERATOR.not]: 'not',
+}
+
+/** The library's name for each operator after a term, by the sheet's. */
+const POSTFIX_FN: Readonly<Record<string, string>> = { [OPERATOR.factorial]: 'factorial', [OPERATOR.transpose]: 'ctranspose' }
+
+/** The comparisons, which chain (`a < b < c`): two terms are an operator, more a chain. */
+const CHAINED: ReadonlySet<string> = new Set([
+  OPERATOR.equal, OPERATOR.unequal, OPERATOR.smaller, OPERATOR.larger, OPERATOR.smallerEq, OPERATOR.largerEq,
+])
+
+/** An operator node as the library makes a percentage's (its types leave out the last argument, that it is one). */
+const PercentageNode = math.OperatorNode as unknown as new (op: string, fn: string, args: Expr[], implicit: boolean, isPercentage: boolean) => Expr
+
+/** How the library's reader tells a name's characters (parse.js's isAlpha and isDigit, kept on its parse function). */
+const READS_AS = math.parse as unknown as { isAlpha(c: string, prev: string, next: string): boolean; isDigit(c: string): boolean }
+
+/** What a percentage is out of. */
+const PER_CENT = 100
+
+/** The names the library reads as constants, not symbols (parse.js's CONSTANTS and NUMERIC_CONSTANTS). */
+const NAMED_CONSTANTS: Readonly<Record<string, unknown>> = { true: true, false: false, null: null, undefined, NaN, Infinity }
+
+/** Whether a number written as typed is worth what it says (`2`), so is a constant; else it's kept as typed (`2.0`, a literal). */
+const worthAsTyped = (typed: string) => String(Number(typed)) === typed
+
+/**
+ * Expressions made by what they mean (the tree's nodes, core/builder.ts),
+ * as the library would read them from their text: each is what `parse`
+ * would make of what `source` writes, so a sheet's expression is never
+ * written out as text to be read again.
+ */
+export const buildExpr = {
+  /** A number as typed: `2` is 2; `2.00` is kept as typed, worth 2 and written 2.00 (as `source.literal`). */
+  number: (typed: string): Expr =>
+    (worthAsTyped(typed) ? new math.ConstantNode(Number(typed)) : new math.FunctionNode(new math.SymbolNode(FN.literal), [new math.ConstantNode(typed)])),
+  /** A name; the library's own constants by theirs (`true`, `NaN`), as it reads them. */
+  name: (name: string): Expr =>
+    (name in NAMED_CONSTANTS ? new math.ConstantNode(NAMED_CONSTANTS[name] as never) : new math.SymbolNode(name)),
+  /** Whether characters nothing else reads are a name, as the library reads them (`π`, not `±`): letters, then digits too. */
+  isName: (text: string): boolean => {
+    const chars = [...text]
+    return chars.length > 0 && chars.every((c, i) => READS_AS.isAlpha(c, chars[i - 1] ?? '', chars[i + 1] ?? '') || (i > 0 && READS_AS.isDigit(c)))
+  },
+  /** Text in quotes, as typed between them (its `\"` a quote, its `\\` a backslash, any other backslash as it is). */
+  text: (typed: string): Expr => new math.ConstantNode(typed.replace(ESCAPE_IN_TEXT, (escape, escaped?: string) => escaped ?? escape)),
+  /** A unit on its own (after `to`), as the library writes units (`source.unit`). */
+  unit: (unit: string): Expr => new math.FunctionNode(new math.SymbolNode(FN.unit), [new math.ConstantNode(unit)]),
+  /** A value with a unit, `9.81 m/s^2` (`source.quantity`). */
+  quantity: (value: Expr, unit: string): Expr =>
+    new math.ParenthesisNode(new math.OperatorNode(OP_SYMBOL.multiply, OP.multiply, [value, buildExpr.unit(unit)])),
+  /** A call of a function by its name. */
+  call: (name: string, args: readonly Expr[]): Expr => new math.FunctionNode(new math.SymbolNode(name), [...args]),
+  /** An expression in round brackets. */
+  group: (content: Expr): Expr => new math.ParenthesisNode(content),
+  /** Terms joined by an operator, the sheet's (OPERATOR): two, or a chain of comparisons. Undefined for one the library hasn't. */
+  between: (operators: readonly string[], terms: readonly Expr[]): Expr | undefined => {
+    if (operators.length > 1 || terms.length !== 2) {
+      if (!operators.every((o) => CHAINED.has(o))) return undefined
+      return new math.RelationalNode(operators.map((o) => BINARY_FN[o]), [...terms])
+    }
+    const [op] = operators
+    const fn = BINARY_FN[op]
+    return fn === undefined ? undefined : new math.OperatorNode(op as never, fn as never, [...terms])
+  },
+  /** A percentage, `5 %`: the value over 100. */
+  percent: (value: Expr): Expr =>
+    new PercentageNode(OP_SYMBOL.divide, OP.divide, [value, new math.ConstantNode(PER_CENT)], false, true),
+  /** Nothing: an empty expression. */
+  nothing: (): Expr => new math.ConstantNode(undefined as never),
+  /** Two terms side by side, multiplied: `2 x`. */
+  product: (a: Expr, b: Expr): Expr => new math.OperatorNode(OP_SYMBOL.multiply, OP.multiply, [a, b], true),
+  /** An operator before a term (`-x`), or after one (`5!`). Undefined for one the library hasn't. */
+  applied: (operator: string, term: Expr, after: boolean): Expr | undefined => {
+    const fn = (after ? POSTFIX_FN : PREFIX_FN)[operator]
+    return fn === undefined ? undefined : new math.OperatorNode(operator as never, fn as never, [term])
+  },
+  /** `condition ? value : otherwise`. */
+  conditional: (condition: Expr, value: Expr, otherwise: Expr): Expr => new math.ConditionalNode(condition, value, otherwise),
+  /** A range, `start:end` or `start:step:end` (as written). */
+  range: (start: Expr, end: Expr, step?: Expr): Expr => new math.RangeNode(start, end, step),
+  /** A list in square brackets, by its rows (one row: a list of values; several: a matrix's). */
+  list: (rows: readonly (readonly Expr[])[]): Expr =>
+    new math.ArrayNode(rows.length === 1 ? [...rows[0]] : rows.map((row) => new math.ArrayNode([...row]))),
+  /** `name = value`. */
+  assign: (name: string, value: Expr): Expr => new math.AssignmentNode(new math.SymbolNode(name), value),
+  /** `f(x, y) = body`: a function defined. */
+  define: (name: string, params: readonly string[], body: Expr): Expr => new math.FunctionAssignmentNode(name, [...params], body),
+} as const
+
+/** An expression's shape, as text: each node's kind and what it holds (for comparing two built differently; TOKENS.md 7c). */
+export const exprShape = (expr: Expr): string => JSON.stringify(expr, (_key, value: unknown) =>
+  (value && typeof value === 'object' && (value as { isNode?: boolean }).isNode ? { type: (value as MathNode).type, ...value } : value))
 
 // ---------------------------------------------------------------------------
 // Algebra

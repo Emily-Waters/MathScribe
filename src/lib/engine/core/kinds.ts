@@ -11,6 +11,7 @@ import {
   KindExtension as TreeKindExtension, NodeKind as TreeNodeKind, TokenKind as TreeTokenKind,
 } from '../../tree/kinds.ts'
 import type { WriteAt, Written } from './writer.ts'
+import type { BuildAt, Built } from './builder.ts'
 
 /** A token in a sheet's text as it's drawn in its place, and what's wrong if it can't be (the text then the token as typed). */
 export interface Typeset {
@@ -22,6 +23,8 @@ export interface Typeset {
 export interface KindAnswers {
   /** How the part is written as the maths library reads it (writer.ts): `<3.0, 4.0>` → VECTOR_FUNCTION(3.0, 4.0). */
   write(at: WriteAt, base: () => Written): Written
+  /** How the part is built as the maths library's node (builder.ts): `<3.0, 4.0>` → a call of VECTOR_FUNCTION with 3.0 and 4.0. */
+  build(at: BuildAt, base: () => Built): Built
   /**
    * A token of the kind in a sheet's text (prose, a heading, a title, a
    * table's cell), as the sheet has it, read as the sheet's text is: a
@@ -38,6 +41,10 @@ export class TokenKind extends TreeTokenKind implements KindAnswers {
     return base()
   }
 
+  build(_at: BuildAt, base: () => Built): Built {
+    return base()
+  }
+
   typeset(_typed: string, base: () => Typeset | undefined): Typeset | undefined {
     return base()
   }
@@ -46,6 +53,10 @@ export class TokenKind extends TreeTokenKind implements KindAnswers {
 /** A module's kind of node: `vectors.vector`, read from `<3.0, 4.0>`, and written as a vector. */
 export class NodeKind extends TreeNodeKind implements KindAnswers {
   write(_at: WriteAt, base: () => Written): Written {
+    return base()
+  }
+
+  build(_at: BuildAt, base: () => Built): Built {
     return base()
   }
 
@@ -61,6 +72,10 @@ export class NodeKind extends TreeNodeKind implements KindAnswers {
  */
 export class KindExtension extends TreeKindExtension implements KindAnswers {
   write(_at: WriteAt, base: () => Written): Written {
+    return base()
+  }
+
+  build(_at: BuildAt, base: () => Built): Built {
     return base()
   }
 

@@ -4,7 +4,7 @@
  */
 import {
   builtinOpening, isToken, lexExpression, type LexRule, type ModulePart, NODE_KIND, node, NodeKind, type Part, regex, token, type WriteAt, type Written,
-  TOKEN_KIND, ownedKinds,
+  TOKEN_KIND, ownedKinds, type BuildAt, type Built, buildExpr, piecesOf, readExpression, SEPARATOR,
 } from '../../lib/plugin.ts'
 import { ANGLE_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION } from './syntax.ts'
 import { vectorEnd } from './literals.ts'
@@ -55,6 +55,13 @@ class VectorNode extends NodeKind {
   /** As mathjs reads it: `<3.0, 4.0>` → VECTOR_FUNCTION(3.0, 4.0) (core/writer.ts). */
   override write({ part, write }: WriteAt, base: () => Written): Written {
     return isToken(part) ? base() : { text: `${VECTOR_FUNCTION}(${write(part.parts.slice(1, -1))})` }
+  }
+
+  /** As a call of VECTOR_FUNCTION with its values, each read as an expression (a vector's inside isn't read with the line). */
+  override build({ part, build }: BuildAt, base: () => Built): Built {
+    if (isToken(part)) return base()
+    const values = piecesOf(part.parts.slice(1, -1), SEPARATOR)
+    return { expr: buildExpr.call(VECTOR_FUNCTION, values.map((v) => build(readExpression(v)))) }
   }
 }
 

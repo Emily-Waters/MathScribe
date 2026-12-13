@@ -241,6 +241,35 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7c-i. Expressions built from their parts** (2026-12-13, from
+      `TOKENS.md`, step 7c): "The working, sig figs, uncertainty and LaTeX
+      walk our nodes; the maths adapter builds the library's nodes directly,
+      so each traces back to one of ours. With it, `1 to ${conversion}` in
+      solve.ts (from 7b): a unit as the library reads it after `to`, written
+      by the modules' writers." The first part: building.
+
+  Resolved: an expression is built from its parts (core/builder.ts,
+  `buildExpression`), not written as text for the library to read: each kind
+  of part has a builder, as it has a writer (a number, a name, a string, a
+  group, a list, an operator between terms, before or after one, a product
+  side by side, a conditional, a range, a call, a quantity, a conversion's
+  unit), and a module's kind builds its own (`KindAnswers.build`: a vector,
+  a species after a value or in a unit). What's built is said by what it
+  means, through the library's interface (`buildExpr`: the sheet's operators,
+  a number as typed, a percentage, a name or the library's own constant), so
+  only the adapter knows the library's nodes. Built expressions are kept by
+  their text, as the library's reading was. A formula's sides are built with
+  their units' words as names (`buildFormulaSides`); a `@solve`'s `to unit` is
+  its conversion's node, built (`ModuleHost.conversionUnit`), where it was
+  `1 to ${conversion}` read by the library (and `CONVERSION_TAIL` went).
+  What the tree can't build (an error it read, an open range, MathScribe's
+  `pm` and `delta` where they reach the library) the library still reads from
+  the writers' text. Side by side first, over the whole suite, the visual
+  sheets and edge sheets: every expression built the same as the library's
+  reading of its text (5,686 of them; builder.test.ts keeps comparing them
+  over every sheet), the rest left to it. Whole outputs compared before and
+  after: unchanged.
+
 - [x] **7b-iii. A series line's values, and a table's and a plot's columns,
       by their parts** (2026-12-12, from `TOKENS.md`, step 7b): "A series
       line's own values as parts (`series.ts`): its list, rule, range and

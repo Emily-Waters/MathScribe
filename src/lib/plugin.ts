@@ -114,10 +114,12 @@ export { isRealValue, magnitudeOf, normalise, sameValue, withMagnitude } from '.
 export {
   ExplainedError, layoutEquation, rawNode, readableUnitError, SHOWN_STEPS, seriesDefinitions, showsWorking, type EquationParts, type ShownSteps, type Definition, type LineResult, type ResultBlock, type TraceLine,
 } from './engine/core/results.ts'
-export { CONVERSION_TAIL, NAME_IN_LINE } from './engine/core/literals.ts'
+export { NAME_IN_LINE } from './engine/core/literals.ts'
 export {
   isConversionUnit, isTokenOf, partBefore, preprocess, quantitySource, typedNumbers, unitCallSource, unitSource, type WriteAt, type Written,
 } from './engine/core/writer.ts'
+// (A kind's part built as the maths library's node (KindAnswers.build): where it is, what's built before it, and how to build parts.)
+export type { BuildAt, Built } from './engine/core/builder.ts'
 export { parseTupleName, type TupleName } from './engine/core/declarations.ts'
 // (pmSides: a value and its uncertainty, split at a pm the tree reads at its top level, by its parts.)
 export { pmSides } from './engine/core/uncertainty.ts'

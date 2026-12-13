@@ -19,7 +19,7 @@ import { BUILTINS, Member } from '../../builtins.ts'
 import { CORE_OWNER } from '../../tree/registry.ts'
 import { declareTreeParts } from '../../tree/kinds.ts'
 import { KindExtension, type KindAnswers, type KindPart, type NodeKind, type TokenKind, type Typeset } from './kinds.ts'
-import type { Part, Token } from '../../tree/nodes.ts'
+import type { Part, SyntaxNode, Token } from '../../tree/nodes.ts'
 import type { PartChange } from '../../tree/rewrite.ts'
 import type { TargetSetting } from '../../tree/shapes.ts'
 import { fillTokens } from '../../tree/text.ts'
@@ -91,6 +91,8 @@ export interface ModuleHost extends InScope {
   parse(text: string): Expr
   /** A parsed expression's value here. */
   evaluateNode(node: Expr): unknown
+  /** The unit a conversion converts to, as the library's node: `x to km/h`'s km/h (the conversion's node, a binary whose operator is `to`), whatever the sheet's names are. */
+  conversionUnit(conversion: SyntaxNode): Expr
   /** Text with each `@constant` as the value it stands for (or what's wrong with one). */
   expandConstants(text: string): { text: string; error?: string }
   /** Parts with each `@constant` as the value it stands for (or what's wrong with one). */

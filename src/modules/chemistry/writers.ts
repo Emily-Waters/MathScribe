@@ -9,7 +9,7 @@
  */
 import {
   GREEK_CHARS, inClass, isConversionUnit, isToken, isTokenOf, MEMBER_DOT, regex, src, multiply, type Part, partBefore, quantity, type Quantity, type WriteAt, type Written,
-  quantitySource, ROUND_BRACKETS, textOf, TOKEN_KIND, isUnitPart, unitCallSource, unitSource, unitText, openingIndex,
+  quantitySource, ROUND_BRACKETS, textOf, TOKEN_KIND, isUnitPart, unitCallSource, unitSource, unitText, openingIndex, buildExpr, type BuildAt, type Built,
 } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
 import { speciesUnits } from './species.ts'
@@ -65,4 +65,30 @@ export function writtenSpecies({ part, parts, index, written }: WriteAt): Writte
   const start = valueStart(parts, before)
   if (start < 0) return undefined
   return { text: `${SPECIES_FUNCTION.shown}(${written.slice(start, before + 1).join('')}, "${formulaOf(part)}")`, from: start }
+}
+
+/** A quantity of a species, built: `2.0 mol {EDTA}` → the value in mol molEDTA (as writtenQuantity); undefined for one without a species. */
+export function builtQuantity({ part, build }: BuildAt): Built | undefined {
+  if (isToken(part) || !part.parts.some((p) => isTokenOf(p, CHEM_TOKEN.species))) return undefined
+  const unit = part.parts.find(isUnitPart)!
+  const species = part.parts.filter((p) => isTokenOf(p, CHEM_TOKEN.species))
+  const source = species.reduce((u, s) => speciesUnitSource(u, formulaOf(s)), unitSource(textOf(unit)))
+  return { expr: buildExpr.quantity(build(part.parts, 0, 0), source) }
+}
+
+/**
+ * A species after `to`'s unit, part of it; or after a value, built as given to
+ * it (as writtenSpecies): what's built of the parts before it, one term.
+ * Undefined after neither.
+ */
+export function builtSpecies({ part, parts, index, built }: BuildAt): Built | undefined {
+  const before = partBefore(parts, index)
+  if (before < 0) return undefined
+  if (isUnitPart(parts[before]) && isConversionUnit(parts, before)) {
+    return { expr: buildExpr.unit(speciesUnitSource(unitSource(textOf(parts[before])), formulaOf(part))), from: before }
+  }
+  const start = valueStart(parts, before)
+  const value = start < 0 ? [] : built.slice(start, before + 1).filter((e) => e !== undefined)
+  if (value.length !== 1) return undefined
+  return { expr: buildExpr.call(SPECIES_FUNCTION.shown, [value[0]!, buildExpr.text(formulaOf(part))]), from: start }
 }

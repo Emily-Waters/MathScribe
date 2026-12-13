@@ -11,8 +11,9 @@
  * A value's own comes before what's shared, so one that's different keeps its
  * own (950 ms). Only what every value has is moved, as one without it would take
  * the shared one, and only what more than half of them (two at least) have the
- * same. Only values written as numbers are (`1.52 s pm 0.01 s`, not `x`), and
- * only a series with nothing after its brackets yet: what it says is unchanged.
+ * same. Only values written as numbers are (`1.52 s pm 0.01 s`, not `x`), their
+ * uncertainty a number or a name (`0.013 m pm δx`), and only a series with
+ * nothing after its brackets yet: what it says is unchanged.
  */
 import {
   ASSIGN, KEYWORD, MEMBER_INDEX, NODE_KIND, OPERATOR, SEPARATOR, SLICE_COLON, TOKEN_KIND, closesBracket, closingIndex, opensBracket, splitWithin,
@@ -81,6 +82,11 @@ function writtenValue(value: readonly Placed[]): WrittenValue | undefined {
   const last = said[i - 1]
   if (said[i].t !== TOKEN_KIND.keyword || said[i].text !== KEYWORD.pm) return undefined
   const rest = said.slice(i + 1)
+  // A name for it, `pm δx` (a value of its own, with its unit), on the value's line and nothing after it.
+  if (rest.length === 1 && rest[0].t === TOKEN_KIND.word && rest[0].line === last.line) {
+    const name = rest[0].text
+    return { number, unit, labels, uncertainty: { from: endOf(last), to: endOf(rest[0]), key: name, number: name, bare: false, percent: false, whole: name } }
+  }
   if (rest[0]?.t !== TOKEN_KIND.number) return undefined
   let j = 1
   const ownUnit = rest[j]?.t === WHOLE_UNIT ? rest[j++] : undefined

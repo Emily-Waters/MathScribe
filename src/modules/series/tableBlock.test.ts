@@ -1,6 +1,6 @@
 /** A table in LaTeX: a table as one is written by hand (tabularx, a caption, bold header and row numbers). */
 import { describe, expect, it } from 'vitest'
-import { sheet } from '../../test/helpers.ts'
+import { last, sheet } from '../../test/helpers.ts'
 import { DEFAULT_LATEX_OPTIONS, toLatexDocument } from '../../lib/output/latex.ts'
 import { docxParts } from '../../lib/output/docx.ts'
 import { parseXml } from '../../lib/output/omml.ts'
@@ -220,5 +220,16 @@ describe('a table’s title', () => {
     const { settings } = parseTableSettings('lines header, title "Runs, timed"')
     expect(settings).toMatchObject({ lines: 'header', title: 'Runs, timed' })
     expect(formatTableSettings(settings)).toBe('lines header, title "Runs, timed"')
+  })
+})
+
+describe('a column worked out in a table', () => {
+  it('heads an uncertainty with its letter, δx, in an expression too', () => {
+    const src = 'x = [0.0130 m, 0.0330 m] pm 0.0010 m\nF_s = [0.231 N, 0.300 N] pm 0.004 N\n'
+      + '@table(x, delta x, delta x/x, delta F_s, delta F_s / F_s; numbers off)'
+    const { tex, error } = last(src)
+    expect(error).toBeUndefined()
+    expect(tex).toContain('\\delta x\\,\\left[\\mathrm{m}\\right] & \\frac{\\delta x}{x}')
+    expect(tex).toContain('\\delta F_{s}\\,\\left[\\mathrm{N}\\right] & \\frac{\\delta F_{s}}{F_{s}}')
   })
 })

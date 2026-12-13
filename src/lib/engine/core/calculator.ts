@@ -16,7 +16,7 @@ import { MadeMembers } from './madeMembers.ts'
 import { SheetConstants } from './sheetConstants.ts'
 import { DisplayNames } from './displayNames.ts'
 import { SigFigs } from './sigFigs.ts'
-import { Propagation } from './propagation.ts'
+import { Propagation, deltaRefsNamed } from './propagation.ts'
 import { SeriesAggregates, seriesInMaths } from './aggregates.ts'
 import { SheetFunctions } from './sheetFunctions.ts'
 import { ValueTex } from './valueTex.ts'
@@ -47,7 +47,7 @@ import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isToken, type Part, 
 import { isTokenOf, lexExpression, node, token } from '../../tree/lexer.ts'
 import { NOT_NAMES, isLayout, tokensIn } from '../../tree/tokens.ts'
 import { lexLine, lineShape, soleCall, trimmed, type LineShape, type TargetSetting, type UnpackedName } from '../../tree/shapes.ts'
-import { readStatement, unreadExpression } from '../../tree/expressions.ts'
+import { readExpression, readStatement, unreadExpression } from '../../tree/expressions.ts'
 import { explainedSyntaxError } from './syntaxErrors.ts'
 import { textOf } from '../../tree/codec.ts'
 import { normalise, sameValue } from './normalise.ts'
@@ -1077,10 +1077,11 @@ export class Calculator {
     return { ...result, parts, tex: layoutEquation(showing, parts, this.multiline) }
   }
 
-  /** An expression as typed, as TeX (an unnamed table column's header). */
+  /** An expression as typed, as TeX (an unnamed table column's header): `delta x / x` → δx/x. */
   private expressionTex(expr: string): string {
     try {
-      return this.working.tex(this.expression(expr).expr)
+      const written = deltaRefsNamed(readExpression(lexExpression(expr))).map(textOf).join('')
+      return this.working.tex(this.expression(written).expr)
     } catch {
       return `\\text{${expr}}`
     }

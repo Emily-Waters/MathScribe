@@ -47,6 +47,10 @@ function deltaRefsWritten(parts: readonly Part[], named: (letter: UncertaintyWor
   })
 }
 
+/** Parts with each `delta F` as the name of F's uncertainty, to be typeset (δF), not worked out: a table column's header, `delta x / x`. */
+export const deltaRefsNamed = (parts: readonly Part[]): readonly Part[] =>
+  deltaRefsWritten(parts, (letter, name) => uncertaintyName(letter, name))
+
 /** A parameter's uncertainty in a function's body (`delta A`), as the hidden name each call sets. */
 export interface ParameterDelta {
   readonly hidden: string

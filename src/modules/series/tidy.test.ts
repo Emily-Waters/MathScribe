@@ -25,6 +25,12 @@ describe('a series, formatted', () => {
     expect(tidied('x = [-1 s, 2 s]')).toBe('x = [-1, 2] s')
   })
 
+  it('writes an uncertainty given by name once too', () => {
+    const named = (series: string) => tidied(`δx = 0.00100 m\n${series}`).split('\n').slice(1).join('\n')
+    expect(named('x = [0.01300 m pm δx, 0.03300 m pm δx]')).toBe('x = [0.01300, 0.03300] m pm δx')
+    expect(named('x = [\n    0.01300 m pm δx,\n    0.03300 m pm δx\n]')).toBe('x = [\n    0.01300,\n    0.03300\n] m pm δx')
+  })
+
   it('leaves a value that differs with its own', () => {
     expect(tidied('t = [1.52 s pm 0.01 s, 1.48 s pm 0.01 s, 950 ms pm 0.01 s]')).toBe('t = [1.52, 1.48, 950 ms] s pm 0.01 s')
     expect(tidied('t = [1.0 s pm 0.1, 2.0 s pm 0.1 s, 3.0 s pm 0.2 s]')).toBe('t = [1.0, 2.0, 3.0 pm 0.2 s] s pm 0.1 s')

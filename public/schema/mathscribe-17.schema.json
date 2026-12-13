@@ -1760,7 +1760,7 @@
       }
     },
     "node.quantity": {
-      "description": "A number (or a module’s value, a vector) with its unit: 5.00 g (core)",
+      "description": "A number (or a bracketed value with its uncertainty, or a module’s value, a vector) with its unit: 5.00 g, (2.0 pm 0.1) kg (core)",
       "type": "object",
       "required": [
         "kind",

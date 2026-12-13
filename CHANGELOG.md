@@ -241,6 +241,32 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7a-v. A bracketed value with its uncertainty as a quantity, and
+      written out by parts** (2026-12-12, from `TOKENS.md`, step 7a): the
+      engine's steps pass parts, not `line.text`; `(a pm b) unit` waited for
+      the tree to read a bracketed value with a unit after it as a quantity.
+
+  Resolved: the lexer's unit rule reads a unit after a bracketed value with
+  its uncertainty (a number, signed or not, `pm`, a number or a percentage:
+  `bracketedUncertainty`), not a call's brackets, as a quantity of its group,
+  `(2.0 pm 0.1) kg`, so chemistry's species after the unit is part of it too,
+  `(-2 pm 5%) mol {EDTA}`, as after a number. The expand step writes each out
+  by a rewrite of the line's parts (`parenPmWritten` in uncertainty.ts:
+  `2.0 kg pm 0.1 kg`, `-2 mol {EDTA} pm 5%`, and one with no unit, a group,
+  `2.0 pm 0.1`), in place of `expandParenPm` on the text, so
+  `quantityTailAt` and its stand-in number are gone. The old text rewrite
+  can't run beside the new reading (it looked for the tree's groups), so
+  the side by side was of whole outputs, LaTeX, Word and each line's result,
+  before and after, over the corpus, the visual sheets and edge lines
+  (signed, spaced, no space before the unit, `m/s^2`, two species, nested
+  brackets, in a call, in a function's body, `to g`, settings, in a list and
+  a vector): the same, but one line that was an error and still is,
+  `(2.0 pm 0.1) m (3.0 pm 0.1) s`, whose `m (` was read as a call and is now
+  a unit, as after a number, `5 m (3.0 pm 0.1) s`, so its second value is
+  written out too and the error says so (`Undefined function pm`, where it
+  said the units didn't match). Outputs otherwise unchanged; the published
+  JSON Schema's description of a quantity says it can be a bracketed value's.
+
 - [x] **7a-iv. `delta` references by parts** (2026-12-12, from `TOKENS.md`,
       step 7a): the engine's steps pass parts, not `line.text`.
 

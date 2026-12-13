@@ -38,7 +38,7 @@ import {
 import { strayLineFormCall } from './builtinCalls.ts'
 import { formulaSides, preprocess, typedNumbers } from './writer.ts'
 import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, SHOWN_STEPS, showsWorking, stepsOf, type ShownSteps, stepOf, type Step, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError } from './results.ts'
-import { NAME_THEN_SETTINGS, expandParenPm, splitPm } from './uncertainty.ts'
+import { NAME_THEN_SETTINGS, parenPmWritten, splitPm } from './uncertainty.ts'
 import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
 import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
@@ -1279,7 +1279,8 @@ export class Calculator {
     if (percent) line.replace(percent)
     // (`delta F`, F's uncertainty, as the hidden name that holds it, by its parts.)
     line.replace(this.uncertainty.expandDeltaRefs(line.parts))
-    line.text = expandParenPm(line.text)
+    // (A bracketed value with its uncertainty, `(2.0 pm 0.1) kg`, written out as the value and its uncertainty, each with its unit.)
+    line.replace(parenPmWritten(line.parts))
     line.prepared = {
       literals: typedNumbers(line.text),
       declaredSf: declaration?.sf,

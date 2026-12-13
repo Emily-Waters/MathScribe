@@ -210,7 +210,7 @@ declareNodeKinds(CORE_OWNER, {
   [NODE_KIND.error]: 'Parts that fit nowhere in an expression, kept as written',
   [NODE_KIND.missing]: 'Where a term should be and isn’t, holding nothing (2 +, at its end)',
   [NODE_KIND.continuation]: 'A line carrying on a line whose brackets are open: 5678, in val = [',
-  [NODE_KIND.quantity]: 'A number (or a module’s value, a vector) with its unit: 5.00 g',
+  [NODE_KIND.quantity]: 'A number (or a bracketed value with its uncertainty, or a module’s value, a vector) with its unit: 5.00 g, (2.0 pm 0.1) kg',
   [NODE_KIND.call]: 'A call: what’s called, and its arguments in brackets, f(x), @chem.substance({H2O})',
   [NODE_KIND.unit]: 'A unit (after a number, to, or a name’s :): its words, powers and the marks joining them, kg*m/s^2, J/(mol K)',
   [NODE_KIND.builtin]: 'An @ name: its @, its path (words and dots) and a constant’s precision, @c, @chem.mm.Na:4',

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { builtinName, builtinPath, builtinPrecision, isToken, NODE_KIND, TOKEN_KIND, type Part, type SyntaxNode } from './nodes.ts'
 import { encode, statementNodeOf, textOf } from './codec.ts'
 import { statementOf } from './statements.ts'
-import { declaredLexRules, declaredParseRules, lexExpression, LEXER_CORE, quantityTailAt } from './lexer.ts'
+import { declaredLexRules, declaredParseRules, lexExpression, LEXER_CORE } from './lexer.ts'
 import { inUnit, tokensOf } from './tokens.ts'
 import { symbolsIn } from '../engine/core/memberAccess.ts'
 import { VECTOR_NODE } from '../../modules/vectors/grammar.ts'
@@ -184,9 +184,13 @@ describe('the expression lexer', () => {
       expect(lexed('t[1] s')).toBe(`${TOKEN_KIND.word}:t ${TOKEN_KIND.delimiter}:[ ${TOKEN_KIND.number}:1 ${TOKEN_KIND.delimiter}:] ${TOKEN_KIND.word}:s`)
       // (A table's settings are found in its call, wherever the call is.)
       expect(lexed('x = f(@table(t; rows 2))')).toContain(`${SERIES_TOKEN.settings}:rows 2`)
-      // (What's read after a value as a quantity's: its unit, and the species after it.)
-      expect(quantityTailAt('(2.0 pm 0.1) mol {EDTA} + 1', 12)).toBe(' mol {EDTA}'.length)
-      expect(quantityTailAt('(2.0 pm 0.1) + 1', 12)).toBe(0)
+      // (A bracketed value with its uncertainty and a unit after it is a quantity of its group, the species after the unit too;
+      // without a unit, a call's brackets, or something else in them, it isn't.)
+      expect(lexed('(-2.0 pm 5%) mol {EDTA} + 1')).toBe(
+        `${NODE_KIND.quantity}(${NODE_KIND.group}(${TOKEN_KIND.delimiter}:( ${TOKEN_KIND.delimiter}:- ${TOKEN_KIND.number}:2.0 ${TOKEN_KIND.keyword}:pm ${TOKEN_KIND.number}:5 `
+          + `${TOKEN_KIND.delimiter}:% ${TOKEN_KIND.delimiter}:)) ${NODE_KIND.unit}:mol ${CHEM_TOKEN.species}:{EDTA}) ${TOKEN_KIND.delimiter}:+ ${TOKEN_KIND.number}:1`,
+      )
+      for (const text of ['(2.0 pm 0.1) + 1', 'f(2.0 pm 0.1) kg', '(x pm 0.1) kg', '(2.0 pm 0.1 + 1) kg']) expect(lexed(text)).not.toContain(NODE_KIND.quantity)
     })
   })
 

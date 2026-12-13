@@ -558,14 +558,14 @@ each as it says.
         a namespace's member read as a name assigned, `a.b:3 = …`, and the
         settings taken off the name by its parts, and 7a-iii, a built-in
         call's expansion as parts, and constants and `to percent` by parts,
-        and 7a-iv, `delta` references by parts, are done: see `CHANGELOG.md`;
-        `expandDots` stays for the text it's still given elsewhere, and for
-        a line the tree reads with an error. Left in the expand step:
-        `(a pm b) unit`, which waits for the tree to read a bracketed value
-        with a unit after it as a quantity.) The text rewrites still done on a line go:
-        `expandDots`, constants' expansion, built-in calls written out, a
-        module's `rewriteLine` and `functionBody`, `withRowValues`, `returnLine`, a solve system's
-        arguments.
+        and 7a-iv, `delta` references by parts, and 7a-v, `(a pm b) unit`
+        read as a quantity and written out by parts, are done: see
+        `CHANGELOG.md`; `expandDots` stays for the text it's still given
+        elsewhere, and for a line the tree reads with an error.) The text
+        rewrites still done on a line go: `expandDots`, constants' expansion
+        (`SheetConstants.expand`, for the text it's given), a module's
+        `rewriteLine` and `functionBody`, `withRowValues`, `returnLine`, a
+        solve system's arguments.
       - 7b. The text helpers in `topLevel.ts` go (`splitArgs`, `splitEquation`,
         `topLevelAt`, `closingBracketAt`, `splitTopLevel`), each caller given
         parts instead: a plot's dataset, `(t, x)` (plot.ts

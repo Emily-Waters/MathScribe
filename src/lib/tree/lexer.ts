@@ -20,7 +20,7 @@
  */
 import {
   ASSIGN, CARRIED_JOIN, CONSTANT_PRECISION, DOTTED_NAME, MATHJS_DELIMITERS, MATHJS_NAMED_DELIMITERS, NAME, NAME_CHAR, NAME_CHAR_RE, NUMBER, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR,
-  SETTING_MARK, SIGIL, SQUARE_BRACKETS, KEYWORD, LEADING_SPACES, OPEN_VALUE_IN_TEXT, QUOTE, UNCERTAINTY_WORDS, VALUE_BRACES, VALUE_IN_TEXT, regex, scan, src, stringAt,
+  SETTING_MARK, SIGIL, SIGN, SQUARE_BRACKETS, KEYWORD, RELATIVE_MARK, LEADING_SPACES, OPEN_VALUE_IN_TEXT, QUOTE, UNCERTAINTY_WORDS, VALUE_BRACES, VALUE_IN_TEXT, regex, scan, src, stringAt,
   BRACKET_PAIRS, CALL_IN_TEXT, CLOSING_BRACKETS,
 } from '../syntax.ts'
 import { FIRST_UNIT, POWER, UNIT_WORD, isUnitName, nextUnit, unitGroupAt } from '../engine/core/literals.ts'
@@ -656,7 +656,7 @@ const spacesAt = (text: string, pos: number) => LEADING_SPACES.exec(text.slice(p
  * A unit at a position (after spaces, if any): its parts (the spaces, and its
  * unit node), and how much of the text they take. Undefined if there's no unit
  * there. (What a module reads as part of a quantity after its unit, a species,
- * a parse rule adds: quantityTailAt.)
+ * a parse rule adds.)
  */
 export function unitPartsAt(text: string, pos: number, end = text.length): Lexed | undefined {
   const gap = spacesAt(text, pos)
@@ -665,20 +665,6 @@ export function unitPartsAt(text: string, pos: number, end = text.length): Lexed
   if (!unit) return undefined
   const parts: Part[] = [...(gap ? [token(TOKEN_KIND.space, text.slice(pos, start))] : []), unitNode(text.slice(start, start + unit))]
   return { parts, length: gap + unit }
-}
-
-/** A number put before what follows a value, so it's read as a quantity's would be (quantityTailAt). */
-const STAND_IN = '0 '
-
-/**
- * How much of the text at a position (after spaces, if any) is read as a
- * quantity's after its value: its unit, and what a module's parse rules make
- * part of it (a species: `mol {EDTA}`). 0 if there's no unit there.
- */
-export function quantityTailAt(text: string, pos: number): number {
-  const gap = spacesAt(text, pos)
-  const [first] = lexExpression(STAND_IN + text.slice(pos + gap))
-  return first && !isToken(first) && first.kind === NODE_KIND.quantity ? gap + partText(first).length - STAND_IN.length : 0
 }
 
 /** Whether a call's `(` follows a callee that ends at `at`, after spaces or not. */
@@ -819,13 +805,63 @@ export function withUnitsAfter(parts: readonly Part[], takes: (part: Part, befor
   return out
 }
 
+/** The signs a bracketed value can have before its number: `(-2.0 pm 0.1)`. */
+const SIGNS: readonly string[] = [SIGN.minus, SIGN.plus]
+
+/**
+ * A bracketed value with its uncertainty, as the lexer reads one (its tokens,
+ * the brackets too): a number, signed or not, `pm`, and a number or a
+ * percentage of the value (`5%`), spaces between them or not. Its value's
+ * parts (the sign with its number, as typed), the uncertainty's number, and
+ * whether it's relative; undefined for any other parts. A unit after one
+ * makes it a quantity, `(2.0 pm 0.1) kg` (withUnits).
+ */
+export function bracketedUncertainty(parts: readonly Part[]): { value: readonly Part[]; uncertainty: Part; relative: boolean } | undefined {
+  if (!isTokenOf(parts[0], TOKEN_KIND.delimiter, OPEN) || !isTokenOf(parts.at(-1), TOKEN_KIND.delimiter, CLOSE)) return undefined
+  const inside = parts.slice(1, -1)
+  if (!inside.every(isToken)) return undefined
+  const said = inside.filter((p) => p.t !== TOKEN_KIND.space)
+  const signed = said[0]?.t === TOKEN_KIND.delimiter && SIGNS.includes(said[0].text) ? 1 : 0
+  const [number, pm, uncertainty, ...rest] = said.slice(signed)
+  const isNumber = (p: Part | undefined) => isTokenOf(p, TOKEN_KIND.number)
+  if (!isNumber(number) || !isTokenOf(pm, TOKEN_KIND.keyword, KEYWORD.pm) || !isNumber(uncertainty)) return undefined
+  const relative = rest.length === 1 && isTokenOf(rest[0], TOKEN_KIND.delimiter, RELATIVE_MARK)
+  if (rest.length && !relative) return undefined
+  return { value: inside.slice(inside.indexOf(said[0]), inside.indexOf(number) + 1), uncertainty, relative }
+}
+
+/** The index of the `)` closing the `(` at `open` in parts, with no bracket between them; -1 if there's none. */
+function closeAfter(parts: readonly Part[], open: number): number {
+  for (let i = open + 1; i < parts.length; i++) {
+    if (isTokenOf(parts[i], TOKEN_KIND.delimiter, CLOSE)) return i
+    if (isTokenOf(parts[i], TOKEN_KIND.delimiter, OPEN)) return -1
+  }
+  return -1
+}
+
+/**
+ * The quantity a bracketed value with its uncertainty and a unit after it make,
+ * from the `(` at `i` (not a call's: `out`, the parts made before it), its
+ * group then its unit, `(2.0 pm 0.1) kg`, and the index of its last part;
+ * undefined if there's none there.
+ */
+function bracketedQuantity(parts: readonly Part[], i: number, out: readonly Part[], at: { text: string; starts: number[] }): { quantity: SyntaxNode; last: number } | undefined {
+  if (!isTokenOf(parts[i], TOKEN_KIND.delimiter, OPEN) || calleeBefore(out, out.length) >= 0) return undefined
+  const close = closeAfter(parts, i)
+  const group = close > i ? parts.slice(i, close + 1) : []
+  const unit = bracketedUncertainty(group) ? unitAfter(close, at) : undefined
+  return unit && { quantity: node(NODE_KIND.quantity, [node(NODE_KIND.group, group), ...unit.parts]), last: unit.last }
+}
+
 /** Whether a part is a value a unit after makes a quantity: a number, or a module's value (isValueKind: a vector). */
 const takesUnit = (part: Part): boolean => (isToken(part) ? part.t === TOKEN_KIND.number : isValueKind(part.kind))
 
 /**
  * Parts with their units made nodes, as unitAt reads one from the text from
  * where it can start: after a value (a number, a module's: with it, a
- * quantity, `5.00 g`, `<3.0, 4.0> N`, a space between them or not), after
+ * quantity, `5.00 g`, `<3.0, 4.0> N`, a space between them or not; and
+ * after a bracketed value with its uncertainty, `(2.0 pm 0.1) kg`, the
+ * quantity of its group: bracketedUncertainty), after
  * `to` (spaced: `to N m`), and after a `:` on the name being assigned
  * (`phi:3:deg = …`: `lhs`, until the span's first `=`, and in a call's
  * brackets as it is before them). A unit is made only of whole parts.
@@ -845,6 +881,12 @@ function withUnits(parts: readonly Part[], startLhs: boolean): Part[] {
   }
   for (let i = 0; i < parts.length; i++) {
     const p = parts[i]
+    const bracket = bracketedQuantity(parts, i, out, at)
+    if (bracket) {
+      push(bracket.quantity)
+      i = bracket.last
+      continue
+    }
     if (takesUnit(p)) {
       const unit = unitAfter(i, at)
       if (unit) {

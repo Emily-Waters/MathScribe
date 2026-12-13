@@ -41,8 +41,8 @@ import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions,
 import { NAME_THEN_SETTINGS, expandParenPm, splitPm } from './uncertainty.ts'
 import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
-import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isToken, type Part } from '../../tree/nodes.ts'
-import { lexExpression } from '../../tree/lexer.ts'
+import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
+import { isTokenOf, lexExpression, node, token } from '../../tree/lexer.ts'
 import { NOT_NAMES, isLayout, tokensIn } from '../../tree/tokens.ts'
 import { lexLine, lineShape, soleCall, type LineShape, type TargetSetting, type UnpackedName } from '../../tree/shapes.ts'
 import { readStatement } from '../../tree/expressions.ts'
@@ -1215,7 +1215,7 @@ export class Calculator {
 
   /** `m:3 = …`, `phi:3:deg = …`: settings on the name being assigned, taken off it; and its display name. */
   private readSettings(line: CoreLine): LineResult | undefined {
-    const { target, value } = line.shape!
+    const { target } = line.shape!
     const declaration = target?.kind === NODE_KIND.assigned && target.settings.length ? declarationOf(target.name, target.settings) : null
     if (declaration && 'error' in declaration) return { tex: '', error: declaration.error }
     // Settings that are a module's: `m:formula = …`, how the named species on this line are shown.
@@ -1224,7 +1224,7 @@ export class Calculator {
     if (label && 'error' in label) return { tex: '', error: label.error }
     line.declaration = declaration ?? undefined
     line.label = label?.name?.tex
-    if (declaration) line.text = `${declaration.name} ${ASSIGN} ${value}`
+    if (declaration) line.replace(withoutSettings(line.parts))
     return undefined
   }
 
@@ -1871,6 +1871,25 @@ function withoutTrailingAssign(parts: readonly Part[]): string {
   return parts.map(textOf).join('')
 }
 
+/**
+ * A line's parts as the name it assigns, without its settings, then its `=`
+ * and its value, a space either side: `m:3=5 kg` → `m = 5 kg`.
+ */
+function withoutSettings(parts: readonly Part[]): readonly Part[] {
+  const at = parts.findIndex((p) => !isToken(p) && p.kind === NODE_KIND.assigned)
+  const assign = parts.findIndex((p, i) => i > at && isTokenOf(p, TOKEN_KIND.delimiter, ASSIGN))
+  const target = parts[at] as SyntaxNode
+  const value = parts.slice(assign + 1)
+  let start = 0
+  let end = value.length
+  while (start < end && isTokenOf(value[start], TOKEN_KIND.space)) start++
+  while (end > start && isTokenOf(value[end - 1], TOKEN_KIND.space)) end--
+  return [node(target.kind, target.parts.slice(0, 1)), SPACE_TOKEN, parts[assign], SPACE_TOKEN, ...value.slice(start, end)]
+}
+
+/** A space between parts a step writes. */
+const SPACE_TOKEN = token(TOKEN_KIND.space, ' ')
+
 /** A line on its way through its pipeline, its parts read from its text when first asked for, and again only once a step has changed it. */
 function lineInProgress(input: string, shown: ShownSteps, explicit: boolean): CoreLine {
   let readFrom: string | undefined
@@ -1886,7 +1905,9 @@ function lineInProgress(input: string, shown: ShownSteps, explicit: boolean): Co
     },
     rewrite(change: PartChange) {
       const parts = rewriteParts(this.parts, change)
-      if (parts === read) return
+      if (parts !== read) this.replace(parts)
+    },
+    replace(parts: readonly Part[]) {
       read = parts
       this.text = readFrom = parts.map(textOf).join('')
     },

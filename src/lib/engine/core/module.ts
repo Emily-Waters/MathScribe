@@ -179,6 +179,8 @@ export interface LineInProgress {
    * (tree/rewrite.ts), its text then theirs.
    */
   rewrite(change: PartChange): void
+  /** Change what it says to these parts, its text then theirs. */
+  replace(parts: readonly Part[]): void
 }
 
 /**

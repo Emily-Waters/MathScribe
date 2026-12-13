@@ -241,6 +241,27 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7a-ii. A namespace's member assigned, and its settings by its parts**
+      (2026-12-12, from `TOKENS.md`, step 7a): the engine's steps pass
+      parts, not `line.text`.
+
+  Resolved: the tree reads a namespace's member before a line's `=` as the
+  name it assigns, with any settings (`measured.g:"$g_m$" = …`,
+  `H2SO4.n = 2.00 mol`): an assigned node, its name a member node, as an
+  expression reads one (shapes.ts, `nameLength`; `readTarget` gives its name
+  as written). It was read as an expression with an `=` in it, so the editor
+  coloured its settings as maths, and the engine saw it as an assignment
+  only once its text was rewritten (decided with Emily: a change to how the
+  tree reads such a line). Chemistry reads a member set from the assigned
+  node (`memberLineOf`); the sheet's index keeps a member set as its
+  namespace's, not a variable of its own. The pipeline's settings step then
+  takes a name's settings off by its parts (`withoutSettings`, as `name =
+  value`, through `line.replace`, LineInProgress), in place of writing the
+  line's text again; run side by side with the text first, over the whole
+  suite, the visual sheets and edge lines (spacing, members, settings of
+  every kind): the same text. Outputs unchanged; a member set now stands
+  alone where a line carries on a call (`standsAlone`).
+
 - [x] **7a-i. A rewrite API, and a name's members by it** (2026-12-12,
       from `TOKENS.md`, step 7a): A rewrite API (replace a node, with new
       tokens); the engine's steps pass parts, not `line.text`.

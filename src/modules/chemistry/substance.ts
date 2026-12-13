@@ -90,16 +90,14 @@ function memberChainOf(part: Part): { name: string; path: string[] } | undefined
  * and what it's set to, as typed.
  */
 export function memberLineOf(parts: readonly Part[]): { name: string; path: string[]; value?: string } | undefined {
-  const top = saidParts(parts)
-  if (top.length !== 1) return undefined
-  const [line] = top
-  const alone = memberChainOf(line)
-  if (alone) return alone
-  if (isToken(line) || line.kind !== NODE_KIND.binary) return undefined
-  const at = line.parts.findIndex((p) => isText(p, ASSIGN))
-  const chain = at > 0 && saidParts(line.parts.slice(0, at)).length === 1 ? memberChainOf(saidParts(line.parts.slice(0, at))[0]) : undefined
+  const [line, assign] = saidParts(parts)
+  if (!line) return undefined
+  if (!assign) return memberChainOf(line)
+  // (Set: the member the line assigns, with no settings, `H2SO4.H.m = …`.)
+  if (isToken(line) || line.kind !== NODE_KIND.assigned || line.parts.length !== 1 || !isText(assign, ASSIGN)) return undefined
+  const chain = memberChainOf(line.parts[0])
   if (!chain) return undefined
-  const value = line.parts.slice(at + 1).map(textOf).join('').trim()
+  const value = parts.slice(parts.indexOf(assign) + 1).map(textOf).join('').trim()
   return value ? { ...chain, value } : chain
 }
 

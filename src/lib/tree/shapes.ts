@@ -10,7 +10,7 @@
  * A line whose left side is none of these (`x + 1 = 2`, `delta F =`) keeps its
  * tokens as they are. Like the lexer, it depends on the text alone.
  */
-import { APOSTROPHE, ASSIGN, CALL, IS_NAME, KEYWORD, NOT_JUST_DIGITS, QUOTE, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL } from '../syntax.ts'
+import { APOSTROPHE, ASSIGN, CALL, IS_NAME, KEYWORD, MEMBER_DOT, NOT_JUST_DIGITS, QUOTE, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL } from '../syntax.ts'
 import { lexExpression, isTokenOf, node, partText as textOf } from './lexer.ts'
 import { NODE_KIND, TOKEN_KIND, builtinName, builtinPrecision, isBuiltinPart, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { matchesDelimiter, splitParts } from './topLevel.ts'
@@ -51,10 +51,23 @@ function areSettings(rest: readonly Part[]): boolean {
 /** A head's parameters (or the names unpacked into): no brackets inside them. */
 const areParameters = (call: SyntaxNode) => !argumentsOf(call).some((p) => isCall(p))
 
+/**
+ * How many parts a name takes at the start of a left side: a word, and each
+ * `.member` straight after it (`measured.g`, a namespace's member); 0 if it
+ * doesn't start with a word.
+ */
+function nameLength(lhs: readonly Part[]): number {
+  if (!isTokenOf(lhs[0], TOKEN_KIND.word)) return 0
+  let end = 1
+  while (isTokenOf(lhs[end], TOKEN_KIND.delimiter, MEMBER_DOT) && isTokenOf(lhs[end + 1], TOKEN_KIND.word)) end += 2
+  return end
+}
+
 /** The kind of a line's left side, if it's one (see the top of this file). */
 function targetKind(lhs: readonly Part[]): string | undefined {
   const [first, ...rest] = lhs
-  if (isTokenOf(first, TOKEN_KIND.word) && areSettings(rest)) return NODE_KIND.assigned
+  const name = nameLength(lhs)
+  if (name && areSettings(lhs.slice(name))) return NODE_KIND.assigned
   if (!isCall(first) || !areParameters(first)) return undefined
   const callee = first.parts[0]
   if (isBuiltinPart(callee) && builtinName(callee) === TUPLE_CALL && rest.length === 0) return NODE_KIND.unpack
@@ -77,13 +90,18 @@ export function lexLine(text: string): readonly Part[] {
 }
 
 /**
- * A target, as a node of its kind: what it names (a word, a head's call), then
- * each of its settings a setting node, its `:` and what's after it up to the
- * next (`v:3:km/h` → v, `:3`, `:km/h`). (An unpacking's names are its call's.)
+ * A target, as a node of its kind: what it names (a word, a namespace's
+ * member as a member node, `measured.g`, as an expression reads it; a head's
+ * call), then each of its settings a setting node, its `:` and what's after it
+ * up to the next (`v:3:km/h` → v, `:3`, `:km/h`). (An unpacking's names are
+ * its call's.)
  */
 function targetNode(kind: string, parts: readonly Part[]): SyntaxNode {
   if (kind === NODE_KIND.unpack) return node(kind, [unpackedCall(parts[0] as SyntaxNode)])
-  const [first, ...rest] = parts
+  const name = kind === NODE_KIND.assigned ? nameLength(parts) : 1
+  let first: Part = parts[0]
+  for (let i = 1; i < name; i += 2) first = node(NODE_KIND.member, [first, parts[i], parts[i + 1]])
+  const rest = parts.slice(name)
   const settings: Part[][] = []
   for (const p of rest) {
     if (isTokenOf(p, TOKEN_KIND.delimiter, SETTING_MARK)) settings.push([p])
@@ -212,6 +230,8 @@ export function readTarget(target: SyntaxNode): Target {
   const [first, ...rest] = target.parts
   const settings = settingsOf(rest)
   if (isToken(first)) return { kind: target.kind, name: first.text, settings }
+  // (A namespace's member, `measured.g`, by its name as written.)
+  if (first.kind === NODE_KIND.member) return { kind: target.kind, name: textOf(first), settings }
   const name = textOf((first as SyntaxNode).parts[0])
   const args = argumentsOf(first as SyntaxNode)
   // (`f()` has one entry, empty: a function's parameters leave it out; an unpacking says it isn't a name.)

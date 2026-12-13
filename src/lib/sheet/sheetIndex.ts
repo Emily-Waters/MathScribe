@@ -142,7 +142,8 @@ export function collectSymbols(sheet: Sheet, source: string): SheetSymbol[] {
             }
             break
           }
-          if (target?.kind === NODE_KIND.assigned) {
+          // (A namespace's member set, `H2SO4.n = 2.00 mol`, is its namespace's, not a variable of its own.)
+          if (target?.kind === NODE_KIND.assigned && !target.name.includes(MEMBER_DOT)) {
             // (Its value as the line left it, `F = 19.6 N`; or, if the line doesn't say, the line's equation.)
             const at = assignedAt(b, target.name)
             out.push(Object.defineProperties(

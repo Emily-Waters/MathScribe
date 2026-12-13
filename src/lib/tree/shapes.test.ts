@@ -26,6 +26,13 @@ describe('a line’s shape', () => {
     ])
   })
 
+  it('reads a namespace’s member as a name assigned, its settings too', () => {
+    expect(targetOf('measured.g:"$g_m$" = 9.8')).toBe(`${NODE_KIND.assigned}:measured.g:"$g_m$"`)
+    expect(lineShape('H2SO4.H.m = 0.10 g')).toMatchObject({ target: { kind: NODE_KIND.assigned, name: 'H2SO4.H.m', settings: [] }, value: '0.10 g' })
+    const [target] = lexLine('a.b:3 = 1') as SyntaxNode[]
+    expect(target.parts[0]).toMatchObject({ kind: NODE_KIND.member })
+  })
+
   it('reads each setting by its shape: a label, a template, sig figs, or anything else by its text', () => {
     const shapes = (text: string) => lineShape(text).target?.settings.map((s) => s.shape)
     expect(shapes('v:3:km/h:sci:exact:ijk:"v" = 1')).toEqual([

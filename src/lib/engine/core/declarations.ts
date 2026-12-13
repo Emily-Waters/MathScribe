@@ -3,8 +3,9 @@ import { EXACT_SETTING, NOTATION, PERCENT, type Notation, type Precision } from 
 import { NODE_KIND } from '../../tree/nodes.ts'
 import { SETTING_SHAPE, lineShape, type TargetSetting, type UnpackedName } from '../../tree/shapes.ts'
 import {
-  UNIT, convert, formatValue, isQuantity, isValueMatrix, mapValues, quantity, sameDimension, type Value,
+  UNIT, convert, isQuantity, isValueMatrix, mapValues, quantity, sameDimension, type Value,
 } from '../../maths/library/index.ts'
+import { valueWords } from './unitWords.ts'
 import { SETTING_PLACE, isModuleLineSetting, moduleSettingProblem } from './module.ts'
 import { BRIEF_DIGITS, isValidUnit } from './numbers.ts'
 
@@ -38,7 +39,7 @@ export const isAngleUnit = (unit: string) => {
 }
 
 /** A value in brief, for an error message. */
-export const formatted = (v: unknown) => formatValue(v, { precision: BRIEF_DIGITS })
+export const formatted = (v: unknown) => valueWords(v, { precision: BRIEF_DIGITS })
 
 /**
  * `value` in `unit`, for `phi:deg = …`. A unitless value can only be shown in an

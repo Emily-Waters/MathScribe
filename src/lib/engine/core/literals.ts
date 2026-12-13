@@ -145,51 +145,57 @@ export function unitGroupAt(text: string, at: number): UnitGroup | undefined {
   return undefined
 }
 
-/** How mathjs joins the next unit or group, for what was typed between: `/` divides, anything else multiplies. */
-const joinedAs = (joiner: string) => (joiner === OPERATOR.divide ? OPERATOR.divide : OPERATOR.multiply)
+/** How the next unit or group counts, for what was typed before it: `/` divides by it (its power turned over), anything else multiplies. */
+const joinedPower = (joiner: string) => (joiner === OPERATOR.divide ? -1 : 1)
 
-/** A power's brackets, left out of the unit: `^(-1)` → `^-1`. */
+/** A power's brackets, left out of its number: `^(-1)` → -1. */
 const POWER_BRACKETS = regex(src`[${inClass(OPEN, CLOSE)}]`, 'g')
+
+/** One unit of a compound one, as it's read: its name (with its prefix, as the library spells it: um) and its power, negative below the line. */
+export interface ReadUnitPart {
+  readonly name: string
+  readonly power: number
+}
 
 /**
  * Read a unit expression like `m/s^2` or `kg*m^2` starting at `pos`, from a unit
- * token's text (a conversion's may be joined by spaces too, `N m`: written `N*m`;
- * a group in brackets is read the same way, `J/(mol K)`: written `J/(mol*K)`).
+ * token's text, into its units, read left to right as the library reads them:
+ * a `/` divides by the one unit (or group) after it, so `m/s^2` is m and s⁻².
+ * A conversion's may be joined by spaces too (`N m`); a group in brackets is
+ * read the same way, its power on each unit in it (`J/(mol K)`: J, mol⁻¹, K⁻¹).
  */
-export function readUnit(src: string, pos: number): { text: string; end: number } | null {
+export function readUnit(src: string, pos: number): { parts: ReadUnitPart[]; end: number } | null {
   FIRST_UNIT.lastIndex = pos
   const first = FIRST_UNIT.exec(src)
   if (!first || !isUnitName(first[1])) return null
-  let text = withMicroPrefix(first[1])
   let end = FIRST_UNIT.lastIndex
 
+  /** The power after a unit or group, if it has one (1 if not). */
   const readPower = () => {
     POWER.lastIndex = end
     const p = POWER.exec(src)
-    if (p) {
-      text += `^${p[1].replace(POWER_BRACKETS, '')}`
-      end = POWER.lastIndex
-    }
+    if (!p) return 1
+    end = POWER.lastIndex
+    return Number(p[1].replace(POWER_BRACKETS, ''))
   }
-  readPower()
+  const parts: ReadUnitPart[] = [{ name: withMicroPrefix(first[1]), power: readPower() }]
 
   for (;;) {
     const group = unitGroupAt(src, end)
     if (group) {
       const inner = readUnit(group.inner, 0)
       if (!inner || inner.end !== group.inner.trimEnd().length) break
-      text += `${joinedAs(group.joiner)}${OPEN}${inner.text}${CLOSE}`
       end = group.end
-      readPower()
+      const power = joinedPower(group.joiner) * readPower()
+      parts.push(...inner.parts.map((p) => ({ name: p.name, power: p.power * power })))
       continue
     }
     const next = nextUnit(src, end, true)
     if (!next) break
-    text += joinedAs(next.joiner) + withMicroPrefix(next.name)
     end = next.end
-    readPower()
+    parts.push({ name: withMicroPrefix(next.name), power: joinedPower(next.joiner) * readPower() })
   }
-  return { text, end }
+  return { parts, end }
 }
 
 /** Every name in a line that isn't a call: not part of a longer name, or after `.` or `\`. */

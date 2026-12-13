@@ -1,6 +1,7 @@
 /** Numerical settings (digits shown, tolerances) and function parameters. */
 import { NAME, KEYWORD, regex, src } from '../../syntax.ts'
-import { convert, formatValue, isQuantity, quantity } from '../../maths/library/index.ts'
+import { convert, isQuantity, quantity } from '../../maths/library/index.ts'
+import { valueWords } from './unitWords.ts'
 
 // ---------------------------------------------------------------------------
 // Numerical settings: digits shown, and the tolerances comparisons allow
@@ -53,12 +54,12 @@ export function castArgument(param: string, unit: string | undefined, value: unk
   if (unit === undefined) return value
   if (!isQuantity(value)) {
     throw new Error(`${param} is cast to ${unit}, so it needs a value with a unit, `
-      + `but was given ${formatValue(value, { precision: MESSAGE_DIGITS })}.`)
+      + `but was given ${valueWords(value, { precision: MESSAGE_DIGITS })}.`)
   }
   try {
     return convert(value, unit)
   } catch {
     throw new Error(`${param} is cast to ${unit}, but was given `
-      + `${formatValue(value, { precision: MESSAGE_DIGITS })}, which can't be converted to ${unit}.`)
+      + `${valueWords(value, { precision: MESSAGE_DIGITS })}, which can't be converted to ${unit}.`)
   }
 }

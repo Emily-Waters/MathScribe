@@ -18,7 +18,7 @@ export {
   // Algebra
   derivative, simplify,
   // Values
-  isTuple, quantity, magnitude, baseMagnitude, onOffsetScale, kelvinOf, withBaseMagnitude, convert, unitText, sameDimension, unitParts, unitPartsOf, type UnitPart, inSI, copyQuantity,
+  isTuple, quantity, magnitude, baseMagnitude, onOffsetScale, kelvinOf, withBaseMagnitude, convert, unitText, sameDimension, unitParts, unitPartsOf, unitWritten, formattedParts, type UnitPart, inSI, copyQuantity,
   hasFixedPrefix, fixPrefix, withFixedPrefix, keepUnitsAsGiven, bestPrefix, unitNames, isValuelessUnit, formatValue, type ValueFormat,
   tupleOf, valuesOf, mapValues, add, subtract, multiply, divide, abs, sqrt, isZero, larger, smaller,
   // Adding to it

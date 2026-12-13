@@ -12,8 +12,8 @@
  * species) is asked first, given the owner's way. A part no one writes
  * otherwise is written as it's typed; a node, as its parts.
  */
-import { ASSIGN, CALL, KEYWORD, LOGARITHM, SIGIL, regex, src } from '../../syntax.ts'
-import { FN, source } from '../../maths/library/index.ts'
+import { ASSIGN, CALL, KEYWORD, LOGARITHM, SIGIL } from '../../syntax.ts'
+import { FN, source, unitWritten } from '../../maths/library/index.ts'
 import { lexExpression } from '../../tree/lexer.ts'
 import { readExpression } from '../../tree/expressions.ts'
 import { matchesDelimiter, splitParts } from '../../tree/topLevel.ts'
@@ -74,8 +74,17 @@ export function partBefore(parts: readonly Part[], index: number): number {
 export const isTokenOf = (part: Part | undefined, t: string, text?: string) =>
   !!part && isToken(part) && part.t === t && (text === undefined || part.text === text)
 
-/** A unit, as typed, as mathjs reads it: `µm/s^(2)` → `um/s^2`. */
-export const unitSource = (typed: string) => readUnit(typed, 0)?.text ?? typed
+/** A unit, as typed, as the maths library reads it, written from its parts: `µm/s^(2)` → `um s^-2`. */
+export const unitSource = (typed: string) => {
+  const read = readUnit(typed, 0)
+  return read ? unitWritten(read.parts) : typed
+}
+
+/** A unit as typed, if it's one unit's name alone (`m`, not `m^2` or `m/s`), for a name it may stand beside: `1/2 m v^2`. */
+export function singleUnit(typed: string): string | undefined {
+  const parts = readUnit(typed, 0)?.parts
+  return parts?.length === 1 && parts[0].power === 1 ? parts[0].name : undefined
+}
 
 /** A value with a unit, as mathjs reads it: `(9.81 * unit("m/s^2"))`. */
 export const quantitySource = source.quantity
@@ -106,7 +115,8 @@ const CORE_WRITERS: Readonly<Record<string, PartWriter>> = {
     const source = unitSource(textOf(unit))
     // (`5 m v` reads m as metres: worth a word, if m is a variable too.)
     const rest = parts.slice(index + 1).map(textOf).join('')
-    if (SINGLE_UNIT.test(source) && notes.isVariable(source) && MORE_TERMS.test(rest)) notes.shadowed.add(source)
+    const single = singleUnit(textOf(unit))
+    if (single !== undefined && notes.isVariable(single) && MORE_TERMS.test(rest)) notes.shadowed.add(single)
     return { text: quantitySource(write([part.parts[0]]), source) }
   },
   /**
@@ -132,9 +142,6 @@ const CORE_WRITERS: Readonly<Record<string, PartWriter>> = {
 
 /** The library's names for logarithms that a sheet writes with log (LOGARITHM). */
 const LIBRARY_LOGARITHMS: ReadonlySet<string> = new Set([FN.log10, FN.log2])
-
-/** A unit that's one word, which could be a variable's name. */
-export const SINGLE_UNIT = regex(src`^[A-Za-z]+$`)
 
 /** A part as it's typed: a token's text, a node's parts written. */
 const asTyped = ({ part, write }: WriteAt): Written => ({ text: isToken(part) ? part.text : write(part.parts) })

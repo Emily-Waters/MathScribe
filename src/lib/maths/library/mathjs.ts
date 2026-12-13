@@ -20,7 +20,7 @@ import {
 import { words } from '../../syntax/patterns.ts'
 import { LOGARITHM } from '../../syntax/lexical.ts'
 import { OPERATOR } from '../../syntax/operators.ts'
-import { ESCAPE_IN_TEXT, MATHJS_SAYS, UNDEFINED_SYMBOL, OP_SYMBOL, TEXT_ESCAPE, TEXT_LITERAL, UNIT_LOOKS } from './syntax.ts'
+import { ESCAPE_IN_TEXT, MATHJS_SAYS, UNDEFINED_SYMBOL, OP_SYMBOL, TEXT_ESCAPE, TEXT_LITERAL, UNIT_JOIN, UNIT_LOOKS } from './syntax.ts'
 
 /** The library's instance: the one every sheet works with, so units and functions added to it work everywhere. */
 export const math = create(all)
@@ -619,6 +619,10 @@ export interface UnitPart {
   readonly offset: boolean
 }
 
+/** A unit from its units, each a name (with its prefix, `km`) and a power, as the library reads one: `kg m s^-2`. */
+export const unitWritten = (parts: readonly { name: string; power: number }[]): string =>
+  parts.map((p) => (p.power === 1 ? p.name : `${p.name}${OP_SYMBOL.pow}${p.power}`)).join(UNIT_JOIN)
+
 /** A quantity's units, each with its power. */
 export const unitParts = (q: Quantity): UnitPart[] => partsOf(q)
 
@@ -710,6 +714,21 @@ export type ValueFormat = FormatOptions
 
 /** A value as text, `9.81 m / s^2`, as the library writes it. */
 export const formatValue = (v: unknown, format?: ValueFormat | number): string => math.format(v as MathType, format as FormatOptions)
+
+/** Between a quantity's number and its unit, as the library writes it: `9.81 m / s^2`. */
+const NUMBER_THEN_UNIT = ' '
+
+/**
+ * A value as the library writes it, its number as text and its unit as parts
+ * (the unit it's shown in, whose prefix the library picks): `2 mm` → 2, [mm].
+ * A value without a unit is all number.
+ */
+export function formattedParts(v: unknown, format?: ValueFormat): { number: string; unit?: UnitPart[] } {
+  const text = formatValue(v, format)
+  const gap = isQuantity(v) ? text.indexOf(NUMBER_THEN_UNIT) : -1
+  const unit = gap < 0 ? undefined : unitPartsOf(text.slice(gap + NUMBER_THEN_UNIT.length))
+  return unit ? { number: text.slice(0, gap), unit } : { number: text }
+}
 
 /** A tuple of values. */
 export const tupleOf = (values: readonly Value[]): ValueMatrix => math.matrix(values as never)

@@ -241,6 +241,26 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **8b. A unit as typed read into parts; species named in messages from
+      parts** (2026-12-13, from `TOKENS.md`, step 8, and decided with Emily):
+      "how `readUnit` joins a unit's pieces … `readableMessage` and
+      `unitMismatchNote`, which write species' units"; and a plot's axis that
+      showed a species' unit by its inside name (`mol·amountofa`). Resolved:
+      `readUnit` gives each unit's name and power (a `/` turning over the
+      power of the one unit or group after it), the adapter writing the
+      library's text from them (`unitWritten`: `m/s^2` is now built as
+      `unit("m s^-2")`), and `singleUnit` replacing `SINGLE_UNIT`'s regex; a
+      unit or value in a message is written from its parts
+      (core/unitWords.ts: `unitWords`, `valueWords`; the adapter's
+      `formattedParts`), each label unit as its module names it (a new hook,
+      `EngineModule.labelUnitText`), in the messages of a conversion, a
+      percent, a cast parameter and a declared unit; the `readableMessage`
+      hook and chemistry's `readableSpecies` (a regex for its inside names)
+      are gone. The plot's plain-text unit asks the same hook: `[g NaCl]`.
+      Checked by a run over the suite and the whole outputs (with a sheet of
+      species' messages added) logging any inside name left in a message:
+      none. Whole outputs compared before and after: unchanged.
+
 - [x] **8a. Units typeset from their parts** (2026-12-13, from `TOKENS.md`,
       step 8): "Units are read from parts, never from the maths library's
       text … These are the 39 cases left in `src/lib/literals.test.ts`'s

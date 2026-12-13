@@ -577,3 +577,12 @@ describe('@chem.total: amounts of different species', () => {
     expect(last(`${data}n = @chem.total(n_Na, 2.0 g)`).error).toBeDefined()
   })
 })
+
+describe('a species in a message', () => {
+  it('is written by its formula, wherever the message is made', () => {
+    expect(last('x = 2 mol {H2O} to s').error).toContain('This is in mol H2O, which can\'t be converted to s H2O.')
+    expect(last('n = 2.0 mol {H2O}\ny = n to percent').error).toContain('This has units of mol H2O,')
+    expect(last('f(a to mol) = a\ny = f(3.0 g {NaCl})').error).toContain('was given 3 g NaCl,')
+    expect(last('n = 2.0 mol {H2O}\nw:km = n').error).toContain('2 mol H2O can\'t be shown in km')
+  })
+})

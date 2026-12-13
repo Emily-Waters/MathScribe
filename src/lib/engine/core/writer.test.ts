@@ -15,13 +15,13 @@ const written = (src: string) => preprocess(src, isVariable).text
 
 describe('the core’s writers', () => {
   it('writes a number with a unit as a quantity, the number as typed', () => {
-    expect(written('g = 9.81 m/s^2')).toBe('g = (9.81 * unit("m/s^2"))')
+    expect(written('g = 9.81 m/s^2')).toBe('g = (9.81 * unit("m s^-2"))')
     expect(written('m = 2.0 kg')).toBe('m = (lit("2.0") * unit("kg"))')
     expect(written('d = 3.0 µm')).toBe('d = (lit("3.0") * unit("um"))')
   })
 
   it('writes a unit after `to` as a unit, a micro sign too', () => {
-    expect(written('v to km/h')).toBe('v to unit("km/h")')
+    expect(written('v to km/h')).toBe('v to unit("km h^-1")')
     expect(written('f = 250. nm to µm')).toBe('f = (lit("250.") * unit("nm")) to unit("um")')
   })
 

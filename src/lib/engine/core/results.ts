@@ -5,7 +5,8 @@ import { seriesMemberName } from '../../sheet/names.ts'
 import { FunctionMember, builtinAt } from '../../builtins.ts'
 import type { VariableSummary } from '../../sheet/values.ts'
 import { MATHS_ERROR, mathsError, symbol, type Expr } from '../../maths/library/index.ts'
-import { moduleReadableMessage, unitMismatchNotes, type LookSetting } from './module.ts'
+import { unitMismatchNotes, type LookSetting } from './module.ts'
+import { unitTextWords } from './unitWords.ts'
 
 /**
  * The precision setting that tracks significant figures from the measured
@@ -330,7 +331,7 @@ export const STEP = 1e-4
 export function readableUnitError(problem: unknown): string {
   const error = mathsError(problem)
   if (error.kind === MATHS_ERROR.cannotConvert) {
-    return `This is in ${error.from || 'no unit'}, which can't be converted to ${error.to}. Check the units of the values it uses.`
+    return `This is in ${error.from ? unitTextWords(error.from) : 'no unit'}, which can't be converted to ${unitTextWords(error.to)}. Check the units of the values it uses.`
   }
   if (error.kind === MATHS_ERROR.unitsDiffer) {
     return ['The units don\'t match: values in different units (or one with a unit and one without) can\'t be added, subtracted or compared.', ...unitMismatchNotes()].join(' ')
@@ -338,5 +339,5 @@ export function readableUnitError(problem: unknown): string {
   if (error.kind === MATHS_ERROR.needsNumber) {
     return 'This function takes a plain number, and it’s given a value with a unit: divide the value by its unit first, as in log(c / 1.000 M) or exp(t / 1 s).'
   }
-  return moduleReadableMessage(problem instanceof Error ? problem.message : String(problem))
+  return problem instanceof Error ? problem.message : String(problem)
 }

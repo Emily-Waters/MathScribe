@@ -132,13 +132,6 @@ export const formulaOf = (unitName: string): string | undefined => speciesByUnit
 /** Whether a unit's name is a species'. */
 export const isSpeciesUnit = (unitName: string) => speciesByUnit.has(unitName)
 
-/** A species unit's name, anywhere in some text. */
-const SPECIES_UNIT_NAME = regex(src`\b${oneOf(Object.values(SPECIES_UNIT_PREFIX))}[a-z]+\b`, 'g')
-
-/** Text with species units written as their formulas: `mol amountofa` → mol EDTA. */
-export const readableSpecies = (text: string) =>
-  text.replace(SPECIES_UNIT_NAME, (name) => { const f = formulaOf(name); return f === undefined ? name : speciesText(f) })
-
 /**
  * Which kinds a species qualifies, and how many times, in a value whose unit has
  * these powers of mass and of amount: `{H2O}` on g is a mass of H2O; on mol or M,
@@ -517,7 +510,7 @@ export function speciesTex(formula: string): string {
 }
 
 /** A species as it's written in a message: its name, if it has one and is shown by it; else its formula. */
-function speciesText(formula: string): string {
+export function speciesText(formula: string): string {
   const named = activeSpeciesNames?.nameOf(formula)
   const display = lineSpeciesDisplay ?? named?.display
   return named && display === SPECIES_DISPLAY.name ? named.name : formula

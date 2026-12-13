@@ -7,7 +7,7 @@
  */
 import {
   type DisplayName, GREEK_BY_NAME, GREEK_CHARS, SUBSCRIPT, UNIT_LOOKS, UNIT_PREFIX, type UnitPart, inClass, memberOf, regex, src, typedName,
-  texSvg, unitPartsOf, unitSides, unescapeMathsMarks, unescapeUnderscores, wordPieces,
+  texSvg, unitPartsOf, unitSides, labelUnitText, unescapeMathsMarks, unescapeUnderscores, wordPieces,
 } from '../../lib/plugin.ts'
 import {
   LEGEND_POSITION, PLOT_PART, PLOT_STYLE, partColour, seriesStyle, showsLegend, type PlotColour, type PlotPart, type PlotSettings,
@@ -349,12 +349,16 @@ export function nameSvg(p: PlotName): string {
 }
 
 
-/** One unit as plain text, with its power: `um` → µm, `s`, -1 → s⁻¹. */
+/** One unit as plain text, with its power: `um` → µm, `s`, -1 → s⁻¹; a label unit as its module names it (a species, H2O). */
 function unitPartText(p: UnitPart): string {
   const name = p.prefix + p.name
-  const look = UNIT_LOOKS[name]?.text ?? (p.prefix === UNIT_PREFIX.micro ? `${UNIT_TEXT.micro}${p.name}` : name)
+  const look = labelUnitText(name) ?? UNIT_LOOKS[name]?.text ?? (p.prefix === UNIT_PREFIX.micro ? `${UNIT_TEXT.micro}${p.name}` : name)
   return p.power === 1 ? look : `${look}${superscript(p.power)}`
 }
+
+/** Units on one side of a line as plain text: joined by a dot, a label unit after its unit with a space (mol H2O). */
+const unitSideText = (parts: readonly UnitPart[]) =>
+  parts.map((p, i) => `${i === 0 ? '' : labelUnitText(p.prefix + p.name) !== undefined ? UNIT_TEXT.label : UNIT_TEXT.dot}${unitPartText(p)}`).join('')
 
 /** A unit as plain text, as the maths library writes it (`(kg m) / s^2`): (kg·m)/s², `kg m^2` → kg·m², `um` → µm. */
 export function unitText(unit: string): string {
@@ -362,7 +366,7 @@ export function unitText(unit: string): string {
   if (!parts) return unit
   const { above, below } = unitSides(parts)
   const side = (ps: readonly UnitPart[]) => {
-    const text = ps.map(unitPartText).join(UNIT_TEXT.dot)
+    const text = unitSideText(ps)
     return below.length && ps.length > 1 ? `${UNIT_TEXT.open}${text}${UNIT_TEXT.close}` : text
   }
   return below.length ? `${side(above)}${UNIT_TEXT.divide}${side(below)}` : side(above)

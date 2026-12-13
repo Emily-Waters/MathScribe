@@ -11,7 +11,7 @@ import {
 import { REACTION_MEMBER } from './amounts.ts'
 
 
-import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, isSpeciesUnit, readableSpecies, setSpeciesNames, showSpeciesOnLine, speciesOf, speciesTex, usesFormulas } from './chemistry.ts'
+import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, isSpeciesUnit, setSpeciesNames, showSpeciesOnLine, speciesOf, speciesTex, speciesText, usesFormulas } from './chemistry.ts'
 import { SPECIES_RATIO_UNIT, isOneMole, isSpeciesCount, speciesProblem, withSpecies, withoutSpecies, withoutSpeciesUnits } from './species.ts'
 import { chemNamespace } from './namespace.ts'
 import { isElement } from './elements.ts'
@@ -140,8 +140,9 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
     return usesFormulas(tex) ? ['% Chemical formulas, \\ce{…}.', '\\usepackage[version=4]{mhchem}'] : []
   }
 
-  override readableMessage(message: string): string {
-    return readableSpecies(message)
+  override labelUnitText(unitName: string): string | undefined {
+    const species = speciesOf(unitName)
+    return species && speciesText(species.formula)
   }
 
   override readonly unitMismatchNote = 'That includes amounts of different species (mol {Na^+} and mol {Cl^-}).'

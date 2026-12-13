@@ -667,6 +667,11 @@ export abstract class EngineModule {
     return undefined
   }
 
+  /** A label unit in words, for a message or plain text (undefined if it isn't this module's): a species by its formula, H2O. */
+  labelUnitText(_unitName: string): string | undefined {
+    return undefined
+  }
+
   /** A sentence added to the explanation of units that don't match. */
   readonly unitMismatchNote: string | undefined = undefined
 
@@ -697,11 +702,6 @@ export abstract class EngineModule {
    */
   latexPreamble(_tex: string): string[] {
     return []
-  }
-
-  /** A message with the engine's inside names written as the sheet wrote them. */
-  readableMessage(message: string): string {
-    return message
   }
 
   /**
@@ -907,6 +907,9 @@ export const isLabelUnit = (unitName: string) => shared().some((m) => m.isLabelU
 export const labelUnitTex = (unitName: string, alone: boolean) =>
   sharedAnswer((m) => m.labelUnitTex(unitName, alone))
 
+/** A label unit in words, as its module names it (EngineModule.labelUnitText); undefined if none does. */
+export const labelUnitText = (unitName: string) => sharedAnswer((m) => m.labelUnitText(unitName))
+
 /** A module's parts, by what they are: its kinds and their extensions, by kind; its kinds of block and figure, by type; the rest in order. */
 interface PartIndex {
   /** Its parts about the tree's kinds, in order. */
@@ -1078,8 +1081,6 @@ export const moduleEditorExtensions = (): Extension[] => shared().flatMap((m) =>
 /** Every installed module's topics of the language tree, in the order the modules are installed (its Topics). */
 export const moduleLanguageTopics = (): PlacedTopic[] => shared().flatMap((m) => [...partIndex(m).topics])
 
-
-export const moduleReadableMessage = (message: string) => shared().reduce((s, m) => m.readableMessage(s), message)
 
 /** A message as the first module with something to say explains it (EngineModule.explainMessage), or as it is. */
 export const moduleExplainedMessage = (message: string) =>

@@ -22,7 +22,7 @@ import { isLayout } from '../../tree/tokens.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, isUnitPart, type Part, type SyntaxNode } from '../../tree/nodes.ts'
 import { MORE_TERMS } from './literals.ts'
 import { kindAnswer } from './module.ts'
-import { SINGLE_UNIT, isConversionUnit, isTokenOf, kindOf, refuseBareTuple, unitSource, type WriteNotes } from './writer.ts'
+import { singleUnit, isConversionUnit, isTokenOf, kindOf, refuseBareTuple, unitSource, type WriteNotes } from './writer.ts'
 
 /** What can't be built from parts: the library reads it from its text, as it was written (writer.ts). */
 export class NotBuilt extends Error {}
@@ -337,7 +337,8 @@ const CORE_BUILDERS: Readonly<Record<string, PartBuilder>> = {
     const source = unitSource(textOf(unit))
     // (`5 m v` reads m as metres: worth a word, if m is a variable too.)
     const rest = parts.slice(index + 1).map(textOf).join('')
-    if (SINGLE_UNIT.test(source) && notes.isVariable(source) && MORE_TERMS.test(rest)) notes.shadowed.add(source)
+    const single = singleUnit(textOf(unit))
+    if (single !== undefined && notes.isVariable(single) && MORE_TERMS.test(rest)) notes.shadowed.add(single)
     return { expr: buildExpr.quantity(value, source) }
   },
   /** `to km/h`: the unit converted to (elsewhere, a unit isn't a term of its own). */

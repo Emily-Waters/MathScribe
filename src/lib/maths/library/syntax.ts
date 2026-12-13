@@ -21,6 +21,9 @@ export const OP_SYMBOL = {
   to: 'to',
 } as const satisfies Record<Op, string>
 
+/** Between a unit's units, as the library reads them: `kg m s^-2`. */
+export const UNIT_JOIN = ' '
+
 /** Units with a look of their own, as LaTeX and as plain text (others are their name, upright). */
 export const UNIT_LOOKS: Readonly<Record<string, { tex: string; text: string }>> = {
   deg: { tex: '^{\\circ}', text: '°' },

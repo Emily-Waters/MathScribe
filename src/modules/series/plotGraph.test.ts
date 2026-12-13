@@ -145,6 +145,11 @@ describe('@plot()', () => {
     expect(last(`${data}@plot(t)`).error).toBeDefined()
   })
 
+  it('names a species on its axis by its formula', () => {
+    const svg = plotSvg(last('t = [1 s, 2 s, 3 s]\nv = [1 g {NaCl}, 2 g {NaCl}, 3 g {NaCl}]\n@plot(t, v)').plot!, PRINT_PALETTE)
+    expect(svg).toContain('[g NaCl]')
+  })
+
   it('draws as an SVG, with its axes’ names', () => {
     const svg = plotSvg(last(`${data}@plot(t, x; fit linear, title "Run 1")`).plot!, PRINT_PALETTE)
     expect(svg).toMatch(/^<svg/)

@@ -4,6 +4,7 @@ import {
   mapValues, multiply, add, baseMagnitude, quantity, sameDimension, sqrt, tupleOf, unitParts, unitText, valuesOf,
   type Quantity, type Value, type ValueMatrix,
 } from '../../maths/library/index.ts'
+import { quantityUnitWords } from './unitWords.ts'
 import { INV_FUNCTION, TUPLE_FUNCTION } from '../../sheet/names.ts'
 import { CALL, SIGIL } from '../../syntax.ts'
 import { isLabelUnit } from './module.ts'
@@ -133,7 +134,7 @@ for (const name of [FN.sin, FN.cos, FN.tan] as const) {
       if (isAngle(unit)) return original(inRadians(x), unit)
       // (The library's own message for this is about argument types.)
       if (typeof x === 'number' && isQuantity(unit)) {
-        throw new Error(`${x} has no unit, so it can't be converted to ${unitText(unit)}: give it one (3.0 m to cm).`)
+        throw new Error(`${x} has no unit, so it can't be converted to ${quantityUnitWords(unit)}: give it one (3.0 m to cm).`)
       }
       // A label unit is kept (see EngineModule.isLabelUnit): mol NaOH to mmol is mmol NaOH.
       const labels = isQuantity(x) ? unitParts(x).filter((p) => isLabelUnit(p.name)) : []

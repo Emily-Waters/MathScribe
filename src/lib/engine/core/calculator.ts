@@ -33,7 +33,7 @@ import type { CsvColumn } from '../../data/csv.ts'
 
 import { isTuple } from './math.ts'
 import {
-  EngineModule, LINE_STAGE, LINE_STAGES, LineStep, firstAnswer, moduleLineSteps, inDependencyOrder, installModule, moduleExplainedMessage, moduleInlineTex, moduleNamedWorking, tupleLooksOf, derivedVariables, moduleReadableMessage, withModuleTokens,
+  EngineModule, LINE_STAGE, LINE_STAGES, LineStep, firstAnswer, moduleLineSteps, inDependencyOrder, installModule, moduleExplainedMessage, moduleInlineTex, moduleNamedWorking, tupleLooksOf, derivedVariables, withModuleTokens,
   type DerivedVariable, type DisplayName, type LineInProgress, type LineStage, type LookSetting, type ModuleHost, type TupleLook,
 } from './module.ts'
 import { strayLineFormCall } from './builtinCalls.ts'
@@ -61,6 +61,7 @@ import { PERCENT_SCALE, isValidUnit, castArgument } from './numbers.ts'
 import { isNumberWithUnit } from './products.ts'
 import { readingAsChange } from './temperatures.ts'
 import { uncertaintyUnitError, columnValues } from './data.ts'
+import { quantityUnitWords } from './unitWords.ts'
 
 /** Evaluates a sheet line by line, keeping its variables, their sig figs and uncertainties, and the functions it defines. */
 /** A line on its way through the core's steps: what they read of it, for the steps after. */
@@ -863,7 +864,7 @@ export class Calculator {
       // (And it's explained in a module's terms, if one has something to say: a named plot's missing p.slope; one of
       // MathScribe's functions written without its @; a series where a value was wanted.)
       const readable = (s: string | undefined) => (s === undefined ? s
-        : builtinCallHint(moduleReadableMessage(this.seriesHint(moduleExplainedMessage(s.includes(JOIN) ? readableMembers(s) : s)))))
+        : builtinCallHint(this.seriesHint(moduleExplainedMessage(s.includes(JOIN) ? readableMembers(s) : s))))
       // Brackets by nesting, ( ) inside [ ] inside { }, once each equation is finished.
       return {
         tex: nestBrackets(tex), error: readable(error), warning: readable(warning), info: readable(info), calls, shownByCall, figure, block, defines,
@@ -875,7 +876,7 @@ export class Calculator {
     } catch (e) {
       // Anything a line's own handling didn't catch stays that line's error, not the whole sheet's.
       // (A problem that's explained already, such as a species', is shown as it is.)
-      return { tex: '', error: moduleReadableMessage(readableMembers(e instanceof ExplainedError ? e.message : unexpectedError(e))) }
+      return { tex: '', error: readableMembers(e instanceof ExplainedError ? e.message : unexpectedError(e)) }
     } finally {
       this.multiline = outer.multiline
       this.lineNotation = outer.notation
@@ -1624,7 +1625,7 @@ export class Calculator {
       if (!sameDimension(u, quantity('m/m'))) {
         return {
           tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), warning, trace, info: ctx.info,
-          error: `This has units of ${unitText(u)}, so it can't be a percent: only a unitless `
+          error: `This has units of ${quantityUnitWords(u)}, so it can't be a percent: only a unitless `
             + 'fraction can. (A density like 4πr²ψ² needs multiplying by a Δr first.)',
         }
       }

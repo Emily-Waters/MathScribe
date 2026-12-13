@@ -658,10 +658,16 @@ each as it says.
         library's remembered units as they were); `unitTex`, `splitUnit`
         (`unitSides`, `unitPartsTex`), the plot's plain-text unit, species'
         `withoutSpeciesUnits` and normalise's count of a unit's names work on
-        them, so `KNOWN` is empty. Left: `readUnit` (core/literals.ts) still
-        joins a unit's pieces as text; a plot's axis shows a species' unit by
-        its inside name (`mol amountofa`), as before; and the readers of names,
-        numbers and formulas, and the hooks asked with text, above.
+        them, so `KNOWN` is empty.
+      - 8b. Done (see `CHANGELOG.md`): a unit as typed is read into its parts
+        (`readUnit`: each unit's name and power, a group's power on each unit
+        in it), which the adapter writes for itself (`unitWritten`); a unit or
+        value in a message is written from its parts (core/unitWords.ts), a
+        label unit as its module names it (`EngineModule.labelUnitText`), so
+        the `readableMessage` hook and chemistry's regex for its inside names
+        are gone; a plot's axis names a species by its formula. Left: the
+        readers of names, numbers and formulas, and the hooks asked with text,
+        above.
 - [ ] `[low]` **Later: the exports' LaTeX as a tree.** The exports build LaTeX
       as strings and inspect it by regex (`products.ts`'s edges, `brackets.ts`);
       the same principles, applied to output.

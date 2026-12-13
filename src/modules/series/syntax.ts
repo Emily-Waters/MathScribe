@@ -70,7 +70,7 @@ export const SUPERSCRIPTS: Readonly<Record<string, string>> = {
 }
 
 /** A unit as plain text: its units joined by a dot, divided by a slash, a bracket around more than one each side ((kg·m)/s²), µ for micro. */
-export const UNIT_TEXT = { dot: '·', divide: '/', open: '(', close: ')', micro: 'µ' } as const
+export const UNIT_TEXT = { dot: '·', label: ' ', divide: '/', open: '(', close: ')', micro: 'µ' } as const
 
 /** Between a name's subscripts in plain text: v with a,1 lowered. */
 export const SUBSCRIPT_LIST = ','

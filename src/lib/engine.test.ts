@@ -242,6 +242,11 @@ describe('to percent', () => {
   it('scales an uncertainty too', () => {
     expect(value('g = (0.120 pm 0.005) to percent')).toBe('(12.0 ± 0.5) %')
   })
+
+  it('takes a value written as a percentage', () => {
+    expect(value('x = 85 % to percent')).toBe('85 %')
+    expect(value('y = 2 * 5 % to percent')).toBe('10 %')
+  })
 })
 
 describe('names with subscripts', () => {

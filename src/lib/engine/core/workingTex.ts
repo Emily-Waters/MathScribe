@@ -21,6 +21,7 @@ import { moduleCallTex, type EngineModule, type ModuleHost } from './module.ts'
 import { RAW, rawNode, type CalcOptions } from './results.ts'
 import { CASE_WORDS, attachUnit, caseTex, isLitCall, isUnitCall, numberTex, splitUnit, symbolTex, unitCallText, unitTex } from './tex.ts'
 import { isLiteral, unwrap } from './nodes.ts'
+import { typedAs } from './numbers.ts'
 import { BUILTIN_CONSTANT_NAMES } from './literals.ts'
 import { bracketed } from './tuples.ts'
 import {
@@ -205,7 +206,7 @@ export class WorkingTex {
     // Leading spaces keep the library's output such as `\cdot` from running into a name.
     const handler = (n: Expr, options: TexOptions): string | undefined => {
       if (isConstant(n) && typeof n.value === 'number') {
-        return ` ${numberTex(literals.get(n.value) ?? formatValue(n.value, this.host.display().format))}`
+        return ` ${numberTex(typedAs(n, n.value, literals) ?? formatValue(n.value, this.host.display().format))}`
       }
       // Words written in the expression, as a result shows them: “AGREE”, not "AGREE" in typewriter type.
       if (isConstant(n) && typeof n.value === 'string') return ` ${this.host.display().valueTex(n.value, EXACT)}`

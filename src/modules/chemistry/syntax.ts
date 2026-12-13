@@ -5,7 +5,7 @@
  */
 import {
   ASSIGN, CURLY_BRACKETS, MEMBER_DOT, ROUND_BRACKETS, SETTING_MARK, SIGIL, SQUARE_BRACKETS, SUBSCRIPT, inClass, lit, memberName, NAME,
-  named, oneOf, regex, src, texCommand,
+  named, oneOf, regex, src, texCommand, TEX_GROUP, TEX_PERCENT, TEX_THIN_SPACE,
 } from '../../lib/plugin.ts'
 
 /** Around a species or a formula, as typed: `2.0 mol {Na^+}`, `{Na^+}` in text. */
@@ -111,6 +111,9 @@ export const ELECTRON = 'e'
 
 /** mhchem's command, which draws a formula: `\ce{Ca^2+}`. */
 export const CE_COMMAND = texCommand('ce')
+
+/** A product's yield, `r.H2O.py`, as it's typeset: % yield. */
+export const YIELD_TEX = `${TEX_PERCENT}${TEX_THIN_SPACE}${texCommand('mathrm')}${TEX_GROUP.open}yield${TEX_GROUP.close}`
 
 /** An element's symbol starts with a capital, then a small letter or none; a formula's count is digits. */
 const CAPITAL = src`[A-Z]`

@@ -90,6 +90,8 @@ export interface VariableFields {
   label?: string
   /** How its name is typeset, if not by the usual rules (not a display name): a reaction's member, r.H2O, as r with H₂O below. */
   symbol?: string
+  /** It's shown as a percentage where its value is shown alone (`x:percent = 0.8`, a product's yield), as the fraction kept. */
+  percent?: boolean
 }
 
 /** A variable: a value, and everything kept about it. One record, replaced whole when the name is assigned again. */
@@ -106,6 +108,7 @@ export class Variable implements VariableFields {
   declare readonly agg?: Aggregate
   declare readonly label?: string
   declare readonly symbol?: string
+  declare readonly percent?: boolean
 
   constructor(fields: VariableFields) {
     Object.assign(this, fields)

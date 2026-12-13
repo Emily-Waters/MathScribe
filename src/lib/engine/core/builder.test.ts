@@ -51,8 +51,15 @@ describe('building expressions from their parts', () => {
     expect(() => buildExpression('(1, 2)', isVariable)).toThrow('A bracketed list with commas')
   })
 
+  it('says where an uncertainty can be written, for one inside an expression the library is given', () => {
+    for (const src of ['(2.0 pm 0.1) kg * x', '<(1 pm 0.1), 2> m', 'f(x) = (2.0 pm 0.1) * x']) {
+      expect(() => buildExpression(src, isVariable)).toThrow('pm gives a value its uncertainty')
+    }
+    expect(() => buildExpression('delta x', isVariable)).toThrow('delta x is an uncertainty')
+  })
+
   it('leaves to the library what the tree reads as an error, or as MathScribe’s own', () => {
-    for (const src of ['2 * * 3', 'x = to m', 'delta x', '(2.0 pm 0.1) kg * x', '<(1 pm 0.1), 2> m', 't[2:]', '{}']) {
+    for (const src of ['2 * * 3', 'x = to m', 't[2:]', '{}']) {
       expect({ src, builds: builds(src) }).toEqual({ src, builds: false })
     }
   })

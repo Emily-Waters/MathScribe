@@ -64,6 +64,12 @@ const SOURCE = [
   '@align.only.val {', // 51
   '@chem.species edta = {EDTA^4-}', // 52
   '> the {edta} ion', // 53
+  'rx = @chem.reaction({OH- + H3O+ -> 2 H2O})', // 54
+  'g = rx.', // 55
+  'g = rx.H3O.', // 56
+  'v_f = 1 m/s // final velocity', // 57
+  'g = v_f + rx.H2O.py', // 58
+  'g = rx.H2O.', // 59
 ].join('\n')
 
 /** The editor's state for SOURCE, with what the sheet defines. */
@@ -103,6 +109,17 @@ describe('suggestions', () => {
     expect(suggestions(38)).toEqual(['n', 'm', 'M', 'w'])
     expect(suggestions(39)).toEqual(['H2', 'H2O'])
     expect(suggestions(40)).toEqual(['V', 'pH', 'slope', 'intercept', 'r2', 'chi2'])
+  })
+
+  it('offer a namespace’s members reached straight from it, as typed, a member’s own after its dot', () => {
+    expect(suggestions(55)).toEqual(['OH', 'H3O', 'H2O'])
+    expect(suggestions(56)).toEqual(['n', 'M', 'm', 'excess', 'H', 'O'])
+  })
+
+  it('say what each of a call’s members is, in a word or two, beside it', () => {
+    const state = stateOf()
+    const result = complete(new CompletionContext(state, state.doc.line(59).to, false))
+    expect(Object.fromEntries(result!.options.map((o) => [o.label, o.detail]))).toMatchObject({ m: 'mass', M: 'molar mass', n: 'amount', py: '% yield' })
   })
 
   it('offer constants after @', () => {
@@ -198,6 +215,11 @@ describe('hover information', () => {
     expect(hovered(45, 'E_0')?.text).toMatch(/Defined on line 4/)
     expect(hovered(50, 'name')).toEqual({ covers: '@name', text: expect.stringContaining('How names are drawn') })
     expect(hovered(50, 'E_0')?.text).toMatch(/Defined on line 4/)
+  })
+
+  it('says what a name is: its line’s note, or what a call says its member is', () => {
+    expect(hovered(58, 'v_f')?.text).toMatch(/final velocity.*Defined on line 57/)
+    expect(hovered(58, 'py')?.text).toMatch(/Its percent yield.*Defined on line 54/)
   })
 
   it('reads a block opener’s word under the pointer, a step word on a layout’s chain too', () => {

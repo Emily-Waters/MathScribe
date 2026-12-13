@@ -56,7 +56,7 @@ import {
 } from './functions.ts'
 import { isAngleUnit, toDisplayUnit, type Declaration, type TupleName, parseTupleName, declarationOf, isDisplayNameSetting } from './declarations.ts'
 import { withRows } from './rows.ts'
-import { PERCENT_SCALE, isValidUnit, castArgument } from './numbers.ts'
+import { PERCENT_SCALE, isValidUnit, castArgument, typedAs } from './numbers.ts'
 import { isNumberWithUnit } from './products.ts'
 import { readingAsChange } from './temperatures.ts'
 import { uncertaintyUnitError, columnValues } from './data.ts'
@@ -1709,7 +1709,7 @@ export class Calculator {
       // symbol instead of the value. Otherwise, constant-only values stay symbolic.
       const keepSymbol = !ctx.shown.has(STEP_KIND.val) && explicit
       this.store(assigned, {
-        value, sf: shownSf, contributions, uncSf: declaredUncSf, declared: declaredSf !== undefined, notation: kept, look, label: ctx.label,
+        value, sf: shownSf, contributions, uncSf: declaredUncSf, declared: declaredSf !== undefined, notation: kept, look, label: ctx.label, percent: ctx.asPercent || undefined,
         shown: keepSymbol ? assignedTex : this.working.constantForm(expr, literals),
         def: isLiteral(expr) ? undefined : expr,
       })
@@ -1718,11 +1718,7 @@ export class Calculator {
     const { result, approx } = this.display.inNotation(notation, () => this.display.inLook(look, () => {
     let result: string | undefined
     if (ctx.asPercent && value !== undefined) {
-      // Stored as the fraction (so later lines calculate with it); shown ×100 with a %.
-      const pct = multiply(value as Value, PERCENT_SCALE)
-      const pctUnc = unc === undefined ? undefined : multiply(unc as Value, PERCENT_SCALE)
-      const tex = this.display.valueTex(pct, declaredSf ?? sf, pctUnc, undefined, declaredSf !== undefined)
-      result = pctUnc === undefined || !this.display.withUncertainty ? `${tex}\\,\\%` : `\\left(${tex}\\right)\\,\\%`
+      result = this.display.percentTex(value, declaredSf ?? sf, unc, declaredSf !== undefined)
     } else if (!isLiteral(expr) && value !== undefined) {
       result = deltaOf
         ? this.display.uncertaintyTex(value, this.scope.get(deltaOf), this.vars.get(deltaOf)?.uncSf)
@@ -1764,7 +1760,7 @@ export class Calculator {
     if (isNumberWithUnit(n)) n = unwrap(n.args[0])
     if (isLitCall(n)) return countSigFigs(unitCallText(n))
     if (!isConstant(n) || typeof n.value !== 'number') return undefined
-    return countSigFigs(literals.get(n.value) ?? String(n.value))
+    return countSigFigs(typedAs(n, n.value, literals) ?? String(n.value))
   }
 
   /** The uncertainty written after `pm`, as a quantity matching `value`. */
@@ -1816,8 +1812,11 @@ export class Calculator {
    */
   private summary(name: string, v: Variable): VariableSummary {
     let tex: string | undefined
-    const typeset = () =>
-      `${this.working.nameTex(name)} = ${this.display.valueTex(v.value, v.sf, this.uncertainty.total(v.contributions, v.value), v.uncSf, v.declared === true)}`
+    const typeset = () => {
+      const unc = this.uncertainty.total(v.contributions, v.value)
+      const value = v.percent ? this.display.percentTex(v.value, v.sf, unc, v.declared === true) : this.display.valueTex(v.value, v.sf, unc, v.uncSf, v.declared === true)
+      return `${this.working.nameTex(name)} = ${value}`
+    }
     // (Not enumerable, so code that walks a list's properties doesn't typeset them all.)
     return Object.defineProperty({ name, sf: v.sf }, 'tex', { get: () => (tex ??= typeset()), enumerable: false }) as VariableSummary
   }
@@ -1982,7 +1981,8 @@ function withoutToPercent(parts: readonly Part[]): readonly Part[] | undefined {
   if (to < 0 || target.length !== 1 || !isToken(target[0]) || target[0].text !== PERCENT) return undefined
   let end = to
   while (end > 0 && isLayout(value.parts[end - 1])) end--
-  if (end === to) return undefined
+  // (Something before it: `85 % to percent` too, whose space before `to` is its `%`'s, read as part of it.)
+  if (end === 0) return undefined
   return [...parts.slice(0, at), ...value.parts.slice(0, end)]
 }
 

@@ -29,27 +29,36 @@ function bracedFormula(call: SyntaxNode): string | undefined {
   return text.slice(SPECIES_BRACES.open.length, -SPECIES_BRACES.close.length).trim()
 }
 
+/** What each member is, in a word or two, beside it in suggestions. */
+const MEMBER_DETAIL = {
+  molarMass: 'molar mass', amount: 'amount', mass: 'mass', massFraction: 'mass fraction', excess: 'excess mass', yield: '% yield',
+  element: 'element', coefficient: 'coefficient',
+} as const
+
 /** What a substance's own members are, and each element's in it, for suggestions. */
 const SUBSTANCE_MEMBERS: readonly MadeMember[] = [
-  { name: SUBSTANCE_MEMBER.molarMass, description: 'Its molar mass' },
-  { name: SUBSTANCE_MEMBER.amount, description: 'Its amount: 1 mol' },
-  { name: SUBSTANCE_MEMBER.mass, description: 'Its mass: 1 mol of it' },
+  { name: SUBSTANCE_MEMBER.molarMass, description: 'Its molar mass', detail: MEMBER_DETAIL.molarMass },
+  { name: SUBSTANCE_MEMBER.amount, description: 'Its amount: 1 mol', detail: MEMBER_DETAIL.amount },
+  { name: SUBSTANCE_MEMBER.mass, description: 'Its mass: 1 mol of it', detail: MEMBER_DETAIL.mass },
 ]
 /** A reaction's species' own members: a substance's, its amount its coefficient until one's set, and a reactant's excess or a product's yield. */
 const REACTION_SPECIES_MEMBERS = (reactant: boolean): readonly MadeMember[] => [
-  { name: SUBSTANCE_MEMBER.molarMass, description: 'Its molar mass' },
-  { name: SUBSTANCE_MEMBER.amount, description: reactant ? 'Its amount that reacts: its coefficient, until one is set' : 'Its amount made: its coefficient, until one is set' },
-  { name: SUBSTANCE_MEMBER.mass, description: reactant ? 'Its mass that reacts' : 'Its mass made' },
+  { name: SUBSTANCE_MEMBER.molarMass, description: 'Its molar mass', detail: MEMBER_DETAIL.molarMass },
+  {
+    name: SUBSTANCE_MEMBER.amount, detail: MEMBER_DETAIL.amount,
+    description: reactant ? 'Its amount that reacts: its coefficient, until one is set' : 'Its amount made: its coefficient, until one is set',
+  },
+  { name: SUBSTANCE_MEMBER.mass, description: reactant ? 'Its mass that reacts' : 'Its mass made', detail: MEMBER_DETAIL.mass },
   reactant
-    ? { name: REACTION_MEMBER.excess, description: 'Its mass left over, once the limiting reactant has reacted: 0 g, until its amount is set' }
-    : { name: REACTION_MEMBER.yield, description: 'Its percent yield: what’s made over what could be, 100 % until set' },
+    ? { name: REACTION_MEMBER.excess, description: 'Its mass left over, once the limiting reactant has reacted: 0 g, until its amount is set', detail: MEMBER_DETAIL.excess }
+    : { name: REACTION_MEMBER.yield, description: 'Its percent yield: what’s made over what could be, 100 % until set', detail: MEMBER_DETAIL.yield },
 ]
 /** An element's members in what it's in: `of`, how much of that (a substance's 1 mol, a reaction's species' coefficient). */
 const ELEMENT_MEMBERS = (element: string, of = '1 mol of it'): readonly MadeMember[] => [
-  { name: ELEMENT_MEMBER.amount, description: `${element}'s amount in ${of}` },
-  { name: ELEMENT_MEMBER.mass, description: `${element}'s mass in ${of}` },
-  { name: ELEMENT_MEMBER.molarMass, description: `${element}'s molar mass` },
-  { name: ELEMENT_MEMBER.massFraction, description: `${element}'s mass fraction in it` },
+  { name: ELEMENT_MEMBER.amount, description: `${element}'s amount in ${of}`, detail: MEMBER_DETAIL.amount },
+  { name: ELEMENT_MEMBER.mass, description: `${element}'s mass in ${of}`, detail: MEMBER_DETAIL.mass },
+  { name: ELEMENT_MEMBER.molarMass, description: `${element}'s molar mass`, detail: MEMBER_DETAIL.molarMass },
+  { name: ELEMENT_MEMBER.massFraction, description: `${element}'s mass fraction in it`, detail: MEMBER_DETAIL.massFraction },
 ]
 
 /**
@@ -71,7 +80,7 @@ class SubstanceFunction extends LineFormMember {
     return {
       tex: formulaTex(formula),
       members: ([element, ...more]) => {
-        if (element === undefined) return [...SUBSTANCE_MEMBERS, ...elements.map((e) => ({ name: e, description: `${e} in it: .${e}.n, .m, .M, .w` }))]
+        if (element === undefined) return [...SUBSTANCE_MEMBERS, ...elements.map((e) => ({ name: e, description: `${e} in it: .${e}.n, .m, .M, .w`, detail: MEMBER_DETAIL.element }))]
         return !more.length && (elements as string[]).includes(element) ? ELEMENT_MEMBERS(element) : []
       },
     }
@@ -123,13 +132,13 @@ class ReactionFunction extends FunctionMember {
     const terms = !parsed || 'error' in parsed ? [] : [...parsed.reactants, ...parsed.products]
     const reactants = !parsed || 'error' in parsed ? [] : parsed.reactants
     const named = terms.map((t) => ({ term: t, name: this.names.nameOf(t.formula)?.name ?? reactionMemberName(t.formula), reactant: reactants.includes(t) }))
-    const members = named.map(({ term, name }) => ({ name, description: `${term.coefficient} mol ${term.formula}, its coefficient` }))
+    const members = named.map(({ term, name }) => ({ name, description: `${term.coefficient} mol ${term.formula}, its coefficient`, detail: MEMBER_DETAIL.coefficient }))
     // (Each species has a substance's members too, from its coefficient, and each of its elements': an electron has none.)
     const ownMembers = ([species, element, ...more]: readonly string[]): readonly MadeMember[] => {
       const found = named.find((n) => n.name === species)
       const atoms = found?.term.atoms
       if (!found || !atoms?.size || more.length) return []
-      if (element === undefined) return [...REACTION_SPECIES_MEMBERS(found.reactant), ...[...atoms.keys()].map((e) => ({ name: e, description: `${e} in it: .${e}.n, .m, .M, .w` }))]
+      if (element === undefined) return [...REACTION_SPECIES_MEMBERS(found.reactant), ...[...atoms.keys()].map((e) => ({ name: e, description: `${e} in it: .${e}.n, .m, .M, .w`, detail: MEMBER_DETAIL.element }))]
       return atoms.has(element as ElementSymbol) ? ELEMENT_MEMBERS(element, 'its coefficient’s amount of it') : []
     }
     return { tex: symbolTex(STOICHIOMETRIC_COEFFICIENT), members: (path) => (path.length ? ownMembers(path) : members) }

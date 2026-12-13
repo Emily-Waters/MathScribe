@@ -14,7 +14,7 @@ export {
   MATHS_ERROR, mathsError, type MathsError,
   // Expressions
   parse, compile, evaluateCompiled, evaluate, evaluateText, findAll, transform, mapParts, copyExpr, exprText, exprTex, symbol, call, operator,
-  constant, paren, assign, source, buildExpr, exprShape, type Scope, type ScopeMap, type ExprPath, type TexOptions,
+  constant, paren, assign, source, buildExpr, exprShape, typedNumber, type Scope, type ScopeMap, type ExprPath, type TexOptions,
   // Algebra
   derivative, simplify,
   // Values

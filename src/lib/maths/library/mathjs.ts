@@ -287,16 +287,51 @@ export type ExprPath = string
 export const findAll = (expr: Expr, test: (part: Expr, path: ExprPath, parent: Expr | null) => boolean): Expr[] =>
   expr.filter(test as never)
 
-/** An expression with each part `change` gives another for replaced (itself first; a part it changes isn't looked inside). */
-export const transform = (expr: Expr, change: (part: Expr, path: ExprPath, parent: Expr | null) => Expr): Expr =>
-  expr.transform(change as never)
+/**
+ * An expression with each part `change` gives another for replaced (itself
+ * first; a part it changes isn't looked inside). A part it leaves, and all
+ * inside it, is the same part (expressions are never changed in place), so
+ * what's known of it, a number's form as typed (typedNumber), stays.
+ */
+export const transform = (expr: Expr, change: (part: Expr, path: ExprPath, parent: Expr | null) => Expr): Expr => {
+  const walk = (part: Expr, path: ExprPath, parent: Expr | null): Expr => {
+    const changed = change(part, path, parent)
+    if (changed !== part) return changed
+    let same = true
+    const mapped = part.map((child, at) => {
+      const next = walk(child, at, part)
+      same &&= next === child
+      return next
+    })
+    return same ? part : mapped
+  }
+  return walk(expr, null as never, null)
+}
 
 /** An expression with each of its own parts (one level down) changed by `change`; the parts' parts are `change`'s to look into. */
 export const mapParts = (expr: Expr, change: (part: Expr, path: ExprPath, parent: Expr) => Expr): Expr =>
   expr.map(change as never)
 
-/** A copy of an expression, every part of it, to change without changing it. */
-export const copyExpr = (expr: Expr): Expr => expr.cloneDeep()
+/** A copy of an expression, every part of it, to change without changing it (its numbers' forms as typed copied too). */
+export const copyExpr = (expr: Expr): Expr => {
+  const copy = expr.cloneDeep()
+  const [from, to] = [expr, copy].map((e) => e.filter(() => true))
+  from.forEach((part, i) => {
+    const typed = TYPED.get(part)
+    if (typed !== undefined) TYPED.set(to[i], typed)
+  })
+  return copy
+}
+
+/**
+ * Each number built from what a sheet says, as typed (`0.0004`, `2`): so it's
+ * shown and counted as typed wherever its node goes, never looked up by its
+ * value (which two numbers can share).
+ */
+const TYPED = new WeakMap<Expr, string>()
+
+/** A number as it was typed, if it's one built from what a sheet says (buildExpr.number); undefined for one worked out. */
+export const typedNumber = (expr: Expr): string | undefined => TYPED.get(expr)
 
 /** log2(x) as a sheet writes it: log(x, 2). */
 const BINARY_BASE = 2
@@ -412,8 +447,11 @@ const worthAsTyped = (typed: string) => String(Number(typed)) === typed
  */
 export const buildExpr = {
   /** A number as typed: `2` is 2; `2.00` is kept as typed, worth 2 and written 2.00 (as `source.literal`). */
-  number: (typed: string): Expr =>
-    (worthAsTyped(typed) ? new math.ConstantNode(Number(typed)) : new math.FunctionNode(new math.SymbolNode(FN.literal), [new math.ConstantNode(typed)])),
+  number: (typed: string): Expr => {
+    const expr = worthAsTyped(typed) ? new math.ConstantNode(Number(typed)) : new math.FunctionNode(new math.SymbolNode(FN.literal), [new math.ConstantNode(typed)])
+    TYPED.set(expr, typed)
+    return expr
+  },
   /** A name; the library's own constants by theirs (`true`, `NaN`), as it reads them. */
   name: (name: string): Expr =>
     (name in NAMED_CONSTANTS ? new math.ConstantNode(NAMED_CONSTANTS[name] as never) : new math.SymbolNode(name)),

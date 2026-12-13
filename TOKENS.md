@@ -575,13 +575,18 @@ each as it says.
           gone (`ModuleHost.conversionUnit`). What the tree can't build is
           still read by the library from the writers' text: an error the tree
           read (`missing`, `error` nodes), an open range (`t[2:]`), an object
-          (`{}`), a member left (`A. Student`), and MathScribe's own `pm` and
-          `delta` where they reach the library. The last two the library
-          misreads today, silently: `pm` as picometres (`<(1 pm 0.1), 2> m`
-          is ⟨0.1 µm², 2 m⟩; `f(x) = x * (2.0 pm 0.1) kg`, then `f(2)`, is
-          4.00 × 10⁻¹³ kg·m), so each needs its own message, or its working
-          out, before the writers (writer.ts) and `preprocess` go.
-        - 7c-ii. Each built node knows its part: sig figs read a number's
+          (`{}`) and a member left (`A. Student`). MathScribe's own `pm` and
+          `delta` where they'd reach the library (which misread them silently:
+          `pm` as picometres, `<(1 pm 0.1), 2> m` was ⟨0.1 µm², 2 m⟩) now each
+          give a message of their own, saying where they can be written
+          (decided with Emily: an error, for now).
+        - 7c-ii. In progress: a number the builder makes carries its typed
+          form (the adapter's `typedNumber`, kept through `transform` and
+          `copyExpr`), read first by sig figs, the working and
+          `literalSigFigs` (`typedAs`); with the value-keyed map turned off,
+          the whole suite and every output are unchanged, so it goes next,
+          with the `literals` parameters (core, `ModuleHost`, solve,
+          chemistry). Each built node knows its part: sig figs read a number's
           typed form from its part, not by its value (`typedNumbers`, the
           `Map<number, string>` of literals, which mixes up `2.0` and `2.00`
           in one expression), and a quantity of a species says it's an exact

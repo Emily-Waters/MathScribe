@@ -174,6 +174,12 @@ function fitTex(
 /** `@plot`, as a plot's line calls it. */
 const PLOT_CALLEE = `${SIGIL}${SERIES_CALL.plot}`
 
+/** A series a plot draws, beside it in suggestions. */
+const PLOTTED_DETAIL = 'series'
+
+/** What a fit's members are, in a word or two, beside them in suggestions. */
+const FIT_DETAIL: Record<string, string> = { [FIT.slope]: 'slope', [FIT.intercept]: 'intercept', [FIT.r2]: 'R²', [FIT.chi2]: 'reduced χ²' }
+
 /** What a fit's members are, for suggestions. */
 const FIT_DESCRIPTION: Record<string, string> = {
   [FIT.slope]: 'The best-fit line’s slope, with its uncertainty',
@@ -202,8 +208,8 @@ export class PlotFunction extends LineFormMember {
     const fitted = call && parsePlotSettings(call.settings).settings.fit !== PLOT_FIT.none
     const series = [...new Set(sets.flatMap((d) => [d.x, ...d.ys].map(said)))].filter((a) => IS_NAME.test(a))
     const members: MadeMember[] = [
-      ...series.map((name) => ({ name, description: `The rows of ${name} it plots` })),
-      ...(fitted ? Object.values(FIT).map((name) => ({ name, description: FIT_DESCRIPTION[name] })) : []),
+      ...series.map((name) => ({ name, description: `The rows of ${name} it plots`, detail: PLOTTED_DETAIL })),
+      ...(fitted ? Object.values(FIT).map((name) => ({ name, description: FIT_DESCRIPTION[name], detail: FIT_DETAIL[name] })) : []),
     ]
     const [shown] = ys.length === 1 ? ys : sets.map((d) => said(d.x))
     return {

@@ -114,7 +114,10 @@ export type Expansion = { parts: readonly Part[] } | { error: string }
 /** A member of what a call makes, as suggested after the call and a dot: `M`, its molar mass. */
 export interface MadeMember {
   readonly name: string
+  /** What it is, in a sentence, for its hover: `Its mass made`. */
   readonly description: string
+  /** What it is, in a word or two, beside it in suggestions: `mass`. */
+  readonly detail?: string
 }
 
 /** What a call makes that has members, read straight off the call (FunctionMember.made): `@chem.substance({H2O}).M`. */

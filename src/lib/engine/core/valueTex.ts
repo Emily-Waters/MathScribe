@@ -9,7 +9,7 @@
 import { EXACT, MAX_DIGITS, formatExact, formatSigFigs, formatWithUncertainty } from '../../maths/sigfigs.ts'
 import { NOTATION, VALUE_THEN_UNIT, type Notation } from '../../syntax.ts'
 import {
-  convert, exprTex, formatValue, isQuantity, isValueMatrix, magnitude, parse, valuesOf, withFixedPrefix, type Quantity, type ValueMatrix,
+  convert, exprTex, formatValue, isQuantity, isValueMatrix, magnitude, multiply, parse, valuesOf, withFixedPrefix, type Quantity, type Value, type ValueMatrix,
 } from '../../maths/library/index.ts'
 import { isTuple } from './math.ts'
 import { firstAnswer, tupleLooksOf, withModuleTokens, type EngineModule, type TupleLook } from './module.ts'
@@ -17,7 +17,7 @@ import { AUTO_PRECISION, FIXED_UNCERTAINTY_SIG_FIGS, type CalcOptions } from './
 import { attachUnit, numberTex, unitTex } from './tex.ts'
 import { stringTex } from './text.ts'
 import { displayUnit, magnitudeOf } from './normalise.ts'
-import { EXACT_DISPLAY_DIGITS, FIXED_FORMAT, FLOAT_NOISE, TINY } from './numbers.ts'
+import { EXACT_DISPLAY_DIGITS, FIXED_FORMAT, FLOAT_NOISE, PERCENT_SCALE, TINY } from './numbers.ts'
 
 /** What showing values needs of the Calculator: its options (precision), and its modules (their looks and notation). */
 export interface ValueTexHost {
@@ -177,6 +177,14 @@ export class ValueTex {
       num = f.unc + (f.exp !== undefined ? ` \\times 10^{${f.exp}}` : '')
     }
     return attachUnit(num, p.unit ? unitTex(p.unit) : '')
+  }
+
+  /** A fraction shown as a percentage (`… to percent`, a product's yield): ×100, with a %; stored as the fraction, so later lines calculate with it. */
+  percentTex(value: unknown, sf: number = EXACT, unc?: unknown, forced = false): string {
+    const pct = multiply(value as Value, PERCENT_SCALE)
+    const pctUnc = unc === undefined ? undefined : multiply(unc as Value, PERCENT_SCALE)
+    const tex = this.valueTex(pct, sf, pctUnc, undefined, forced)
+    return pctUnc === undefined || !this.withUncertainty ? `${tex}\\,\\%` : `\\left(${tex}\\right)\\,\\%`
   }
 
   valueTex(value: unknown, sf: number = EXACT, unc?: unknown, uncSf?: number, forced = false): string {

@@ -12,7 +12,7 @@
  * error the tree read (an `error` or `missing` node), or what's left to the
  * library's own reading till then.
  */
-import { ASSIGN, LOGARITHM, OPERATOR, POSTFIX_OPERATORS, RANGE_COLON, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR, SQUARE_BRACKETS, TERNARY } from '../../syntax.ts'
+import { ASSIGN, KEYWORD, LOGARITHM, OPERATOR, UNCERTAINTY_WORDS, POSTFIX_OPERATORS, RANGE_COLON, ROUND_BRACKETS, ROW_SEPARATOR, SEPARATOR, SQUARE_BRACKETS, TERNARY } from '../../syntax.ts'
 import { FN, buildExpr, type Expr } from '../../maths/library/index.ts'
 import { lexExpression, node } from '../../tree/lexer.ts'
 import { readExpression } from '../../tree/expressions.ts'
@@ -210,8 +210,29 @@ function unknownName({ parts, index }: BuildAt): Built {
   return { expr: buildExpr.name(name), from: from < index ? from : undefined }
 }
 
+/**
+ * An uncertainty, `pm`, where it isn't a value's of its own: inside a
+ * function's body, a vector, a call (the library would read pm as picometres).
+ */
+const UNCERTAINTY_HERE = `${KEYWORD.pm} gives a value its uncertainty where the value is a line's, or in brackets of its own on one: `
+  + `m = (2.0 ${KEYWORD.pm} 0.1) kg. Here, give the value a name on a line of its own and use its name.`
+
+/** An uncertainty asked for, `delta x`, where it can't be read: outside a line's own formula. */
+const DELTA_HERE = (said: string) =>
+  `${said} is an uncertainty, read in a line's formula (r = ${UNCERTAINTY_WORDS[0]} x / x) or a function's body; it can't be read here.`
+
 /** The core's builders, by kind of part. */
 const CORE_BUILDERS: Readonly<Record<string, PartBuilder>> = {
+  [NODE_KIND.uncertainty]: () => {
+    throw new Error(UNCERTAINTY_HERE)
+  },
+  [TOKEN_KIND.keyword]: ({ part }) => {
+    if (textOf(part) === KEYWORD.pm) throw new Error(UNCERTAINTY_HERE)
+    return undefined
+  },
+  [NODE_KIND.delta]: ({ part }) => {
+    throw new Error(DELTA_HERE(textOf(part).trim()))
+  },
   [TOKEN_KIND.number]: ({ part }) => ({ expr: buildExpr.number(textOf(part)) }),
   [TOKEN_KIND.word]: ({ part }) => ({ expr: buildExpr.name(textOf(part)) }),
   [TOKEN_KIND.unknown]: unknownName,

@@ -1475,7 +1475,7 @@ exports[`the Reference tab’s examples > Chemistry: r = @chem.reaction({CaCO3 -
      INFO Balanced. Each species' coefficient is an amount of it: r.CaCO3 = 1 mol CaCO3, r.CaO = 1 mol CaO, r.CO2 = 1 mol CO2. A mole ratio is one over another, as in r.CO2 / r.CaCO3. Each species has a substance's members too, from its coefficient: r.CaCO3.M, .n, .m, and each element's.
 2: m_CaO,r = 5.00 g CaO
      INFO What reacts follows from r.CaO.m.
-3: py_CaO,r = \\frac85100 = 0.85
+3: % yield_CaO,r = \\frac85100 = 85 %
      INFO What reacts follows from r.CaO.m at its yield, r.CaO.py.
 4: m_CaCO3,r = n_CaCO3,r M_CaCO3,r = 0.105 mol CaCO3\\times 100.086 \\fracg CaCO3mol CaCO3 = 10.5 g CaCO3"
 `;
@@ -1490,7 +1490,7 @@ exports[`the Reference tab’s examples > Chemistry: r = @chem.reaction({OH^- + 
 4: excess_H3O,r = m_H3O,r,0- m_H3O,r = 2.0 g H3O^+- 1.1 g H3O^+ = 0.9 g H3O^+
 5: m_H2O,r = 1.5 g H2O
      INFO OH^- is the limiting reactant: what reacts and what's made follow from r.OH.m, and each reactant's .excess is what's left of it.
-6: py_H2O,r = \\fracn_H2O,r\\fracn_OH,r r_H2Or_OH^- = \\frac0.083 mol H2O\\frac0.059 mol OH^-\\times 2 mol H2O1 mol OH^- = 71 %"
+6: % yield_H2O,r = \\fracn_H2O,r\\fracn_OH,r r_H2Or_OH^- = \\frac0.083 mol H2O\\frac0.059 mol OH^-\\times 2 mol H2O1 mol OH^- = 71 %"
 `;
 
 exports[`the Reference tab’s examples > Chemistry: r1 = @chem.reaction({C + O2 -> CO2}) 1`] = `

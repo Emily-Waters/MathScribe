@@ -6,12 +6,14 @@
  */
 import type { VariableSummary } from './values.ts'
 import type { LineValue } from '../engine/index.ts'
-import { NODE_KIND } from '../tree/nodes.ts'
+import { NODE_KIND, builtinPath, isBuiltinPart, isToken } from '../tree/nodes.ts'
 import { lineShape, type Target } from '../tree/shapes.ts'
+import { builtinFunction, type MadeByCall } from '../builtins.ts'
+import { segmentsText } from './segments.ts'
 import { BLOCK_KIND, SYMBOL_KIND, isContainer, type Block, type CalcBlock, type SymbolKind } from './blocks.ts'
 import type { Sheet } from '../reading/sheetReader.ts'
 import { MEMBER_DOT, NAME, NEWLINE, SETTING_MARK, inClass, regex, src, words, type WordOf } from '../syntax.ts'
-import { parseMemberName, parseNumberedName } from './names.ts'
+import { JOIN, memberName, parseMemberName, parseNumberedName } from './names.ts'
 
 /**
  * Each line's result, by line, for the editor's inline results: the result of
@@ -101,8 +103,10 @@ export function collectSymbols(sheet: Sheet, source: string): SheetSymbol[] {
    * as its line left it (`at`, CalcResult.assigned), so a hover after it shows
    * its value there; or, for one its line doesn't say, its scope's.
    */
-  const variable = (name: string, line: number, from: number, to: number, scope: () => VariableSummary[], members?: number, at?: VariableSummary): SheetSymbol =>
-    Object.defineProperties({ name, kind: SYMBOL_KIND.variable, line, from, to, members }, {
+  const variable = (
+    name: string, line: number, from: number, to: number, scope: () => VariableSummary[], members?: number, at?: VariableSummary, said?: Said,
+  ): SheetSymbol =>
+    Object.defineProperties({ name, kind: SYMBOL_KIND.variable, line, from, to, members, ...said }, {
       tex: { get: () => at?.tex ?? lookup(scope).get(name)?.tex, enumerable: false },
       texOf: { value: (other: string) => lookup(scope).get(other)?.tex, enumerable: false },
     }) as SheetSymbol
@@ -122,7 +126,7 @@ export function collectSymbols(sheet: Sheet, source: string): SheetSymbol[] {
             for (const entry of target.unpacked ?? []) {
               // The name without its display settings (`theta:deg` → theta).
               const name = entry.target?.name
-              if (name) out.push(variable(name, b.line, b.line + 1, to, scope, undefined, assignedAt(b, name)))
+              if (name) out.push(variable(name, b.line, b.line + 1, to, scope, undefined, assignedAt(b, name), notedAbout(b)))
             }
             break
           }
@@ -133,7 +137,10 @@ export function collectSymbols(sheet: Sheet, source: string): SheetSymbol[] {
           // A line that says what it defines (a series, a selection, a named plot, a reaction): those, t_1, a.x_1,
           // p.slope; and the name it assigns, so it can be gone to and renamed (seriesSymbol, namespaceSymbol).
           if (b.defines) {
-            for (const d of b.defines ?? []) out.push(variable(d.name, b.line, b.line + 1, to, scope, d.members))
+            const made = target?.kind === NODE_KIND.assigned ? madeOn(b) : undefined
+            for (const d of b.defines ?? []) {
+              out.push(variable(d.name, b.line, b.line + 1, to, scope, d.members, undefined, (made && target && madeAbout(made, target.name, d.name)) ?? notedAbout(b)))
+            }
             if (target?.kind === NODE_KIND.assigned && !b.defines.some((d) => d.name === target.name)) {
               const namespace = b.defines.every((d) => parseMemberName(d.name)?.namespace === target.name)
               out.push(namespace
@@ -147,7 +154,7 @@ export function collectSymbols(sheet: Sheet, source: string): SheetSymbol[] {
             // (Its value as the line left it, `F = 19.6 N`; or, if the line doesn't say, the line's equation.)
             const at = assignedAt(b, target.name)
             out.push(Object.defineProperties(
-              { name: target.name, kind: SYMBOL_KIND.variable, line: b.line, from: b.line + 1, to, members: undefined },
+              { name: target.name, kind: SYMBOL_KIND.variable, line: b.line, from: b.line + 1, to, members: undefined, ...notedAbout(b) },
               { tex: { get: () => at?.tex ?? b.tex, enumerable: false } },
             ) as SheetSymbol)
           }
@@ -226,13 +233,37 @@ function seriesSymbol(name: string, line: number, to: number, defines: Defined, 
   ) as SheetSymbol
 }
 
+/** What a name is, said by what defined it: in a sentence for its hover, and in a word or two beside it in suggestions. */
+type Said = Pick<SheetSymbol, 'about' | 'detail'>
+
+/** What a line's note says (`v_f = 1 m/s // final velocity`), as what the names it defines are. */
+const notedAbout = (b: CalcBlock): Said | undefined => (b.note ? { about: segmentsText(b.note) } : undefined)
+
+/** What a line's call makes, if its value is one with members (`r = @chem.reaction(…)`, FunctionMember.made). */
+function madeOn(b: CalcBlock): MadeByCall | undefined {
+  const [call, ...more] = lineShape(b.source).valueParts ?? []
+  if (more.length || !call || isToken(call) || call.kind !== NODE_KIND.call || !isBuiltinPart(call.parts[0])) return undefined
+  const fn = builtinFunction(builtinPath(call.parts[0]))
+  return 'error' in fn ? undefined : fn.made(call)
+}
+
+/** What a member of a call's value is (`r__H2O__m`, r's H2O's m: its mass made), as the call says. */
+function madeAbout(made: MadeByCall, namespace: string, name: string): Said | undefined {
+  const start = memberName(namespace, '')
+  if (!name.startsWith(start)) return undefined
+  const path = name.slice(start.length).split(JOIN)
+  const member = made.members(path.slice(0, -1)).find((m) => m.name === path.at(-1))
+  return member && { about: member.description, detail: member.detail }
+}
+
 /** Between a series' first and last values, in its hover. */
 const SERIES_ENDS_TEX = String.raw`,\;\ldots,\;`
 
 /** A namespace, `p` of `p = @plot(…)`, for going to and renaming: its hover names its members (a series among them once). */
 function namespaceSymbol(name: string, line: number, to: number, defines: Defined): SheetSymbol {
+  // (Those reached straight from it, as typed: r.H2O, not r.H2O.H.n.)
   const members = new Set(defines.map((d) => {
-    const member = parseMemberName(d.name)!.member
+    const [member] = parseMemberName(d.name)!.member.split(JOIN)
     return parseNumberedName(member)?.base ?? member
   }))
   const about = `Its members: ${[...members].map((m) => `${name}${MEMBER_DOT}${m}`).join(', ')}`

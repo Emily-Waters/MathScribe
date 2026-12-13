@@ -11,6 +11,7 @@ import {
 } from '../../maths/library/index.ts'
 import { isLitCall, isUnitCall, unitCallText } from './tex.ts'
 import { isPureNumber, unwrap } from './nodes.ts'
+import { typedAs } from './numbers.ts'
 
 /** What sig figs need of the Calculator they're counted for. */
 export interface SigFigsHost {
@@ -66,7 +67,7 @@ export class SigFigs {
     if (isParen(node)) return this.of(node.content, literals, measured)
     if (isConstant(node)) {
       if (typeof node.value !== 'number') return EXACT
-      const text = literals.get(node.value) ?? String(node.value)
+      const text = typedAs(node, node.value, literals) ?? String(node.value)
       return measured || isMeasuredLiteral(text) ? countSigFigs(text) : EXACT
     }
     if (isUnitCall(node)) return EXACT
@@ -157,7 +158,7 @@ export class SigFigs {
     if (isOperator(bare) && bare.fn === OP.multiply && isUnitCall(bare.args[1])) {
       const number = bare.args[0]
       if (isLitCall(number)) return decimalPlaceOf(unitCallText(number))
-      if (isConstant(number) && typeof number.value === 'number') return decimalPlaceOf(literals.get(number.value) ?? String(number.value))
+      if (isConstant(number) && typeof number.value === 'number') return decimalPlaceOf(typedAs(number, number.value, literals) ?? String(number.value))
     }
     return sf === 1 ? 0 : -sf
   }
@@ -200,7 +201,7 @@ export class SigFigs {
     const visit = (n: Expr, measured: boolean) => {
       n = unwrap(n)
       if (isConstant(n)) {
-        const text = literals.get(n.value as number) ?? String(n.value)
+        const text = typedAs(n, n.value, literals) ?? String(n.value)
         if (measured && hasAmbiguousZeros(text)) found.add(text)
       } else if (isOp(n, OP.multiply) && isUnitCall(n.args[1])) {
         visit(n.args[0], true)

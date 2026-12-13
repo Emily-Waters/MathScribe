@@ -40,7 +40,7 @@ import {
   CURLY_BRACKETS, MEMBER_DOT, MEMBER_INDEX, NAME, NAME_CHAR, PERCENT, SERIES_STAT_SUFFIX, SIGIL,
   inClass, lit, regex, src,
 } from '../lib/syntax.ts'
-import { memberName, parseMemberName, parseNumberedName, seriesMemberName, typedName } from '../lib/sheet/names.ts'
+import { JOIN, memberName, parseMemberName, parseNumberedName, seriesMemberName, typedName } from '../lib/sheet/names.ts'
 import { BUILTIN_FUNCTIONS, KEYWORDS, MATH_CONSTANTS, SERIES_SUFFIXES, SETTING_WORDS } from './vocabulary.ts'
 import { NODE_KIND, TOKEN_KIND, TOKEN_ROLE, lexExpression, tokenRoleOf, tokensOf, type SyntaxNode, type TokenAt } from '../lib/tree/index.ts'
 import { isProseLine } from './language.ts'
@@ -185,10 +185,10 @@ const where = (s: SheetSymbol) => `Defined on line ${s.line}`
 function symbolInfo(s: SheetSymbol): HTMLElement {
   switch (s.kind) {
     case SYMBOL_KIND.variable:
-      // (Its value as its line left it: the definition visible where it's hovered, so its value there.)
-      // (A series says how many values it has, and shows its first and last.)
-      if (s.about) return infoNode(s.tex, `${s.about}, ${where(s).toLowerCase()}`)
-      return infoNode(s.tex, s.tex ? `${where(s)}; its value from there` : where(s))
+      // (Its value as its line left it: the definition visible where it's hovered, so its value there;
+      // and what it is, if what defined it says: a series how many values it has, a call's member
+      // what it is (r.H2O.m, its mass made), its line's note what it's written as.)
+      return infoNode(s.tex, s.about, where(s))
     case SYMBOL_KIND.parameter:
       return infoNode(undefined, `Parameter of the function on line ${s.line}`)
     case SYMBOL_KIND.function:
@@ -220,26 +220,47 @@ const unitOptions: Completion[] = unitNames().map((name) => ({
 const renamed = (s: SheetSymbol, name: string): SheetSymbol =>
   Object.defineProperty({ ...s, name }, 'tex', { get: () => s.tex, enumerable: false }) as SheetSymbol
 
-/** The members of namespace `ns`, named as written after the dot: run1__x_1 → x_1. */
+/** What follows namespace `ns` (an inside name, r__H3O for `r.H3O`) and its dot in a symbol's name: run1__x_1 → x_1, r__H3O__H__n → H__n. */
+function afterNamespace(s: SheetSymbol, ns: string): string | undefined {
+  const start = memberName(ns, '')
+  return parseMemberName(s.name) && s.name.startsWith(start) ? s.name.slice(start.length) : undefined
+}
+
+/**
+ * The members of namespace `ns` reached straight from it, named as written
+ * after the dot: run1__x_1 → x_1. A member's own members (r.H3O.n) are
+ * offered after its dot, not here.
+ */
 function membersOf(symbols: SheetSymbol[], ns: string): SheetSymbol[] {
   return symbols.flatMap((s) => {
-    const m = parseMemberName(s.name)
-    return m?.namespace === ns ? [renamed(s, m.member)] : []
+    const member = afterNamespace(s, ns)
+    return member !== undefined && !member.includes(JOIN) ? [renamed(s, member)] : []
   })
 }
 
-/** Each namespace, and what's in it (series by name: x, not x[1] … x[40]). */
-function namespaces(symbols: SheetSymbol[]): Map<string, string[]> {
+/** Each namespace in namespace `ns` (or at the top), and what's in it, as typed after its dot (series by name: x, not x[1] … x[40]). */
+function namespaces(symbols: SheetSymbol[], ns?: string): Map<string, string[]> {
   const out = new Map<string, Set<string>>()
   for (const s of symbols) {
-    const m = parseMemberName(s.name)
-    if (!m) continue
-    const set = out.get(m.namespace) ?? new Set<string>()
-    set.add(parseNumberedName(m.member)?.base ?? m.member)
-    out.set(m.namespace, set)
+    const name = ns === undefined ? (parseMemberName(s.name) ? s.name : undefined) : afterNamespace(s, ns)
+    const [inner, member, ...deeper] = name?.split(JOIN) ?? []
+    if (member === undefined) continue
+    const set = out.get(inner) ?? new Set<string>()
+    set.add(deeper.length ? member : parseNumberedName(member)?.base ?? member)
+    out.set(inner, set)
   }
-  return new Map([...out].map(([ns, set]) => [ns, [...set]]))
+  return new Map([...out].map(([inner, set]) => [inner, [...set]]))
 }
+
+/**
+ * A namespace as a suggestion (`p` of `p.slope`, `H3O` of `r.H3O.n`), listing
+ * what's after its dot. Below the values (boost 3), so after a dot the list is
+ * grouped, the values and then what holds more, each in alphabetical order.
+ */
+const namespaceOption = (label: string, members: string[]): Completion => ({
+  label, type: 'namespace', detail: members.map((m) => `${MEMBER_DOT}${m}`).join(' '), boost: 2,
+  info: () => infoNode(undefined, `Holds ${members.map((m) => `${label}${MEMBER_DOT}${m}`).join(', ')}: type a dot after it for them.`),
+})
 
 /**
  * Suggestions for names the sheet defines: variables, parameters and
@@ -269,7 +290,7 @@ function nameOptions(visible: SheetSymbol[]): Completion[] {
       ? snippetCompletion(`${s.name}(\${})`, {
         label: s.name, type: 'function', detail: `(${s.params ?? ''})`, info: () => symbolInfo(s), boost: 2,
       })
-      : { label: s.name, type: 'variable', detail: s.kind === SYMBOL_KIND.parameter ? 'parameter' : undefined, info: () => symbolInfo(s), boost: 3 }))
+      : { label: s.name, type: 'variable', detail: s.kind === SYMBOL_KIND.parameter ? 'parameter' : s.detail, info: () => symbolInfo(s), boost: 3 }))
 
   for (const [base, { count, first, last }] of series) {
     const typed = typedName(base)
@@ -359,7 +380,7 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
       const fn = call ? builtinFunction(path) : undefined
       const made = fn && !('error' in fn) ? fn.made(call!.node) : undefined
       if (made) {
-        const options = made.members(call!.members).map((m): Completion => ({ label: m.name, type: 'variable', detail: m.description }))
+        const options = made.members(call!.members).map((m): Completion => ({ label: m.name, type: 'variable', detail: m.detail, info: m.description }))
         return options.length ? { from, options, validFor: WORD_SO_FAR } : null
       }
       if (call?.members.length) return null
@@ -417,7 +438,10 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
       const visible = visibleNames(ctx.state, line.number)
       const members = membersOf(visible, typing.namespace)
       const count = visible.reduce((n, s) => n + (parseNumberedName(s.name)?.base === typing.namespace ? (s.members ?? 1) : 0), 0)
-      const options = [...nameOptions(members.filter((m) => !parseNumberedName(m.name))), ...(count ? seriesStatOptions(count) : [])]
+      // (A member that's a value and holds more, r.OH and r.OH.n, is offered as its value.)
+      const own = new Set(members.filter((m) => m.kind !== SYMBOL_KIND.namespace).map((m) => m.name))
+      const inner = [...namespaces(visible, typing.namespace)].filter(([name]) => !own.has(name)).map(([name, held]) => namespaceOption(name, held))
+      const options = [...nameOptions(members.filter((m) => !parseNumberedName(m.name))), ...inner, ...(count ? seriesStatOptions(count) : [])]
       if (!options.length) return null
       return { from, options, validFor: WORD_SO_FAR }
     }
@@ -443,11 +467,7 @@ function allNameOptions(visible: SheetSymbol[]): Completion[] {
   }
   const options = nameOptions(own)
   for (const [ns, members] of namespaces(visible)) {
-    if (names.has(ns)) continue
-    options.push({
-      label: ns, type: 'namespace', detail: members.map((m) => `.${m}`).join(' '), boost: 3,
-      info: () => infoNode(undefined, `Holds ${members.map((m) => `${ns}.${m}`).join(', ')}: type a dot after it for them.`),
-    })
+    if (!names.has(ns)) options.push(namespaceOption(ns, members))
   }
 
   for (const f of BUILTIN_FUNCTIONS) {
@@ -593,16 +613,21 @@ export function hoverAt(state: EditorState, pos: number): HoverInfo | null {
     return isUnitName(name) ? show(at, infoNode(unitTex(name), describeUnit(name) ?? `${name} (an SI unit)`)) : null
   }
 
-  // A namespace's member, `a.x_1`: a word after a name and a dot.
+  // A namespace's member, `a.x_1`, `r.H2O.m`: a word after a name and a dot (each a member's, back to the first).
   const i = tokens.findIndex((t) => t.at === at)
-  const dot = tokens[i - 1]
-  const ns = tokens[i - 2]
-  if (dot?.token.text === MEMBER_DOT && dot.parent === parent && ns?.token.t === TOKEN_KIND.word && ns.parent === parent) {
-    const full = memberName(ns.token.text, name)
+  const path: string[] = []
+  let start = i
+  while (tokens[start - 1]?.token.text === MEMBER_DOT && tokens[start - 1].parent === parent
+    && tokens[start - 2]?.token.t === TOKEN_KIND.word && tokens[start - 2].parent === parent) {
+    start -= 2
+    path.unshift(tokens[start].token.text)
+  }
+  if (path.length) {
+    const full = [...path, name].reduce(memberName)
     const member = visible.get(full)
-    if (member) return show(ns.at, symbolInfo(member))
+    if (member) return show(tokens[start].at, symbolInfo(member))
     const inSeries = seriesMemberInfo(visible, full)
-    return inSeries ? show(ns.at, inSeries) : null
+    return inSeries ? show(tokens[start].at, inSeries) : null
   }
   const symbol = visible.get(name)
   if (symbol) return show(at, symbolInfo(symbol))

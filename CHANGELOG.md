@@ -2102,6 +2102,13 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
 
 ## Chemistry
 
+- [x] **A product's yield shown as said** (2026-12-13, from Emily): `r.H2O.py`
+      was typeset py with H₂O and r below, and set (`r.CaO.py = 85 %`) shown
+      as 0.85. Resolved (2026-12-13): typeset % yield (the module's
+      `memberTex`), kept as the fraction and shown as a percentage, set or
+      worked out; `85 % to percent` (any value written with `%`) now reads,
+      where its `to percent` was missed (the space before `to` is the `%`'s).
+
 - [x] `[medium]` **Limiting reagent and yield**: which reactant runs out,
       theoretical and percent yield. With substances, something like
       `L = @chem.limiting(r, H2, O2)` (which runs out, and the most product),
@@ -2210,6 +2217,21 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   and an element alone, H); internal `@` members.
 
 ## Editor & plots
+
+- [x] **Members suggested a level at a time, as typed, each said what it is**
+      (2026-12-13, from Emily): after `r.` the suggestions listed every
+      member down the chain by its inside name (`H3O__H__n`), and a value's
+      hover said only "its value from there".
+      Resolved (2026-12-13): after a name and a dot, only what's reached
+      straight from it, as typed (`r.` → OH, H3O, H2O; `r.H3O.` → n, M, m,
+      excess, H, O), values first and then what holds more, each
+      alphabetical; a call's members carry a word or two beside them
+      (`MadeMember.detail`: m mass, M molar mass, py % yield; a plot's
+      slope, R²), and their sentence, or a line's note
+      (`v_f = 1 m/s // final velocity`), in the hover with where it's
+      defined; a member's member is hovered too (`r.H2O.py`). A value kept
+      as a percentage (`x:percent = 0.8`, a product's yield) is shown as one
+      in its hover (`VariableFields.percent`).
 
 - [x] `[high]` **A fit of a unitless series against one with units fails**
       (2026-11-30): `@plot(x_t, y_t; fit linear)`, with `x_t` in s and `y_t`

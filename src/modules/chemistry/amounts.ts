@@ -56,6 +56,15 @@ interface Given {
   readonly spread: number
 }
 
+/** A product's yield before anything's set: all of it made, 100 %, exactly. */
+const ALL_MADE: VariableFields = { value: 1, sf: EXACT, percent: true }
+
+/** A yield worked out or set, kept as the fraction and shown as a percentage wherever it's shown alone (its hover). Undefined: nothing wrong. */
+function asPercent(target: string, host: ModuleHost): undefined {
+  host.store(target, { ...host.variable(target)!, percent: true })
+  return undefined
+}
+
 /** A yield as set: its value, and how far its last figure lets it be out (relative). */
 interface Yield {
   readonly value: number
@@ -117,7 +126,7 @@ export class ReactionAmounts {
     for (const [member, s] of this.species) {
       if (!s.term.atoms.size) continue
       const own = s.reactant ? REACTION_MEMBER.excess : REACTION_MEMBER.yield
-      host.store(this.at(member, own), s.reactant ? this.noExcess(s) : { value: 1, sf: EXACT })
+      host.store(this.at(member, own), s.reactant ? this.noExcess(s) : ALL_MADE)
       defined.push(this.at(member, own))
     }
     return defined
@@ -190,7 +199,8 @@ export class ReactionAmounts {
     if (this.yields.has(member)) return { tex: '', error: `${typed} is set already. A reaction's values are each set once.` }
     const target = this.at(member, REACTION_MEMBER.yield)
     const previous = host.variable(target)
-    const result = host.evaluateLine(`${target} = ${value}`, shown)
+    // (Shown as a percentage, as it's kept: `r.CaO.py = 0.85` is 85 %.)
+    const result = host.evaluateLine(`${target} = ${value} ${KEYWORD.to} ${PERCENT}`, shown)
     if (result.error) return this.undo(target, previous, host, result)
     const set = host.variable(target)!
     if (isQuantity(set.value) || typeof set.value !== 'number') return this.undo(target, previous, host, { ...result, error: `${typed} is a number, as 80 % or 0.80.` })
@@ -324,9 +334,9 @@ export class ReactionAmounts {
     if (this.yields.has(s.member)) return undefined
     const target = this.at(s.member, REACTION_MEMBER.yield)
     if (!given) {
-      host.store(target, { value: 1, sf: EXACT })
+      host.store(target, ALL_MADE)
       return undefined
     }
-    return line(target, `${this.at(s.member, SUBSTANCE_MEMBER.amount)} / (${full})`)
+    return line(target, `${this.at(s.member, SUBSTANCE_MEMBER.amount)} / (${full})`) ?? asPercent(target, host)
   }
 }

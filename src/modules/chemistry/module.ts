@@ -6,8 +6,9 @@
  */
 import {
   type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isOp, isSymbol, isUnitCall, OP, type ModulePart, type Part,
-  type NodeReader, type ReadsLines, unwrap,
+  type NodeReader, type ReadsLines, unwrap, JOIN, TEX_LIST, withSubscriptTex,
 } from '../../lib/plugin.ts'
+import { REACTION_MEMBER } from './amounts.ts'
 
 
 import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, isSpeciesUnit, readableSpecies, setSpeciesNames, showSpeciesOnLine, speciesOf, speciesTex, usesFormulas } from './chemistry.ts'
@@ -20,7 +21,7 @@ import { ReactionForm } from './reaction.ts'
 import { SpeciesAdoption } from './adopt.ts'
 import { SubstanceForm, Substances } from './substance.ts'
 import { ReactionLineReader, SpeciesReader } from './readers.ts'
-import { ANY_SPECIES_FUNCTION, SPECIES_DISPLAY, SPECIES_DISPLAYS, SPECIES_FUNCTION, type SpeciesDisplay } from './syntax.ts'
+import { ANY_SPECIES_FUNCTION, SPECIES_DISPLAY, SPECIES_DISPLAYS, SPECIES_FUNCTION, YIELD_TEX, type SpeciesDisplay } from './syntax.ts'
 import { CHEMISTRY_TOPICS } from './language.ts'
 import { CallTex, LineSetting, mathsFunctions, topicParts } from '../../lib/plugin.ts'
 
@@ -126,6 +127,16 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   }
 
   /** Formulas, `\ce{…}`, need mhchem. */
+  /**
+   * A reaction's product's yield, `r.H2O.py`, as it's said: % yield, with the
+   * species and the reaction below (as any of a species' members has them).
+   */
+  override memberTex(member: string, ns: string): string | undefined {
+    const [species, own, ...more] = member.split(JOIN)
+    if (own !== REACTION_MEMBER.yield || more.length) return undefined
+    return withSubscriptTex(YIELD_TEX, [this.nameSubscriptTex(species, true) ?? species, ns].join(TEX_LIST))
+  }
+
   override latexPreamble(tex: string): string[] {
     return usesFormulas(tex) ? ['% Chemical formulas, \\ce{…}.', '\\usepackage[version=4]{mhchem}'] : []
   }

@@ -9,6 +9,7 @@ import { NODE_KIND, TOKEN_KIND, isBuiltinPart, isToken, type Part, type SyntaxNo
 import { ASSIGN, CALL, DECIMAL_POINT, KEYWORD, MEMBER_DOT, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL, lit, regex, src } from '../lib/syntax.ts'
 import { LETTERS_AT_END, LETTERS_SO_FAR } from './syntax.ts'
 import { words, type WordOf } from '../lib/syntax/patterns.ts'
+import { memberName } from '../lib/sheet/names.ts'
 
 /** What can be being typed, each with its own suggestions. */
 export const TYPING = words({
@@ -20,7 +21,7 @@ export const TYPING = words({
   setting: 'setting',
   /** A unit, after a number or `to`: `2.5 ang`, `y to per`. */
   unit: 'unit',
-  /** A namespace's member, after its name and a dot: `run1.x_`. */
+  /** A namespace's member, after its name and a dot: `run1.x_`, `r.H3O.` (namespace: its inside name, r__H3O). */
   member: 'member',
   /** A name: a variable, a function, a keyword. */
   name: 'name',
@@ -247,7 +248,7 @@ function unit(pieces: readonly Piece[]): Typing | null | undefined {
   return afterTo || afterNumber ? { kind: TYPING.unit, typed, afterTo } : undefined
 }
 
-/** `run1.x_`: a namespace's name, its dot, and what's typed of a member so far. */
+/** `run1.x_`, `r.H3O.n`: a namespace's name (a member's, through each dot), its dot, and what's typed of a member so far. */
 function member(pieces: readonly Piece[]): Typing | null | undefined {
   let end = pieces.length
   let typed = ''
@@ -257,9 +258,13 @@ function member(pieces: readonly Piece[]): Typing | null | undefined {
     end--
   }
   if (!isDelimiter(pieces[end - 1], MEMBER_DOT)) return undefined
-  const namespace = pieces[end - 2]
-  if (namespace?.t !== TOKEN_KIND.word || isDelimiter(pieces[end - 3], MEMBER_DOT)) return undefined
-  return { kind: TYPING.member, typed, namespace: namespace.text }
+  const path: string[] = []
+  for (let at = end - 2; pieces[at]?.t === TOKEN_KIND.word; at -= 2) {
+    path.unshift(pieces[at].text)
+    if (!isDelimiter(pieces[at - 1], MEMBER_DOT)) break
+  }
+  if (!path.length) return undefined
+  return { kind: TYPING.member, typed, namespace: path.reduce(memberName) }
 }
 
 /** A name being typed (a word that isn't part of a number: `1e` is a number so far). */

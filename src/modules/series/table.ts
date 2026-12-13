@@ -84,7 +84,7 @@ export class TableForm extends LineForm {
     // The settings come after a semicolon (see tableSettings.ts).
     const { settings, error: settingsError } = parseTableSettings(table.settings)
     if (settingsError) return { tex: '', error: settingsError }
-    const args = table.columns
+    const args = table.columnParts
     if (!args.length) {
       return { tex: '', error: 'Name the series to show, @table(t, x), and any columns worked out from them: @table(t, x, v = x / t).' }
     }

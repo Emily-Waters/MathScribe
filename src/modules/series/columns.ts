@@ -3,8 +3,8 @@
  * one worked out row by row from the series it uses (`v = x / t`).
  */
 import {
-  ASSIGN, SHOWN_STEPS, type DisplayName, IS_NAME, type ModuleHost, MEMBER_DOT, NAME, regex,
-  seriesMemberName, src, symbolsIn, symbolTex, unpackedColumnName,
+  ASSIGN, SHOWN_STEPS, type DisplayName, IS_NAME, type ModuleHost, MEMBER_DOT, splitFirst, trimmed,
+  seriesMemberName, symbolsIn, symbolTex, unpackedColumnName,
   NODE_KIND, TOKEN_KIND, isCallKind, isToken, isTokenOf, lexExpression, node, textOf, type Part,
 } from '../../lib/plugin.ts'
 
@@ -19,8 +19,13 @@ export interface SeriesColumn {
   rows: Map<number, string>
 }
 
-/** A column of a table worked out row by row, with a name: `v = x / t` (1: the name, 2: the expression). */
-export const TABLE_COLUMN = regex(src`^(${NAME})\s*${ASSIGN}(?!${ASSIGN})\s*(.+)$`)
+/** A column of a table worked out row by row, with a name, `v = x / t`, by its parts: the name, and the expression's parts; undefined if it isn't one. */
+function namedColumn(parts: readonly Part[]): { name: string; expr: readonly Part[] } | undefined {
+  const [before, after] = splitFirst(parts, (p) => isTokenOf(p, TOKEN_KIND.delimiter, ASSIGN)) ?? []
+  const [name, ...more] = trimmed(before ?? [])
+  const expr = trimmed(after ?? [])
+  return name !== undefined && isToken(name) && name.t === TOKEN_KIND.word && !more.length && IS_NAME.test(name.text) && expr.length ? { name: name.text, expr } : undefined
+}
 
 /**
  * A table column's expression for row `n`: each series it uses, replaced by
@@ -105,11 +110,12 @@ export type Columns = { columns: SeriesColumn[]; errors: string[]; hidden: strin
  * that can't be worked out are listed in `errors`; `purpose` finishes the
  * message for a name that isn't a series ("show it in a table").
  */
-export function seriesColumns(host: ModuleHost, args: readonly string[], purpose: string): Columns {
+export function seriesColumns(host: ModuleHost, args: readonly (readonly Part[])[], purpose: string): Columns {
   const columns: SeriesColumn[] = []
   const errors: string[] = []
   const hidden: string[] = []
-  for (const [i, arg] of args.entries()) {
+  for (const [i, argParts] of args.entries()) {
+    const arg = argParts.map(textOf).join('')
     // A series, by name.
     if (IS_NAME.test(arg)) {
       const rows = host.seriesRows(arg)
@@ -119,17 +125,18 @@ export function seriesColumns(host: ModuleHost, args: readonly string[], purpose
       continue
     }
     // A column worked out row by row: `v = x / t`, or just `x / t`.
-    const named = TABLE_COLUMN.exec(arg)
-    const name = named?.[1]
-    const expr = named ? named[2] : arg
+    const named = namedColumn(argParts)
+    const name = named?.name
+    const exprParts = named ? named.expr : argParts
+    const expr = exprParts.map(textOf).join('')
     // The series it uses, and the rows where all of them have a value.
-    const used = seriesUsedIn(host, expr)
+    const used = seriesUsedIn(host, exprParts)
     if (!used.size) return { error: `${expr} doesn't use any series, so it would be the same in every row.` }
     const numbers = sharedRows(used)
     const rows = new Map<number, string>()
     for (const n of numbers) {
       const target = name ? seriesMemberName(name, n) : unpackedColumnName(i, n)
-      const result = host.evaluateLine(`${target} = ${withRowValues(expr, used, n)}`, SHOWN_STEPS.value)
+      const result = host.evaluateLine(`${target} = ${rowValuesWritten(exprParts, used, n).map(textOf).join('')}`, SHOWN_STEPS.value)
       if (result.error) {
         errors.push(`Row ${n}: ${result.error}`)
         continue

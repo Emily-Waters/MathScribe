@@ -36,9 +36,12 @@ const CURVE_PIECES = 200
 
 /** A dataset of a plot, as written: its x, and what's plotted against it. */
 interface DatasetArgs {
-  x: string
-  ys: string[]
+  x: readonly Part[]
+  ys: (readonly Part[])[]
 }
+
+/** An argument as typed. */
+const said = (arg: readonly Part[]) => arg.map(textOf).join('')
 
 /** The brackets around a dataset of its own, `(t2, x2)`. */
 const DATASET = ROUND_BRACKETS
@@ -46,12 +49,12 @@ const DATASET = ROUND_BRACKETS
 /** A part as a token, if it is one (a node isn't: a call's brackets are its own). */
 const asToken = (part: Part) => (isToken(part) ? part : undefined)
 
-/** A dataset written in brackets, `(t2, x2)`, by its parts: what's in it, each as typed (x first); null if it's anything else, `(x / t)` too. */
-function bracketedDataset(arg: readonly Part[]): string[] | null {
+/** A dataset written in brackets, `(t2, x2)`, by its parts: what's in it, each its parts (x first); null if it's anything else, `(x / t)` too. */
+function bracketedDataset(arg: readonly Part[]): (readonly Part[])[] | null {
   if (!isTokenOf(arg[0], TOKEN_KIND.delimiter, DATASET.open) || !isTokenOf(arg.at(-1), TOKEN_KIND.delimiter, DATASET.close)) return null
   // (Its first bracket closes at its end: not `(a + b) / (c + d)`.)
   if (closingIndex(arg, 0, asToken) !== arg.length - 1) return null
-  const parts = piecesOf(arg.slice(1, -1), SEPARATOR).map((piece) => piece.map(textOf).join('')).filter(Boolean)
+  const parts = piecesOf(arg.slice(1, -1), SEPARATOR).filter((piece) => piece.length > 0)
   return parts.length >= 2 ? parts : null
 }
 
@@ -66,8 +69,8 @@ function plotDatasets(args: readonly (readonly Part[])[]): DatasetArgs[] | { err
     const bracketed = bracketedDataset(arg)
     const last = sets.at(-1)
     if (bracketed) sets.push({ x: bracketed[0], ys: bracketed.slice(1) })
-    else if (last) last.ys.push(arg.map(textOf).join(''))
-    else sets.push({ x: arg.map(textOf).join(''), ys: [] })
+    else if (last) last.ys.push(arg)
+    else sets.push({ x: arg, ys: [] })
   }
   if (!sets.length || sets.some((s) => !s.ys.length)) {
     return {
@@ -195,14 +198,14 @@ export class PlotFunction extends LineFormMember {
     const call = readCall([node], PLOT_CALLEE, false)
     const found = call ? plotDatasets(call.columnParts) : []
     const sets = 'error' in found ? [] : found
-    const ys = sets.flatMap((d) => d.ys)
+    const ys = sets.flatMap((d) => d.ys).map(said)
     const fitted = call && parsePlotSettings(call.settings).settings.fit !== PLOT_FIT.none
-    const series = [...new Set(sets.flatMap((d) => [d.x, ...d.ys]))].filter((a) => IS_NAME.test(a))
+    const series = [...new Set(sets.flatMap((d) => [d.x, ...d.ys].map(said)))].filter((a) => IS_NAME.test(a))
     const members: MadeMember[] = [
       ...series.map((name) => ({ name, description: `The rows of ${name} it plots` })),
       ...(fitted ? Object.values(FIT).map((name) => ({ name, description: FIT_DESCRIPTION[name] })) : []),
     ]
-    const [shown] = ys.length === 1 ? ys : sets.map((d) => d.x)
+    const [shown] = ys.length === 1 ? ys : sets.map((d) => said(d.x))
     return {
       tex: symbolTex(shown ?? UNNAMED_SERIES),
       // (A series it draws is that series: its rows as they are.)
@@ -230,8 +233,12 @@ export class PlotForm extends LineForm {
     const found = plotDatasets(call.columnParts)
     if ('error' in found) return { tex: '', error: found.error }
     // A function of the sheet's, by its name, is a curve; everything else a series (or a column worked out from them).
-    const isCurve = (arg: string) => IS_NAME.test(arg) && host.isUserFunction(arg) && !host.seriesRows(arg).size
-    const curveX = found.find((d) => isCurve(d.x))?.x
+    const isCurve = (arg: readonly Part[]) => {
+      const name = said(arg)
+      return IS_NAME.test(name) && host.isUserFunction(name) && !host.seriesRows(name).size
+    }
+    const curve = found.find((d) => isCurve(d.x))
+    const curveX = curve && said(curve.x)
     if (curveX) {
       return { tex: '', error: `${curveX} is a function: give the x series first, and the function after it, @plot(t, x, ${curveX}).` }
     }
@@ -243,7 +250,7 @@ export class PlotForm extends LineForm {
     let nextColumn = 0
     const datasets = found.map((d) => ({
       x: columns[nextColumn++],
-      plotted: d.ys.map((a) => (isCurve(a) ? { curve: a } : { column: columns[nextColumn++] })),
+      plotted: d.ys.map((a) => (isCurve(a) ? { curve: said(a) } : { column: columns[nextColumn++] })),
     }))
     const xColumns = datasets.map((d) => d.x)
     const yColumns = datasets.flatMap((d) => d.plotted.flatMap((p) => (p.column ? [p.column] : [])))

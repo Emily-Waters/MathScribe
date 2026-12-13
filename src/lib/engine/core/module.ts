@@ -330,10 +330,10 @@ export interface FunctionBodyRewrite {
   byRow?: { body: string; row: string }
 }
 
-/** A sheet's function that works row by row (FunctionBodyRewrite.byRow): its parameters, and its formula as typed. */
+/** A sheet's function that works row by row (FunctionBodyRewrite.byRow): its parameters, and its formula's parts as the lexer reads them. */
 export interface RowFunction {
   params: readonly string[]
-  expression: string
+  expression: readonly Part[]
 }
 
 export interface DerivedVariable {

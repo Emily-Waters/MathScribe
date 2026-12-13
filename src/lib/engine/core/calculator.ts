@@ -216,7 +216,7 @@ export class Calculator {
     isUserFunction: (name) => this.functions.has(name),
     rowFunction: (name) => {
       const def = this.functions.named(name)
-      return def?.byRow ? { params: def.params, expression: def.expression } : undefined
+      return def?.byRow ? { params: def.params, expression: def.byRow } : undefined
     },
     propagate: (node) => this.uncertainty.propagate(node),
     sigFigs: (node, literals) => this.sigFigs.of(node, literals, false),

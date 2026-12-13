@@ -4,6 +4,7 @@ import { KEYWORD, type Notation, type StepsChain } from '../../syntax.ts'
 import type { TupleLook } from './module.ts'
 import type { ParameterDelta } from './propagation.ts'
 import type { TargetSetting } from '../../tree/shapes.ts'
+import type { Part } from '../../tree/nodes.ts'
 import { type Variables } from './scope.ts'
 
 /** What's kept about a function the sheet defines, `f(x) = …`, to show its working. */
@@ -19,8 +20,11 @@ export interface UserFunction {
    */
   definition: string
   head: string
-  /** It works row by row (FunctionBodyRewrite.byRow): a line that's a call to it, given series, makes a series. */
-  byRow?: boolean
+  /**
+   * It works row by row (FunctionBodyRewrite.byRow): a line that's a call to it,
+   * given series, makes a series. Its formula's parts, as the lexer reads them.
+   */
+  byRow?: readonly Part[]
   /** A function's block's lines, read at each call (none for a one-line function). */
   body?: FunctionBody
   definedIn: Variables

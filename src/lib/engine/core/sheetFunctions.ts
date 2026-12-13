@@ -175,7 +175,7 @@ export class SheetFunctions {
       return shownResult(evaluateCompiled(code, local), head)
     }
     const definition = nestBrackets(tex)
-    this.keep(name, fn, { ...head, head: head.signature, expression, definition, byRow: !!byRow, definedIn, multiline, steps, ownSteps, deltas })
+    this.keep(name, fn, { ...head, head: head.signature, expression, definition, byRow: byRow && expressionParts, definedIn, multiline, steps, ownSteps, deltas })
     return { tex: definition }
   }
 

@@ -241,6 +241,34 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7b-iii. A series line's values, and a table's and a plot's columns,
+      by their parts** (2026-12-12, from `TOKENS.md`, step 7b): "A series
+      line's own values as parts (`series.ts`): its list, rule, range and
+      what they share pass text between them and lex it again
+      (`lexExpression(inner)`, `withShared(shape.value)`, `hasLabel`,
+      `withRowValues` on a rule's text)." With 7b closed.
+
+  Resolved: a series line is read from its value's parts: what's in its
+  brackets (`bracketedParts`, the text `bracketed` gone), what its values
+  share (`withShared` given parts, its list and shared uncertainty parts;
+  `hasLabel` and `sharing` on parts), its values split by `piecesOf`, a
+  spread by its `...` token (`isSpread`), a range's pieces, a rule row by
+  row (`rowValuesWritten`) and its LaTeX's constants by `expandConstantParts`
+  (`ruleText`). A function that works row by row keeps its rule's parts
+  (`UserFunction.byRow`, `RowFunction.expression` parts), so a call to it
+  given series, `g = G(L, T)`, writes them out without lexing them again.
+  Taking a series apart, `[a, b] = x`, is read from the line's parts. A
+  table's and a plot's columns are their call's parts (`seriesColumns`
+  given parts; a named column, `v = x / t`, by `namedColumn` in place of the
+  `TABLE_COLUMN` regex; a plot's datasets parts). What stays text, decided:
+  each value a series makes is a line, `t__1 = 0.10 s`, read as any line
+  is; a range's numbers are read by `RANGE_PART` till step 8; `1 to
+  ${conversion}` in solve.ts moves to 7c. Whole outputs compared before and
+  after over the corpus, the visual sheets and edge sheets (one new, of
+  shared units, labels and uncertainties, ranges, spreads, rules, row
+  functions, taking apart, tables' and plots' columns, and their errors):
+  unchanged.
+
 - [x] **7b-ii. Every step of a line's pipeline by its parts** (2026-12-12,
       from `TOKENS.md`, step 7b): "The series module's own values as parts:
       a series' values, its rule, a range, a `where`, a list's statistics

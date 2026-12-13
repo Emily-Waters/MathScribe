@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { NotBuilt, buildConversionUnit, buildExpression, buildFormulaSides } from './builder.ts'
 import { formulaSides, preprocess } from './writer.ts'
-import { exprShape, parse, type OperatorExpr } from '../../maths/library/index.ts'
+import { copyExpr, exprShape, findAll, isConstant, parse, transform, typedNumber, type OperatorExpr } from '../../maths/library/index.ts'
 import { lexExpression } from '../../tree/lexer.ts'
 import { readExpression } from '../../tree/expressions.ts'
 import { NODE_KIND, isToken, type SyntaxNode } from '../../tree/nodes.ts'
@@ -62,6 +62,15 @@ describe('building expressions from their parts', () => {
     for (const src of ['2 * * 3', 'x = to m', 't[2:]', '{}']) {
       expect({ src, builds: builds(src) }).toEqual({ src, builds: false })
     }
+  })
+
+  it('keeps each number’s form as typed on its node, through a transform and a copy', () => {
+    const { expr } = buildExpression('x = 2.00 * 2 + 0.0004 * y', isVariable)
+    const typed = (e: typeof expr) => findAll(e, (n) => typedNumber(n) !== undefined).map((n) => typedNumber(n))
+    expect(typed(expr)).toEqual(['2.00', '2', '0.0004'])
+    expect(typed(copyExpr(expr))).toEqual(['2.00', '2', '0.0004'])
+    // (A part a transform leaves is the same part; one it makes is worked out, not typed.)
+    expect(typed(transform(expr, (n) => (isConstant(n) && n.value === 2 ? parse('3') : n)))).toEqual(['2.00', '0.0004'])
   })
 
   it('builds a formula’s sides with every name a symbol', () => {

@@ -104,7 +104,7 @@ export interface ModuleHost extends InScope {
   /** Each uncertainty source's contribution to an expression's value. */
   propagate(node: Expr): Contributions
   /** The sig figs an expression's value has, from the numbers in it as typed. */
-  sigFigs(node: Expr, literals: Map<number, string>): number
+  sigFigs(node: Expr): number
   /** Run `fn` in a scope of its own inside this one: what it stores is gone after. */
   inScratchScope<T>(fn: () => T): T
   /** Values to evaluate with, in a scope of their own inside this one (so setting one changes nothing here). */
@@ -126,7 +126,7 @@ export interface ModuleHost extends InScope {
   /** An expression as typed, as LaTeX. */
   expressionTex(expr: string): string
   /** A parsed expression as LaTeX, its numbers as typed. */
-  tex(node: Expr, literals: Map<number, string>): string
+  tex(node: Expr): string
 }
 
 /**
@@ -203,11 +203,10 @@ export abstract class LineStep {
 
 /**
  * What the core has read of a line by the `expression` stage: its settings
- * taken off the name (`x:3:cm = …`), its constants and `delta F`s written out,
- * and its numbers as typed.
+ * taken off the name (`x:3:cm = …`), and its constants and `delta F`s written
+ * out. (Its numbers as typed are its nodes': typedNumber.)
  */
 export interface PreparedLine {
-  literals: Map<number, string>
   declaredSf?: Precision
   displayUnit?: string
   notation?: Notation
@@ -761,8 +760,8 @@ export abstract class EngineModule {
   // Values: counted, given, checked and written
   // -------------------------------------------------------------------------
 
-  /** Whether a number times a unit, as typed, is an exact count (no sig-fig limit). (Asked of a part's kind in TOKENS.md, step 7c.) */
-  isExactCount(_number: Expr, _unit: Expr, _literals: Map<number, string>): boolean {
+  /** Whether a number times a unit, as typed (the number's node's form: typedNumber), is an exact count (no sig-fig limit). */
+  isExactCount(_number: Expr, _unit: Expr): boolean {
     return false
   }
 

@@ -23,7 +23,6 @@ import { NODE_KIND, TOKEN_KIND, isToken, isUnitPart, type Part } from '../../tre
 import { MORE_TERMS, readUnit } from './literals.ts'
 import { bareTupleHints, kindAnswer } from './module.ts'
 import { bareTuple } from './tuples.ts'
-import { addLiteral } from './numbers.ts'
 
 /** What's noticed while writing: units that are also variables' names, followed by more terms (`1/2 m v^2`: m is metres). */
 export interface WriteNotes {
@@ -136,23 +135,6 @@ const LIBRARY_LOGARITHMS: ReadonlySet<string> = new Set([FN.log10, FN.log2])
 
 /** A unit that's one word, which could be a variable's name. */
 export const SINGLE_UNIT = regex(src`^[A-Za-z]+$`)
-
-/**
- * The numbers in an expression, each by its value, as typed (`2.0`, `1.50e3`),
- * so the working shows them as they were written and counts their sig figs: its
- * number tokens, at any depth (not digits in a name, a unit, a label or an `@`
- * name's precision, `@c:4`).
- */
-export function typedNumbers(src: string): Map<number, string> {
-  const literals = new Map<number, string>()
-  const visit = (parts: readonly Part[]) => parts.forEach((p) => {
-    if (isToken(p)) {
-      if (p.t === TOKEN_KIND.number) addLiteral(literals, p.text)
-    } else if (p.kind !== NODE_KIND.unit && p.kind !== NODE_KIND.builtin) visit(p.parts)
-  })
-  visit(lexExpression(src))
-  return literals
-}
 
 /** A part as it's typed: a token's text, a node's parts written. */
 const asTyped = ({ part, write }: WriteAt): Written => ({ text: isToken(part) ? part.text : write(part.parts) })

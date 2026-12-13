@@ -25,6 +25,7 @@ import {
   FN, MATHS_ERROR, OP, UNIT, abs, baseMagnitude, isComplexValue, evaluate, exprText, findAll, fixPrefix, isAssign, isCall, isConstant, isFunctionAssign, isOp, isOperator,
   isQuantity, isSymbol, isValueMatrix, magnitude, mapValues, mathsError, multiply, parse, quantity, sameDimension, symbol, transform,
   unitText, valuesOf, withFixedPrefix, type CallExpr, type Expr, type Quantity, type SymbolExpr, type Value,
+  typedNumber,
 } from '../../maths/library/index.ts'
 
 import { nestBrackets } from '../../maths/brackets.ts'
@@ -36,7 +37,7 @@ import {
   type DerivedVariable, type DisplayName, type LineInProgress, type LineStage, type LookSetting, type ModuleHost, type TupleLook,
 } from './module.ts'
 import { strayLineFormCall } from './builtinCalls.ts'
-import { formulaSides, preprocess, typedNumbers } from './writer.ts'
+import { formulaSides, preprocess } from './writer.ts'
 import { NotBuilt, buildConversionUnit, buildExpression, buildFormulaSides } from './builder.ts'
 import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, SHOWN_STEPS, showsWorking, stepsOf, type ShownSteps, stepOf, type Step, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError } from './results.ts'
 import { NAME_THEN_SETTINGS, parenPmWritten, pmSides } from './uncertainty.ts'
@@ -56,7 +57,7 @@ import {
 } from './functions.ts'
 import { isAngleUnit, toDisplayUnit, type Declaration, type TupleName, parseTupleName, declarationOf, isDisplayNameSetting } from './declarations.ts'
 import { withRows } from './rows.ts'
-import { PERCENT_SCALE, isValidUnit, castArgument, typedAs } from './numbers.ts'
+import { PERCENT_SCALE, isValidUnit, castArgument } from './numbers.ts'
 import { isNumberWithUnit } from './products.ts'
 import { readingAsChange } from './temperatures.ts'
 import { uncertaintyUnitError, columnValues } from './data.ts'
@@ -127,7 +128,7 @@ export class Calculator {
     expandConstants: (text) => this.constants.expand(text),
     expandConstantParts: (parts) => this.constants.expandParts(parts),
     parse: (text) => this.expression(text).expr,
-    tex: (node, source) => this.working.tex(node, typedNumbers(source)),
+    tex: (node) => this.working.tex(node),
     lookSetting: (settings) => this.lookSettingOf(settings)?.look,
     lookOfWritten: (expression) => firstAnswer(tupleLooksOf(this.modules), (l) => l.ofWritten(expression)),
     functionBody: (body, params) => firstAnswer(this.modules, (m) => m.functionBody(body, params, this.host)),
@@ -150,7 +151,7 @@ export class Calculator {
     variableSigFigs: (name) => this.vars.get(name)?.sf,
     declaredSigFigs: (name) => this.functions.named(name)?.returnSf,
     tracedSigFigs: (call) => this.callSigFigs.get(call),
-    isExactCount: (number, unit, literals) => this.modules.some((m) => m.isExactCount(number, unit, literals)),
+    isExactCount: (number, unit) => this.modules.some((m) => m.isExactCount(number, unit)),
     isSheetFunction: (name) => this.functions.has(name),
   })
   /** Each series' display name, `t:"Time" = [...]`, by its name (see ModuleHost.nameSeries). */
@@ -174,7 +175,7 @@ export class Calculator {
     ...this.valuesInWorking,
     isValueSymbol: (node, path): node is SymbolExpr => this.isValueSymbol(node, path),
     scratchValues: () => innerValues(this.vars),
-    tex: (node, literals) => this.working.tex(node, literals),
+    tex: (node) => this.working.tex(node),
     inlined: (node) => this.functions.inlined(node),
     nameTex: (name) => this.working.nameTex(name),
     uncertaintyWorking: () => this.options.uncertaintyWorking ?? UNCERTAINTY_WORKING.derivatives,
@@ -189,7 +190,7 @@ export class Calculator {
     newSource: () => this.nextSource++,
     totalUncertainty: (contributions, like) => this.uncertainty.total(contributions, like),
     uncertainSigFigs: (value, unc) => this.display.uncertainParts(value, unc)?.sf,
-    tex: (node) => this.working.tex(node, new Map()),
+    tex: (node) => this.working.tex(node),
     nameTex: (name) => this.working.seriesNameTex(name),
   })
   /** Set while evaluating a line whose sum/difference has no significant figures. */
@@ -221,7 +222,7 @@ export class Calculator {
       return def?.byRow ? { params: def.params, expression: def.byRow } : undefined
     },
     propagate: (node) => this.uncertainty.propagate(node),
-    sigFigs: (node, literals) => this.sigFigs.of(node, literals, false),
+    sigFigs: (node) => this.sigFigs.of(node, false),
     inScratchScope: (fn) => {
       const caller = this.vars
       this.enter(new Scope(caller))
@@ -235,7 +236,7 @@ export class Calculator {
       }
     },
     scratchValues: () => innerValues(this.vars),
-    tex: (node, literals) => this.working.tex(node, literals),
+    tex: (node) => this.working.tex(node),
     evaluateExpression: (text) => {
       // (A series' statistics in it, `t.avg`, are made as a line's are.)
       const named = expandDots(text)
@@ -547,7 +548,7 @@ export class Calculator {
     try {
       const expanded = this.constants.expand(value)
       if (expanded.error) return ''
-      const tex = this.working.tex(this.expression(expanded.text).expr, typedNumbers(value))
+      const tex = this.working.tex(this.expression(expanded.text).expr)
       return nestBrackets(target ? `${symbolTex(target.name)} = ${tex}` : tex)
     } catch {
       return ''
@@ -660,7 +661,7 @@ export class Calculator {
    * working shows the steps of the `@show` blocks around where the function
    * is written, then around the call, then its body's own (UserFunction.steps).
    */
-  private traceCall(call: CallExpr, literals: Map<number, string>) {
+  private traceCall(call: CallExpr) {
     const def = this.functions.named(call.fn.name)
     if (!def || def.params.length !== call.args.length || this.traceDepth >= MAX_TRACE_DEPTH) return null
     const chains = [...def.steps, ...this.lineSteps, ...(def.ownSteps ? [def.ownSteps] : [])]
@@ -673,20 +674,20 @@ export class Calculator {
     // is that series inside, as a one-line function's is: x.avg, [(x - x.avg)^2].sum.)
     if (def.body && this.callStack.some((f) => f.def === def)) return null
     // (A function's block's call is shown titled as it's written here, in the caller's terms.)
-    const title = def.body ? this.working.tex(call, literals) : ''
+    const title = def.body ? this.working.tex(call) : ''
     // Arguments are worked out in the calling scope.
     let args: ({ value: unknown; sf: number; contributions: Contributions; shown?: string } | undefined)[]
     try {
       args = call.args.map((a, i) => (series[i] ? undefined : {
         // A cast parameter shows its argument converted (0.100 nm → 1.00e-10 m).
         value: castArgument(def.params[i], def.casts[i], this.typedValue(a)),
-        sf: this.sigFigs.of(a, literals, false),
+        sf: this.sigFigs.of(a, false),
         contributions: this.uncertainty.propagate(a),
         // f(pi) shows π inside the function's working, not 3.14159, and a variable
         // that stays symbolic (defined in @show.only.name.sym) stays symbolic as an argument.
         shown: isSymbol(unwrap(a))
-          ? this.vars.get((unwrap(a) as SymbolExpr).name)?.shown ?? this.working.constantForm(a, literals)
-          : this.working.constantForm(a, literals),
+          ? this.vars.get((unwrap(a) as SymbolExpr).name)?.shown ?? this.working.constantForm(a)
+          : this.working.constantForm(a),
       }))
     } catch {
       return null
@@ -1076,9 +1077,8 @@ export class Calculator {
 
   /** An expression as typed, as TeX (an unnamed table column's header). */
   private expressionTex(expr: string): string {
-    const literals = typedNumbers(expr)
     try {
-      return this.working.tex(this.expression(expr).expr, literals)
+      return this.working.tex(this.expression(expr).expr)
     } catch {
       return `\\text{${expr}}`
     }
@@ -1099,12 +1099,11 @@ export class Calculator {
     // (What the tree can't build, the library reads from its text, as written: TOKENS.md 7c.)
     const texts = sides ? undefined : formulaSides(line)
     if ((sides ?? texts!).some((s) => !s)) return { tex: '', error: 'A formula has something on each side of its =: F = m * a.' }
-    const literals = typedNumbers(line)
     // Every name a symbol, as typed: a formula states a relation, so a variable's or series' display name
     // (T:"Period", on a line before it) isn't its T.
     this.namesAsSymbols = true
     try {
-      return { tex: (sides ?? texts!.map((s) => parse(s))).map((s) => this.working.tex(s!, literals)).join(' = ') }
+      return { tex: (sides ?? texts!.map((s) => parse(s))).map((s) => this.working.tex(s!)).join(' = ') }
     } catch (e) {
       return { tex: '', error: `This formula couldn't be read: ${e instanceof Error ? e.message : String(e)}` }
     } finally {
@@ -1309,7 +1308,6 @@ export class Calculator {
     // (A bracketed value with its uncertainty, `(2.0 pm 0.1) kg`, written out as the value and its uncertainty, each with its unit.)
     line.replace(parenPmWritten(line.parts))
     line.prepared = {
-      literals: typedNumbers(line.text),
       declaredSf: declaration?.sf,
       displayUnit: declaration?.unit === PERCENT ? undefined : declaration?.unit,
       notation: declaration?.notation,
@@ -1335,7 +1333,7 @@ export class Calculator {
   /** A line worked out as an assignment or an expression: written for mathjs, evaluated, and shown. */
   private work(line: CoreLine): LineResult {
     const { declaration } = line
-    const { literals, declaredSf, displayUnit } = line.prepared!
+    const { declaredSf, displayUnit } = line.prepared!
     // Separate `value pm uncertainty` on the right-hand side.
     const lineHead = lineShape(line.text)
     const lhs = lineHead.target?.kind === NODE_KIND.assigned ? lineHead.head : ''
@@ -1360,7 +1358,7 @@ export class Calculator {
 
     if (isFunctionAssign(node)) {
       const lhs = `${symbolTex(node.name)}\\left(${node.params.map((p) => symbolTex(p)).join(', ')}\\right)`
-      const tex = `${lhs} = ${this.working.tex(node.expr, literals)}`
+      const tex = `${lhs} = ${this.working.tex(node.expr)}`
       const warning = warnings.join(' ') || undefined
       try {
         evaluate(node, this.scope)
@@ -1371,7 +1369,7 @@ export class Calculator {
     }
 
     const result = this.evaluateParsed(node, {
-      uncNode, percent, literals, warnings, shown: line.shown, explicit: line.explicit, declaredSf, asPercent: line.asPercent, displayUnit,
+      uncNode, percent, warnings, shown: line.shown, explicit: line.explicit, declaredSf, asPercent: line.asPercent, displayUnit,
       notation: declaration?.notation, look: this.lookSettingOf(declaration?.moduleSettings), label: line.label,
     })
     return declaration?.moduleSettings && !result.error ? this.withDerived(declaration.name, result, line.shown, declaration.moduleSettings) : result
@@ -1420,7 +1418,7 @@ export class Calculator {
 
   /** A parsed line, worked out (evaluateParsed), with what calls to functions' blocks in it show put in `calls`. */
   private workParsed(node: Expr, ctx: ParsedLine, calls: unknown[]): LineResult {
-    const { uncNode, percent, literals, warnings, explicit, shown: showing } = ctx
+    const { uncNode, percent, warnings, explicit, shown: showing } = ctx
     const assigned = isAssign(node) ? node.object.name : undefined
     const expr = isAssign(node) ? node.value : node
     // .multiline on a block around the line, or a call to a function defined in one.
@@ -1437,7 +1435,7 @@ export class Calculator {
     // (Its look, once its value's known, may typeset the name another way: see lookNameTex.)
     // (Not by any display name it had before, but one made from another name's, a member's from its series', it keeps.)
     let lhsTex = override ?? (assigned ? (ctx.label ?? symbolTex(assigned, (n) => this.shownName(n))) : ctx.lhs)
-    let exprTex = uncNode ? this.uncertainty.pmTex(shown, uncNode, percent, literals) : this.working.tex(shown, literals)
+    let exprTex = uncNode ? this.uncertainty.pmTex(shown, uncNode, percent) : this.working.tex(shown)
     const bare = unwrap(shown)
     /** Intermediate steps between the expression and the result. */
     const steps: Step[] = []
@@ -1469,7 +1467,7 @@ export class Calculator {
     /** Whether the line is only a call to a function's block, which its block shows (CalcResult.shownByCall). */
     let shownByCall = false
     for (const call of this.functions.callsIn(shown)) {
-      const t = this.traceCall(call, literals)
+      const t = this.traceCall(call)
       if (!t) continue
       calls.push(...(t.calls ?? []))
       if (t.error) return { tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), error: t.error, trace, info: ctx.info }
@@ -1523,20 +1521,20 @@ export class Calculator {
     const labelled = (f: string) => this.vars.get(f)?.label !== undefined
     if (definition) {
       const written = unwrap(this.functions.inlined(definition, labelled))
-      step(() => [stepOf(STEP_KIND.sym, this.working.tex(written, new Map()))])
+      step(() => [stepOf(STEP_KIND.sym, this.working.tex(written))])
       // Then its values put in, T = t_1/n = 16.977 s/15: if they're still the ones it was worked out from (they give
       // its value again; one changed since, x = 5 after T = x + y, would show a working that doesn't come to it).
       const name = (bare as SymbolExpr).name
       step(() => {
         if (!findAll(written, (n, path) => this.isValueSymbol(n, path)).length || !this.stillGives(definition, name)) return []
         const substituted = transform(written, (n, path) => (this.isValueSymbol(n, path) ? this.working.variableNode(n.name) : n))
-        return [stepOf(STEP_KIND.sub, this.working.tex(substituted, new Map()))]
+        return [stepOf(STEP_KIND.sub, this.working.tex(substituted))]
       })
     }
 
     // A module's calls written as the names they come to (`\max(t)` as t_3), as a step of its own, which the values go into.
     const named = wholeLineTraced ? shown : moduleNamedWorking(this.modules, shown, this.host) ?? shown
-    if (named !== shown) step(() => [stepOf(STEP_KIND.sim, this.working.tex(named, literals))])
+    if (named !== shown) step(() => [stepOf(STEP_KIND.sim, this.working.tex(named))])
     // Substitution and sig figs use the values from before this line runs.
     /** A call given a series, as the hidden name of what it came to (undefined if it isn't one). */
     const calledFor = (n: Expr) => (seriesCalls.size && isCall(n) ? seriesCalls.get(exprText(n)) : undefined)
@@ -1552,13 +1550,13 @@ export class Calculator {
             : n
         })
         // Typed numbers keep their trailing zeros here too (0.250 m, not 0.25 m).
-        return [stepOf(STEP_KIND.sub, this.working.tex(substituted, literals))]
+        return [stepOf(STEP_KIND.sub, this.working.tex(substituted))]
       })
     }
     this.sigFigs.lost = false
     // A function call's precision comes from its expression (the measured numbers in it),
     // or its declared settings.
-    const sf = returnSf ?? this.sigFigs.of(expr, literals, false)
+    const sf = returnSf ?? this.sigFigs.of(expr, false)
     if (this.display.autoSigFigs && this.sigFigs.lost) {
       warnings.push('This sum or difference is smaller than the precision of the values in it, '
         + 'so it has no significant figures; one is shown.')
@@ -1573,7 +1571,7 @@ export class Calculator {
         : isCall(rhs) && rhs.fn.name === TUPLE_FUNCTION
           ? rhs.args.filter((_, i) => !unpackDeclaredSf[i])
           : unpackDeclaredSf.every(Boolean) ? [] : [expr]
-      const ambiguous = checked.flatMap((n) => this.sigFigs.ambiguousLiterals(n, literals))
+      const ambiguous = checked.flatMap((n) => this.sigFigs.ambiguousLiterals(n))
       if (ambiguous.length) {
         warnings.push(`Trailing zeros in ${ambiguous.join(', ')} aren't significant. `
           + `Add a decimal point (${ambiguous[0]}.) or use scientific notation if they are.`)
@@ -1645,7 +1643,7 @@ export class Calculator {
     }
     const unc = this.uncertainty.total(contributions, value)
     // A declared `2.0 kg pm 0.1 kg` keeps the uncertainty's sig figs as typed.
-    const declaredUncSf = uncNode && !percent && isLiteral(expr) ? this.literalSigFigs(uncNode, literals) : undefined
+    const declaredUncSf = uncNode && !percent && isLiteral(expr) ? this.literalSigFigs(uncNode) : undefined
     let shownSf = unc !== undefined ? (this.display.uncertainParts(value, unc, declaredUncSf)?.sf ?? sf) : sf
 
     // Declared sig figs (`m:3 = …`) replace the counted ones, and beat the global
@@ -1690,7 +1688,7 @@ export class Calculator {
     // shows as typed, not rounded to the fewest.
     const typedTuple = this.isTypedTuple(expr)
     if (typedTuple && isTuple(value) && unc === undefined) {
-      this.display.typedSfs.set(value, this.componentSigFigs(expr, literals))
+      this.display.typedSfs.set(value, this.componentSigFigs(expr))
     }
     // A typed tuple is shown in the look it's given straight away: F:ijk = <3.0, 4.0> N → F = (3.0 î + 4.0 ĵ) N.
     if (ctx.look && look && typedTuple) {
@@ -1710,7 +1708,7 @@ export class Calculator {
       const keepSymbol = !ctx.shown.has(STEP_KIND.val) && explicit
       this.store(assigned, {
         value, sf: shownSf, contributions, uncSf: declaredUncSf, declared: declaredSf !== undefined, notation: kept, look, label: ctx.label, percent: ctx.asPercent || undefined,
-        shown: keepSymbol ? assignedTex : this.working.constantForm(expr, literals),
+        shown: keepSymbol ? assignedTex : this.working.constantForm(expr),
         def: isLiteral(expr) ? undefined : expr,
       })
     }
@@ -1745,22 +1743,22 @@ export class Calculator {
   }
 
   /** Sig figs of each value of a typed tuple (`<0.50, -9.81> m/s^2` → 2, 3). */
-  private componentSigFigs(node: Expr, literals: Map<number, string>): number[] {
+  private componentSigFigs(node: Expr): number[] {
     let n = unwrap(node)
     if (isOp(n, OP.multiply)) n = unwrap(n.args[0])
     return (n as CallExpr).args.map((a) => {
       const c = unwrap(a)
-      return this.literalSigFigs(isOp(c, OP.unaryMinus) ? c.args[0] : c, literals) ?? EXACT
+      return this.literalSigFigs(isOp(c, OP.unaryMinus) ? c.args[0] : c) ?? EXACT
     })
   }
 
   /** Sig figs of a number typed directly, with or without a unit (`0.1 kg` → 1). */
-  private literalSigFigs(node: Expr, literals: Map<number, string>): number | undefined {
+  private literalSigFigs(node: Expr): number | undefined {
     let n = unwrap(node)
     if (isNumberWithUnit(n)) n = unwrap(n.args[0])
     if (isLitCall(n)) return countSigFigs(unitCallText(n))
     if (!isConstant(n) || typeof n.value !== 'number') return undefined
-    return countSigFigs(typedAs(n, n.value, literals) ?? String(n.value))
+    return countSigFigs(typedNumber(n) ?? String(n.value))
   }
 
   /** The uncertainty written after `pm`, as a quantity matching `value`. */

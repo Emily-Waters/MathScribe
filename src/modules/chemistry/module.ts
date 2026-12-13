@@ -173,8 +173,8 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   }
 
   /** `1 mol` (per one mole, as in a molar mass), and a whole number of a species (`2 mol {H2O}`, a coefficient) are exact. */
-  override isExactCount(number: Expr, unit: Expr, literals: Map<number, string>): boolean {
-    return isSpeciesCount(number, unit, literals) || isOneMole(number, unit, literals)
+  override isExactCount(number: Expr, unit: Expr): boolean {
+    return isSpeciesCount(number, unit) || isOneMole(number, unit)
   }
 
   /** A value with species follows their rules, whatever it was worked out from. */

@@ -15,13 +15,13 @@ import { SIGN, SUBSCRIPT, inClass, regex, src } from '../../syntax.ts'
 import {
   FN, OP, call as callExpr, constant, copyExpr, exprTex, findAll, formatValue, isCall, isConditional, isConstant, isLibraryName, isOp,
   isSymbol, operator, paren, symbol, transform, type CallExpr, type Expr, type SymbolExpr, type TexOptions,
+  typedNumber,
 } from '../../maths/library/index.ts'
 import { isTuple } from './math.ts'
 import { moduleCallTex, type EngineModule, type ModuleHost } from './module.ts'
 import { RAW, rawNode, type CalcOptions } from './results.ts'
 import { CASE_WORDS, attachUnit, caseTex, isLitCall, isUnitCall, numberTex, splitUnit, symbolTex, unitCallText, unitTex } from './tex.ts'
 import { isLiteral, unwrap } from './nodes.ts'
-import { typedAs } from './numbers.ts'
 import { BUILTIN_CONSTANT_NAMES } from './literals.ts'
 import { bracketed } from './tuples.ts'
 import {
@@ -134,7 +134,7 @@ export class WorkingTex {
         const saved = this.paramAliases
         this.paramAliases = new Map()
         try {
-          return rawNode(`\\left(${this.tex(alias, new Map())}\\right)`)
+          return rawNode(`\\left(${this.tex(alias)}\\right)`)
         } finally {
           this.paramAliases = saved
         }
@@ -158,13 +158,13 @@ export class WorkingTex {
    * unless it's a single symbol, a fraction or a function call, so it can be
    * dropped into a substitution safely. Anything else (variables, units) → undefined.
    */
-  constantForm(node: Expr, literals: Map<number, string>): string | undefined {
+  constantForm(node: Expr): string | undefined {
     const n = unwrap(node)
     const symbols = findAll(n, (c, path) => isSymbol(c) && path !== 'fn') as SymbolExpr[]
     if (!symbols.length) return undefined
     if (symbols.some((c) => !BUILTIN_CONSTANT_NAMES.has(c.name) || this.host.has(c.name))) return undefined
     if (findAll(n, (c) => isUnitCall(c)).length) return undefined
-    const tex = this.tex(n, literals)
+    const tex = this.tex(n)
     const bare = isSymbol(n) || isCall(n) || (isOp(n, OP.divide))
     return bare ? tex : `\\left(${tex}\\right)`
   }
@@ -201,12 +201,12 @@ export class WorkingTex {
     return this.shownTex(alias && isSymbol(alias) ? alias.name : name)
   }
 
-  /** An expression as the working shows it, its numbers as typed (`literals`). */
-  tex(node: Expr, literals: Map<number, string>): string {
+  /** An expression as the working shows it, its numbers as typed (each its node's: typedNumber). */
+  tex(node: Expr): string {
     // Leading spaces keep the library's output such as `\cdot` from running into a name.
     const handler = (n: Expr, options: TexOptions): string | undefined => {
       if (isConstant(n) && typeof n.value === 'number') {
-        return ` ${numberTex(typedAs(n, n.value, literals) ?? formatValue(n.value, this.host.display().format))}`
+        return ` ${numberTex(typedNumber(n) ?? formatValue(n.value, this.host.display().format))}`
       }
       // Words written in the expression, as a result shows them: “AGREE”, not "AGREE" in typewriter type.
       if (isConstant(n) && typeof n.value === 'string') return ` ${this.host.display().valueTex(n.value, EXACT)}`

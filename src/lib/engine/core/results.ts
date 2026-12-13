@@ -282,7 +282,6 @@ export interface LineResult extends CalcResult {
 export interface ParsedLine {
   uncNode?: Expr
   percent: boolean
-  literals: Map<number, string>
   warnings: string[]
   /** What the line shows (`@show`). */
   shown: ShownSteps

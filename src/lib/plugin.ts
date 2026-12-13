@@ -116,7 +116,7 @@ export {
 } from './engine/core/results.ts'
 export { NAME_IN_LINE } from './engine/core/literals.ts'
 export {
-  isConversionUnit, isTokenOf, partBefore, preprocess, quantitySource, typedNumbers, unitCallSource, unitSource, type WriteAt, type Written,
+  isConversionUnit, isTokenOf, partBefore, preprocess, quantitySource, unitCallSource, unitSource, type WriteAt, type Written,
 } from './engine/core/writer.ts'
 // (A kind's part built as the maths library's node (KindAnswers.build): where it is, what's built before it, and how to build parts.)
 export type { BuildAt, Built } from './engine/core/builder.ts'

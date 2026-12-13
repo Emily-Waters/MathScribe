@@ -36,8 +36,8 @@ export interface SheetFunctionsHost extends Pick<InScope, 'value' | 'store'> {
   expandConstantParts(parts: readonly Part[]): { parts: readonly Part[]; error?: string }
   /** An expression as typed, read as mathjs reads it. */
   parse(text: string): Expr
-  /** An expression as LaTeX, its numbers as typed in `source`. */
-  tex(node: Expr, source: string): string
+  /** An expression as LaTeX, its numbers as typed. */
+  tex(node: Expr): string
   /** The look a function's result settings give the tuples it returns (`f(x):ijk`), if a module's does. */
   lookSetting(settings: readonly string[] | undefined): TupleLook | undefined
   /** The look a module reads from how a function's body is written (a vector typed in it), if any. */
@@ -157,7 +157,7 @@ export class SheetFunctions {
       if (expanded.error) throw new Error(expanded.error)
       const node = this.host.parse(expanded.parts.map(textOf).join(''))
       code = compile(node)
-      tex = `${signature} = ${byRow?.body ?? this.host.tex(node, expression)}${inUnit}`
+      tex = `${signature} = ${byRow?.body ?? this.host.tex(node)}${inUnit}`
     } catch (e) {
       return fail((e as Error).message)
     }

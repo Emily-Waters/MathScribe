@@ -580,17 +580,13 @@ each as it says.
           `pm` as picometres, `<(1 pm 0.1), 2> m` was ⟨0.1 µm², 2 m⟩) now each
           give a message of their own, saying where they can be written
           (decided with Emily: an error, for now).
-        - 7c-ii. In progress: a number the builder makes carries its typed
-          form (the adapter's `typedNumber`, kept through `transform` and
-          `copyExpr`), read first by sig figs, the working and
-          `literalSigFigs` (`typedAs`); with the value-keyed map turned off,
-          the whole suite and every output are unchanged, so it goes next,
-          with the `literals` parameters (core, `ModuleHost`, solve,
-          chemistry). Each built node knows its part: sig figs read a number's
-          typed form from its part, not by its value (`typedNumbers`, the
-          `Map<number, string>` of literals, which mixes up `2.0` and `2.00`
-          in one expression), and a quantity of a species says it's an exact
-          count by its part's kind.
+        - 7c-ii. Done (see `CHANGELOG.md`): a number the builder makes
+          carries its typed form (the adapter's `typedNumber`, kept through
+          `transform` and `copyExpr`); sig figs, the working, `@solve` and
+          chemistry's exact counts read it from the node, and the value-keyed
+          `Map<number, string>` (`typedNumbers`, the `literals` parameters)
+          is gone. Left for the closing paragraph: a species' exact count
+          asked of its part's kind, not of the library's unit.
         - 7c-iii. The working and uncertainty typeset names from their parts
           (a member chain, an index), not by taking hidden names apart.
         - 7c-iv. Hidden names stop carrying meaning: what's asked of one
@@ -600,7 +596,7 @@ each as it says.
         species, `2 mol {H2O}`, says it's an exact count (chemistry's
         extension of the quantity, where `EngineModule.isExactCount` is asked
         of the library's `2 * unit("mol molH2O")` now, with `1 mol`), and the
-        numbers that count are a part's kind's (`typedNumbers`). Hidden names
+        numbers that count are a part's kind's (each node's `typedNumber`, 7c-ii). Hidden names
         (`t__2`, `delta__x`) stop carrying
         meaning: the nine `parse…Name` functions go.
 - [ ] `[low]` **8. One reader per small language.** Names (base, subscript,

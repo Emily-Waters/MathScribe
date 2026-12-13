@@ -10,7 +10,7 @@
 import {
   assign, contains, countOccurrences, type Expr, type FormLine, isSymbol, LineForm, type LineResult, lineShape, type ModuleHost,
   NODE_KIND, OP, operator, paren, parseTupleName, type UnpackedName, symbol, transform, SIGIL, soleCall, Solver, equationSides, symbolTex, type TraceLine,
-  type TupleName, typedNumbers, layoutEquation, STEP_KIND, argumentParts, textOf, type Part, ARGUMENT_JOIN,
+  type TupleName, layoutEquation, STEP_KIND, argumentParts, textOf, type Part,
 } from '../../lib/plugin.ts'
 import { SOLVE_FUNCTION } from './syntax.ts'
 
@@ -54,7 +54,6 @@ function solveSystem(entries: readonly UnpackedName[], args: readonly (readonly 
     return fail(`${names.length} unknowns need ${names.length} equations, but there ${texts.length === 1 ? 'is' : 'are'} ${texts.length}: `
       + `@tuple(${names.join(', ')}) = @solve(${names.map((_, i) => `equation ${i + 1}`).join(', ')}).`)
   }
-  const literals = typedNumbers(texts.join(ARGUMENT_JOIN))
 
   let equations: Equation[]
   try {
@@ -68,7 +67,7 @@ function solveSystem(entries: readonly UnpackedName[], args: readonly (readonly 
   }
   const shownNames = names.map((n) => symbolTex(n)).join(', ')
   const prelude: TraceLine[] = equations.map((e, i) => ({
-    tex: `${host.tex(e.lhs, literals)} = ${host.tex(e.rhs, literals)}`,
+    tex: `${host.tex(e.lhs)} = ${host.tex(e.rhs)}`,
     // (The unknowns as they're drawn, d_stop as d with stop below: the note's `$…$` is maths.)
     note: i === 0 ? `solving for $${shownNames}$` : undefined,
   }))
@@ -127,7 +126,7 @@ function solveSystem(entries: readonly UnpackedName[], args: readonly (readonly 
   for (const { x, expr } of steps.reverse()) {
     const target = targets[names.indexOf(x)]
     const result = host.evaluateParsed(assign(symbol(x), expr), {
-      percent: false, literals, warnings: [], shown: line.shown, explicit: line.explicit,
+      percent: false, warnings: [], shown: line.shown, explicit: line.explicit,
       declaredSf: target.sf, displayUnit: target.unit, notation: target.notation,
     })
     trace.push(...(result.trace ?? []), { tex: result.tex })

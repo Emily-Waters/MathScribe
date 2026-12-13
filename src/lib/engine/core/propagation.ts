@@ -96,7 +96,7 @@ export interface PropagationHost extends InScope, ValuesInWorking {
   /** A copy of the values in scope, to work an expression out with some of them nudged. */
   scratchValues(): NudgeableValues
   /** An expression as LaTeX, its numbers as typed. */
-  tex(node: Expr, literals: Map<number, string>): string
+  tex(node: Expr): string
   /** A name as the working shows it: its display name, if it has one (WorkingTex.nameTex). */
   nameTex(name: string): string
   /** How `delta F`'s working is written: by partial derivatives, or relatively (CalcOptions.uncertaintyWorking). */
@@ -193,16 +193,16 @@ export class Propagation {
   }
 
   /** `2.0 kg pm 0.1 kg` → (2.0 ± 0.1) kg, keeping the numbers as typed. */
-  pmTex(value: Expr, unc: Expr, percent: boolean, literals: Map<number, string>): string {
+  pmTex(value: Expr, unc: Expr, percent: boolean): string {
     const a = unwrap(value)
     const b = unwrap(unc)
     if (!percent && isNumberWithUnit(a) && (isConstant(b) || (isNumberWithUnit(b)
       && unitCallText(b.args[1] as CallExpr) === unitCallText(a.args[1] as CallExpr)))) {
       const unit = unitTex(unitCallText(a.args[1] as CallExpr))
       const bNum = isNumberWithUnit(b) ? b.args[0] : b
-      return attachUnit(`\\left(${this.host.tex(a.args[0], literals)} \\pm ${this.host.tex(bNum, literals)}\\right)`, unit)
+      return attachUnit(`\\left(${this.host.tex(a.args[0])} \\pm ${this.host.tex(bNum)}\\right)`, unit)
     }
-    return `${this.host.tex(value, literals)} \\pm ${this.host.tex(unc, literals)}${percent ? TEX_PERCENT : ''}`
+    return `${this.host.tex(value)} \\pm ${this.host.tex(unc)}${percent ? TEX_PERCENT : ''}`
   }
 
   /**
@@ -240,13 +240,13 @@ export class Propagation {
       const wrap = (d: Expr, tex: string) =>
         (isOp(d, OP.add, OP.subtract, OP.unaryMinus) ? `\\left(${tex}\\right)` : tex)
       steps.push(stepOf(STEP_KIND.sim, sqrt(inputs.map((n, i) =>
-        term(wrap(derivs[i], this.host.tex(derivs[i], new Map())), uncOf(n))))))
+        term(wrap(derivs[i], this.host.tex(derivs[i])), uncOf(n))))))
       steps.push(stepOf(STEP_KIND.sub, sqrt(inputs.map((n, i) => {
         const sub = transform(derivs[i], (m, path) => (this.host.isValueSymbol(m, path)
           ? this.host.variableNode((m as SymbolExpr).name)
           : m))
         return term(
-          wrap(derivs[i], this.host.tex(sub, new Map())),
+          wrap(derivs[i], this.host.tex(sub)),
           this.host.uncertaintyTex(this.totalOf(n), this.host.value(n), this.host.variable(n)?.uncSf),
         )
       }))))
@@ -264,7 +264,7 @@ export class Propagation {
    * other formula (its working is by derivatives).
    */
   private relativeWorking(name: string, def: Expr, inputs: string[], uncOf: (n: string) => string, sqrt: (terms: string[]) => string): Step[] | undefined {
-    const valueTex = (n: string) => this.host.tex(this.host.variableNode(n), new Map())
+    const valueTex = (n: string) => this.host.tex(this.host.variableNode(n))
     const uncTex = (n: string) => this.host.uncertaintyTex(this.totalOf(n), this.host.value(n), this.host.variable(n)?.uncSf)
     const squared = (tex: string) => `\\left(${tex}\\right)^{2}`
     const powers = productPowers(def, inputs)

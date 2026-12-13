@@ -2,7 +2,7 @@
 import {
   BASE_DIMENSION, type CallExpr, declareUnit, type Expr, isConstant, isQuantity,
   isUnitCall, magnitude, mapValues, multiply, parse, quantity, type Quantity, sameDimension, source, transform,
-  UNIT, type UnitPart, unitCallText, unitParts, unitText, type Value, valuesOf, dimensionPower, isValueMatrix, NOT_JUST_DIGITS,
+  UNIT, type UnitPart, unitCallText, unitParts, unitText, type Value, valuesOf, dimensionPower, isValueMatrix, NOT_JUST_DIGITS, typedNumber,
 } from '../../lib/plugin.ts'
 import { SPECIES_KINDS, SpeciesError, isSpeciesUnit, speciesOf, speciesPowers, speciesUnit, type SpeciesKind } from './chemistry.ts'
 
@@ -149,9 +149,9 @@ export function withoutSpecies(x: Value): Value {
 export const ONE_MOLE = { number: 1, text: '1' } as const
 
 /** Whether a number and its unit are one mole, written `1 mol` (any amount unit, no decimal point): exact. */
-export function isOneMole(number: Expr, unit: Expr, literals: Map<number, string>): boolean {
+export function isOneMole(number: Expr, unit: Expr): boolean {
   if (!isConstant(number) || number.value !== ONE_MOLE.number) return false
-  if ((literals.get(number.value) ?? ONE_MOLE.text) !== ONE_MOLE.text || !isUnitCall(unit)) return false
+  if ((typedNumber(number) ?? ONE_MOLE.text) !== ONE_MOLE.text || !isUnitCall(unit)) return false
   try {
     // (One mole of a species, `1 mol {X}`, is exact as a coefficient: isSpeciesCount.)
     return sameDimension(quantity(unitCallText(unit)), quantity(UNIT.mole))
@@ -164,8 +164,8 @@ export function isOneMole(number: Expr, unit: Expr, literals: Map<number, string
  * A whole number of a species, written without a decimal point (`1 mol {X}`,
  * `2 mol {H2O}`): a coefficient from a balanced equation, so exact.
  */
-export function isSpeciesCount(number: Expr, unit: Expr, literals: Map<number, string>): boolean {
+export function isSpeciesCount(number: Expr, unit: Expr): boolean {
   if (!isConstant(number) || typeof number.value !== 'number' || !Number.isInteger(number.value)) return false
-  if (NOT_JUST_DIGITS.test(literals.get(number.value) ?? '')) return false
+  if (NOT_JUST_DIGITS.test(typedNumber(number) ?? '')) return false
   return isUnitCall(unit) && unitCallText(unit as CallExpr).split(/[\s*/^]+/).some(isSpeciesUnit)
 }

@@ -241,6 +241,23 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7c-ii. Each built node knows its part** (2026-12-13, from
+      `TOKENS.md`, step 7c): "sig figs read a number's typed form from its
+      part, not by its value (`typedNumbers`, the `Map<number, string>` of
+      literals, which mixes up `2.0` and `2.00` in one expression)."
+      Resolved: the adapter's `buildExpr.number` keeps the form as typed on
+      the node it makes (`typedNumber`); `transform` is the adapter's own
+      walk, keeping each part it leaves (so what's known of it stays), and
+      `copyExpr` copies it across. Sig figs, the working, `literalSigFigs`,
+      `@solve`'s and a system's equations and chemistry's `isOneMole` and
+      `isSpeciesCount` read it from the node; `typedNumbers`, `addLiteral`
+      and every `literals` parameter (`ModuleHost.sigFigs`/`tex`,
+      `PreparedLine`, `ParsedLine`, `isExactCount`) are gone. First measured
+      with the map switched off: the suite and every output unchanged; then
+      removed, whole outputs compared before and after: unchanged. Also:
+      `pm` and `delta` where they'd reach the library give a message of
+      their own (decided with Emily: an error, for now).
+
 - [x] **7c-i. Expressions built from their parts** (2026-12-13, from
       `TOKENS.md`, step 7c): "The working, sig figs, uncertainty and LaTeX
       walk our nodes; the maths adapter builds the library's nodes directly,

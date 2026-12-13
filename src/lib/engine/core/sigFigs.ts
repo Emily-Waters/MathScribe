@@ -7,11 +7,10 @@
 import { EXACT, countSigFigs, decimalPlaceOf, hasAmbiguousZeros, isMeasuredLiteral, lastPlace, sigFigsFromPlace } from '../../maths/sigfigs.ts'
 import {
   ARITHMETIC, COMPARISONS, FN, OP, baseMagnitude, kelvinOf, magnitude, onOffsetScale, isCall, isComparisonChain, isConditional, isConstant, isOp, isOperator, isParen, isQuantity, isSymbol,
-  type Expr,
+  type Expr, typedNumber,
 } from '../../maths/library/index.ts'
 import { isLitCall, isUnitCall, unitCallText } from './tex.ts'
 import { isPureNumber, unwrap } from './nodes.ts'
-import { typedAs } from './numbers.ts'
 
 /** What sig figs need of the Calculator they're counted for. */
 export interface SigFigsHost {
@@ -24,7 +23,7 @@ export interface SigFigsHost {
   /** A call's sig figs, as worked out when its working was traced, if it was. */
   tracedSigFigs(call: Expr): number | undefined
   /** Whether a module says a number with a unit is an exact count (`2 mol {X}`, from a balanced equation). */
-  isExactCount(number: Expr, unit: Expr, literals: Map<number, string>): boolean
+  isExactCount(number: Expr, unit: Expr): boolean
   /** Whether a name is one of the sheet's own functions (which may be called log or exp, and then follow no rule of the library's). */
   isSheetFunction(name: string): boolean
 }
@@ -63,11 +62,11 @@ export class SigFigs {
    *     (exp(x), 10^x): as many sig figs as their exponent has decimal places
    *   - + −: rounded to the least precise decimal place among the terms
    */
-  of(node: Expr, literals: Map<number, string>, measured: boolean): number {
-    if (isParen(node)) return this.of(node.content, literals, measured)
+  of(node: Expr, measured: boolean): number {
+    if (isParen(node)) return this.of(node.content, measured)
     if (isConstant(node)) {
       if (typeof node.value !== 'number') return EXACT
-      const text = typedAs(node, node.value, literals) ?? String(node.value)
+      const text = typedNumber(node) ?? String(node.value)
       return measured || isMeasuredLiteral(text) ? countSigFigs(text) : EXACT
     }
     if (isUnitCall(node)) return EXACT
@@ -80,7 +79,7 @@ export class SigFigs {
       try {
         if (this.host.valueOf(node.condition) !== true) chosen = node.falseExpr
       } catch { /* reported when the line is worked out */ }
-      return this.of(chosen, literals, measured)
+      return this.of(chosen, measured)
     }
     // A call to a function that declares its result's sig figs (`f(x):3 = …`).
     if (isCall(node)) {
@@ -91,8 +90,8 @@ export class SigFigs {
       if (traced !== undefined) return traced
       const name = node.fn.name
       if (!this.host.isSheetFunction(name) && node.args.length) {
-        if (LOGARITHMS.has(name)) return this.ofLogarithm(node, node.args[0], literals)
-        if (name === FN.exp) return this.ofExponential(node.args[0], literals)
+        if (LOGARITHMS.has(name)) return this.ofLogarithm(node, node.args[0])
+        if (name === FN.exp) return this.ofExponential(node.args[0])
       }
     }
     if (isOperator(node)) {
@@ -100,20 +99,20 @@ export class SigFigs {
       // (a whole number of a species, `2 mol {X}`, from a balanced equation).
       if (node.fn === OP.multiply && isUnitCall(node.args[1])) {
         const [number, unit] = node.args
-        return this.of(number, literals, !this.host.isExactCount(number, unit, literals))
+        return this.of(number, !this.host.isExactCount(number, unit))
       }
-      if (node.fn === OP.unaryMinus || node.fn === OP.unaryPlus) return this.of(node.args[0], literals, measured)
+      if (node.fn === OP.unaryMinus || node.fn === OP.unaryPlus) return this.of(node.args[0], measured)
       if (node.fn === OP.add || node.fn === OP.subtract) {
-        const terms = node.args.map((a) => ({ sf: this.operand(a, literals), x: this.magnitude(a) }))
+        const terms = node.args.map((a) => ({ sf: this.operand(a), x: this.magnitude(a) }))
         const total = this.magnitude(node)
         if (Number.isNaN(total) || terms.some((t) => Number.isNaN(t.x))) return Math.min(...terms.map((t) => t.sf))
         return this.atLeastOne(sigFigsFromPlace(total, Math.max(...terms.map((t) => lastPlace(t.x, t.sf)))))
       }
       // An exponent written as plain numbers (^0.5, ^(3/2), ^(-0.5)) is part of the
       // formula, not a measurement, so only the base limits the sig figs.
-      if (node.fn === OP.pow && isPureNumber(node.args[1])) return this.operand(node.args[0], literals)
+      if (node.fn === OP.pow && isPureNumber(node.args[1])) return this.operand(node.args[0])
       // An exact base to a measured power (10^x, e^x) is an exponential.
-      if (node.fn === OP.pow && this.of(node.args[0], literals, false) === EXACT) return this.ofExponential(node.args[1], literals)
+      if (node.fn === OP.pow && this.of(node.args[0], false) === EXACT) return this.ofExponential(node.args[1])
     }
     let sf = EXACT
     node.forEach((child, path) => {
@@ -122,7 +121,7 @@ export class SigFigs {
       // not relative precision, and the result (1) is known far better than that
       // count suggests, so it doesn't limit the sig figs.
       if (isCall(node) && this.magnitude(child) === 0) return
-      sf = Math.min(sf, isOperator(node) && ARITHMETIC.has(node.fn) ? this.operand(child, literals) : this.of(child, literals, false))
+      sf = Math.min(sf, isOperator(node) && ARITHMETIC.has(node.fn) ? this.operand(child) : this.of(child, false))
     })
     return sf
   }
@@ -133,8 +132,8 @@ export class SigFigs {
    * library's onOffsetScale), keeping its decimal place: 348.2 K, 4 sig figs,
    * and 0 °C is 273 K, 3.
    */
-  private operand(node: Expr, literals: Map<number, string>): number {
-    const sf = this.of(node, literals, false)
+  private operand(node: Expr): number {
+    const sf = this.of(node, false)
     if (sf === EXACT) return sf
     let value: unknown
     try {
@@ -144,7 +143,7 @@ export class SigFigs {
     }
     if (!onOffsetScale(value)) return sf
     const own = magnitude(value)
-    const place = own !== 0 ? lastPlace(own, sf) : this.zeroPlace(node, literals, sf)
+    const place = own !== 0 ? lastPlace(own, sf) : this.zeroPlace(node, sf)
     return this.atLeastOne(sigFigsFromPlace(kelvinOf(value), place))
   }
 
@@ -153,12 +152,12 @@ export class SigFigs {
    * else as its sig figs count a zero's ("0.00" has 2), though a variable's
    * 0.0, like 0, has 1, so is taken to the units place.
    */
-  private zeroPlace(node: Expr, literals: Map<number, string>, sf: number): number {
+  private zeroPlace(node: Expr, sf: number): number {
     const bare = unwrap(node)
     if (isOperator(bare) && bare.fn === OP.multiply && isUnitCall(bare.args[1])) {
       const number = bare.args[0]
       if (isLitCall(number)) return decimalPlaceOf(unitCallText(number))
-      if (isConstant(number) && typeof number.value === 'number') return decimalPlaceOf(typedAs(number, number.value, literals) ?? String(number.value))
+      if (isConstant(number) && typeof number.value === 'number') return decimalPlaceOf(typedNumber(number) ?? String(number.value))
     }
     return sf === 1 ? 0 : -sf
   }
@@ -168,8 +167,8 @@ export class SigFigs {
    * figs (ln 4.0 = 1.39), since its whole-number part only says where the
    * argument's point is. As any function's if its value can't be had alone, or is 0.
    */
-  private ofLogarithm(node: Expr, argument: Expr, literals: Map<number, string>): number {
-    const sf = this.of(argument, literals, false)
+  private ofLogarithm(node: Expr, argument: Expr): number {
+    const sf = this.of(argument, false)
     const value = this.magnitude(node)
     if (sf === EXACT || Number.isNaN(value) || value === 0) return sf
     return this.atLeastOne(sigFigsFromPlace(value, -sf))
@@ -181,8 +180,8 @@ export class SigFigs {
    * exponent of 0 (a measured zero's result, 1, is known far better than it);
    * as any function's if the exponent's value can't be had alone.
    */
-  private ofExponential(exponent: Expr, literals: Map<number, string>): number {
-    const sf = this.of(exponent, literals, false)
+  private ofExponential(exponent: Expr): number {
+    const sf = this.of(exponent, false)
     const x = this.magnitude(exponent)
     if (Number.isNaN(x)) return sf
     if (sf === EXACT || x === 0) return EXACT
@@ -196,12 +195,12 @@ export class SigFigs {
   }
 
   /** Whole numbers like `300 m` whose trailing zeros won't count. */
-  ambiguousLiterals(node: Expr, literals: Map<number, string>): string[] {
+  ambiguousLiterals(node: Expr): string[] {
     const found = new Set<string>()
     const visit = (n: Expr, measured: boolean) => {
       n = unwrap(n)
       if (isConstant(n)) {
-        const text = typedAs(n, n.value, literals) ?? String(n.value)
+        const text = typedNumber(n) ?? String(n.value)
         if (measured && hasAmbiguousZeros(text)) found.add(text)
       } else if (isOp(n, OP.multiply) && isUnitCall(n.args[1])) {
         visit(n.args[0], true)

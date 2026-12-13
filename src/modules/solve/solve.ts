@@ -135,12 +135,11 @@ export function solvedBody(body: readonly Part[], params: readonly string[], hos
   if (!candidates?.length) {
     return { error: `Can't rearrange this for ${x}, so it can't be a function (a guess solves it numerically only on a line of its own).` }
   }
-  const typed = new Map<number, string>()
-  return { expression: lexExpression(exprText(candidates[0])), given: `${host.tex(lhs, typed)} = ${host.tex(rhs, typed)}` }
+  return { expression: lexExpression(exprText(candidates[0])), given: `${host.tex(lhs)} = ${host.tex(rhs)}` }
 }
 
 function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: ModuleHost): LineResult {
-  const { literals, declaredSf, displayUnit, notation } = prepared
+  const { declaredSf, displayUnit, notation } = prepared
   const fail = (error: string, tex = '') => ({ tex, error })
   const { target, args, conversion } = read
   if (args.length < 2 || args.length > 3) return fail('Write @solve(equation, unknown), or @solve(equation, unknown, guess).')
@@ -162,7 +161,7 @@ function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: Mo
     return fail((e as Error).message)
   }
 
-  const equationTex = `${host.tex(lhs, literals)} = ${host.tex(rhs, literals)}`
+  const equationTex = `${host.tex(lhs)} = ${host.tex(rhs)}`
   const occurrences = countOccurrences(lhs, x) + countOccurrences(rhs, x)
   if (!occurrences) return fail(`${x} doesn't appear in the equation.`, equationTex)
 
@@ -201,7 +200,7 @@ function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: Mo
     const shown = convert(expr, value)
     const node = target ? assign(symbol(target), shown) : shown
     return host.evaluateParsed(node, {
-      percent: false, literals, warnings: [], shown: line.shown, explicit: line.explicit,
+      percent: false, warnings: [], shown: line.shown, explicit: line.explicit,
       lhs: target ? undefined : symbolTex(x), given: equationTex, info, declaredSf, displayUnit, notation,
     })
   }
@@ -211,7 +210,7 @@ function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: Mo
       return fail(`Can't rearrange this for ${x}. Give a starting guess to solve it numerically: `
         + `@solve(…, ${x}, guess).`, equationTex)
     }
-    return solveNumerically(host, lhs, rhs, x, guess, literals, equationTex, finish)
+    return solveNumerically(host, lhs, rhs, x, guess, equationTex, finish)
   }
 
   // Work out each solution, keep the real ones, and choose one.
@@ -237,7 +236,7 @@ function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: Mo
     if (positive.length === 1) chosen = positive[0]
   }
   const others = real.filter((r) => r !== chosen)
-  const sf = host.sigFigs(chosen.node, literals)
+  const sf = host.sigFigs(chosen.node)
   const otherTex = (o: { node: Expr; value: unknown }) => {
     const v = conversion ? host.evaluateNode(convert(o.node, o.value)) : normalise(o.value, false)
     return `$${symbolTex(x)} = ${host.valueTex(v, sf)}$`
@@ -260,7 +259,6 @@ function solveNumerically(
   rhs: Expr,
   x: string,
   guess: unknown,
-  literals: Map<number, string>,
   equationTex: string,
   finish: Finish,
 ): LineResult {
@@ -314,7 +312,7 @@ function solveNumerically(
         contributions.set(source, withMagnitude(value, -magnitudeOf(c) / slope))
       }
     }
-    return { contributions, sf: host.sigFigs(F, literals) }
+    return { contributions, sf: host.sigFigs(F) }
   })
 
   // Hold the answer in a hidden variable, shown as x itself.

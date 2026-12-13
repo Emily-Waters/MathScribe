@@ -6,7 +6,7 @@
  * (plotFigure.ts).
  */
 import {
-  type DisplayName, GREEK_BY_NAME, GREEK_CHARS, SUBSCRIPT, UNIT_LOOKS, parseMemberName, regex, src, typedName,
+  type DisplayName, GREEK_BY_NAME, GREEK_CHARS, SUBSCRIPT, UNIT_LOOKS, memberOf, regex, src, typedName,
   texSvg, unescapeMathsMarks, unescapeUnderscores, wordPieces,
 } from '../../lib/plugin.ts'
 import {
@@ -334,7 +334,7 @@ export function nameSvg(p: PlotName): string {
   if (p.label) return texSvg(p.label.tex) ?? wordsSvg(p.label.words)
   if (!p.name) return escapeXml(p.expr ?? '')
   // A namespace's series, a.x, reads x with a lowered, as in the equations.
-  const member = parseMemberName(p.name)
+  const member = memberOf(p.name)
   const own = member?.path.join(SUBSCRIPT) ?? p.name
   // A letter then a number, without an underscore (`m1`, `v1x`), is the letter with the rest lowered.
   const numbered = LETTER_THEN_NUMBER.exec(own)

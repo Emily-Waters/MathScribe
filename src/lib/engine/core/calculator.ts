@@ -8,7 +8,7 @@ import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
 import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, UNCERTAINTY_SHOWN, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, CALL, OPERATOR, PLUS_MINUS_SIGN, type Precision } from '../../syntax.ts'
 import { TEX_LIST } from '../../latex/syntax.ts'
-import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseMemberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
+import { NAME_KIND, nameAs, INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, memberOf, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { dotsExpanded, expandDots, expandLineDots } from './memberAccess.ts'
 import { rewriteParts, type PartChange } from '../../tree/rewrite.ts'
 import { hasErrorNode } from '../../tree/problems.ts'
@@ -938,7 +938,7 @@ export class Calculator {
   }
 
   /** The key a name is kept under in `unworked`: a namespace's member's namespace (HCl__n's HCl), or the name. */
-  private static unworkedKey = (name: string): string => parseMemberName(name)?.namespace ?? name
+  private static unworkedKey = (name: string): string => memberOf(name)?.namespace ?? name
 
   /** Keeps what a line set as worked out or not (see `unworked`). */
   private noteWorked(text: string, worked: boolean): void {
@@ -1504,7 +1504,7 @@ export class Calculator {
     }
 
     // `delta F`: show how F's uncertainty is worked out.
-    const uncRef = isSymbol(bare) ? parseUncertaintyName(bare.name) : null
+    const uncRef = isSymbol(bare) ? nameAs(bare.name, NAME_KIND.uncertainty) : null
     const deltaOf = uncRef?.of
     if (uncRef) {
       // The uncertainty of a series mean is its standard error.

@@ -10,7 +10,7 @@ import {
 } from '../../maths/library/index.ts'
 import { EXACT, uncertaintySigFigs, lastPlace, sigFigsFromPlace } from '../../maths/sigfigs.ts'
 import { AGGREGATE_KIND, type Aggregate, type Contributions } from '../../sheet/values.ts'
-import { isUncertaintyName, parseNumberedName, seriesMemberName, seriesStatName, typedName } from '../../sheet/names.ts'
+import { NAME_KIND, nameAs, isUncertaintyName, seriesMemberName, seriesStatName, typedName } from '../../sheet/names.ts'
 import { SERIES_STAT_SUFFIX, STEP_KIND, SUBSCRIPT } from '../../syntax.ts'
 import { stepOf, type Step } from './results.ts'
 import { BUILTIN_CONSTANT_NAMES } from './literals.ts'
@@ -67,7 +67,7 @@ export class SeriesAggregates {
       for (const name of s.membersHere(base) ?? []) {
         if (found.has(name) || isUncertaintyName(name) || vars.get(name)?.agg) continue
         if (typeof this.host.value(name) === 'function') continue
-        found.set(name, parseNumberedName(name)!.n)
+        found.set(name, nameAs(name, NAME_KIND.row)!.n)
       }
     }
     return [...found.entries()].sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0])).map(([n]) => n)
@@ -75,7 +75,7 @@ export class SeriesAggregates {
 
   /** A series' values by number: t[1], t[2], … as 1 → "t__1", 2 → "t__2", …. */
   rows(base: string): Map<number, string> {
-    return new Map(this.members(base).map((m) => [parseNumberedName(m)!.n, m]))
+    return new Map(this.members(base).map((m) => [nameAs(m, NAME_KIND.row)!.n, m]))
   }
 
   /**

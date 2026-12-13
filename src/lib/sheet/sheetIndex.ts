@@ -13,7 +13,7 @@ import { segmentsText } from './segments.ts'
 import { BLOCK_KIND, SYMBOL_KIND, isContainer, type Block, type CalcBlock, type SymbolKind } from './blocks.ts'
 import type { Sheet } from '../reading/sheetReader.ts'
 import { MEMBER_DOT, NAME, NEWLINE, SETTING_MARK, inClass, regex, src, words, type WordOf } from '../syntax.ts'
-import { parseMemberName, parseNumberedName, pathWithin } from './names.ts'
+import { NAME_KIND, nameAs, memberOf, pathWithin } from './names.ts'
 
 /**
  * Each line's result, by line, for the editor's inline results: the result of
@@ -142,7 +142,7 @@ export function collectSymbols(sheet: Sheet, source: string): SheetSymbol[] {
               out.push(variable(d.name, b.line, b.line + 1, to, scope, d.members, undefined, (made && target && madeAbout(made, target.name, d.name)) ?? notedAbout(b)))
             }
             if (target?.kind === NODE_KIND.assigned && !b.defines.some((d) => d.name === target.name)) {
-              const namespace = b.defines.every((d) => parseMemberName(d.name)?.namespace === target.name)
+              const namespace = b.defines.every((d) => memberOf(d.name)?.namespace === target.name)
               out.push(namespace
                 ? namespaceSymbol(target.name, b.line, to, b.defines)
                 : seriesSymbol(target.name, b.line, to, b.defines, (name) => lookup(scope).get(name)?.tex))
@@ -261,7 +261,7 @@ const SERIES_ENDS_TEX = String.raw`,\;\ldots,\;`
 /** A namespace, `p` of `p = @plot(…)`, for going to and renaming: its hover names its members (a series among them once). */
 function namespaceSymbol(name: string, line: number, to: number, defines: Defined): SheetSymbol {
   // (Those reached straight from it, as typed: r.H2O, not r.H2O.H.n.)
-  const members = new Set(defines.map((d) => pathWithin(parseNumberedName(d.name)?.base ?? d.name, name)?.[0] ?? d.name))
+  const members = new Set(defines.map((d) => pathWithin(nameAs(d.name, NAME_KIND.row)?.of ?? d.name, name)?.[0] ?? d.name))
   const about = `Its members: ${[...members].map((m) => `${name}${MEMBER_DOT}${m}`).join(', ')}`
   return { name, kind: SYMBOL_KIND.namespace, line, from: line + 1, to, about }
 }

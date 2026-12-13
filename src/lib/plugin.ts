@@ -51,9 +51,8 @@ export { PATH_SEPARATOR } from './data/syntax.ts'
 export { BlockMember, ConstantMember, FunctionMember, LineFormMember, Namespace, type Expansion, type MadeByCall, type MadeMember, type Member } from './builtins.ts'
 export { isNamespaceConstant, type BuiltinConstant, type NamespaceConstant } from './constants.ts'
 export {
-  JOIN, RESERVED_NAMESPACES, builtinFunctionName, memberName, memberPath, isWithin, parseMemberName, parseNumberedName, readableMembers,
-  SLICE_COLON, describeName, parseSliceName, sliceBounds, seriesMemberName, seriesStatName, heldName, typedName, whereName, whereOf,
-  unpackedColumnName,
+  JOIN, NAME_KIND, nameAs, RESERVED_NAMESPACES, builtinFunctionName, memberName, memberPath, isWithin, memberOf, readableMembers,
+  SLICE_COLON, describeName, sliceBounds, seriesMemberName, seriesStatName, heldName, typedName, whereName, unpackedColumnName,
 } from './sheet/names.ts'
 
 // The tree: nodes and tokens, and the rules a module adds to it.

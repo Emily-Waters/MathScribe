@@ -40,7 +40,7 @@ import {
   CURLY_BRACKETS, MEMBER_DOT, MEMBER_INDEX, NAME, NAME_CHAR, PERCENT, SERIES_STAT_SUFFIX, SIGIL,
   inClass, lit, regex, src,
 } from '../lib/syntax.ts'
-import { memberName, parseMemberName, parseNumberedName, pathWithin, seriesMemberName, typedName } from '../lib/sheet/names.ts'
+import { NAME_KIND, nameAs, memberName, memberOf, pathWithin, seriesMemberName, typedName } from '../lib/sheet/names.ts'
 import { BUILTIN_FUNCTIONS, KEYWORDS, MATH_CONSTANTS, SERIES_SUFFIXES, SETTING_WORDS } from './vocabulary.ts'
 import { NODE_KIND, TOKEN_KIND, TOKEN_ROLE, lexExpression, tokenRoleOf, tokensOf, type SyntaxNode, type TokenAt } from '../lib/tree/index.ts'
 import { isProseLine } from './language.ts'
@@ -237,8 +237,8 @@ function namespaces(symbols: SheetSymbol[], ns?: string): Map<string, string[]> 
   const out = new Map<string, Set<string>>()
   for (const s of symbols) {
     // (A series' member is its series': a.x[3] is in a as x.)
-    const name = parseNumberedName(s.name)?.base ?? s.name
-    const root = ns ?? parseMemberName(name)?.namespace
+    const name = nameAs(s.name, NAME_KIND.row)?.of ?? s.name
+    const root = ns ?? memberOf(name)?.namespace
     const path = root === undefined ? undefined : pathWithin(name, root)
     const [inner, member] = ns === undefined ? [root, path?.[0]] : path ?? []
     if (inner === undefined || member === undefined) continue
@@ -269,10 +269,10 @@ function nameOptions(visible: SheetSymbol[]): Completion[] {
   // Each series: how many members it has, and its first and last numbers.
   const series = new Map<string, { count: number; first: number; last: number }>()
   for (const s of visible) {
-    const m = parseNumberedName(s.name)
+    const m = nameAs(s.name, NAME_KIND.row)
     if (s.kind !== SYMBOL_KIND.variable || !m) continue
-    const known = series.get(m.base)
-    series.set(m.base, known
+    const known = series.get(m.of)
+    series.set(m.of, known
       ? { count: known.count + (s.members ?? 1), first: Math.min(known.first, m.n), last: Math.max(known.last, m.n) }
       : { count: s.members ?? 1, first: m.n, last: m.n })
   }
@@ -282,7 +282,7 @@ function nameOptions(visible: SheetSymbol[]): Completion[] {
   const options: Completion[] = visible
     // (Nor is a namespace, `p` of `p.slope`: its members are, as p.slope.)
     .filter((s) => s.kind !== SYMBOL_KIND.namespace)
-    .filter((s) => !(s.kind === SYMBOL_KIND.variable && parseNumberedName(s.name)))
+    .filter((s) => !(s.kind === SYMBOL_KIND.variable && nameAs(s.name, NAME_KIND.row)))
     .map((s) => (s.kind === SYMBOL_KIND.function
       ? snippetCompletion(`${s.name}(\${})`, {
         label: s.name, type: COMPLETION_TYPE.function, detail: `(${s.params ?? ''})`, info: () => symbolInfo(s), boost: COMPLETION_RANK.function,
@@ -434,11 +434,11 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
     case TYPING.member: {
       const visible = visibleNames(ctx.state, line.number)
       const members = membersOf(visible, typing.namespace)
-      const count = visible.reduce((n, s) => n + (parseNumberedName(s.name)?.base === typing.namespace ? (s.members ?? 1) : 0), 0)
+      const count = visible.reduce((n, s) => n + (nameAs(s.name, NAME_KIND.row)?.of === typing.namespace ? (s.members ?? 1) : 0), 0)
       // (A member that's a value and holds more, r.OH and r.OH.n, is offered as its value.)
       const own = new Set(members.filter((m) => m.kind !== SYMBOL_KIND.namespace).map((m) => m.name))
       const inner = [...namespaces(visible, typing.namespace)].filter(([name]) => !own.has(name)).map(([name, held]) => namespaceOption(name, held))
-      const options = [...nameOptions(members.filter((m) => !parseNumberedName(m.name))), ...inner, ...(count ? seriesStatOptions(count) : [])]
+      const options = [...nameOptions(members.filter((m) => !nameAs(m.name, NAME_KIND.row))), ...inner, ...(count ? seriesStatOptions(count) : [])]
       if (!options.length) return null
       return { from, options, validFor: WORD_SO_FAR }
     }
@@ -455,11 +455,11 @@ const visibleNames = (state: EditorState, n: number) =>
 /** Every name that can be typed: the sheet's, its namespaces, mathjs's functions and constants, and keywords. */
 function allNameOptions(visible: SheetSymbol[]): Completion[] {
   // A namespace's members are offered after its name and a dot, not here; it's offered itself.
-  const own = visible.filter((s) => !parseMemberName(s.name))
+  const own = visible.filter((s) => !memberOf(s.name))
   const names = new Set(own.map((s) => s.name))
   // (A series is offered as itself already, x, even when it holds more: x.slope.)
   for (const s of own) {
-    const series = parseNumberedName(s.name)?.base
+    const series = nameAs(s.name, NAME_KIND.row)?.of
     if (series) names.add(series)
   }
   const options = nameOptions(own)
@@ -533,10 +533,10 @@ export const reconfigureAcceptKeys = (keys: AcceptKeys) => suggestionKeys.reconf
  * series' listed member: x[57], run1.x[57], a.x[3].
  */
 function seriesMemberInfo(visible: Map<string, SheetSymbol>, name: string): HTMLElement | null {
-  const numbered = parseNumberedName(name)
+  const numbered = nameAs(name, NAME_KIND.row)
   if (!numbered) return null
   for (const s of visible.values()) {
-    if (s.kind !== SYMBOL_KIND.variable || !s.texOf || parseNumberedName(s.name)?.base !== numbered.base) continue
+    if (s.kind !== SYMBOL_KIND.variable || !s.texOf || nameAs(s.name, NAME_KIND.row)?.of !== numbered.of) continue
     const tex = s.texOf(name)
     if (tex) return infoNode(tex, `${where(s)}; value at the end of its scope`)
   }

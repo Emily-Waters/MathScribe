@@ -12,9 +12,10 @@
  * curve across the x axis beside the data: see `curvePoints`.
  */
 import {
+  NAME_KIND, nameAs,
   baseMagnitude, type Definition, divide, EXACT, fixPrefix, type FormLine, IS_NAME, isDimensionless, isQuantity, LineForm, type LineResult,
-  magnitude, magnitudeOf, memberName, memberPath, isWithin, type ModuleHost, parseMemberName, quantity, type Quantity, sameDimension, unitParts,
-  parseSliceName, RESERVED_NAMESPACES, ROUND_BRACKETS, whereOf, seriesDefinitions, SIGIL, SUBSCRIPT, symbolTex, TEX_ROW_BREAK,
+  magnitude, magnitudeOf, memberName, memberPath, isWithin, type ModuleHost, memberOf, quantity, type Quantity, sameDimension, unitParts,
+  RESERVED_NAMESPACES, ROUND_BRACKETS, seriesDefinitions, SIGIL, SUBSCRIPT, symbolTex, TEX_ROW_BREAK,
   SEPARATOR, TOKEN_KIND, closingIndex, isToken, isTokenOf, piecesOf, textOf, type Part, type SyntaxNode,
   LineFormMember, type MadeByCall, type MadeMember,
 } from '../../lib/plugin.ts'
@@ -176,7 +177,7 @@ const PLOT_CALLEE = `${SIGIL}${SERIES_CALL.plot}`
 
 /** A namespace's series as one plain name, to keep two of the same name apart: run1.x → run1_x. */
 const flatName = (name: string) => {
-  const member = parseMemberName(name)
+  const member = memberOf(name)
   return member ? [member.namespace, ...member.path].join(SUBSCRIPT) : name
 }
 
@@ -416,8 +417,8 @@ export class PlotForm extends LineForm {
       // (A series in two datasets, the same x for both, is held once.)
       const once = named.filter((n, i) => named.findIndex((m) => m.c.name === n.c.name) === i)
       // (A slice's or condition's rows, x[2:4] or x[t > 0.2 s], are named for their series: p.x.)
-      const plain = once.map(({ c }) => parseSliceName(c.name!)?.of ?? whereOf(c.name!) ?? c.name!)
-      const shorts = plain.map((name) => parseMemberName(name)?.path.join(SUBSCRIPT) ?? name)
+      const plain = once.map(({ c }) => nameAs(c.name!, NAME_KIND.slice)?.of ?? nameAs(c.name!, NAME_KIND.where)?.of ?? c.name!)
+      const shorts = plain.map((name) => memberOf(name)?.path.join(SUBSCRIPT) ?? name)
       once.forEach(({ c, drawn }, i) => {
         // Two with the same name (run1.x, run2.x) keep their namespaces apart: p.run1_x, p.run2_x.
         const clash = shorts.filter((s) => s === shorts[i]).length > 1
@@ -433,7 +434,7 @@ export class PlotForm extends LineForm {
     const fits: string[] = []
     if (settings.fit === PLOT_FIT.linear) {
       // What each series' fit is named by: its own name (x in run1.x), or the whole of it if two share one (run1_x).
-      const owns = data.map((s, i) => (s.name ? parseMemberName(s.name)?.path.join(SUBSCRIPT) ?? s.name : `${UNNAMED_SERIES}${i + 1}`))
+      const owns = data.map((s, i) => (s.name ? memberOf(s.name)?.path.join(SUBSCRIPT) ?? s.name : `${UNNAMED_SERIES}${i + 1}`))
       for (const [i, s] of data.entries()) {
         const fit = linearFit(s.points)
         if (!fit) {

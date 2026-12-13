@@ -1,7 +1,7 @@
 /** Scopes: the variables visible on a line, as the engine and mathjs see them. */
 import { EXACT } from '../../maths/sigfigs.ts'
 import { Variable, type VariableFields } from '../../sheet/values.ts'
-import { JOIN, mayBeSlice, parseMemberName, parseNumberedName, parseSliceName, seriesMemberName, sliceOf } from '../../sheet/names.ts'
+import { NAME_KIND, nameAs, JOIN, isSliceName, memberOf, seriesMemberName, sliceOf } from '../../sheet/names.ts'
 
 // ---------------------------------------------------------------------------
 // Evaluation
@@ -80,7 +80,7 @@ export class Scope<T = unknown> extends Map<string, T> {
   private shadows(key: string): boolean {
     if (!this.shadowed.size) return false
     if (this.shadowed.has(key)) return true
-    const base = parseNumberedName(key)?.base
+    const base = nameAs(key, NAME_KIND.row)?.of
     return base !== undefined && this.shadowed.has(base)
   }
 
@@ -109,17 +109,17 @@ export class Scope<T = unknown> extends Map<string, T> {
   delete(key: string): boolean {
     const had = super.delete(key)
     if (had && this.series) {
-      const numbered = parseNumberedName(key)
-      if (numbered) this.series.get(numbered.base)?.delete(key)
+      const numbered = nameAs(key, NAME_KIND.row)
+      if (numbered) this.series.get(numbered.of)?.delete(key)
     }
     return had
   }
 
   private indexName(name: string): void {
-    const numbered = parseNumberedName(name)
+    const numbered = nameAs(name, NAME_KIND.row)
     if (!numbered) return
-    let members = this.series!.get(numbered.base)
-    if (!members) this.series!.set(numbered.base, members = new Set())
+    let members = this.series!.get(numbered.of)
+    if (!members) this.series!.set(numbered.of, members = new Set())
     members.add(name)
   }
 }
@@ -175,7 +175,7 @@ export class Views {
 
   /** The scope a final lookup's member is looked for in (see set), if it's one: what it resolves to is that scope's, as it is. */
   callerOf(key: string): Scope<unknown> | undefined {
-    const base = parseNumberedName(key)?.base
+    const base = nameAs(key, NAME_KIND.row)?.of
     if (base === undefined) return undefined
     for (let i = this.levels.length - 1; i >= 0; i--) if (this.levels[i].has(base)) return this.finals[i].get(base)
     return undefined
@@ -208,7 +208,7 @@ export class Views {
   /** Forget the series under namespace `ns` set at this level (a named plot being redone). */
   clear(ns: string): void {
     const level = this.levels.at(-1)!
-    for (const base of [...level.keys()]) if (parseMemberName(base)?.namespace === ns) level.delete(base)
+    for (const base of [...level.keys()]) if (memberOf(base)?.namespace === ns) level.delete(base)
   }
 
   /** The variables series `base` picks, if it's a lookup's (a named plot's, a condition's, a slice's). */
@@ -217,7 +217,7 @@ export class Views {
       const names = this.levels[i].get(base)
       if (names) return names
     }
-    const slice = mayBeSlice(base) ? parseSliceName(base) : null
+    const slice = isSliceName(base) ? nameAs(base, NAME_KIND.slice) : null
     if (!slice) return undefined
     const of = [...this.rowsOf(slice.of)].sort((a, b) => a[0] - b[0])
     return sliceOf(of, slice.spec)
@@ -225,9 +225,9 @@ export class Views {
 
   /** The variable a lookup's member is: a__x_3 → x_7 (undefined if it isn't one). */
   resolve(key: string): string | undefined {
-    if (!key.includes(JOIN) || (this.levels.every((l) => !l.size) && !mayBeSlice(key))) return undefined
-    const m = parseNumberedName(key)
-    return m ? this.get(m.base)?.[m.n - 1] : undefined
+    if (!key.includes(JOIN) || (this.levels.every((l) => !l.size) && !isSliceName(key))) return undefined
+    const m = nameAs(key, NAME_KIND.row)
+    return m ? this.get(m.of)?.[m.n - 1] : undefined
   }
 }
 

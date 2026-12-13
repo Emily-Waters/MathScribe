@@ -69,7 +69,7 @@ export const NAME_KIND = words({
 export type NameKind = WordOf<typeof NAME_KIND>
 
 /** What a made name is, as what made it said. */
-type MadeName =
+export type MadeName =
   /** F's uncertainty, `delta F`: the word it was asked with, and whose. */
   | { readonly kind: typeof NAME_KIND.uncertainty; readonly letter: UncertaintyWord; readonly of: string }
   /** A constant at a precision, `@c:5`: which. */
@@ -103,8 +103,11 @@ const made = (name: string, what: MadeName): string => {
   return name
 }
 
-/** What a made name is, if it's one of `kind`. */
-const madeAs = <K extends NameKind>(name: string, kind: K): Extract<MadeName, { kind: K }> | undefined => {
+/** What a made name is (undefined if it isn't one: a name the sheet gave, or one only looking like a made one). */
+export const nameMade = (name: string): MadeName | undefined => MADE.get(name)
+
+/** What a made name is, if it's one of `kind`: nameAs(t__3, NAME_KIND.row) → t, 3. */
+export const nameAs = <K extends NameKind>(name: string, kind: K): Extract<MadeName, { kind: K }> | undefined => {
   const what = MADE.get(name)
   return what?.kind === kind ? (what as Extract<MadeName, { kind: K }>) : undefined
 }
@@ -163,7 +166,7 @@ export const RETURNED_NAME = `${HIDDEN_PREFIX.returned}${JOIN}value`
 /** A namespace's member: `a.x_1` → a__x_1. */
 export const memberName = (namespace: string, member: string) => {
   // (A member's member, r.H2O.m: its path from the outermost namespace, r, H2O__m.)
-  const outer = madeAs(namespace, NAME_KIND.member)
+  const outer = nameAs(namespace, NAME_KIND.member)
   const path = outer ? { namespace: outer.namespace, path: [...outer.path, member] } : { namespace, path: [member] }
   return made(`${namespace}${JOIN}${member}`, { kind: NAME_KIND.member, of: namespace, last: member, ...path })
 }
@@ -177,7 +180,7 @@ export const memberPath = (namespace: string, path: readonly string[]) => path.r
  */
 export function pathWithin(name: string, ns: string): string[] | undefined {
   const path: string[] = []
-  for (let what = madeAs(name, NAME_KIND.member); what; what = madeAs(what.of, NAME_KIND.member)) {
+  for (let what = nameAs(name, NAME_KIND.member); what; what = nameAs(what.of, NAME_KIND.member)) {
     path.unshift(what.last)
     if (what.of === ns) return path
   }
@@ -218,9 +221,6 @@ export const whereName = (base: string, id: number) => made(`${base}${JOIN}${WHE
 /** What marks the rows where a condition holds, in their inside name: x__where3. */
 const WHERE = 'where'
 
-/** The series a name of the rows where a condition holds is of: x__where3 → x (undefined if it isn't one). */
-export const whereOf = (name: string): string | undefined => madeAs(name, NAME_KIND.where)?.of
-
 /**
  * Names made for something written in a way a name can't hold (a condition,
  * `x[t > 0.2 s]`), with how each is written and typeset; declared as they're
@@ -258,14 +258,8 @@ export const sliceName = (base: string, spec: SliceSpec) =>
   made(`${base}${JOIN}${SLICE.word}${([[SLICE.from, spec.from], [SLICE.to, spec.to], [SLICE.step, spec.step]] as const)
     .map(([mark, n]) => (n === undefined ? '' : `${SLICE.between}${mark}${sliceBound(n)}`)).join('')}`, { kind: NAME_KIND.slice, of: base, spec })
 
-/** A slice's series and what it takes: t__slice_f2_t10 → t, { from: 2, to: 10 } (null if it isn't one). */
-export function parseSliceName(name: string): { of: string; spec: SliceSpec } | null {
-  const slice = madeAs(name, NAME_KIND.slice)
-  return slice ? { of: slice.of, spec: slice.spec } : null
-}
-
 /** Whether a name is a slice's, or one of its members' or statistics'. */
-export const mayBeSlice = (name: string): boolean => {
+export const isSliceName = (name: string): boolean => {
   const what = MADE.get(name)
   return what?.kind === NAME_KIND.slice || ((what?.kind === NAME_KIND.row || what?.kind === NAME_KIND.member) && MADE.get(what.of)?.kind === NAME_KIND.slice)
 }
@@ -299,37 +293,19 @@ export function sliceOf<T>(members: readonly (readonly [number, T])[], spec: Sli
 
 const UNPACKED_START = `${HIDDEN_PREFIX.unpacked}${JOIN}`
 
-/** A series' member's series and number: t__1 → t, 1; run1__x__12 → run1__x, 12 (null if it isn't one). */
-export function parseNumberedName(name: string): { base: string; n: number } | null {
-  const row = madeAs(name, NAME_KIND.row)
-  return row ? { base: row.of, n: row.n } : null
-}
-
-/** Whose uncertainty a hidden name holds, and the word it was asked for with (null if it isn't one). */
-export function parseUncertaintyName(name: string): { letter: UncertaintyWord; of: string } | null {
-  const unc = madeAs(name, NAME_KIND.uncertainty)
-  return unc ? { letter: unc.letter, of: unc.of } : null
-}
-
-export const isUncertaintyName = (name: string) => parseUncertaintyName(name) !== null
-
-/** The constant a hidden name holds (null if it isn't one). */
-export const parseConstantRefName = (name: string): string | null => madeAs(name, NAME_KIND.constant)?.of ?? null
-
-/** The name a held value is shown as (null if it isn't one): held__x → x. */
-export const parseHeldName = (name: string): string | null => madeAs(name, NAME_KIND.held)?.of ?? null
+export const isUncertaintyName = (name: string) => nameAs(name, NAME_KIND.uncertainty) !== undefined
 
 export const isUnpackedName = (name: string) => name.startsWith(UNPACKED_START)
 
-/** A series' statistic's series and suffix: t__avg → t, avg (null if it isn't one: a member named as a statistic is one). */
-export function parseSeriesStatName(name: string): { base: string; suffix: SeriesSuffix } | null {
-  const member = madeAs(name, NAME_KIND.member)
-  return member && Object.hasOwn(SERIES_SUFFIXES, member.last) ? { base: member.of, suffix: member.last as SeriesSuffix } : null
+/** A series' statistic, what it's of and which: t__avg → t, avg (a member named as a statistic is one; undefined if it isn't one). */
+export function statisticOf(name: string): { of: string; suffix: SeriesSuffix } | undefined {
+  const member = nameAs(name, NAME_KIND.member)
+  return member && Object.hasOwn(SERIES_SUFFIXES, member.last) ? { of: member.of, suffix: member.last as SeriesSuffix } : undefined
 }
 
 /** Hidden variables: made for the sheet's own use, not listed as its variables. */
 export const isHiddenName = (name: string) =>
-  isUncertaintyName(name) || parseConstantRefName(name) !== null || parseHeldName(name) !== null || isUnpackedName(name)
+  isUncertaintyName(name) || nameAs(name, NAME_KIND.constant) !== undefined || nameAs(name, NAME_KIND.held) !== undefined || isUnpackedName(name)
   || name === INLINE_VALUE_NAME || isArgumentUncertaintyName(name) || name.startsWith(`${HIDDEN_PREFIX.called}${JOIN}`)
 
 /** Whether a name is an argument's uncertainty, as a call is given it (argument__3). */
@@ -340,14 +316,14 @@ export function isArgumentUncertaintyName(name: string): boolean {
 /**
  * A namespace's member's namespace and each member picked from it in turn, from
  * the outermost: a__x_1 → a, [x_1]; r__H2O__m → r, [H2O, m]; a member of a
- * namespace's series, a__x__3 → a, [x, 3] (null if it isn't one).
+ * namespace's series, a__x__3 → a, [x, 3] (undefined if it isn't one).
  */
-export function parseMemberName(name: string): { namespace: string; path: readonly string[] } | null {
-  const member = madeAs(name, NAME_KIND.member)
+export function memberOf(name: string): { namespace: string; path: readonly string[] } | undefined {
+  const member = nameAs(name, NAME_KIND.member)
   if (member) return { namespace: member.namespace, path: member.path }
-  const row = madeAs(name, NAME_KIND.row)
-  const of = row && madeAs(row.of, NAME_KIND.member)
-  return of ? { namespace: of.namespace, path: [...of.path, String(row.n)] } : null
+  const row = nameAs(name, NAME_KIND.row)
+  const of = row && nameAs(row.of, NAME_KIND.member)
+  return of ? { namespace: of.namespace, path: [...of.path, String(row.n)] } : undefined
 }
 
 // (Members as typed, `a.x_1`, are read into their inside names from the line's tokens: engine/core/memberAccess.ts.)
@@ -356,16 +332,16 @@ export function parseMemberName(name: string): { namespace: string; path: readon
 export function typedName(name: string): string {
   const said = described.get(name)
   if (said) return said.typed
-  const slice = parseSliceName(name)
+  const slice = nameAs(name, NAME_KIND.slice)
   if (slice) return `${typedName(slice.of)}${MEMBER_INDEX.open}${typedSlice(slice.spec)}${MEMBER_INDEX.close}`
-  const numbered = parseNumberedName(name)
-  if (numbered) return `${typedName(numbered.base)}${MEMBER_INDEX.open}${numbered.n}${MEMBER_INDEX.close}`
+  const numbered = nameAs(name, NAME_KIND.row)
+  if (numbered) return `${typedName(numbered.of)}${MEMBER_INDEX.open}${numbered.n}${MEMBER_INDEX.close}`
   // (A slice's statistic, t[2:4].avg.)
-  const stat = mayBeSlice(name) ? parseSeriesStatName(name) : null
-  if (stat && parseSliceName(stat.base)) return `${typedName(stat.base)}${MEMBER_DOT}${stat.suffix}`
-  const builtin = madeAs(name, NAME_KIND.builtin)
+  const stat = isSliceName(name) ? statisticOf(name) : null
+  if (stat && nameAs(stat.of, NAME_KIND.slice)) return `${typedName(stat.of)}${MEMBER_DOT}${stat.suffix}`
+  const builtin = nameAs(name, NAME_KIND.builtin)
   if (builtin) return `${SIGIL}${builtin.of}`
-  const m = parseMemberName(name)
+  const m = memberOf(name)
   // (A member's member, H2SO4__H__n, as typed: H2SO4.H.n.)
   return m ? [m.namespace, ...m.path].join(MEMBER_DOT) : name
 }

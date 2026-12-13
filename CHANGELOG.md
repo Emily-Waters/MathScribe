@@ -241,6 +241,17 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7c-iv-iii. The parse…Name functions gone** (2026-12-13, from
+      `TOKENS.md`, step 7c-iv): "their callers ask the record (`symbolTex` by
+      what a name is, in one switch)". Resolved: `parseNumberedName`,
+      `parseSliceName`, `parseUncertaintyName`, `parseConstantRefName`,
+      `parseHeldName` and `whereOf` gone, their callers asking the record
+      (`nameAs(name, NAME_KIND.…)`, `nameMade`); `parseSeriesStatName` and
+      `parseMemberName` became `statisticOf` and `memberOf` (worked out from
+      a member's record), `mayBeSlice` `isSliceName`; `symbolTex` switches on
+      what a made name is, a described one first. Whole outputs compared
+      before and after: unchanged.
+
 - [x] **7c-iv-ii. A member's path as its parts** (2026-12-13, from
       `TOKENS.md`, step 7c-iv): "What's still done to an inside name's text:
       a member's path split at `__` …". Resolved: a member's record keeps

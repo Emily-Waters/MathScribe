@@ -613,9 +613,13 @@ each as it says.
             builtinCalls.ts), its own vocabulary of paths joined; and a plain
             name's row subscript (`T_i`, calculator.ts, workingTex.ts), which
             only checks a `_` isn't half of `__`.
-          - 7c-iv-iii. The `parse…Name` functions go: their callers ask the
-            record (`symbolTex` by what a name is, in one switch), and the
-            module hooks given a joined path (`memberTex`) are given its parts.
+          - 7c-iv-iii. Done (see `CHANGELOG.md`): the `parse…Name`
+            functions are gone; what a name is, is asked of its record
+            (`nameMade`, `nameAs(name, NAME_KIND.row)`), with what's worked
+            out from it named for what it is (`statisticOf`, `memberOf`,
+            `pathWithin`, `isWithin`, `isSliceName`), and `symbolTex`
+            typesets a made name in one switch on its kind. 7c closes with
+            the species count below.
         Sig figs then ask a part's kind: a quantity of a
         species, `2 mol {H2O}`, says it's an exact count (chemistry's
         extension of the quantity, where `EngineModule.isExactCount` is asked

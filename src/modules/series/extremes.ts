@@ -12,8 +12,9 @@
  * names (EngineModule.namedWorking).
  */
 import {
+  NAME_KIND, nameAs,
   IS_NAME, LINE_STAGE, callNode, rewriteParts, token, type LineInProgress, type LineResult, LineStep, type ModuleHost, NODE_KIND, isToken, type Part, type SyntaxNode,
-  ROUND_BRACKETS, TOKEN_KIND, isCall, isQuantity, isSymbol, isTuple, larger, parseNumberedName, smaller, symbol,
+  ROUND_BRACKETS, TOKEN_KIND, isCall, isQuantity, isSymbol, isTuple, larger, smaller, symbol,
   symbolTex, typedName, type CallExpr, type Expr, type SymbolExpr, type Value,
 } from '../../lib/plugin.ts'
 import { PICKED_FUNCTION, SERIES_EXTREME, type SeriesExtreme } from './syntax.ts'
@@ -36,8 +37,8 @@ function picked(node: Expr): { extreme: SeriesExtreme; member: SymbolExpr } | un
 /** `max(t)` as LaTeX, as the call was typed (with the series' name, of the member it picked). */
 export function pickedTex(node: CallExpr): string | undefined {
   const call = picked(node)
-  const series = call && parseNumberedName(call.member.name)
-  return series ? ` \\${call.extreme}\\left(${symbolTex(series.base)}\\right)` : undefined
+  const series = call && nameAs(call.member.name, NAME_KIND.row)
+  return series ? ` \\${call.extreme}\\left(${symbolTex(series.of)}\\right)` : undefined
 }
 
 /**

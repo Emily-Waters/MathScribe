@@ -9,7 +9,8 @@
  */
 import { EXACT } from '../../maths/sigfigs.ts'
 import {
-  INV_FUNCTION, JOIN, TUPLE_FUNCTION, parseNumberedName, parseSeriesStatName, seriesMemberName, seriesStatName,
+  NAME_KIND, nameAs,
+  INV_FUNCTION, JOIN, TUPLE_FUNCTION, statisticOf, seriesMemberName, seriesStatName,
 } from '../../sheet/names.ts'
 import { SIGN, SUBSCRIPT, inClass, regex, src } from '../../syntax.ts'
 import {
@@ -98,11 +99,11 @@ export class WorkingTex {
   private seriesRenamed(name: string): string | undefined {
     const whole = this.seriesAliases.get(name)
     if (whole) return whole
-    const member = parseNumberedName(name)
-    const memberOf = member && this.seriesAliases.get(member.base)
+    const member = nameAs(name, NAME_KIND.row)
+    const memberOf = member && this.seriesAliases.get(member.of)
     if (memberOf) return seriesMemberName(memberOf, member.n)
-    const stat = parseSeriesStatName(name)
-    const statOf = stat && this.seriesAliases.get(stat.base)
+    const stat = statisticOf(name)
+    const statOf = stat && this.seriesAliases.get(stat.of)
     if (statOf) return seriesStatName(statOf, stat.suffix)
     // A subscript on it, x_i: on the series, t_i (a parameter's name can't be another name's start: it's one letter's or word's).
     const at = name.indexOf(SUBSCRIPT)

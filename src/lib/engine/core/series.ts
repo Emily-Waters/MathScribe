@@ -1,7 +1,7 @@
 /** Series statistics (`t.avg`, `t.std`, …), as their names are read. */
 import type { AggregateKind } from '../../sheet/values.ts'
 import { SERIES_SUFFIXES } from '../../syntax.ts'
-import { parseSeriesStatName } from '../../sheet/names.ts'
+import { statisticOf } from '../../sheet/names.ts'
 
 // ---------------------------------------------------------------------------
 // Series aggregates
@@ -16,6 +16,6 @@ import { parseSeriesStatName } from '../../sheet/names.ts'
 
 /** What a name asks of a series: `t.avg` (t__avg) → t's mean (null if it asks nothing of one). */
 export function parseAggregateName(name: string): { base: string; kind: AggregateKind } | null {
-  const stat = parseSeriesStatName(name)
-  return stat ? { base: stat.base, kind: SERIES_SUFFIXES[stat.suffix] } : null
+  const stat = statisticOf(name)
+  return stat ? { base: stat.of, kind: SERIES_SUFFIXES[stat.suffix] } : null
 }

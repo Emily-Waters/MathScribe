@@ -7,7 +7,7 @@ import {
 import {
   ENDS_IN_BARE_SUBSCRIPT, SUBSCRIPT_TAIL, endingSubscript, TEX_GROUP, TEX_LIST, TEX_SUPERSCRIPT, TEX_THIN_SPACE, TEX_TIE,
 } from '../../latex/syntax.ts'
-import { parseConstantRefName, parseMemberName, parseNumberedName, parseSeriesStatName, parseSliceName, typedSlice, describedName, parseHeldName, parseUncertaintyName } from '../../sheet/names.ts'
+import { NAME_KIND, nameMade, statisticOf, typedSlice, describedName } from '../../sheet/names.ts'
 import {
   FN, UNIT_LOOKS, isCall, isConstant, quantity, unitParts, type CallExpr, type ConstantExpr, type Expr,
 } from '../../maths/library/index.ts'
@@ -91,33 +91,33 @@ export function symbolTex(name: string, shown?: ShownName): string {
   if (name === 'Infinity') return '\\infty'
   /** The name another is made from, as it's shown: its display name, if it has one. */
   const from = (of: string) => shown?.(of) ?? symbolTex(of, shown)
-  const unc = parseUncertaintyName(name)
-  if (unc) return `\\${unc.letter} ${from(unc.of)}`
-  const constant = parseConstantRefName(name)
-  if (constant) return builtinConstant(constant)?.tex ?? symbolTex(constant)
-  // A value a module holds for itself, shown as the name it stands for (@solve's answer, held__x → x).
-  const held = parseHeldName(name)
-  if (held) return from(held)
   // A name made for something written another way (the rows where a condition holds), as it said it's typeset.
   const said = describedName(name)
   if (said) return said.tex
-  // A slice of a series, t[2:4] → t_{2:4}, after any subscript the series has (a.x[2:] → x_{a,2:}).
-  const slice = parseSliceName(name)
-  if (slice) return withSubscriptTex(from(slice.of), typedSlice(slice.spec))
-  // A series' member, t[3] → t₃: its number after any subscript the series has (a.x[3] → x_{a,3}, v_0[2] → v_{0,2}).
-  const numbered = parseNumberedName(name)
-  if (numbered) return withSubscriptTex(from(numbered.base), numbered.n)
-  // Statistics of a series: a.avg → ā, a.std → σ_a, a.sem → σ_ā, a.count → n_a, a.sum → Σa
-  const stat = parseSeriesStatName(name)
-  if (stat) {
-    const named = shown?.(stat.base)
-    return statisticTex(stat.suffix, named ?? symbolTex(stat.base, shown), named !== undefined)
-  }
-  // A namespace's member, a.x_1: the namespace goes first in the subscript, x_{a,1}.
-  const member = parseMemberName(name)
-  if (member) {
-    // (A namespace in a module's notation is drawn as it: a substance's, H2SO4.m, as m with H₂SO₄ below.)
-    return memberTex(moduleNameSubscriptTex(member.namespace, true) ?? namePart(member.namespace), member.path)
+  // A name made for something, by what it is (names.ts).
+  const made = nameMade(name)
+  switch (made?.kind) {
+    // An uncertainty, `delta a` → δa.
+    case NAME_KIND.uncertainty: return `\\${made.letter} ${from(made.of)}`
+    // A constant at a precision, as the constant.
+    case NAME_KIND.constant: return builtinConstant(made.of)?.tex ?? symbolTex(made.of)
+    // A value a module holds for itself, shown as the name it stands for (@solve's answer, held__x → x).
+    case NAME_KIND.held: return from(made.of)
+    // A slice of a series, t[2:4] → t_{2:4}, after any subscript the series has (a.x[2:] → x_{a,2:}).
+    case NAME_KIND.slice: return withSubscriptTex(from(made.of), typedSlice(made.spec))
+    // A series' member, t[3] → t₃: its number after any subscript the series has (a.x[3] → x_{a,3}, v_0[2] → v_{0,2}).
+    case NAME_KIND.row: return withSubscriptTex(from(made.of), made.n)
+    case NAME_KIND.member: {
+      // Statistics of a series: a.avg → ā, a.std → σ_a, a.sem → σ_ā, a.count → n_a, a.sum → Σa
+      const stat = statisticOf(name)
+      if (stat) {
+        const named = shown?.(stat.of)
+        return statisticTex(stat.suffix, named ?? symbolTex(stat.of, shown), named !== undefined)
+      }
+      // A namespace's member, a.x_1: the namespace goes first in the subscript, x_{a,1}.
+      // (A namespace in a module's notation is drawn as it: a substance's, H2SO4.m, as m with H₂SO₄ below.)
+      return memberTex(moduleNameSubscriptTex(made.namespace, true) ?? namePart(made.namespace), made.path)
+    }
   }
   const trailingDigits = TRAILING_DIGITS.exec(name)
   if (trailingDigits) return `${namePart(trailingDigits[1])}_{${trailingDigits[2]}}`

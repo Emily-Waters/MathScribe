@@ -17,7 +17,7 @@ import { NAME, SIGIL, regex, src } from '../lib/syntax.ts'
 
 /** An `@` at the start of a new name, which a built-in's rename keeps one of. */
 const LEADING_SIGIL = regex(src`^${SIGIL}`)
-import { parseNumberedName, parseSeriesStatName } from '../lib/sheet/names.ts'
+import { NAME_KIND, nameAs, statisticOf } from '../lib/sheet/names.ts'
 
 /** A new name for F2's rename: one whole name, as the sheet's (Greek letters too). */
 const WHOLE_NAME = regex(src`^${NAME}$`)
@@ -241,8 +241,8 @@ export function renameChanges(state: EditorState, pos: number, replacement: stri
   // A series' members and statistics are its name and more, `t[1]`, `t.avg`: renamed with it.
   const symbol = target.symbol
   const isSeries = symbol?.kind === SYMBOL_KIND.variable && state.field(symbolsField)
-    .some((s) => s.line === symbol.line && parseNumberedName(s.name)?.base === symbol.name)
-  const seriesBase = (name: string) => parseNumberedName(name)?.base ?? parseSeriesStatName(name)?.base
+    .some((s) => s.line === symbol.line && nameAs(s.name, NAME_KIND.row)?.of === symbol.name)
+  const seriesBase = (name: string) => nameAs(name, NAME_KIND.row)?.of ?? statisticOf(name)?.of
   const ranges: { from: number; to: number }[] = []
   for (let lineNumber = 1; lineNumber <= state.doc.lines; lineNumber++) {
     for (const token of nameTokens(state, lineNumber)) {

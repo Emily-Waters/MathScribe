@@ -4,7 +4,7 @@ import { last, lines, sheet, value } from '../../test/helpers.ts'
 import { symbolTex } from '../engine/index.ts'
 import { SYMBOL_KIND, collectSymbols } from './sheetIndex.ts'
 import type { ImportBlock } from './blocks.ts'
-import { memberName, memberPath, parseMemberName, parseNumberedName, readableMembers, seriesMemberName, uncertaintyName } from './names.ts'
+import { NAME_KIND, nameAs, memberName, memberPath, memberOf, readableMembers, seriesMemberName, uncertaintyName } from './names.ts'
 import { UNCERTAINTY_WORDS } from '../syntax.ts'
 import { expandDots } from '../engine/core/memberAccess.ts'
 
@@ -17,16 +17,16 @@ describe('dot access', () => {
     expect(expandDots('m = t.avg + a.x.avg')).toBe('m = t__avg + a__x__avg')
     expect(expandDots('@plot(a.t, a.x; title "Run 1. a.x")')).toBe('@plot(a__t, a__x; title "Run 1. a.x")')
     expect(expandDots('y = 1.5e3 * x')).toBe('y = 1.5e3 * x')
-    expect(parseMemberName(memberName('a', 'x_1'))).toEqual({ namespace: 'a', path: ['x_1'] })
-    expect(parseMemberName(seriesMemberName(memberName('a', 'x'), 1))).toEqual({ namespace: 'a', path: ['x', '1'] })
-    expect(parseMemberName(uncertaintyName(UNCERTAINTY_WORDS[0], 'x'))).toBeNull()
+    expect(memberOf(memberName('a', 'x_1'))).toEqual({ namespace: 'a', path: ['x_1'] })
+    expect(memberOf(seriesMemberName(memberName('a', 'x'), 1))).toEqual({ namespace: 'a', path: ['x', '1'] })
+    expect(memberOf(uncertaintyName(UNCERTAINTY_WORDS[0], 'x'))).toBeUndefined()
     seriesMemberName(memberName('a', 'x'), 9)
     expect(readableMembers('Undefined symbol a__x__9 and a__v_0')).toBe('Undefined symbol a.x[9] and a.v_0')
   })
 
   it('knows a name by what made it, never by how it reads: one only looking like a member isn’t one', () => {
-    expect(parseMemberName('b__y_1')).toBeNull()
-    expect(parseNumberedName('b__y__1')).toBeNull()
+    expect(memberOf('b__y_1')).toBeUndefined()
+    expect(nameAs('b__y__1', NAME_KIND.row)).toBeUndefined()
   })
 
   it('shows a member with its namespace first in the subscript', () => {

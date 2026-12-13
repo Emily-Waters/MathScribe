@@ -241,6 +241,18 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7a-iv. `delta` references by parts** (2026-12-12, from `TOKENS.md`,
+      step 7a): the engine's steps pass parts, not `line.text`.
+
+  Resolved: `delta F` (a delta node of one name) is written as a word, the
+  hidden name holding F's uncertainty, by a rewrite of the line's parts
+  (`deltaRefsWritten` in propagation.ts; `expandDeltaRefs` takes and gives
+  parts), in the expand step and in a function's body (`parameterDeltas`),
+  in place of writing text. Run side by side with the line read again from
+  its text first, over the whole suite, the visual sheets and edge lines
+  (`Delta`, unknown names, `delta (F)`, in labels, with `to percent`): the
+  same text. Outputs unchanged.
+
 - [x] **7a-iii. A built-in call written out as parts; constants and `to percent` by parts**
       (2026-12-12, from `TOKENS.md`, step 7a): the engine's steps pass
       parts, not `line.text`; the text rewrites go (constants' expansion,

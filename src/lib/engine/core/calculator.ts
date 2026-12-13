@@ -1277,7 +1277,9 @@ export class Calculator {
     const percent = withoutToPercent(line.parts)
     line.asPercent = percent !== undefined || declaration?.unit === PERCENT
     if (percent) line.replace(percent)
-    line.text = expandParenPm(this.uncertainty.expandDeltaRefs(line.text))
+    // (`delta F`, F's uncertainty, as the hidden name that holds it, by its parts.)
+    line.replace(this.uncertainty.expandDeltaRefs(line.parts))
+    line.text = expandParenPm(line.text)
     line.prepared = {
       literals: typedNumbers(line.text),
       declaredSf: declaration?.sf,

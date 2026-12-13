@@ -18,9 +18,10 @@ import { isSumOfInputs, powerTex, productPowers } from './uncertaintyForms.ts'
 import { unitTex, attachUnit, unitCallText } from './tex.ts'
 import { unwrap } from './nodes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
-import { lexLine } from '../../tree/shapes.ts'
-import { readExpression, readStatement } from '../../tree/expressions.ts'
-import { lexExpression } from '../../tree/lexer.ts'
+import { readExpression } from '../../tree/expressions.ts'
+import { lexExpression, token } from '../../tree/lexer.ts'
+import { rewriteParts } from '../../tree/rewrite.ts'
+import { textOf } from '../../tree/codec.ts'
 import { magnitudeOf } from './normalise.ts'
 import { isNumberWithUnit, signBeforeTex } from './products.ts'
 import type { ValuesInWorking } from './workingTex.ts'
@@ -35,15 +36,16 @@ function deltaRefOf(node: SyntaxNode): { letter: UncertaintyWord; name: string }
 }
 
 /**
- * Parts written as text, each `delta F` (a delta node of one name) as what
+ * Parts with each `delta F` (a delta node of one name) a word, the name
  * `named` gives for it, or as typed if it gives nothing; at any depth.
  */
-function writeDeltaRefs(parts: readonly Part[], named: (letter: UncertaintyWord, name: string) => string | undefined): string {
-  return parts.map((p) => {
-    if (isToken(p)) return p.text
-    const ref = p.kind === NODE_KIND.delta ? deltaRefOf(p) : undefined
-    return (ref && named(ref.letter, ref.name)) ?? writeDeltaRefs(p.parts, named)
-  }).join('')
+function deltaRefsWritten(parts: readonly Part[], named: (letter: UncertaintyWord, name: string) => string | undefined): readonly Part[] {
+  return rewriteParts(parts, (p) => {
+    if (isToken(p) || p.kind !== NODE_KIND.delta) return undefined
+    const ref = deltaRefOf(p)
+    const hidden = ref && named(ref.letter, ref.name)
+    return hidden === undefined ? undefined : [token(TOKEN_KIND.word, hidden)]
+  })
 }
 
 /** A parameter's uncertainty in a function's body (`delta A`), as the hidden name each call sets. */
@@ -63,14 +65,14 @@ export interface ParameterDelta {
 export function parameterDeltas(body: string, params: readonly string[]): { text: string; deltas: ParameterDelta[] } {
   const deltas: ParameterDelta[] = []
   // (Each `delta A` as the tree reads it, a delta node of one name.)
-  const text = writeDeltaRefs(readExpression(lexExpression(body)), (letter, name) => {
+  const written = deltaRefsWritten(readExpression(lexExpression(body)), (letter, name) => {
     const param = params.indexOf(name)
     if (param < 0) return undefined
     const hidden = uncertaintyName(letter, name)
     if (!deltas.some((d) => d.hidden === hidden)) deltas.push({ hidden, param })
     return hidden
   })
-  return { text, deltas }
+  return { text: written.map(textOf).join(''), deltas }
 }
 
 /** How far apart, relative to their size, two nudged results can be from rounding alone (a double carries about 16 digits). */
@@ -175,12 +177,13 @@ export class Propagation {
   }
 
   /**
-   * Replace `delta F` / `Delta F` with a hidden variable holding F's
-   * uncertainty. Not followed by a defined variable, they stay Greek letters.
+   * A line's parts with each `delta F` / `Delta F` a word, a hidden variable
+   * holding F's uncertainty. Not followed by a defined variable, they stay
+   * Greek letters.
    */
-  expandDeltaRefs(line: string): string {
+  expandDeltaRefs(line: readonly Part[]): readonly Part[] {
     // (Each `delta F` as the tree reads it, a delta node of one name.)
-    return writeDeltaRefs(readStatement(lexLine(line)), (letter, name) => {
+    return deltaRefsWritten(line, (letter, name) => {
       if (!this.host.has(name) || typeof this.host.value(name) === 'function') return undefined
       const value = this.host.value(name)
       const unc = this.totalOf(name) ?? multiply(value as Value, 0)

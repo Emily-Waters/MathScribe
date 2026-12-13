@@ -6,7 +6,7 @@
  * `@table { … }`, its lines each a row of cells.
  */
 import {
-  BODY_END, CONTENT, LEADING_SPACES, LINE_CONTEXT, type LexRule, MEMBER_INDEX, type ModuleGrammar, NAME_CHAR_RE, SIGIL, closesBracket, token,
+  BODY_END, CONTENT, LEADING_SPACES, LINE_CONTEXT, type LexRule, MEMBER_INDEX, NAME_CHAR_RE, SIGIL, closesBracket, token,
   TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, TokenKind, KindExtension, NodeKind, type ModulePart, NODE_KIND, type ParseRule, type SyntaxNode, isCallKind, isToken, isTokenOf, node, ownedKinds,
   textOf, type Part, withUnitsAfter,
 } from '../../lib/plugin.ts'
@@ -104,8 +104,15 @@ const SPREAD_RULE: LexRule = {
  * and a unit after a list's `]`, which its values share.
  */
 export const SERIES_PARTS: readonly ModulePart[] = [
-  new NodeKind({ kind: SERIES_NODE.tableOpener, describes: 'A typed table’s opener, with any settings in its brackets: @table(title "Runs") {' }),
-  new NodeKind({ kind: SERIES_NODE.tableRow, describes: 'A row of a typed table, its cells between |s: 1 | 12.3 g | pale blue' }),
+  new NodeKind({
+    kind: SERIES_NODE.tableOpener, describes: 'A typed table’s opener, with any settings in its brackets: @table(title "Runs") {',
+    line: {
+      contexts: [LINE_CONTEXT.sheet], content: CONTENT.opener,
+      matches: (_, split) => TYPED_TABLE_OPENER.test(split().body),
+      opens: { node: SERIES_NODE.table, context: TABLE_CONTEXT, ends: BODY_END.brace },
+    },
+  }),
+  new NodeKind({ kind: SERIES_NODE.tableRow, describes: 'A row of a typed table, its cells between |s: 1 | 12.3 g | pale blue', fills: { name: TABLE_CONTEXT, content: CONTENT.cells } }),
   new NodeKind({ kind: SERIES_NODE.table, describes: 'A typed table: its opener, its rows, and its }' }),
   // (A call's settings are words, read by their own language, not maths.)
   new TokenKind({
@@ -119,13 +126,3 @@ export const SERIES_PARTS: readonly ModulePart[] = [
   new KindExtension({ kind: NODE_KIND.constantLine, describes: 'a series constant tidied: what its values share, written once after its brackets', formatRules: SERIES_FORMAT_RULES }),
 ]
 
-export const SERIES_GRAMMAR: ModuleGrammar = {
-  contexts: [{ name: TABLE_CONTEXT, lineKind: SERIES_NODE.tableRow, content: CONTENT.cells }],
-  syntaxes: [
-    {
-      kind: SERIES_NODE.tableOpener, contexts: [LINE_CONTEXT.sheet], content: CONTENT.opener,
-      matches: (_, split) => TYPED_TABLE_OPENER.test(split().body),
-      opens: { node: SERIES_NODE.table, context: TABLE_CONTEXT, ends: BODY_END.brace },
-    },
-  ],
-}

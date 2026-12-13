@@ -3,7 +3,7 @@
  * make it (grammar.ts); a citation typesets itself from a sheet's references.
  */
 import { type ModulePart, NodeKind, TOKEN_CATEGORY, TokenKind, type Typeset } from '../../lib/plugin.ts'
-import { CITATION_RULE, REFERENCES_NODE, REFERENCES_TOKEN } from './grammar.ts'
+import { CITATION_RULE, REFERENCES_FILLED, REFERENCES_NODE, REFERENCES_OPENER_TOLD, REFERENCES_TOKEN } from './grammar.ts'
 import type { SheetReferences } from './reader.ts'
 import { CITATION, citedOf } from './syntax.ts'
 
@@ -28,8 +28,8 @@ class CitationToken extends TokenKind {
 
 /** The references module's kinds of node and token, a citation of `references` (a sheet's). */
 export const referencesParts = (references: SheetReferences): readonly ModulePart[] => [
-  new NodeKind({ kind: REFERENCES_NODE.opener, describes: 'An @references block’s opener, with its style in its brackets: @references(style mla) {' }),
-  new NodeKind({ kind: REFERENCES_NODE.entry, describes: 'A reference in an @references block: author "Smith, John", year 2020, title "Physics"' }),
+  new NodeKind({ kind: REFERENCES_NODE.opener, describes: 'An @references block’s opener, with its style in its brackets: @references(style mla) {', line: REFERENCES_OPENER_TOLD }),
+  new NodeKind({ kind: REFERENCES_NODE.entry, describes: 'A reference in an @references block: author "Smith, John", year 2020, title "Physics"', fills: REFERENCES_FILLED }),
   new NodeKind({ kind: REFERENCES_NODE.block, describes: 'An @references block: its opener, its references, and its }' }),
   new CitationToken(references),
 ]

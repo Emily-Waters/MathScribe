@@ -5,7 +5,7 @@
  * meets it, through EngineModule's hooks.
  */
 import {
-  type BuiltinConstant, type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isOp, isSymbol, isUnitCall, OP, type LineForm, type LineStep, type Member, type ModuleGrammar, type ModulePart,
+  type BuiltinConstant, type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isOp, isSymbol, isUnitCall, OP, type LineForm, type LineStep, type Member, type ModulePart,
   type ModuleHost, type NamespaceConstant, type NodeReader, type ReadsLines, unwrap,
 } from '../../lib/plugin.ts'
 
@@ -14,7 +14,7 @@ import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, isSpeciesU
 import { SPECIES_RATIO_UNIT, isOneMole, isSpeciesCount, speciesOfConstant, speciesProblem, withSpecies, withoutSpecies, withoutSpeciesUnits } from './species.ts'
 import { chemNamespace } from './namespace.ts'
 import { isElement } from './elements.ts'
-import { CHEM_GRAMMAR, CHEM_ID } from './grammar.ts'
+import { CHEM_ID } from './grammar.ts'
 import { CHEM_PARTS } from './kinds.ts'
 import { ReactionForm } from './reaction.ts'
 import { SpeciesAdoption } from './adopt.ts'
@@ -78,11 +78,6 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   /** Its kinds of token and node: a species and a formula, each with the rule that reads it; and a species after a quantity's unit. */
   override parts(): readonly ModulePart[] {
     return CHEM_PARTS
-  }
-
-  /** Its part of a sheet's tree: species blocks and lines, and reactions on lines of their own. */
-  override grammar(): ModuleGrammar {
-    return CHEM_GRAMMAR
   }
 
   override builtinMembers(): Member[] {

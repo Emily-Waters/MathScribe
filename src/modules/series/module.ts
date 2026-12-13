@@ -7,14 +7,14 @@
  * ModuleHost.
  */
 import {
-  EngineModule, LINE_STAGE, type Extension, type LineForm, type LineStep, LineFormMember, type Member, type ModuleBlockKind, type ModuleFigureKind, type ModuleGrammar, type ModulePart,
+  EngineModule, LINE_STAGE, type Extension, type LineForm, type LineStep, LineFormMember, type Member, type ModuleBlockKind, type ModuleFigureKind, type ModulePart,
   type NodeReader, type ReadsLines,
 } from '../../lib/plugin.ts'
 import { TypedTableReader } from './typedTable.ts'
 import { PLOT_FIGURE } from './plotFigure.ts'
 import { fitMemberTex, fitMessage } from './fitNames.ts'
 import { StrayBracketsStep } from './brackets.ts'
-import { SERIES_GRAMMAR, SERIES_PARTS, SERIES_ID } from './grammar.ts'
+import { SERIES_PARTS, SERIES_ID } from './grammar.ts'
 import { SHADING_PREAMBLE, TABLE_PREAMBLE, TableConstruct, usesShading, usesTables } from './tableBlock.ts'
 import { SERIES_BLOCK, SERIES_FIGURE, TABLE_CAPTION, type TableData } from './tableData.ts'
 import { TableView } from './tableView.tsx'
@@ -90,11 +90,6 @@ export class SeriesModule extends EngineModule implements ReadsLines {
   /** Its kinds of token and node: a call's settings after its `;`, as one token, and a typed table's; and its rules for `...` and a list's shared unit. */
   override parts(): readonly ModulePart[] {
     return SERIES_PARTS
-  }
-
-  /** Its part of a sheet's tree: a typed table, and its formatting rules. */
-  override grammar(): ModuleGrammar {
-    return SERIES_GRAMMAR
   }
 
   /** A ⚙ after a table or plot in the editor, whose panel edits its settings. */

@@ -5,7 +5,7 @@
  * (its kinds: kinds.ts).
  */
 import {
-  BODY_END, CONTENT, LINE_CONTEXT, SIGIL, ownedKinds, token, type ModuleGrammar, type TextRule,
+  BODY_END, CONTENT, LINE_CONTEXT, SIGIL, ownedKinds, token, type ContextFilled, type LineTold, type TextRule,
 } from '../../lib/plugin.ts'
 import { CITATION_AT, REFERENCES_OPENER } from './syntax.ts'
 
@@ -42,13 +42,12 @@ export const CITATION_RULE: TextRule = {
   },
 }
 
-export const REFERENCES_GRAMMAR: ModuleGrammar = {
-  contexts: [{ name: REFERENCES_CONTEXT, lineKind: REFERENCES_NODE.entry, content: CONTENT.whole }],
-  syntaxes: [
-    {
-      kind: REFERENCES_NODE.opener, contexts: [LINE_CONTEXT.sheet], content: CONTENT.opener,
-      matches: (_, split) => REFERENCES_OPENER.test(split().body),
-      opens: { node: REFERENCES_NODE.block, context: REFERENCES_CONTEXT, ends: BODY_END.brace },
-    },
-  ],
+/** `@references {`, opening the block of references. */
+export const REFERENCES_OPENER_TOLD: LineTold = {
+  contexts: [LINE_CONTEXT.sheet], content: CONTENT.opener,
+  matches: (_, split) => REFERENCES_OPENER.test(split().body),
+  opens: { node: REFERENCES_NODE.block, context: REFERENCES_CONTEXT, ends: BODY_END.brace },
 }
+
+/** The block's lines, each a reference, kept whole. */
+export const REFERENCES_FILLED: ContextFilled = { name: REFERENCES_CONTEXT, content: CONTENT.whole }

@@ -1,10 +1,11 @@
 /**
  * The chemistry module's part of a sheet's tree: the names of its kinds of node
- * and token and the rules that make them (the kinds themselves: kinds.ts), its
- * kinds of line, and the context of an `@chem.species { }` block's lines.
+ * and token, the rules that make them, and how its kinds of line are told (the
+ * kinds themselves: kinds.ts), and the context of an `@chem.species { }`
+ * block's lines.
  */
 import {
-  BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type ModuleGrammar, NODE_KIND, type ParseRule, type Part,
+  BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type LineTold, NODE_KIND, type ParseRule, type Part,
   isToken, isTokenOf, node, ownedKinds, regex, src, type TextRule, token, TOKEN_KIND,
 } from '../../lib/plugin.ts'
 import { BRACE_CLOSE, BRACE_OPEN, CHEM_NAMESPACE, FORMULA_AT, REACTION_LINE, SPECIES_BRACES, SPECIES_INSIDE, SPECIES_LINE, SPECIES_OPENER } from './syntax.ts'
@@ -84,19 +85,18 @@ export const FORMULA_RULE: TextRule = {
 /** The context of an `@chem.species { }` block's lines. */
 export const SPECIES_CONTEXT = 'speciesNames'
 
-export const CHEM_GRAMMAR: ModuleGrammar = {
-  contexts: [{ name: SPECIES_CONTEXT, lineKind: CHEM_NODE.speciesEntry, content: CONTENT.noted }],
-  syntaxes: [
-    { kind: CHEM_NODE.speciesLine, contexts: [LINE_CONTEXT.sheet], content: CONTENT.noted, matches: (_, split) => SPECIES_LINE.test(split().body) },
-    {
-      kind: CHEM_NODE.speciesOpener, contexts: [LINE_CONTEXT.sheet], content: CONTENT.opener,
-      matches: (_, split) => SPECIES_OPENER.test(split().body),
-      opens: { node: CHEM_NODE.species, context: SPECIES_CONTEXT, ends: BODY_END.brace },
-    },
-    // (What a reaction's line says is a formula.)
-    {
-      kind: CHEM_NODE.reaction, contexts: [LINE_CONTEXT.sheet], content: CONTENT.noted, bodyToken: CHEM_TOKEN.formula,
-      matches: (_, split) => REACTION_LINE.test(split().body),
-    },
-  ],
+/** One species named on a line of its own: `@chem.species dietzeite = {…}`. */
+export const SPECIES_LINE_TOLD: LineTold = { contexts: [LINE_CONTEXT.sheet], content: CONTENT.noted, matches: (_, split) => SPECIES_LINE.test(split().body) }
+
+/** `@chem.species {`, opening a block of species' names. */
+export const SPECIES_OPENER_TOLD: LineTold = {
+  contexts: [LINE_CONTEXT.sheet], content: CONTENT.opener,
+  matches: (_, split) => SPECIES_OPENER.test(split().body),
+  opens: { node: CHEM_NODE.species, context: SPECIES_CONTEXT, ends: BODY_END.brace },
+}
+
+/** A reaction on a line of its own: what it says is a formula. */
+export const REACTION_TOLD: LineTold = {
+  contexts: [LINE_CONTEXT.sheet], content: CONTENT.noted, bodyToken: CHEM_TOKEN.formula,
+  matches: (_, split) => REACTION_LINE.test(split().body),
 }

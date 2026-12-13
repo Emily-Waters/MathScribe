@@ -241,6 +241,24 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **6c-i. Kinds of line and contexts as parts** (2026-12-12, from
+      `TOKENS.md`, step 6c): the other kinds of part as classes: `LineKind`
+      (`syntaxes`, `contexts`).
+
+  Resolved: a kind of line is a module's `NodeKind` that says how it's told
+  among a context's lines and read (`line`, a `LineTold`: its contexts,
+  content, match, what it opens), or the context whose lines are each one when
+  nothing else is told (`fills`, a `ContextFilled`), rather than a class of its
+  own: it answers what a node does. `declareTreeParts` declares them with the
+  kind, its lines offered in the order the parts list them. `ModuleGrammar`
+  and `EngineModule.grammar()` go: chemistry's species lines, block and
+  reactions, the formula, references and typed table blocks, and the plugin
+  test's orbit line are declared on their kinds. The kinds of line each
+  context offers, in order, and the contexts are the same as before; the
+  listing's only change is chemistry's `speciesLine` offered after its
+  block's opener (their patterns can't both match a line). The JSON Schema
+  is unchanged.
+
 - [x] **6b-iii. Colouring and formatting by kind** (2026-12-12, from
       `TOKENS.md`, step 6b): answers by kind, each given `base`: then sig
       figs, colouring and formatting (`formatRules`). A module's exception to

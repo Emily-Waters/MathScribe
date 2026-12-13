@@ -547,12 +547,13 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         to give: step 6.)
 - [ ] `[medium]` **6. A module's parts as classes, answering by kind**
       (Declaring a module's parts), in parts (6a, `TokenKind` and `NodeKind`
-      classes and `EngineModule.parts()`, and 6b, answers by kind, in its
-      parts 6b-i to 6b-iii, are done: see `CHANGELOG.md`):
-      - 6c. The other kinds of part as classes: `LineKind` (`syntaxes`,
-        `contexts`), `BlockKind`, `FigureKind`, `Setting`, `Unit`,
-        `MathsFunction`, `Topic`; `Member`s, `LineForm`s and `LineStep`s listed
-        in `parts()` too. A `LineKind` is told by its leading tokens, made by
+      classes and `EngineModule.parts()`; 6b, answers by kind, in its parts
+      6b-i to 6b-iii; and 6c-i, kinds of line and contexts as node kinds',
+      are done: see `CHANGELOG.md`):
+      - 6c. The other kinds of part as classes: `BlockKind`, `FigureKind`,
+        `Setting`, `Unit`, `MathsFunction`, `Topic`; `Member`s, `LineForm`s
+        and `LineStep`s listed in `parts()` too. A kind of line is told by its
+        leading tokens, made by
         a first scan of only those (a heading's `#`s, a `>`, a block's `@`
         name and its `(…)`, a trailing `{`) and kept in its node, so the kind
         and its tokens come from one reading: the matchers' patterns on the

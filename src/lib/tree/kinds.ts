@@ -9,6 +9,7 @@
 import { declareLexRules, declareParseRules, type LexRule, type ParseRule } from './lexer.ts'
 import { declareTextRules, type TextRule } from './lines.ts'
 import { declareFormatRules, type FormatRule } from './format.ts'
+import { declareContexts, declareLineSyntaxes, type ContextInfo, type LineSyntax } from './grammar.ts'
 import {
   declareExtension, declareNodeKinds, declareTokenKinds, declareTokenRoles, declareValueKinds, isNodeKind, isTokenKind, ownerOf,
   type TokenCategory, type TokenRole,
@@ -41,10 +42,20 @@ export interface TokenKindDeclared extends KindDeclared {
   readonly role?: TokenRole
 }
 
+/** How a kind of line is told among a context's lines, and read (grammar.ts LineSyntax): `@chem.species {`, a reaction. */
+export type LineTold = Omit<LineSyntax, 'kind'>
+
+/** A context whose lines are each of a kind when nothing else is told (grammar.ts ContextInfo): an `@formula { }` block's, each a formula. */
+export type ContextFilled = Omit<ContextInfo, 'lineKind'>
+
 /** A kind of node, as declared. */
 export interface NodeKindDeclared extends KindDeclared {
   /** Whether it's a value, which a unit after makes a quantity, as a number is: vectors' `<3.0, 4.0> N`. */
   readonly value?: boolean
+  /** If it's a kind of line: how it's told among the lines of the contexts it can be in, and read. */
+  readonly line?: LineTold
+  /** If it's a kind of line: the context whose lines are each one, when nothing else is told (a block's entries). */
+  readonly fills?: ContextFilled
 }
 
 /** What a kind holds, whichever sort it is. */
@@ -80,13 +91,21 @@ export class TokenKind extends KindPart {
   }
 }
 
-/** A module's kind of node: `vectors.vector`, made by its lexer rule from `<3.0, 4.0>`. */
+/**
+ * A module's kind of node: `vectors.vector`, made by its lexer rule from
+ * `<3.0, 4.0>`; or a kind of line, told by how it's written (`@chem.species {`)
+ * or by the context it's in (a species' name in that block).
+ */
 export class NodeKind extends KindPart {
   readonly value: boolean
+  readonly line?: LineTold
+  readonly fills?: ContextFilled
 
   constructor(declared: NodeKindDeclared) {
     super(declared)
     this.value = declared.value ?? false
+    this.line = declared.line
+    this.fills = declared.fills
   }
 }
 
@@ -121,7 +140,9 @@ const isSameSort = (part: TokenKind | NodeKind, kind: string) => (part instanceo
 
 /**
  * Declare a module's parts about the tree, in order: each kind with what it is
- * (its base, its role, whether it's a value), then its rules, tried in the
+ * (its base, its role, whether it's a value; a kind of line, how it's told and
+ * the context it fills, its lines offered in the order the parts list them),
+ * then its rules, tried in the
  * order the parts list them; an extension's rules, for a kind declared already
  * by another owner.
  */
@@ -139,6 +160,11 @@ export function declareTreeParts(owner: string, parts: readonly TreePart[]): voi
       } else {
         declareNodeKinds(owner, { [part.kind]: part.describes }, part.base)
         if (part.value) declareValueKinds([part.kind])
+        if (part.fills) {
+          const { name, ...fills } = part.fills
+          declareContexts([{ name, lineKind: part.kind, ...fills }])
+        }
+        if (part.line) declareLineSyntaxes(owner, [{ ...part.line, kind: part.kind }])
       }
     }
     if (part.lexRules.length) declareLexRules(owner, part.lexRules, part.kind)

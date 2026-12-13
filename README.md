@@ -474,9 +474,10 @@ renamed, change it there too.
   core or a module, a token's kind with its category (layout, word, literal,
   …); `tokens.ts`: tokens as everything reads them (`isLayout`, `saidParts`,
   `tokensOf`: every token in some parts, each where it is); `grammar.ts`: contexts and kinds of line, declared as data
-  (the core's in `core.ts`, a module's by `EngineModule.grammar()`); `kinds.ts`:
+  (the core's in `core.ts`, a module's with its kinds of line); `kinds.ts`:
   a module's kinds of token and node as parts (`TokenKind`, `NodeKind`, each
-  with the rules that make it, and `KindExtension`, its rules for a kind it
+  with the rules that make it, a kind of line with how it's told and the
+  context it fills, and `KindExtension`, its rules for a kind it
   doesn't own), listed by `EngineModule.parts()`; `lines.ts`:
   lines read into nodes, cached by text and context; `lexer.ts`: an
   expression read into tokens (numbers, units, names, mathjs's delimiters and

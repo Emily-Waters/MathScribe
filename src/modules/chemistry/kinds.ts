@@ -5,9 +5,11 @@
  * text how it's typeset.
  */
 import {
-  KindExtension, type ModulePart, NODE_KIND, NodeKind, TOKEN_CATEGORY, TOKEN_ROLE, TokenKind, type Typeset, type WriteAt, type Written,
+  CONTENT, KindExtension, type ModulePart, NODE_KIND, NodeKind, TOKEN_CATEGORY, TOKEN_ROLE, TokenKind, type Typeset, type WriteAt, type Written,
 } from '../../lib/plugin.ts'
-import { CHEM_NODE, CHEM_TOKEN, FORMULA_RULE, SPECIES_AFTER_UNIT, SPECIES_RULE } from './grammar.ts'
+import {
+  CHEM_NODE, CHEM_TOKEN, FORMULA_RULE, REACTION_TOLD, SPECIES_AFTER_UNIT, SPECIES_CONTEXT, SPECIES_LINE_TOLD, SPECIES_OPENER_TOLD, SPECIES_RULE,
+} from './grammar.ts'
 import { formulaText } from './chemistry.ts'
 import { writtenQuantity, writtenSpecies } from './writers.ts'
 
@@ -58,11 +60,14 @@ class FormulaToken extends TokenKind {
 
 /** The chemistry module's kinds of node and token, and its rule for a quantity's. */
 export const CHEM_PARTS: readonly ModulePart[] = [
-  new NodeKind({ kind: CHEM_NODE.speciesOpener, describes: 'An @chem.species block’s opener: @chem.species {' }),
-  new NodeKind({ kind: CHEM_NODE.speciesEntry, describes: 'A species’ name in an @chem.species block: dietzeite = {7Ca(IO3)2*8CaCrO4}' }),
+  new NodeKind({ kind: CHEM_NODE.speciesOpener, describes: 'An @chem.species block’s opener: @chem.species {', line: SPECIES_OPENER_TOLD }),
+  new NodeKind({
+    kind: CHEM_NODE.speciesEntry, describes: 'A species’ name in an @chem.species block: dietzeite = {7Ca(IO3)2*8CaCrO4}',
+    fills: { name: SPECIES_CONTEXT, content: CONTENT.noted },
+  }),
   new NodeKind({ kind: CHEM_NODE.species, describes: 'An @chem.species block: its opener, its names, and its }' }),
-  new NodeKind({ kind: CHEM_NODE.speciesLine, describes: 'One species named on a line of its own: @chem.species dietzeite = {…}' }),
-  new NodeKind({ kind: CHEM_NODE.reaction, describes: 'A reaction on a line of its own, drawn: {2 H2 + O2 -> 2 H2O}' }),
+  new NodeKind({ kind: CHEM_NODE.speciesLine, describes: 'One species named on a line of its own: @chem.species dietzeite = {…}', line: SPECIES_LINE_TOLD }),
+  new NodeKind({ kind: CHEM_NODE.reaction, describes: 'A reaction on a line of its own, drawn: {2 H2 + O2 -> 2 H2O}', line: REACTION_TOLD }),
   new SpeciesToken(),
   new FormulaToken(),
   new SpeciesQuantity(),

@@ -17,7 +17,6 @@ import { defineFunctions, defineUnit, type CallExpr, type Expr } from '../../mat
 import type { InScope, Values } from './scope.ts'
 import { BUILTINS, type Member } from '../../builtins.ts'
 import { CORE_OWNER } from '../../tree/registry.ts'
-import { declareContexts, declareLineSyntaxes, type ContextInfo, type LineSyntax } from '../../tree/grammar.ts'
 import { declareTreeParts } from '../../tree/kinds.ts'
 import { KindExtension, type KindAnswers, type KindPart, type NodeKind, type TokenKind, type Typeset } from './kinds.ts'
 import type { Part, Token } from '../../tree/nodes.ts'
@@ -321,16 +320,6 @@ export interface DerivedVariable {
 export const SETTING_PLACE = { functionResult: 'functionResult', unpacked: 'unpacked' } as const
 export type SettingPlace = (typeof SETTING_PLACE)[keyof typeof SETTING_PLACE]
 
-/**
- * A module's lines and contexts in a sheet's tree (see tree/): its contexts and
- * its kinds of line. (Its kinds of token and node, with the rules that make and
- * tidy them, are parts of it: EngineModule.parts.)
- */
-export interface ModuleGrammar {
-  readonly contexts?: readonly ContextInfo[]
-  readonly syntaxes?: readonly LineSyntax[]
-}
-
 /** A part a module adds (TOKENS.md, "Declaring a module's parts"): so far, a kind of token or node of its own, or its rules for another's (kinds.ts). */
 export type ModulePart = KindPart
 
@@ -435,16 +424,12 @@ export abstract class EngineModule {
 
   /**
    * What it adds, each part an instance of the class for its kind of part:
-   * its kinds of token and node, each with the rules that make it, and its
-   * rules for kinds it doesn't own (declared when it's installed, in order).
+   * its kinds of token and node, each with the rules that make it (a kind of
+   * line with how it's told, and the context it fills), and its rules for
+   * kinds it doesn't own (declared when it's installed, in order).
    */
   parts(): readonly ModulePart[] {
     return []
-  }
-
-  /** Its lines and contexts in a sheet's tree: its contexts, its kinds of line, its formatting rules (declared when it's installed, after its parts). */
-  grammar(): ModuleGrammar | undefined {
-    return undefined
   }
 
   /** Its own members of the `@` tree (`@chem`, `@vector(…)`), made fresh: put in @ when it's installed. */
@@ -762,11 +747,6 @@ export function installModule(module: EngineModule): void {
   module.install()
   for (const member of module.builtinMembers()) BUILTINS.add(member)
   declareTreeParts(module.id, kindIndex(module).parts)
-  const grammar = module.grammar()
-  if (grammar) {
-    declareContexts(grammar.contexts ?? [])
-    declareLineSyntaxes(module.id, grammar.syntaxes ?? [])
-  }
 }
 
 const shared = (): EngineModule[] => [...installed.values()]

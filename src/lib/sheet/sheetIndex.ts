@@ -13,7 +13,7 @@ import { segmentsText } from './segments.ts'
 import { BLOCK_KIND, SYMBOL_KIND, isContainer, type Block, type CalcBlock, type SymbolKind } from './blocks.ts'
 import type { Sheet } from '../reading/sheetReader.ts'
 import { MEMBER_DOT, NAME, NEWLINE, SETTING_MARK, inClass, regex, src, words, type WordOf } from '../syntax.ts'
-import { JOIN, memberName, parseMemberName, parseNumberedName } from './names.ts'
+import { parseMemberName, parseNumberedName, pathWithin } from './names.ts'
 
 /**
  * Each line's result, by line, for the editor's inline results: the result of
@@ -249,9 +249,8 @@ function madeOn(b: CalcBlock): MadeByCall | undefined {
 
 /** What a member of a call's value is (`r__H2O__m`, r's H2O's m: its mass made), as the call says. */
 function madeAbout(made: MadeByCall, namespace: string, name: string): Said | undefined {
-  const start = memberName(namespace, '')
-  if (!name.startsWith(start)) return undefined
-  const path = name.slice(start.length).split(JOIN)
+  const path = pathWithin(name, namespace)
+  if (!path) return undefined
   const member = made.members(path.slice(0, -1)).find((m) => m.name === path.at(-1))
   return member && { about: member.description, detail: member.detail }
 }
@@ -262,10 +261,7 @@ const SERIES_ENDS_TEX = String.raw`,\;\ldots,\;`
 /** A namespace, `p` of `p = @plot(…)`, for going to and renaming: its hover names its members (a series among them once). */
 function namespaceSymbol(name: string, line: number, to: number, defines: Defined): SheetSymbol {
   // (Those reached straight from it, as typed: r.H2O, not r.H2O.H.n.)
-  const members = new Set(defines.map((d) => {
-    const [member] = parseMemberName(d.name)!.member.split(JOIN)
-    return parseNumberedName(member)?.base ?? member
-  }))
+  const members = new Set(defines.map((d) => pathWithin(parseNumberedName(d.name)?.base ?? d.name, name)?.[0] ?? d.name))
   const about = `Its members: ${[...members].map((m) => `${name}${MEMBER_DOT}${m}`).join(', ')}`
   return { name, kind: SYMBOL_KIND.namespace, line, from: line + 1, to, about }
 }

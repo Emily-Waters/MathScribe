@@ -20,7 +20,7 @@ import { token } from '../../tree/lexer.ts'
 import { rewriteParts } from '../../tree/rewrite.ts'
 import { textOf } from '../../tree/codec.ts'
 import { ASSIGN, MEMBER_DOT, ROUND_BRACKETS, SIGIL } from '../../syntax.ts'
-import { JOIN, describeName, madeName, memberName } from '../../sheet/names.ts'
+import { JOIN, describeName, madeName, memberPath } from '../../sheet/names.ts'
 import type { LineInProgress, ModuleHost } from './module.ts'
 import { SHOWN_STEPS, type LineResult } from './results.ts'
 import { memberTex } from './tex.ts'
@@ -88,7 +88,7 @@ export class MadeMembers {
     const { path } = chain
     let length = path.length
     const isMember = (inside: string) => host.has(inside) || host.seriesRows(inside).size > 0
-    while (length > 0 && !isMember(memberName(name, path.slice(0, length).join(JOIN)))) length--
+    while (length > 0 && !isMember(memberPath(name, path.slice(0, length)))) length--
     if (length === 0) {
       // (Its members as the call says them; else every one it defined.)
       const said = made.members([]).map((m) => m.name)
@@ -99,7 +99,7 @@ export class MadeMembers {
       return { error: `${typed}${MEMBER_DOT}${path.join(MEMBER_DOT)} isn't one of its members${has}.` }
     }
     const member = path.slice(0, length).join(JOIN)
-    const inside = memberName(name, member)
+    const inside = memberPath(name, path.slice(0, length))
     describeName(inside, [typed, ...path.slice(0, length)].join(MEMBER_DOT), made.memberTex?.(member) ?? memberTex(made.tex, member))
     return { parts: [inside, ...path.slice(length)].flatMap((name, i) => [...(i ? [token(TOKEN_KIND.delimiter, MEMBER_DOT)] : []), token(TOKEN_KIND.word, name)]) }
   }

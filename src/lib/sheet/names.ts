@@ -13,14 +13,17 @@
  *   t__3              a series' member, `t[3]` (a.x[3]: a__x__3)
  *   t__avg            a series' statistic, `t.avg` (as any member is)
  *
+ * What each is, is kept as it's made (`MADE`), and asked of that, never read
+ * back from the name: a name typed that only looks like one (`t__3`) isn't one.
+ *
  * A series is made by name ([…], @import, a table's column, a condition), never
  * by numbering: t_1 and t1 are names like any other. Its members are its name
  * and a number, t[3], and its statistics members of it, t.avg, t.sum; a
  * named plot's fit is p.slope, p.intercept, p.r2 and p.chi2.
  */
 import {
-  CALL, EXACT_SETTING, IS_NAME, MEMBER_DOT, MEMBER_INDEX, NAME, RANGE_COLON, SERIES_SUFFIXES, SIGIL, UNCERTAINTY_WORDS, oneOf, regex, src,
-  type Precision, type SeriesSuffix, type UncertaintyWord,
+  CALL, EXACT_SETTING, MEMBER_DOT, MEMBER_INDEX, NAME, RANGE_COLON, SERIES_SUFFIXES, SIGIL, UNCERTAINTY_WORDS, regex, src, words,
+  type Precision, type SeriesSuffix, type UncertaintyWord, type WordOf,
 } from '../syntax.ts'
 
 /** Between the parts of an inside name. */
@@ -56,21 +59,72 @@ const COLUMN = 'column'
 export const RESERVED_NAMESPACES: ReadonlySet<string> = new Set<string>([...UNCERTAINTY_WORDS, ...Object.values(HIDDEN_PREFIX)])
 
 // ---------------------------------------------------------------------------
+// What each made name is
+// ---------------------------------------------------------------------------
+
+/** Each kind of name made here that's asked what it is later. */
+export const NAME_KIND = words({
+  uncertainty: 'uncertainty', constant: 'constant', held: 'held', builtin: 'builtin', member: 'member', row: 'row', slice: 'slice', where: 'where',
+})
+export type NameKind = WordOf<typeof NAME_KIND>
+
+/** What a made name is, as what made it said. */
+type MadeName =
+  /** F's uncertainty, `delta F`: the word it was asked with, and whose. */
+  | { readonly kind: typeof NAME_KIND.uncertainty; readonly letter: UncertaintyWord; readonly of: string }
+  /** A constant at a precision, `@c:5`: which. */
+  | { readonly kind: typeof NAME_KIND.constant; readonly of: string }
+  /** A value held for a name, shown as it (`held__x`): the name. */
+  | { readonly kind: typeof NAME_KIND.held; readonly of: string }
+  /** A built-in function, as the library holds it (`@tuple`): its name. */
+  | { readonly kind: typeof NAME_KIND.builtin; readonly of: string }
+  /**
+   * A namespace's member, `a.x_1`: what it's a member of (`of`), and from the
+   * outermost namespace, its path (`r.H2O.m`: r, H2O__m).
+   */
+  | { readonly kind: typeof NAME_KIND.member; readonly of: string; readonly last: string; readonly namespace: string; readonly member: string }
+  /** A series' member, `t[3]`. */
+  | { readonly kind: typeof NAME_KIND.row; readonly of: string; readonly n: number }
+  /** The rows of a series where a condition holds, `x[t > 0.2 s]`: the series. */
+  | { readonly kind: typeof NAME_KIND.where; readonly of: string }
+  /** A slice of a series, `t[2:10:2]`. */
+  | { readonly kind: typeof NAME_KIND.slice; readonly of: string; readonly spec: SliceSpec }
+
+/**
+ * Each name made here, and what it is, kept as it's made (TOKENS.md, step
+ * 7c-iv): what a name is, is asked of what made it, never read back from its
+ * text. (A name is one thing: made again, it's made the same.)
+ */
+const MADE = new Map<string, MadeName>()
+
+/** A name made, kept with what it is. */
+const made = (name: string, what: MadeName): string => {
+  MADE.set(name, what)
+  return name
+}
+
+/** What a made name is, if it's one of `kind`. */
+const madeAs = <K extends NameKind>(name: string, kind: K): Extract<MadeName, { kind: K }> | undefined => {
+  const what = MADE.get(name)
+  return what?.kind === kind ? (what as Extract<MadeName, { kind: K }>) : undefined
+}
+
+// ---------------------------------------------------------------------------
 // Building
 // ---------------------------------------------------------------------------
 
 /** F's uncertainty, as typed: `delta F` → delta__F, `Delta F` → Delta__F. */
-export const uncertaintyName = (letter: UncertaintyWord, of: string) => `${letter}${JOIN}${of}`
+export const uncertaintyName = (letter: UncertaintyWord, of: string) => made(`${letter}${JOIN}${of}`, { kind: NAME_KIND.uncertainty, letter, of })
 
 /** The constant @name at a precision: `@c:5` → at__c__5. */
 export const constantRefName = (name: string, digits: Precision) =>
-  `${HIDDEN_PREFIX.constant}${JOIN}${name}${JOIN}${digits === EXACT_SETTING ? EXACT_MARK : digits}`
+  made(`${HIDDEN_PREFIX.constant}${JOIN}${name}${JOIN}${digits === EXACT_SETTING ? EXACT_MARK : digits}`, { kind: NAME_KIND.constant, of: name })
 
 /**
  * A function built in under @, as mathjs holds it: `@tuple(…)` → builtin__tuple(…).
  * (A name the sheet can't write, so its own functions never clash with one.)
  */
-export const builtinFunctionName = (name: string) => `${HIDDEN_PREFIX.builtin}${JOIN}${name}`
+export const builtinFunctionName = (name: string) => made(`${HIDDEN_PREFIX.builtin}${JOIN}${name}`, { kind: NAME_KIND.builtin, of: name })
 
 /** The function `@tuple(…)` makes a tuple with. */
 export const TUPLE_FUNCTION = builtinFunctionName(CALL.tuple)
@@ -82,7 +136,7 @@ export const INV_FUNCTION = builtinFunctionName(CALL.inv)
  * A value a module holds for itself, typeset as `x` and not listed as one of
  * the sheet's variables: x → held__x (@solve's answer, before it's assigned).
  */
-export const heldName = (x: string) => `${HIDDEN_PREFIX.held}${JOIN}${x}`
+export const heldName = (x: string) => made(`${HIDDEN_PREFIX.held}${JOIN}${x}`, { kind: NAME_KIND.held, of: x })
 
 /** A tuple being unpacked (the `id`th). */
 export const unpackedName = (id: number) => `${HIDDEN_PREFIX.unpacked}${JOIN}${id}`
@@ -107,7 +161,36 @@ export const INLINE_VALUE_NAME = `${HIDDEN_PREFIX.inline}${JOIN}value`
 export const RETURNED_NAME = `${HIDDEN_PREFIX.returned}${JOIN}value`
 
 /** A namespace's member: `a.x_1` → a__x_1. */
-export const memberName = (namespace: string, member: string) => `${namespace}${JOIN}${member}`
+export const memberName = (namespace: string, member: string) => {
+  // (A member's member, r.H2O.m: its path from the outermost namespace, r, H2O__m.)
+  const outer = madeAs(namespace, NAME_KIND.member)
+  const path = outer ? { namespace: outer.namespace, member: `${outer.member}${JOIN}${member}` } : { namespace, member }
+  return made(`${namespace}${JOIN}${member}`, { kind: NAME_KIND.member, of: namespace, last: member, ...path })
+}
+
+/** A namespace's member's member, by its path: r, [H2O, m] → r__H2O__m (each made a member of the one before). */
+export const memberPath = (namespace: string, path: readonly string[]) => path.reduce(memberName, namespace)
+
+/**
+ * A member's path within namespace `ns`, each member picked after it in turn:
+ * r__H2O__m in r → [H2O, m]; in r__H2O → [m] (undefined if it isn't a member within it).
+ */
+export function pathWithin(name: string, ns: string): string[] | undefined {
+  const path: string[] = []
+  for (let what = madeAs(name, NAME_KIND.member); what; what = madeAs(what.of, NAME_KIND.member)) {
+    path.unshift(what.last)
+    if (what.of === ns) return path
+  }
+  return undefined
+}
+
+/** Whether a made name is in namespace `ns`, at any depth: p__x__3 and p__slope are p's (a series' row of a member, a member's member). */
+export function isWithin(name: string, ns: string): boolean {
+  for (let what = MADE.get(name); what && (what.kind === NAME_KIND.member || what.kind === NAME_KIND.row); what = MADE.get(what.of)) {
+    if (what.of === ns) return true
+  }
+  return false
+}
 
 /**
  * A constant's inside name, as typed with or without its namespaces: `c` → c,
@@ -120,7 +203,7 @@ export const typedConstant = (key: string) => key.replaceAll(JOIN, MEMBER_DOT)
 
 
 /** Member `n` of a series, `t[3]`: t, 3 → t__3. */
-export const seriesMemberName = (base: string, n: number) => `${base}${JOIN}${n}`
+export const seriesMemberName = (base: string, n: number) => made(`${base}${JOIN}${n}`, { kind: NAME_KIND.row, of: base, n })
 
 /** A series' statistic, `t.avg`: t, avg → t__avg. */
 export const seriesStatName = (base: string, suffix: SeriesSuffix) => memberName(base, suffix)
@@ -130,16 +213,13 @@ export const seriesStatName = (base: string, suffix: SeriesSuffix) => memberName
  * its own: x__where3 (its number, one per series and condition: see the series
  * module's where.ts, which says how it's written and shown, describeName).
  */
-export const whereName = (base: string, id: number) => `${base}${JOIN}${WHERE}${id}`
+export const whereName = (base: string, id: number) => made(`${base}${JOIN}${WHERE}${id}`, { kind: NAME_KIND.where, of: base })
 
 /** What marks the rows where a condition holds, in their inside name: x__where3. */
 const WHERE = 'where'
 
-/** The rows where a condition holds (1: the series): x__where3 → x. */
-const WHERE_NAME = regex(src`^(.+)${JOIN}${WHERE}\d+$`)
-
 /** The series a name of the rows where a condition holds is of: x__where3 → x (undefined if it isn't one). */
-export const whereOf = (name: string): string | undefined => WHERE_NAME.exec(name)?.[1]
+export const whereOf = (name: string): string | undefined => madeAs(name, NAME_KIND.where)?.of
 
 /**
  * Names made for something written in a way a name can't hold (a condition,
@@ -175,24 +255,20 @@ const sliceBound = (n: number) => (n < 0 ? `${SLICE.minus}${-n}` : String(n))
 
 /** A slice of a series, `t[2:10:2]`, as the series it stands for: t__slice_f2_t10_s2 (t[::2]: t__slice_s2). */
 export const sliceName = (base: string, spec: SliceSpec) =>
-  `${base}${JOIN}${SLICE.word}${([[SLICE.from, spec.from], [SLICE.to, spec.to], [SLICE.step, spec.step]] as const)
-    .map(([mark, n]) => (n === undefined ? '' : `${SLICE.between}${mark}${sliceBound(n)}`)).join('')}`
-
-/** A slice's inside name (1: the series; 2, 3, 4: from, to and step, if given). */
-const SLICE_NAME = regex(
-  src`^(.+)${JOIN}${SLICE.word}(?:${SLICE.between}${SLICE.from}(${SLICE.minus}?\d+))?(?:${SLICE.between}${SLICE.to}(${SLICE.minus}?\d+))?(?:${SLICE.between}${SLICE.step}(\d+))?$`,
-)
+  made(`${base}${JOIN}${SLICE.word}${([[SLICE.from, spec.from], [SLICE.to, spec.to], [SLICE.step, spec.step]] as const)
+    .map(([mark, n]) => (n === undefined ? '' : `${SLICE.between}${mark}${sliceBound(n)}`)).join('')}`, { kind: NAME_KIND.slice, of: base, spec })
 
 /** A slice's series and what it takes: t__slice_f2_t10 → t, { from: 2, to: 10 } (null if it isn't one). */
 export function parseSliceName(name: string): { of: string; spec: SliceSpec } | null {
-  const m = SLICE_NAME.exec(name)
-  if (!m) return null
-  const n = (s: string | undefined) => (s === undefined ? undefined : s.startsWith(SLICE.minus) ? -Number(s.slice(SLICE.minus.length)) : Number(s))
-  return { of: m[1], spec: { from: n(m[2]), to: n(m[3]), step: n(m[4]) } }
+  const slice = madeAs(name, NAME_KIND.slice)
+  return slice ? { of: slice.of, spec: slice.spec } : null
 }
 
-/** Whether a name might be a slice's, or one of its members' (a quick test, before parseSliceName). */
-export const mayBeSlice = (name: string) => name.includes(`${JOIN}${SLICE.word}`)
+/** Whether a name is a slice's, or one of its members' or statistics'. */
+export const mayBeSlice = (name: string): boolean => {
+  const what = MADE.get(name)
+  return what?.kind === NAME_KIND.slice || ((what?.kind === NAME_KIND.row || what?.kind === NAME_KIND.member) && MADE.get(what.of)?.kind === NAME_KIND.slice)
+}
 
 /** A slice as typed: t[2:10:2], t[::2], t[3:]. */
 export const typedSlice = (spec: SliceSpec) =>
@@ -221,43 +297,34 @@ export function sliceOf<T>(members: readonly (readonly [number, T])[], spec: Sli
 // Reading
 // ---------------------------------------------------------------------------
 
-const UNCERTAINTY_NAME = regex(src`^(${oneOf(UNCERTAINTY_WORDS)})${JOIN}(.+)$`)
-const CONSTANT_NAME = regex(src`^${HIDDEN_PREFIX.constant}${JOIN}(.+)${JOIN}(?:\d+|${EXACT_MARK})$`)
-const HELD_NAME = regex(src`^${HIDDEN_PREFIX.held}${JOIN}(.+)$`)
 const UNPACKED_START = `${HIDDEN_PREFIX.unpacked}${JOIN}`
-
-/** A series' statistic, `t.avg` as t__avg (1: the series, 2: the statistic). */
-export const SERIES_STAT_NAME = regex(src`^(.+)${JOIN}(${oneOf(Object.keys(SERIES_SUFFIXES))})$`)
-
-/** A series' member, `t[1]` as t__1 (1: the series, 2: its number). */
-const NUMBERED_NAME = regex(src`^(.+)${JOIN}(\d+)$`)
 
 /** A series' member's series and number: t__1 → t, 1; run1__x__12 → run1__x, 12 (null if it isn't one). */
 export function parseNumberedName(name: string): { base: string; n: number } | null {
-  const m = NUMBERED_NAME.exec(name)
-  return m ? { base: m[1], n: Number(m[2]) } : null
+  const row = madeAs(name, NAME_KIND.row)
+  return row ? { base: row.of, n: row.n } : null
 }
 
 /** Whose uncertainty a hidden name holds, and the word it was asked for with (null if it isn't one). */
 export function parseUncertaintyName(name: string): { letter: UncertaintyWord; of: string } | null {
-  const m = UNCERTAINTY_NAME.exec(name)
-  return m ? { letter: m[1] as UncertaintyWord, of: m[2] } : null
+  const unc = madeAs(name, NAME_KIND.uncertainty)
+  return unc ? { letter: unc.letter, of: unc.of } : null
 }
 
 export const isUncertaintyName = (name: string) => parseUncertaintyName(name) !== null
 
 /** The constant a hidden name holds (null if it isn't one). */
-export const parseConstantRefName = (name: string): string | null => CONSTANT_NAME.exec(name)?.[1] ?? null
+export const parseConstantRefName = (name: string): string | null => madeAs(name, NAME_KIND.constant)?.of ?? null
 
 /** The name a held value is shown as (null if it isn't one): held__x → x. */
-export const parseHeldName = (name: string): string | null => HELD_NAME.exec(name)?.[1] ?? null
+export const parseHeldName = (name: string): string | null => madeAs(name, NAME_KIND.held)?.of ?? null
 
 export const isUnpackedName = (name: string) => name.startsWith(UNPACKED_START)
 
-/** A series' statistic's series and suffix: t_avg → t, avg (null if it isn't one). */
+/** A series' statistic's series and suffix: t__avg → t, avg (null if it isn't one: a member named as a statistic is one). */
 export function parseSeriesStatName(name: string): { base: string; suffix: SeriesSuffix } | null {
-  const m = SERIES_STAT_NAME.exec(name)
-  return m ? { base: m[1], suffix: m[2] as SeriesSuffix } : null
+  const member = madeAs(name, NAME_KIND.member)
+  return member && Object.hasOwn(SERIES_SUFFIXES, member.last) ? { base: member.of, suffix: member.last as SeriesSuffix } : null
 }
 
 /** Hidden variables: made for the sheet's own use, not listed as its variables. */
@@ -270,20 +337,20 @@ export function isArgumentUncertaintyName(name: string): boolean {
   return name.startsWith(`${HIDDEN_PREFIX.argument}${JOIN}`)
 }
 
-/** A namespace's member's namespace and member: a__x_1 → a, x_1 (null if it isn't one). */
+/**
+ * A namespace's member's namespace and member, from the outermost: a__x_1 → a,
+ * x_1; r__H2O__m → r, H2O__m; a member of a namespace's series, a__x__3 → a,
+ * x__3 (null if it isn't one).
+ */
 export function parseMemberName(name: string): { namespace: string; member: string } | null {
-  const at = name.indexOf(JOIN)
-  if (at <= 0) return null
-  const namespace = name.slice(0, at)
-  const member = name.slice(at + JOIN.length)
-  if (RESERVED_NAMESPACES.has(namespace) || !IS_NAME.test(namespace) || !IS_NAME.test(member)) return null
-  return { namespace, member }
+  const member = madeAs(name, NAME_KIND.member)
+  if (member) return { namespace: member.namespace, member: member.member }
+  const row = madeAs(name, NAME_KIND.row)
+  const of = row && madeAs(row.of, NAME_KIND.member)
+  return of ? { namespace: of.namespace, member: `${of.member}${JOIN}${row.n}` } : null
 }
 
 // (Members as typed, `a.x_1`, are read into their inside names from the line's tokens: engine/core/memberAccess.ts.)
-
-/** A built-in function as typed: builtin__tuple → @tuple. */
-const BUILTIN_FUNCTION_NAME = regex(src`^${HIDDEN_PREFIX.builtin}${JOIN}(${NAME})$`)
 
 /** A member as typed: a__x_1 → a.x_1, t__3 → t[3], builtin__tuple → @tuple (other names as they are). */
 export function typedName(name: string): string {
@@ -296,8 +363,8 @@ export function typedName(name: string): string {
   // (A slice's statistic, t[2:4].avg.)
   const stat = mayBeSlice(name) ? parseSeriesStatName(name) : null
   if (stat && parseSliceName(stat.base)) return `${typedName(stat.base)}${MEMBER_DOT}${stat.suffix}`
-  const builtin = BUILTIN_FUNCTION_NAME.exec(name)
-  if (builtin) return `${SIGIL}${builtin[1]}`
+  const builtin = madeAs(name, NAME_KIND.builtin)
+  if (builtin) return `${SIGIL}${builtin.of}`
   const m = parseMemberName(name)
   // (A member's member, H2SO4__H__n, as typed: H2SO4.H.n.)
   return m ? `${m.namespace}${MEMBER_DOT}${m.member.split(JOIN).join(MEMBER_DOT)}` : name

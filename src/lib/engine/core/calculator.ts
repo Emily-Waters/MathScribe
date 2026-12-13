@@ -400,11 +400,12 @@ export class Calculator {
         out.push({ name: named(c.name), unit: c.unit, count: 0, uncertainty })
         continue
       }
-      const values = columnValues(c)
+      // (Its rows are its series' members: run1.x[2], the member x of run1, then its row.)
+      const values = columnValues({ ...c, name: named(c.name) })
       for (const v of values) {
         // Each value's uncertainty is a source of its own, as each `pm` is.
-        if (v.unc !== undefined) this.store(named(v.name), { ...v, contributions: new Map([[this.nextSource++, v.unc]]) })
-        else this.store(named(v.name), v)
+        if (v.unc !== undefined) this.store(v.name, { ...v, contributions: new Map([[this.nextSource++, v.unc]]) })
+        else this.store(v.name, v)
       }
       const { lowest, highest } = values.range
       out.push({

@@ -11,7 +11,7 @@ import { hasErrorNode } from '../../tree/problems.ts'
 import { unreadExpression } from '../../tree/expressions.ts'
 import type { LineInProgress } from './module.ts'
 import { IS_DIGITS, MEMBER_DOT, MEMBER_INDEX, NAMESPACE, OPERATOR, ROUND_BRACKETS, SEPARATOR } from '../../syntax.ts'
-import { JOIN, RESERVED_NAMESPACES, SLICE_COLON, type SliceSpec, memberName, seriesMemberName, sliceName } from '../../sheet/names.ts'
+import { RESERVED_NAMESPACES, SLICE_COLON, type SliceSpec, memberPath, seriesMemberName, sliceName } from '../../sheet/names.ts'
 
 /** A token of a line, whether it's what a call calls (`f` in `f(x)`), whether it's a name (not a unit's word, `m` in `5 m`, or an `@` name's), and the node it's in. */
 export interface LineToken {
@@ -115,7 +115,7 @@ function readIndex(tokens: readonly Token[], at: number): { at: number | SliceSp
 
 /** A name and its members as its inside name, unless its namespace is one of MathScribe's own (`delta`): a, [x_1] → a__x_1. */
 const insideName = (namespace: string, members: readonly string[]) =>
-  (RESERVED_NAMESPACES.has(namespace) ? [namespace, ...members].join(MEMBER_DOT) : memberName(namespace, members.join(JOIN)))
+  (RESERVED_NAMESPACES.has(namespace) ? [namespace, ...members].join(MEMBER_DOT) : memberPath(namespace, members))
 
 /**
  * Text with each `a.x_1` as its inside name, a__x_1 (a member's member too:

@@ -21,8 +21,8 @@
  * species units are the core's, as on any line.
  */
 import {
-  SHOWN_STEPS, expandDots, type FormLine, builtinName, isBuiltinPart, isToken, JOIN, lexExpression, LINE_STAGE, LineForm, type LineResult, isQuantity,
-  MEMBER_DOT, memberName, type ModuleHost, NODE_KIND, NUMBER, SIGIL, UNIT, unitParts, ASSIGN, ROUND_BRACKETS, regex, src,
+  SHOWN_STEPS, expandDots, type FormLine, builtinName, isBuiltinPart, isToken, lexExpression, LINE_STAGE, LineForm, type LineResult, isQuantity,
+  MEMBER_DOT, memberName, memberPath, type ModuleHost, NODE_KIND, NUMBER, SIGIL, UNIT, unitParts, ASSIGN, ROUND_BRACKETS, regex, src,
   TOKEN_KIND, textOf, type Part, saidParts,
 } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
@@ -135,7 +135,7 @@ export class Substances {
 }
 
 /** A member's inside name: H2SO4, [H, n] → H2SO4__H__n. */
-const inside = (name: string, ...path: string[]) => memberName(name, path.join(JOIN))
+const inside = (name: string, ...path: string[]) => memberPath(name, path)
 
 /**
  * What each member is worked out from, as the engine reads it (but its amount,

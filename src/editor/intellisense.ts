@@ -40,14 +40,14 @@ import {
   CURLY_BRACKETS, MEMBER_DOT, MEMBER_INDEX, NAME, NAME_CHAR, PERCENT, SERIES_STAT_SUFFIX, SIGIL,
   inClass, lit, regex, src,
 } from '../lib/syntax.ts'
-import { JOIN, memberName, parseMemberName, parseNumberedName, seriesMemberName, typedName } from '../lib/sheet/names.ts'
+import { memberName, parseMemberName, parseNumberedName, pathWithin, seriesMemberName, typedName } from '../lib/sheet/names.ts'
 import { BUILTIN_FUNCTIONS, KEYWORDS, MATH_CONSTANTS, SERIES_SUFFIXES, SETTING_WORDS } from './vocabulary.ts'
 import { NODE_KIND, TOKEN_KIND, TOKEN_ROLE, lexExpression, tokenRoleOf, tokensOf, type SyntaxNode, type TokenAt } from '../lib/tree/index.ts'
 import { isProseLine } from './language.ts'
 import { inDataBlock, inNamelessBlock, readAs } from './sheetLines.ts'
 import { TYPING, openValueAtEnd, typingAt, type Typing } from './typing.ts'
 import { greekCompletions, greekOnSpace } from './greek.ts'
-import { LETTERS_SO_FAR, WORD_CHARS_SO_FAR } from './syntax.ts'
+import { COMPLETION_RANK, COMPLETION_TYPE, LETTERS_SO_FAR, WORD_CHARS_SO_FAR } from './syntax.ts'
 
 // ---------------------------------------------------------------------------
 // What the sheet defines
@@ -130,7 +130,7 @@ function namespaceAt(path: readonly string[]): BuiltinNamespace | undefined {
 
 /** A suggestion that goes into a namespace: its name and dot, then its members are suggested straight away. */
 const enterNamespace = (label: string, ns: BuiltinNamespace): Completion => ({
-  label: `${label}${MEMBER_DOT}`, type: 'namespace', detail: ns.description,
+  label: `${label}${MEMBER_DOT}`, type: COMPLETION_TYPE.namespace, detail: ns.description,
   apply: (view, _completion, from, to) => {
     const insert = `${label}${MEMBER_DOT}`
     view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + insert.length } })
@@ -146,16 +146,16 @@ const enterNamespace = (label: string, ns: BuiltinNamespace): Completion => ({
 function memberOptions(m: Member, prefix: string): Completion[] {
   const label = `${prefix}${m.name}`
   const detail = m.description
-  if (m instanceof FunctionMember) return [snippetCompletion(`${label}(\${})`, { label, type: 'function', detail })]
+  if (m instanceof FunctionMember) return [snippetCompletion(`${label}(\${})`, { label, type: COMPLETION_TYPE.function, detail })]
   if (m instanceof BuiltinNamespace) {
     return [
-      ...(m.call ? [snippetCompletion(`${label}(\${})`, { label, type: 'function', detail: m.call.description })] : []),
+      ...(m.call ? [snippetCompletion(`${label}(\${})`, { label, type: COMPLETION_TYPE.function, detail: m.call.description })] : []),
       enterNamespace(label, m),
     ]
   }
-  if (m instanceof ConstantMember) return [{ label, type: 'constant', detail, info: () => infoNode(constantTex(m.constant)) }]
-  if (m instanceof BlockMember) return [snippetCompletion(`${label} {\n\t\${}\n}`, { label, type: 'keyword', detail })]
-  return [{ label, type: 'keyword', detail }]
+  if (m instanceof ConstantMember) return [{ label, type: COMPLETION_TYPE.constant, detail, info: () => infoNode(constantTex(m.constant)) }]
+  if (m instanceof BlockMember) return [snippetCompletion(`${label} {\n\t\${}\n}`, { label, type: COMPLETION_TYPE.keyword, detail })]
+  return [{ label, type: COMPLETION_TYPE.keyword, detail }]
 }
 
 /** What a built-in member is, for its hover: a constant's value, a function's call, a block's braces. */
@@ -212,19 +212,13 @@ const MEMBER_N = `${MEMBER_INDEX.open}n${MEMBER_INDEX.close}`
 /** Every unit, as a suggestion with what it is (1 N = 1 kg m/s^2). */
 const unitOptions: Completion[] = unitNames().map((name) => ({
   label: name,
-  type: 'unit',
+  type: COMPLETION_TYPE.unit,
   detail: describeUnit(name)?.replace(`1 ${name} = `, '= ') ?? undefined,
 }))
 
 /** A symbol under another name (its value and information kept). */
 const renamed = (s: SheetSymbol, name: string): SheetSymbol =>
   Object.defineProperty({ ...s, name }, 'tex', { get: () => s.tex, enumerable: false }) as SheetSymbol
-
-/** What follows namespace `ns` (an inside name, r__H3O for `r.H3O`) and its dot in a symbol's name: run1__x_1 → x_1, r__H3O__H__n → H__n. */
-function afterNamespace(s: SheetSymbol, ns: string): string | undefined {
-  const start = memberName(ns, '')
-  return parseMemberName(s.name) && s.name.startsWith(start) ? s.name.slice(start.length) : undefined
-}
 
 /**
  * The members of namespace `ns` reached straight from it, named as written
@@ -233,8 +227,8 @@ function afterNamespace(s: SheetSymbol, ns: string): string | undefined {
  */
 function membersOf(symbols: SheetSymbol[], ns: string): SheetSymbol[] {
   return symbols.flatMap((s) => {
-    const member = afterNamespace(s, ns)
-    return member !== undefined && !member.includes(JOIN) ? [renamed(s, member)] : []
+    const [member, ...deeper] = pathWithin(s.name, ns) ?? []
+    return member !== undefined && !deeper.length ? [renamed(s, member)] : []
   })
 }
 
@@ -242,11 +236,14 @@ function membersOf(symbols: SheetSymbol[], ns: string): SheetSymbol[] {
 function namespaces(symbols: SheetSymbol[], ns?: string): Map<string, string[]> {
   const out = new Map<string, Set<string>>()
   for (const s of symbols) {
-    const name = ns === undefined ? (parseMemberName(s.name) ? s.name : undefined) : afterNamespace(s, ns)
-    const [inner, member, ...deeper] = name?.split(JOIN) ?? []
-    if (member === undefined) continue
+    // (A series' member is its series': a.x[3] is in a as x.)
+    const name = parseNumberedName(s.name)?.base ?? s.name
+    const root = ns ?? parseMemberName(name)?.namespace
+    const path = root === undefined ? undefined : pathWithin(name, root)
+    const [inner, member] = ns === undefined ? [root, path?.[0]] : path ?? []
+    if (inner === undefined || member === undefined) continue
     const set = out.get(inner) ?? new Set<string>()
-    set.add(deeper.length ? member : parseNumberedName(member)?.base ?? member)
+    set.add(member)
     out.set(inner, set)
   }
   return new Map([...out].map(([inner, set]) => [inner, [...set]]))
@@ -254,11 +251,11 @@ function namespaces(symbols: SheetSymbol[], ns?: string): Map<string, string[]> 
 
 /**
  * A namespace as a suggestion (`p` of `p.slope`, `H3O` of `r.H3O.n`), listing
- * what's after its dot. Below the values (boost 3), so after a dot the list is
+ * what's after its dot. Below the values (COMPLETION_RANK), so after a dot the list is
  * grouped, the values and then what holds more, each in alphabetical order.
  */
 const namespaceOption = (label: string, members: string[]): Completion => ({
-  label, type: 'namespace', detail: members.map((m) => `${MEMBER_DOT}${m}`).join(' '), boost: 2,
+  label, type: COMPLETION_TYPE.namespace, detail: members.map((m) => `${MEMBER_DOT}${m}`).join(' '), boost: COMPLETION_RANK.holder,
   info: () => infoNode(undefined, `Holds ${members.map((m) => `${label}${MEMBER_DOT}${m}`).join(', ')}: type a dot after it for them.`),
 })
 
@@ -288,9 +285,9 @@ function nameOptions(visible: SheetSymbol[]): Completion[] {
     .filter((s) => !(s.kind === SYMBOL_KIND.variable && parseNumberedName(s.name)))
     .map((s) => (s.kind === SYMBOL_KIND.function
       ? snippetCompletion(`${s.name}(\${})`, {
-        label: s.name, type: 'function', detail: `(${s.params ?? ''})`, info: () => symbolInfo(s), boost: 2,
+        label: s.name, type: COMPLETION_TYPE.function, detail: `(${s.params ?? ''})`, info: () => symbolInfo(s), boost: COMPLETION_RANK.function,
       })
-      : { label: s.name, type: 'variable', detail: s.kind === SYMBOL_KIND.parameter ? 'parameter' : s.detail, info: () => symbolInfo(s), boost: 3 }))
+      : { label: s.name, type: COMPLETION_TYPE.variable, detail: s.kind === SYMBOL_KIND.parameter ? SYMBOL_KIND.parameter : s.detail, info: () => symbolInfo(s), boost: COMPLETION_RANK.value }))
 
   for (const [base, { count, first, last }] of series) {
     const typed = typedName(base)
@@ -298,13 +295,13 @@ function nameOptions(visible: SheetSymbol[]): Completion[] {
     const range = `${symbolTex(seriesMemberName(base, first))} \\ldots ${symbolTex(seriesMemberName(base, last))}`
     // The series itself: what @table and @plot take, and a series can be made of, and a line of its own shows.
     options.push({
-      label: typed, type: 'variable', detail, boost: 3,
+      label: typed, type: COMPLETION_TYPE.variable, detail, boost: COMPLETION_RANK.value,
       info: () => infoNode(range, `A series of ${count} values: ${typed}${MEMBER_DOT} for its statistics (${typed}${MEMBER_DOT}${SERIES_STAT_SUFFIX.avg}), `
         + `${typed}${MEMBER_INDEX.open}${first}${MEMBER_INDEX.close} for one of them.`),
     })
     // t[n]: one of its values; accepting it types the brackets, ready for the number.
     options.push(snippetCompletion(`${typed}${MEMBER_INDEX.open}\${n}${MEMBER_INDEX.close}`, {
-      label: `${typed}${MEMBER_N}`, type: 'variable', detail, boost: 2,
+      label: `${typed}${MEMBER_N}`, type: COMPLETION_TYPE.variable, detail, boost: COMPLETION_RANK.function,
       info: () => infoNode(range, `One of the series' ${count} values: its number in brackets, ${typed}${MEMBER_INDEX.open}${first}${MEMBER_INDEX.close}.`),
     }))
   }
@@ -314,7 +311,7 @@ function nameOptions(visible: SheetSymbol[]): Completion[] {
 /** A series' statistics, offered after its name and a dot (`t.`): avg, count, std, …, each as its member's name. */
 const seriesStatOptions = (count: number): Completion[] =>
   SERIES_SUFFIXES.map(({ suffix, description }) => ({
-    label: suffix.slice(MEMBER_DOT.length), type: 'variable', detail: `series (${count})`, info: description, boost: 1,
+    label: suffix.slice(MEMBER_DOT.length), type: COMPLETION_TYPE.variable, detail: `series (${count})`, info: description, boost: COMPLETION_RANK.statistic,
   }))
 
 /** An `@` name being typed at the end of text, `@na` of `> as @na`, `@show.on`: from where a word starts, as the tree reads one. */
@@ -350,7 +347,7 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
     if (named.length) {
       return {
         from: ctx.pos - bracedSoFar[1].length,
-        options: named.map((s): Completion => ({ label: s.name, type: 'variable', detail: s.detail, info: () => symbolInfo(s) })),
+        options: named.map((s): Completion => ({ label: s.name, type: COMPLETION_TYPE.variable, detail: s.detail, info: () => symbolInfo(s) })),
         validFor: WORD_CHARS_SO_FAR,
       }
     }
@@ -380,7 +377,7 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
       const fn = call ? builtinFunction(path) : undefined
       const made = fn && !('error' in fn) ? fn.made(call!.node) : undefined
       if (made) {
-        const options = made.members(call!.members).map((m): Completion => ({ label: m.name, type: 'variable', detail: m.detail, info: m.description }))
+        const options = made.members(call!.members).map((m): Completion => ({ label: m.name, type: COMPLETION_TYPE.variable, detail: m.detail, info: m.description }))
         return options.length ? { from, options, validFor: WORD_SO_FAR } : null
       }
       if (call?.members.length) return null
@@ -402,7 +399,7 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
         from,
         options: [
           ...members.flatMap((m) => memberOptions(m, top ? SIGIL : '')),
-          ...custom.map((s): Completion => ({ label: s.name, type: 'constant', detail: 'your constant', info: () => symbolInfo(s) })),
+          ...custom.map((s): Completion => ({ label: s.name, type: COMPLETION_TYPE.constant, detail: 'your constant', info: () => symbolInfo(s) })),
         ],
         validFor: top ? BUILTIN_SO_FAR : WORD_CHARS_SO_FAR,
       }
@@ -415,7 +412,7 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
       return {
         from,
         options: [
-          ...SETTING_WORDS.map((s): Completion => ({ label: s.name, type: s.name === PERCENT ? 'unit' : 'keyword', detail: s.description })),
+          ...SETTING_WORDS.map((s): Completion => ({ label: s.name, type: s.name === PERCENT ? COMPLETION_TYPE.unit : COMPLETION_TYPE.keyword, detail: s.description })),
           ...unitOptions,
         ],
         validFor: LETTERS_SO_FAR,
@@ -427,7 +424,7 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
       return {
         from,
         options: typing.afterTo
-          ? [{ label: PERCENT, type: 'unit', detail: SETTING_WORDS.find((s) => s.name === PERCENT)!.description }, ...unitOptions]
+          ? [{ label: PERCENT, type: COMPLETION_TYPE.unit, detail: SETTING_WORDS.find((s) => s.name === PERCENT)!.description }, ...unitOptions]
           : unitOptions,
         validFor: LETTERS_SO_FAR,
       }
@@ -472,12 +469,12 @@ function allNameOptions(visible: SheetSymbol[]): Completion[] {
 
   for (const f of BUILTIN_FUNCTIONS) {
     if (names.has(f.name)) continue
-    options.push(snippetCompletion(`${f.name}(\${})`, { label: f.name, type: 'function', detail: f.signature, info: f.description }))
+    options.push(snippetCompletion(`${f.name}(\${})`, { label: f.name, type: COMPLETION_TYPE.function, detail: f.signature, info: f.description }))
   }
   for (const c of MATH_CONSTANTS) {
-    if (!names.has(c.name)) options.push({ label: c.name, type: 'constant', detail: c.description })
+    if (!names.has(c.name)) options.push({ label: c.name, type: COMPLETION_TYPE.constant, detail: c.description })
   }
-  for (const k of KEYWORDS) options.push({ label: k.name, type: 'keyword', detail: k.description, boost: -1 })
+  for (const k of KEYWORDS) options.push({ label: k.name, type: COMPLETION_TYPE.keyword, detail: k.description, boost: COMPLETION_RANK.keyword })
 
   return options
 }

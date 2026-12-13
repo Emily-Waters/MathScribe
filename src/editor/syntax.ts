@@ -4,7 +4,24 @@
  * a Greek letter typed by its name after a backslash (`\delta`), a colour as the
  * colour picker takes it, and what's been typed so far of a word.
  */
-import { lit, regex, src } from '../lib/syntax.ts'
+import { lit, regex, src, words } from '../lib/syntax.ts'
+
+// ---------------------------------------------------------------------------
+// Suggestions
+// ---------------------------------------------------------------------------
+
+/** Each kind of suggestion, as CodeMirror names it (its icon beside the suggestion). */
+export const COMPLETION_TYPE = words({
+  variable: 'variable', function: 'function', namespace: 'namespace', constant: 'constant', keyword: 'keyword', unit: 'unit', text: 'text',
+})
+
+/**
+ * How far up the list each kind of suggestion goes, among those typed as far
+ * (CodeMirror's boost): a sheet's values first, then what holds more (a
+ * namespace), its functions and a series' t[n], then a series' statistics, and
+ * the language's own words last. Each group is in alphabetical order.
+ */
+export const COMPLETION_RANK = { value: 3, holder: 2, function: 2, statistic: 1, keyword: -1 } as const
 
 // ---------------------------------------------------------------------------
 // Keys

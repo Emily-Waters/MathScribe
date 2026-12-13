@@ -587,11 +587,32 @@ each as it says.
           `Map<number, string>` (`typedNumbers`, the `literals` parameters)
           is gone. Left for the closing paragraph: a species' exact count
           asked of its part's kind, not of the library's unit.
-        - 7c-iii. The working and uncertainty typeset names from their parts
-          (a member chain, an index), not by taking hidden names apart.
+        - 7c-iii. Merged into 7c-iv (decided with Emily): by the time the
+          working sees `r.H2O.m` or `t[3]` they're inside names, many reach
+          it with no part at all (substitutions, function bodies, lines the
+          engine makes), and what a name is depends on what declared it
+          (`t.avg` is a statistic because t is a series), so names are
+          typeset by what made them, not by their parts.
         - 7c-iv. Hidden names stop carrying meaning: what's asked of one
           (scope, aggregates, the editor's suggestions, the sheet index) is
           asked of what declared it, and the nine `parse…Name` functions go.
+          - 7c-iv-i. Done (see `CHANGELOG.md`): every inside name is kept
+            with what it is as it's made (names.ts's `MADE`, `NAME_KIND`),
+            and the `parse…Name` functions, `whereOf`, `mayBeSlice` and
+            `typedName`'s built-ins answer from that, their regexes gone; a
+            member's member made member by member (`memberPath`), a named
+            import's rows a member's rows; the editor and the sheet index ask
+            a member's path (`pathWithin`), a plot what's in it (`isWithin`).
+          - 7c-iv-ii. What's still done to an inside name's text: a member's
+            path split at `__` (`memberTex` in core/tex.ts, chemistry's
+            `memberTex`, madeMembers' message and hooks), a plot's clashing
+            series (`run1__x` → `run1_x`, plot.ts), a series' row name
+            (series.ts), `unworkedKey` and a row's subscript
+            (calculator.ts, workingTex.ts), and built-in paths
+            (builtins.ts, builtinCalls.ts); each asks the record instead.
+          - 7c-iv-iii. The `parse…Name` functions go: their callers ask the
+            record (`symbolTex` by what a name is, in one switch), and the
+            module hooks given a joined path (`memberTex`) are given its parts.
         Sig figs then ask a part's kind: a quantity of a
         species, `2 mol {H2O}`, says it's an exact count (chemistry's
         extension of the quantity, where `EngineModule.isExactCount` is asked

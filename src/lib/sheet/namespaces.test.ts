@@ -4,7 +4,8 @@ import { last, lines, sheet, value } from '../../test/helpers.ts'
 import { symbolTex } from '../engine/index.ts'
 import { SYMBOL_KIND, collectSymbols } from './sheetIndex.ts'
 import type { ImportBlock } from './blocks.ts'
-import { parseMemberName, readableMembers } from './names.ts'
+import { memberName, memberPath, parseMemberName, parseNumberedName, readableMembers, seriesMemberName, uncertaintyName } from './names.ts'
+import { UNCERTAINTY_WORDS } from '../syntax.ts'
 import { expandDots } from '../engine/core/memberAccess.ts'
 
 const data = 't = [0.10 s, 0.20 s, 0.30 s, 0.40 s]\n'
@@ -16,21 +17,27 @@ describe('dot access', () => {
     expect(expandDots('m = t.avg + a.x.avg')).toBe('m = t__avg + a__x__avg')
     expect(expandDots('@plot(a.t, a.x; title "Run 1. a.x")')).toBe('@plot(a__t, a__x; title "Run 1. a.x")')
     expect(expandDots('y = 1.5e3 * x')).toBe('y = 1.5e3 * x')
-    expect(parseMemberName('a__x_1')).toEqual({ namespace: 'a', member: 'x_1' })
-    expect(parseMemberName('a__x__1')).toEqual({ namespace: 'a', member: 'x__1' })
-    expect(parseMemberName('delta__x')).toBeNull()
+    expect(parseMemberName(memberName('a', 'x_1'))).toEqual({ namespace: 'a', member: 'x_1' })
+    expect(parseMemberName(seriesMemberName(memberName('a', 'x'), 1))).toEqual({ namespace: 'a', member: 'x__1' })
+    expect(parseMemberName(uncertaintyName(UNCERTAINTY_WORDS[0], 'x'))).toBeNull()
+    seriesMemberName(memberName('a', 'x'), 9)
     expect(readableMembers('Undefined symbol a__x__9 and a__v_0')).toBe('Undefined symbol a.x[9] and a.v_0')
   })
 
+  it('knows a name by what made it, never by how it reads: one only looking like a member isn’t one', () => {
+    expect(parseMemberName('b__y_1')).toBeNull()
+    expect(parseNumberedName('b__y__1')).toBeNull()
+  })
+
   it('shows a member with its namespace first in the subscript', () => {
-    expect(symbolTex('a__x__1')).toBe('x_{a,1}')
-    expect(symbolTex('t__1')).toBe('t_{1}')
-    expect(symbolTex('v_0__2')).toBe('v_{0,2}')
-    expect(symbolTex('a__x')).toBe('x_{a}')
-    expect(symbolTex('a__x__avg')).toBe('\\bar{x}_{a}')
-    expect(symbolTex('run1__theta__2')).toBe('\\theta_{\\mathrm{run1},2}')
-    expect(symbolTex('p__slope')).toBe('\\mathrm{slope}_{p}')
-    expect(symbolTex('p__r2')).toBe('R^{2}_{p}')
+    expect(symbolTex(seriesMemberName(memberName('a', 'x'), 1))).toBe('x_{a,1}')
+    expect(symbolTex(seriesMemberName('t', 1))).toBe('t_{1}')
+    expect(symbolTex(seriesMemberName('v_0', 2))).toBe('v_{0,2}')
+    expect(symbolTex(memberName('a', 'x'))).toBe('x_{a}')
+    expect(symbolTex(memberPath('a', ['x', 'avg']))).toBe('\\bar{x}_{a}')
+    expect(symbolTex(seriesMemberName(memberName('run1', 'theta'), 2))).toBe('\\theta_{\\mathrm{run1},2}')
+    expect(symbolTex(memberName('p', 'slope'))).toBe('\\mathrm{slope}_{p}')
+    expect(symbolTex(memberName('p', 'r2'))).toBe('R^{2}_{p}')
   })
 })
 

@@ -13,7 +13,7 @@
  */
 import {
   baseMagnitude, type Definition, divide, EXACT, fixPrefix, type FormLine, IS_NAME, isDimensionless, isQuantity, JOIN, LineForm, type LineResult,
-  magnitude, magnitudeOf, memberName, type ModuleHost, parseMemberName, quantity, type Quantity, sameDimension, unitParts,
+  magnitude, magnitudeOf, memberName, memberPath, isWithin, type ModuleHost, parseMemberName, quantity, type Quantity, sameDimension, unitParts,
   parseSliceName, RESERVED_NAMESPACES, ROUND_BRACKETS, whereOf, seriesDefinitions, SIGIL, SUBSCRIPT, symbolTex, TEX_ROW_BREAK,
   SEPARATOR, TOKEN_KIND, closingIndex, isToken, isTokenOf, piecesOf, textOf, type Part, type SyntaxNode,
   LineFormMember, type MadeByCall, type MadeMember,
@@ -231,8 +231,7 @@ export class PlotForm extends LineForm {
     // A plot named again forgets what it held (p.slope from a fit since taken off).
     if (plotName) {
       host.clearViews(plotName)
-      const prefix = memberName(plotName, '')
-      for (const old of [...host.names()]) if (old.startsWith(prefix)) host.forget(old)
+      for (const old of [...host.names()]) if (isWithin(old, plotName)) host.forget(old)
     }
     const { settings, error: settingsError } = parsePlotSettings(call.settings)
     if (settingsError) return { tex: '', error: settingsError }
@@ -440,7 +439,7 @@ export class PlotForm extends LineForm {
         // has several series); x.slope for an unnamed plot's named series.
         const own = owns.filter((o) => o === owns[i]).length > 1 && s.name ? s.name.replace(JOIN, SUBSCRIPT) : owns[i]
         const target = (suffix: string) => (plotName
-          ? memberName(plotName, data.length === 1 ? suffix : memberName(own, suffix))
+          ? memberPath(plotName, data.length === 1 ? [suffix] : [own, suffix])
           : s.name ? memberName(s.name, suffix) : undefined)
         fits.push(fitTex(host, s, fit, xOf.get(s), xUnit, yUnit, target))
         for (const [suffix, v] of [[FIT.r2, fit.r2], [FIT.chi2, fit.chi2]] as const) {

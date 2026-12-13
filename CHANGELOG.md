@@ -241,6 +241,31 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7c-iv-i. Inside names kept with what they are** (2026-12-13, from
+      `TOKENS.md`, step 7c-iv, with 7c-iii merged into it): "Hidden names
+      stop carrying meaning: what's asked of one … is asked of what declared
+      it." Resolved: each name made in names.ts (a member, a series' row, a
+      slice, a condition's rows, an uncertainty, a constant at a precision, a
+      held value, a built-in function) is kept with what it is as it's made
+      (`MADE`, by `NAME_KIND`), and `parseMemberName`, `parseNumberedName`,
+      `parseSliceName`, `parseSeriesStatName` (a member named as a
+      statistic), `parseUncertaintyName`, `parseConstantRefName`,
+      `parseHeldName`, `whereOf`, `mayBeSlice` and `typedName` answer from
+      it, their regexes gone: a name that only looks like one (`b__y__1`,
+      never made) isn't one. A member's member is made member by member
+      (`memberPath`; `a.x.count` was `a` with member `x__count`), a named
+      import's rows are its member's rows, a plot's fit members its series'
+      (`p.x.slope`), and a plot forgets what's within it (`isWithin`); the
+      editor's suggestions and the sheet index ask a member's path
+      (`pathWithin`) rather than split the name. Run side by side over the
+      suite first (each parse's answer from its text and from the record):
+      the differences were only the text's misreadings (`at__c__3` as a
+      row, `made__1__Ca__M` as no member) and names the tests typed by hand;
+      whole outputs compared before and after: unchanged. Also, from Emily:
+      the editor's suggestion kinds and ranks named (`COMPLETION_TYPE`,
+      `COMPLETION_RANK` in editor/syntax.ts), not written out as strings and
+      numbers.
+
 - [x] **7c-ii. Each built node knows its part** (2026-12-13, from
       `TOKENS.md`, step 7c): "sig figs read a number's typed form from its
       part, not by its value (`typedNumbers`, the `Map<number, string>` of

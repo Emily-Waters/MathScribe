@@ -11,7 +11,7 @@ import type { Completion, CompletionResult } from '@codemirror/autocomplete'
 import type { EditorState } from '@codemirror/state'
 import { EditorView, type Command } from '@codemirror/view'
 import { GREEK_BY_NAME, GREEK_LETTERS, MATHS_MARK } from '../lib/syntax.ts'
-import { EVERY_GREEK_TYPED, GREEK_BEING_TYPED, GREEK_ESCAPE, GREEK_SO_FAR, GREEK_TYPED } from './syntax.ts'
+import { COMPLETION_TYPE, EVERY_GREEK_TYPED, GREEK_BEING_TYPED, GREEK_ESCAPE, GREEK_SO_FAR, GREEK_TYPED } from './syntax.ts'
 import { inNote, isProseLine } from './language.ts'
 import { inNamelessBlock } from './sheetLines.ts'
 
@@ -43,7 +43,7 @@ export function typeGreekInBox(input: HTMLInputElement): boolean {
 const inInlineMaths = (before: string) => (before.split(MATHS_MARK).length - 1) % 2 === 1
 
 /** Every Greek letter as a suggestion: `\Delta`, which types Δ. */
-const OPTIONS: Completion[] = GREEK_LETTERS.map(([name, char]) => ({ label: `${GREEK_ESCAPE}${name}`, apply: char, type: 'text', detail: char }))
+const OPTIONS: Completion[] = GREEK_LETTERS.map(([name, char]) => ({ label: `${GREEK_ESCAPE}${name}`, apply: char, type: COMPLETION_TYPE.text, detail: char }))
 
 /** Greek letters to suggest while `\…` is typed (`before`: the line up to the cursor). */
 export function greekCompletions(before: string, pos: number): CompletionResult | null {

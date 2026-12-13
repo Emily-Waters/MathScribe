@@ -12,8 +12,8 @@
  * a series' name by then), before the line's built-ins are written out.
  */
 import {
-  type Expansion, FunctionMember, IS_NAME, LINE_STAGE, type LineInProgress, type LineResult, LineStep, type ModuleHost, NODE_KIND, OPERATOR, ROUND_BRACKETS,
-  SIGIL, isQuantity, isToken, larger, smaller, seriesMemberName, argumentTexts, textOf, typedName, type Part, type Value,
+  type Expansion, FunctionMember, IS_NAME, LINE_STAGE, type LineInProgress, type LineResult, LineStep, type ModuleHost, NODE_KIND, OPERATOR,
+  SIGIL, TOKEN_KIND, argumentParts, groupNode, operatorBetween, rewriteParts, token, type SyntaxNode, isQuantity, isToken, larger, smaller, seriesMemberName, argumentTexts, textOf, typedName, type Part, type Value,
 } from '../../lib/plugin.ts'
 import { SERIES_FUNCTION } from './syntax.ts'
 
@@ -23,37 +23,38 @@ export const INTERP_CALL = `${SIGIL}${SERIES_FUNCTION.interp}`
 /** How it's written, for its errors. */
 const INTERP_USAGE = `${INTERP_CALL}(x, y, x_0)`
 
-/** Text in round brackets. */
-const bracketed = (text: string) => `${ROUND_BRACKETS.open}${text}${ROUND_BRACKETS.close}`
+/** A name, as a part. */
+const word = (name: string): readonly Part[] => [token(TOKEN_KIND.word, name)]
+
+/** Two pieces with an operator between them, as parts: `a - b`. */
+const between = (a: readonly Part[], operator: string, b: readonly Part[]) => operatorBetween([a, b], operator)
 
 /**
  * A part of a line with each `@interp(x, y, x_0)` in it, at any depth, written
  * out as the straight line between the readings either side of x_0; what's
  * wrong if one can't be. Undefined if there's none.
  */
-export function withInterpolations(parts: readonly Part[], host: ModuleHost): { text: string } | { error: string } | undefined {
+export function withInterpolations(parts: readonly Part[], host: ModuleHost): { parts: readonly Part[] } | { error: string } | undefined {
   let error: string | undefined
-  let changed = false
-  const written = (within: readonly Part[]): string => within.map((p) => {
-    if (isToken(p)) return p.text
-    const [callee] = p.parts
-    if (error !== undefined || p.kind !== NODE_KIND.call || !callee || textOf(callee).trim() !== INTERP_CALL) return written(p.parts)
-    const line = interpolation(argumentTexts(p), host)
+  const written = rewriteParts(parts, (p) => {
+    const [callee] = isToken(p) ? [] : p.parts
+    if (error !== undefined || isToken(p) || p.kind !== NODE_KIND.call || !callee || textOf(callee).trim() !== INTERP_CALL) return undefined
+    const line = interpolation(p, host)
     if ('error' in line) {
       error = line.error
-      return ''
+      return []
     }
-    changed = true
-    return bracketed(line.text)
-  }).join('')
-  const text = written(parts)
+    return [groupNode(line.parts)]
+  })
   if (error !== undefined) return { error }
-  return changed ? { text } : undefined
+  return written !== parts ? { parts: written } : undefined
 }
 
-/** One `@interp(x, y, x_0)`, by its arguments as typed: the straight line between the readings either side of x_0; or what's wrong. */
-function interpolation(args: string[], host: ModuleHost): { text: string } | { error: string } {
+/** One `@interp(x, y, x_0)`, by its call: the straight line between the readings either side of x_0; or what's wrong. */
+function interpolation(call: SyntaxNode, host: ModuleHost): { parts: readonly Part[] } | { error: string } {
+  const args = argumentTexts(call)
   const [x, y, at] = args
+  const atParts = argumentParts(call)[2]
   if (args.length !== 3 || !x || !y || !at) return { error: `${INTERP_CALL} takes the series read along, the series read off, and where: ${INTERP_USAGE}.` }
   const rowsOf = (name: string) => (IS_NAME.test(name) && !host.has(name) ? host.seriesRows(name) : new Map<number, string>())
   const xs = rowsOf(x)
@@ -72,21 +73,20 @@ function interpolation(args: string[], host: ModuleHost): { text: string } | { e
     return { error: `${INTERP_CALL} reads ${typedName(x)} as numbers or quantities, and ${at} as one.` }
   }
   // The first pair of neighbouring readings with the target between them (counting up or down).
-  const between = (v: unknown, a: unknown, b: unknown) =>
+  const isBetween = (v: unknown, a: unknown, b: unknown) =>
     !smaller(v as Value, smaller(a as Value, b as Value) ? (a as Value) : (b as Value)) && !larger(v as Value, larger(a as Value, b as Value) ? (a as Value) : (b as Value))
   let k: number
   try {
-    k = rows.findIndex((_, i) => i + 1 < rows.length && between(target, values[i], values[i + 1]))
+    k = rows.findIndex((_, i) => i + 1 < rows.length && isBetween(target, values[i], values[i + 1]))
   } catch {
     return { error: `${at} isn't in ${typedName(x)}'s units, so ${INTERP_CALL} can't place it among them.` }
   }
   if (k < 0) return { error: `${at} is outside ${typedName(x)}'s values: ${INTERP_CALL} only reads between two of them.` }
   const member = (series: string, i: number) => seriesMemberName(series, rows[i])
-  const [x1, x2, y1, y2] = [member(x, k), member(x, k + 1), member(y, k), member(y, k + 1)]
+  const [x1, x2, y1, y2] = [member(x, k), member(x, k + 1), member(y, k), member(y, k + 1)].map(word)
   const { add, subtract, multiply, divide } = OPERATOR
-  return {
-    text: `${y1} ${add} ${bracketed(`${y2} ${subtract} ${y1}`)} ${multiply} ${bracketed(`${at} ${subtract} ${x1}`)} ${divide} ${bracketed(`${x2} ${subtract} ${x1}`)}`,
-  }
+  const slope = between([groupNode(between(y2, subtract, y1))], multiply, [groupNode(between(atParts, subtract, x1))])
+  return { parts: between(y1, add, between(slope, divide, [groupNode(between(x2, subtract, x1))])) }
 }
 
 export class InterpStep extends LineStep {
@@ -97,7 +97,7 @@ export class InterpStep extends LineStep {
     if (!line.text.includes(INTERP_CALL)) return undefined
     const written = withInterpolations(line.parts, host)
     if (written && 'error' in written) return { tex: '', error: written.error }
-    if (written) line.text = written.text
+    if (written) line.replace(written.parts)
     return undefined
   }
 }

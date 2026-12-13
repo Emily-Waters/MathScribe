@@ -12,7 +12,7 @@
  * names (EngineModule.namedWorking).
  */
 import {
-  IS_NAME, LINE_STAGE, type LineInProgress, type LineResult, LineStep, type ModuleHost, NODE_KIND, isToken, type Part, type SyntaxNode,
+  IS_NAME, LINE_STAGE, callNode, rewriteParts, token, type LineInProgress, type LineResult, LineStep, type ModuleHost, NODE_KIND, isToken, type Part, type SyntaxNode,
   ROUND_BRACKETS, TOKEN_KIND, isCall, isQuantity, isSymbol, isTuple, larger, parseNumberedName, smaller, symbol,
   symbolTex, typedName, type CallExpr, type Expr, type SymbolExpr, type Value,
 } from '../../lib/plugin.ts'
@@ -59,24 +59,20 @@ export function pickedNamed(node: CallExpr, _parent: Expr | null, host: ModuleHo
  * (where.ts), before it goes row by row, so `x[D == max(D)]` compares each row
  * with the whole series' largest, not with itself.
  */
-export function withPicks(parts: readonly Part[], host: ModuleHost): { text: string } | { error: string } | undefined {
+export function withPicks(parts: readonly Part[], host: ModuleHost): { parts: readonly Part[] } | { error: string } | undefined {
   let error: string | undefined
-  let changed = false
-  const written = (within: readonly Part[]): string => within.map((p) => {
-    if (isToken(p)) return p.text
-    const call = error === undefined && p.kind === NODE_KIND.call ? seriesCallOf(p, host) : undefined
-    if (!call) return written(p.parts)
+  const written = rewriteParts(parts, (p) => {
+    const call = error === undefined && !isToken(p) && p.kind === NODE_KIND.call ? seriesCallOf(p, host) : undefined
+    if (!call) return undefined
     const member = pick(call.extreme, call.base, call.rows, host)
     if ('error' in member) {
       error = member.error
-      return ''
+      return []
     }
-    changed = true
-    return `${PICKED_FUNCTION[call.extreme]}${ROUND_BRACKETS.open}${member.name}${ROUND_BRACKETS.close}`
-  }).join('')
-  const text = written(parts)
+    return [callNode(PICKED_FUNCTION[call.extreme], [[token(TOKEN_KIND.word, member.name)]])]
+  })
   if (error !== undefined) return { error }
-  return changed ? { text } : undefined
+  return written !== parts ? { parts: written } : undefined
 }
 
 /** A call `max(t)` given a series on its own (not the sheet's own max): which, and the series; undefined if it isn't one. */
@@ -100,7 +96,7 @@ export class ExtremeStep extends LineStep {
     if (!SERIES_EXTREME.words.some((w) => line.text.includes(w))) return undefined
     const picked = withPicks(line.parts, host)
     if (picked && 'error' in picked) return { tex: '', error: picked.error }
-    if (picked) line.text = picked.text
+    if (picked) line.replace(picked.parts)
     return undefined
   }
 }

@@ -79,7 +79,7 @@ export function rowValuesWritten(parts: readonly Part[], series: Map<string, Map
  * The series an expression uses, each with its rows: every name in it that's a
  * series (t in `x / t`) and not a variable of its own (`g` stays a value).
  */
-export function seriesUsedIn(host: ModuleHost, expr: string): Map<string, Map<number, string>> {
+export function seriesUsedIn(host: ModuleHost, expr: string | readonly Part[]): Map<string, Map<number, string>> {
   const used = new Map<string, Map<number, string>>()
   for (const id of symbolsIn(expr)) {
     if (used.has(id) || (host.has(id) && !host.variable(id)?.agg)) continue

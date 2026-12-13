@@ -555,23 +555,23 @@ each as it says.
       - 7a. Done (7a-i to 7a-x, see `CHANGELOG.md`): a rewrite API, and the
         engine's steps pass parts, not `line.text`. What it left, text the
         engine is still given, goes with 7b.
-      - 7b. Text read again, given parts instead. 7b-i is done (see
-        `CHANGELOG.md`): the text helpers in `topLevel.ts` are gone, a
-        built-in's `made` is given its call's node, and a series' shared unit
-        is read where it's written. Left:
-        - The series module's own values as parts: a series' values, its
-          rule, a range, a `where`, a list's statistics (`series.ts`,
-          `where.ts`, `listStats.ts`) pass text between their steps and lex it
-          again (`lexExpression(inner)`, `withRowValues`, `hasLabel`,
-          `sharing`), and so call the text entry points 7a left:
-          `expandDots` (`where.ts`, `evaluateExpression`, a substance's value
-          in chemistry) and `SheetConstants.expand` (a rule's TeX, an
-          inlined function's kept expression).
-        - The lines the engine makes as text to be read (`returnLine`'s
-          `name = …`, `inlineValue`'s, a series alone's, a function's call's
-          `held = …`, each value of a series, `name[n] = value`): to decide
-          whether these stay text, the one way a line comes in, read by the
-          tree as any line is.
+      - 7b. Text read again, given parts instead. 7b-i and 7b-ii are done
+        (see `CHANGELOG.md`): the text helpers in `topLevel.ts` are gone, a
+        built-in's `made` is given its call's node, a series' shared unit is
+        read where it's written, and every step of a line's pipeline changes
+        it by its parts (but a line the tree reads with an error in it, whose
+        dots are its text's rewrite, `expandLineDots`, so the library's
+        message is for what it says). Decided: the lines the engine makes to
+        be read (`returnLine`'s `name = …`, `inlineValue`'s, a series
+        alone's, a function's call's `held = …`, each value of a series,
+        `name[n] = value`) stay text, the one way a line comes in, read by
+        the tree as any line is; so do the values given to the maths library
+        to work out (`evaluateExpression`, `expandConstants`: a `where`'s
+        condition, `@interp`'s target), until 7c. Left:
+        - A series line's own values as parts (`series.ts`): its list, rule,
+          range and what they share pass text between them and lex it again
+          (`lexExpression(inner)`, `withShared(shape.value)`, `hasLabel`,
+          `withRowValues` on a rule's text).
         - `1 to ${conversion}` in solve.ts: a unit as the library reads it
           after `to`, written by the modules' writers; goes with 7c, when the
           adapter builds the library's nodes from ours.

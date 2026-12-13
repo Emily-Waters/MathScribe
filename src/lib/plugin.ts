@@ -74,8 +74,9 @@ export { closesBracket, lexExpression, node, opensBracket, token, withUnitsAfter
 // (readExpression: an expression's parts with its structure read, what applies to what, for text that isn't a line's
 // own: a value inside a list, an argument; a line's step has its line's already, LineInProgress.parts.
 // unreadExpression: parts with that structure taken out again, as the lexer read them, for a module's own notation
-// that isn't an expression: `@plot((t, x), (t2, x2))`'s datasets.)
-export { readExpression, unreadExpression } from './tree/expressions.ts'
+// that isn't an expression: `@plot((t, x), (t2, x2))`'s datasets. readStatement: a line's, what it names kept as it is,
+// for parts a step wrote flat to be read again.)
+export { readExpression, readStatement, unreadExpression } from './tree/expressions.ts'
 export { callNode, groupNode, joinedParts, operatorBetween, rewriteParts, type PartChange } from './tree/rewrite.ts'
 export type { TextRule } from './tree/lines.ts'
 // (encode: a sheet's text as its tree, for a module's part of the editor that finds its lines in it, as the series' ⚙ does;
@@ -120,7 +121,7 @@ export {
 export { parseTupleName, type TupleName } from './engine/core/declarations.ts'
 // (pmSides: a value and its uncertainty, split at a pm the tree reads at its top level, by its parts.)
 export { pmSides } from './engine/core/uncertainty.ts'
-export { expandDots, lineTokens, symbolsIn } from './engine/core/memberAccess.ts'
+export { expandDots, expandLineDots, lineTokens, symbolsIn } from './engine/core/memberAccess.ts'
 export { unwrap } from './engine/core/nodes.ts'
 export { SIDE, needsBrackets } from './engine/core/products.ts'
 export { attachUnit, isLitCall, isUnitCall, numberTex, symbolTex, unitCallText, unitTex, withSubscriptTex } from './engine/core/tex.ts'

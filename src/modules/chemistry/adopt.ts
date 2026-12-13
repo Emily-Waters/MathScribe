@@ -22,7 +22,7 @@
  */
 import {
   ASSIGN, dimensionPower, isQuantity, isToken, LINE_STAGE, type LineInProgress, type LineResult, LineStep, type ModuleHost, NODE_KIND, NOT_NAMES,
-  OPERATOR, type Part, saidParts, sameDimension, textOf, TOKEN_KIND, type Value,
+  OPERATOR, type Part, SPACE, node, saidParts, token, sameDimension, textOf, TOKEN_KIND, type Value,
 } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
 import { SPECIES_DIMENSION, hasSpecies, speciesPowersOf, speciesProblem, withoutSpecies } from './species.ts'
@@ -122,7 +122,7 @@ export class SpeciesAdoption extends LineStep {
       }
     }
     expression.forEach(across)
-    if (given.size && works(given)) return this.adopt(line, parts, given, written)
+    if (given.size && works(given)) return this.adopt(line, given)
 
     // Otherwise, every choice for the values still plain (each species on the line, or none): the one whose result has fewest species.
     const left = plain.filter((p) => !given.has(p))
@@ -141,7 +141,7 @@ export class SpeciesAdoption extends LineStep {
       if (!best.length || count < best[0].count) best = [{ given: choice, count }]
       else if (count === best[0].count) best.push({ given: choice, count })
     }
-    if (best.length === 1) return this.adopt(line, parts, best[0].given, written)
+    if (best.length === 1) return this.adopt(line, best[0].given)
     if (best.length > 1) {
       // Which value could be of which species, said by the first one the choices differ on.
       const value = left.find((p) => new Set(best.map((b) => b.given.get(p))).size > 1) ?? left[0]
@@ -156,10 +156,14 @@ export class SpeciesAdoption extends LineStep {
     return undefined
   }
 
-  /** The line, its plain values given the species chosen, as if typed after them. */
-  private adopt(line: LineInProgress, parts: readonly Part[], given: ReadonlyMap<Part, string>,
-    written: (within: readonly Part[], given: ReadonlyMap<Part, string>) => string): undefined {
-    line.text = written(parts, given)
+  /** The line, its plain values given the species chosen, as if typed after them (a quantity's in its node, `38.5 g {CO2}`, as the lexer reads it). */
+  private adopt(line: LineInProgress, given: ReadonlyMap<Part, string>): undefined {
+    line.rewrite((p) => {
+      const formula = given.get(p)
+      if (formula === undefined) return undefined
+      const species = [token(TOKEN_KIND.space, SPACE), token(CHEM_TOKEN.species, `${SPECIES_BRACES.open}${formula}${SPECIES_BRACES.close}`)]
+      return !isToken(p) && p.kind === NODE_KIND.quantity ? [node(p.kind, [...p.parts, ...species])] : [p, ...species]
+    })
     return undefined
   }
 }

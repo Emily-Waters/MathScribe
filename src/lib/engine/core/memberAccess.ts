@@ -7,6 +7,9 @@ import { lexExpression, node, token } from '../../tree/lexer.ts'
 import { textOf } from '../../tree/codec.ts'
 import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isCallKind, isToken, type Part, type SyntaxNode, type Token } from '../../tree/nodes.ts'
 import { isNameAt, tokensOf } from '../../tree/tokens.ts'
+import { hasErrorNode } from '../../tree/problems.ts'
+import { unreadExpression } from '../../tree/expressions.ts'
+import type { LineInProgress } from './module.ts'
 import { IS_DIGITS, MEMBER_DOT, MEMBER_INDEX, NAMESPACE, OPERATOR, ROUND_BRACKETS, SEPARATOR } from '../../syntax.ts'
 import { JOIN, RESERVED_NAMESPACES, SLICE_COLON, type SliceSpec, memberName, seriesMemberName, sliceName } from '../../sheet/names.ts'
 
@@ -27,10 +30,11 @@ const isName = (l: LineToken) => l.name
 
 /**
  * The names a line's maths uses, as the tree reads them: its symbols, not a
- * unit (`5.52 V`, though there's a series V), a call's name, or a label.
+ * unit (`5.52 V`, though there's a series V), a call's name, or a label. Of
+ * its text, or of its parts as they're read already.
  */
-export const symbolsIn = (text: string): string[] =>
-  lineTokens(lexExpression(text)).filter((l) => isName(l) && !l.callee).map((l) => l.token.text)
+export const symbolsIn = (said: string | readonly Part[]): string[] =>
+  lineTokens(typeof said === 'string' ? lexExpression(said) : unreadExpression(said)).filter((l) => isName(l) && !l.callee).map((l) => l.token.text)
 
 /** The names a line's maths calls, as the tree reads them: `f` and `sqrt` in `f(x) + sqrt(2)`. */
 export const calleesIn = (text: string): string[] =>
@@ -207,6 +211,16 @@ function chainOf(part: Part): Chain | undefined {
     return { name: typeof index.at === 'number' ? seriesMemberName(name, index.at) : sliceName(name, index.at), members: [] }
   }
   return undefined
+}
+
+/**
+ * A line with each `a.x_1` as its inside name, a__x_1 (dotsExpanded), by its
+ * parts; a line the tree reads with an error in it, `a.f(2)`, by its text's
+ * rewrite (expandDots), so the library's message is for what it says.
+ */
+export function expandLineDots(line: LineInProgress): void {
+  if (hasErrorNode(line.parts)) line.text = expandDots(line.text)
+  else line.rewrite(dotsExpanded)
 }
 
 /**

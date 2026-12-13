@@ -21,13 +21,13 @@
  */
 import {
   LINE_STAGE, type LineInProgress, type LineResult, LineStep, MEMBER_DOT, MEMBER_INDEX, OP, ROUND_BRACKETS, SEPARATOR, SLICE_COLON,
-  SERIES_STAT_SUFFIX, TOKEN_KIND, constant, isCall, isConstant, isOp, isOperator, isParen, isToken, lexExpression, readExpression, textOf,
+  SERIES_STAT_SUFFIX, TOKEN_KIND, OPERATOR, callNode, groupNode, node, operatorBetween, readStatement, rewriteParts, token, trimmed, unreadExpression, constant, isCall, isConstant, isOp, isOperator, isParen, isToken, textOf,
   NODE_KIND, SETTING_MARK, TEX_ELIDED, lineShape, operator, paren, rawNode, symbolsIn, transform, typedName,
   type ModuleHost, type Part, type SyntaxNode,
   type CallExpr, type Expr,
 } from '../../lib/plugin.ts'
 import { LIST_STAT_FUNCTION, SPREAD, type ListStat } from './syntax.ts'
-import { seriesUsedIn, sharedRows, withRowValues } from './columns.ts'
+import { rowValuesWritten, seriesUsedIn, sharedRows } from './columns.ts'
 import { ROW_INDEX, inRowI } from './series.ts'
 
 /** Which statistic a function stands for, by its name: builtin__listSum → sum. */
@@ -96,79 +96,85 @@ function listStatOf(member: SyntaxNode): { values: Part[][]; stat: ListStat } | 
 }
 
 /**
- * Text with each list followed by `.sum` or `.avg` written as the call that
- * stands for it (lists in its values too); the text as it was if it has none.
- * (`params`: a function's being defined, which aren't series here: parametersOf.
- * `parts`: the text's, read, if they're to hand: a line's.)
+ * A line's parts, read, with each list followed by `.sum` or `.avg` written as
+ * the call that stands for it (lists in its values too); the parts as they
+ * were if it has none. (`params`: a function's being defined, which aren't
+ * series here: parametersOf.)
  */
-export function writeListStats(text: string, host: ModuleHost, params: ReadonlySet<string> = new Set(), parts?: readonly Part[]): string | { error: string } {
+export function writeListStats(parts: readonly Part[], host: ModuleHost, params: ReadonlySet<string> = new Set()): readonly Part[] | { error: string } {
   // (A function's body, worked out for a call: its rules are lists again, over the series it's given now.)
   if (!params.size) {
-    const lists = definedRulesAsLists(text)
-    if (lists !== text) {
-      text = lists
-      parts = undefined
-    }
+    const lists = rewriteParts(parts, definedRuleAsList)
+    // (Read again: each `[x].sum` a list's member, as the text's would be.)
+    if (lists !== parts) parts = readStatement(unreadExpression(lists))
   }
-  if (!text.includes(MEMBER_INDEX.open)) return text
-  return writeListStatsIn(parts ?? readExpression(lexExpression(text)), host, params)
+  if (!parts.map(textOf).join('').includes(MEMBER_INDEX.open)) return parts
+  return writeListStatsIn(parts, host, params)
 }
 
-/** Parts written as text, each list followed by `.sum` or `.avg` as the call that stands for it (writeListStats). */
-function writeListStatsIn(parts: readonly Part[], host: ModuleHost, params: ReadonlySet<string>): string | { error: string } {
-  let out = ''
-  for (const p of parts) {
-    if (isToken(p)) {
-      out += p.text
-      continue
-    }
-    const list = p.kind === NODE_KIND.member ? listStatOf(p) : undefined
-    if (!list) {
-      const inner = writeListStatsIn(p.parts, host, params)
-      if (typeof inner !== 'string') return inner
-      out += inner
-      continue
-    }
-    const values: string[] = []
+/** A number, as a part. */
+const numberPart = (n: number): Part => token(TOKEN_KIND.number, String(n))
+
+/** Text in quotes, as a part: a label, as the lexer reads it (escaped as JSON is). */
+const stringPart = (text: string): Part => {
+  const quoted = JSON.stringify(text)
+  const quote = quoted.slice(0, 1)
+  return node(NODE_KIND.string, [token(TOKEN_KIND.delimiter, quote), token(TOKEN_KIND.string, quoted.slice(1, -1)), token(TOKEN_KIND.delimiter, quote)])
+}
+
+/** Parts with each list followed by `.sum` or `.avg` as the call that stands for it (writeListStats). */
+function writeListStatsIn(parts: readonly Part[], host: ModuleHost, params: ReadonlySet<string>): readonly Part[] | { error: string } {
+  let error: string | undefined
+  const written = rewriteParts(parts, (p) => {
+    const list = error === undefined && !isToken(p) && p.kind === NODE_KIND.member ? listStatOf(p) : undefined
+    if (!list) return undefined
+    const values: (readonly Part[])[] = []
     for (const v of list.values) {
-      const written = writeListStatsIn(v, host, params)
-      if (typeof written !== 'string') return written
-      values.push(written.trim())
+      const value = writeListStatsIn(v, host, params)
+      if ('error' in value) {
+        error = value.error
+        return []
+      }
+      values.push(trimmed(value))
     }
     const rows = values.length === 1 ? rowsOf(values[0], host, params) : undefined
-    if (rows && 'error' in rows) return rows
+    if (rows && 'error' in rows) {
+      error = rows.error
+      return []
+    }
     const terms = rows?.values ?? values
-    const added = terms.map((v) => `${ROUND_BRACKETS.open}${v}${ROUND_BRACKETS.close}`).join(' + ')
+    const added = operatorBetween(terms.map((v) => [groupNode(v)]), OPERATOR.add)
     // (A mean over rows not known yet, in a function's definition, is left to its calls: SOME_ROWS.)
     const divides = list.stat === SERIES_STAT_SUFFIX.avg && rows?.count !== SOME_ROWS
-    const inside = divides ? `${ROUND_BRACKETS.open}${added}${ROUND_BRACKETS.close} / ${terms.length}` : added
-    const rule = rows ? `${JSON.stringify(rows.rule)}${SEPARATOR} ${rows.count}${SEPARATOR} ` : ''
-    out += `${LIST_STAT_FUNCTION[list.stat]}${ROUND_BRACKETS.open}${rule}${inside}${ROUND_BRACKETS.close}`
-  }
-  return out
+    const inside = divides ? operatorBetween([[groupNode(added)], [numberPart(terms.length)]], OPERATOR.divide) : added
+    const rule = rows ? [[stringPart(rows.rule)], [numberPart(rows.count)]] : []
+    return [callNode(LIST_STAT_FUNCTION[list.stat], [...rule, inside])]
+  })
+  return error !== undefined ? { error } : written
 }
 
 /**
- * Text with each rule written in a function's definition (its rows not known,
- * SOME_ROWS) as the list it was: `builtin__listSum("x_i", 0, (x))` → `[x].sum`.
- * A function keeps its body as its definition wrote it; worked out for a call, its
- * parameters are series, and the list is worked out row by row over them.
+ * A rule written in a function's definition (its rows not known, SOME_ROWS) as
+ * the list it was: `builtin__listSum("x_i", 0, (x))` → `[x].sum` (its parts
+ * flat, to be read again). A function keeps its body as its definition wrote
+ * it; worked out for a call, its parameters are series, and the list is worked
+ * out row by row over them. Undefined for a part that isn't one.
  */
-function definedRulesAsLists(text: string): string {
-  if (![...STAT_OF.keys()].some((f) => text.includes(f))) return text
-  const written = (parts: readonly Part[]): string => parts.map((p) => {
-    if (isToken(p)) return p.text
-    const [callee, open] = p.parts
-    const stat = p.kind === NODE_KIND.call && isToken(callee) && callee.t === TOKEN_KIND.word ? STAT_OF.get(callee.text) : undefined
-    const args = stat && isDelimiterPart(open, ROUND_BRACKETS.open) && isDelimiterPart(p.parts.at(-1), ROUND_BRACKETS.close)
-      ? splitAtCommas(p.parts.slice(2, -1)).map(typedOf) : undefined
-    const [, count, value] = args ?? []
-    if (!stat || !args || args.length !== 3 || count !== String(SOME_ROWS)) return written(p.parts)
-    // (The value is in the brackets the list put round it.)
-    const bare = value.startsWith(ROUND_BRACKETS.open) && value.endsWith(ROUND_BRACKETS.close) ? value.slice(1, -1) : value
-    return `${MEMBER_INDEX.open}${definedRulesAsLists(bare)}${MEMBER_INDEX.close}${MEMBER_DOT}${stat}`
-  }).join('')
-  return written(readExpression(lexExpression(text)))
+function definedRuleAsList(p: Part): readonly Part[] | undefined {
+  if (isToken(p)) return undefined
+  const [callee, open] = p.parts
+  const stat = p.kind === NODE_KIND.call && isToken(callee) && callee.t === TOKEN_KIND.word ? STAT_OF.get(callee.text) : undefined
+  const args = stat && isDelimiterPart(open, ROUND_BRACKETS.open) && isDelimiterPart(p.parts.at(-1), ROUND_BRACKETS.close)
+    ? splitAtCommas(p.parts.slice(2, -1)).map(trimmed) : undefined
+  const [, count, value] = args ?? []
+  if (!stat || !args || args.length !== 3 || typedOf(count) !== String(SOME_ROWS)) return undefined
+  // (The value is in the brackets the list put round it.)
+  const [only] = value
+  const bare = value.length === 1 && !isToken(only) && only.kind === NODE_KIND.group ? only.parts.slice(1, -1) : value
+  return [
+    token(TOKEN_KIND.delimiter, MEMBER_INDEX.open), ...rewriteParts(bare, definedRuleAsList), token(TOKEN_KIND.delimiter, MEMBER_INDEX.close),
+    token(TOKEN_KIND.delimiter, MEMBER_DOT), token(TOKEN_KIND.word, stat),
+  ]
 }
 
 /** The rows of a rule in a function's definition: as many as the series its call is given has, not known yet. */
@@ -182,15 +188,22 @@ const SOME_ROWS = 0
  * a call will give them, its rows not known yet (SOME_ROWS): it stays as it is.
  * Undefined if it uses neither; what's wrong if the series have no rows in common.
  */
-function rowsOf(value: string, host: ModuleHost, params: ReadonlySet<string>):
-  { values: string[]; rule: string; count: number } | { error: string } | undefined {
+function rowsOf(value: readonly Part[], host: ModuleHost, params: ReadonlySet<string>):
+  { values: (readonly Part[])[]; rule: string; count: number } | { error: string } | undefined {
+  // (Row by row, as the lexer reads the value: rowValuesWritten.)
+  const lexed = unreadExpression(value)
+  const inRow = (series: Map<string, Map<number, string>>, n: number) => {
+    const written = rowValuesWritten(lexed, series, n)
+    return written === lexed ? value : written
+  }
+  const ruleOf = (series: Map<string, Map<number, string>>) => typedOf(rowValuesWritten(lexed, series, 0))
   const given = symbolsIn(value).filter((id) => params.has(id))
-  if (given.length) return { values: [value], rule: withRowValues(value, inRowI(host, given), 0), count: SOME_ROWS }
+  if (given.length) return { values: [value], rule: ruleOf(inRowI(host, given)), count: SOME_ROWS }
   const used = new Map([...seriesUsedIn(host, value)].filter(([id]) => !params.has(id)))
   if (!used.size) return undefined
   const rows = sharedRows(used)
   if (!rows.length) return { error: `${[...used.keys()].map(typedName).join(' and ')} have no rows in common to add up.` }
-  return { values: rows.map((n) => withRowValues(value, used, n)), rule: withRowValues(value, inRowI(host, used.keys()), 0), count: rows.length }
+  return { values: rows.map((n) => inRow(used, n)), rule: ruleOf(inRowI(host, used.keys())), count: rows.length }
 }
 
 /**
@@ -208,9 +221,9 @@ export class ListStatStep extends LineStep {
   run(line: LineInProgress, host: ModuleHost): LineResult | undefined {
     const params = parametersOf(line.text)
     if ((this.stage === LINE_STAGE.members) !== (params.size > 0)) return undefined
-    const written = writeListStats(line.text, host, params, line.parts)
-    if (typeof written !== 'string') return { tex: '', error: written.error }
-    line.text = written
+    const written = writeListStats(line.parts, host, params)
+    if ('error' in written) return { tex: '', error: written.error }
+    if (written !== line.parts) line.replace(written)
     return undefined
   }
 }

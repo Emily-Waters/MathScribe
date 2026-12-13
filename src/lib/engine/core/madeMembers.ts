@@ -15,7 +15,9 @@
  * to its line form), before the line's dotted names are read.
  */
 import { builtinFunction } from '../../builtins.ts'
-import { NODE_KIND, builtinPath, isBuiltinPart, isToken, type Part } from '../../tree/nodes.ts'
+import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isToken, type Part } from '../../tree/nodes.ts'
+import { token } from '../../tree/lexer.ts'
+import { rewriteParts } from '../../tree/rewrite.ts'
 import { textOf } from '../../tree/codec.ts'
 import { ASSIGN, MEMBER_DOT, ROUND_BRACKETS, SIGIL } from '../../syntax.ts'
 import { JOIN, describeName, madeName, memberName } from '../../sheet/names.ts'
@@ -56,21 +58,13 @@ export class MadeMembers {
   run(line: LineInProgress, host: ModuleHost): LineResult | undefined {
     if (!line.text.includes(SIGIL)) return undefined
     let error: string | undefined
-    let changed = false
-    const written = (within: readonly Part[]): string => within.map((p) => {
-      if (isToken(p)) return p.text
+    const written = rewriteParts(line.parts, (p) => {
       const read = error === undefined ? this.member(p, host) : undefined
-      if (!read) return written(p.parts)
-      if ('error' in read) {
-        error = read.error
-        return ''
-      }
-      changed = true
-      return read.text
-    }).join('')
-    const text = written(line.parts)
+      if (read && 'error' in read) error = read.error
+      return read && 'parts' in read ? read.parts : undefined
+    })
     if (error !== undefined) return { tex: '', error }
-    if (changed) line.text = text
+    if (written !== line.parts) line.replace(written)
     return undefined
   }
 
@@ -80,7 +74,7 @@ export class MadeMembers {
    * one of the made thing's, `.avg` of a series it holds); what's wrong if it
    * can't be. Undefined if the part isn't one.
    */
-  private member(part: Part, host: ModuleHost): { text: string } | { error: string } | undefined {
+  private member(part: Part, host: ModuleHost): { parts: readonly Part[] } | { error: string } | undefined {
     const chain = memberChainOf(part)
     const call = chain && builtinCallOf(chain.of)
     const made = call?.fn.made(call.call)
@@ -107,6 +101,6 @@ export class MadeMembers {
     const member = path.slice(0, length).join(JOIN)
     const inside = memberName(name, member)
     describeName(inside, [typed, ...path.slice(0, length)].join(MEMBER_DOT), made.memberTex?.(member) ?? memberTex(made.tex, member))
-    return { text: [inside, ...path.slice(length)].join(MEMBER_DOT) }
+    return { parts: [inside, ...path.slice(length)].flatMap((name, i) => [...(i ? [token(TOKEN_KIND.delimiter, MEMBER_DOT)] : []), token(TOKEN_KIND.word, name)]) }
   }
 }

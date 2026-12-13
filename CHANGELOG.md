@@ -241,6 +241,46 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7b-ii. Every step of a line's pipeline by its parts** (2026-12-12,
+      from `TOKENS.md`, step 7b): "The series module's own values as parts:
+      a series' values, its rule, a range, a `where`, a list's statistics
+      (`series.ts`, `where.ts`, `listStats.ts`) pass text between their steps
+      and lex it again (`lexExpression(inner)`, `withRowValues`, `hasLabel`,
+      `sharing`), and so call the text entry points 7a left: `expandDots`
+      (`where.ts`, `evaluateExpression`, a substance's value in chemistry) and
+      `SheetConstants.expand` (a rule's TeX, an inlined function's kept
+      expression)." And: "The lines the engine makes as text to be read
+      (`returnLine`'s `name = …`, `inlineValue`'s, a series alone's, a
+      function's call's `held = …`, each value of a series, `name[n] =
+      value`): to decide whether these stay text, the one way a line comes
+      in, read by the tree as any line is."
+
+  Resolved: no step sets a line's text any more but one, a line the tree
+  reads with an error in it, whose dots stay its text's rewrite so the
+  library's message is for what it says (`expandLineDots`, in memberAccess.ts,
+  the core's names step and a `where`'s, in place of `expandDots(out)`). Each
+  other step rewrites the line's parts (`rewriteParts`) and gives them back
+  (`LineInProgress.replace`), which now reads their structure again from
+  their tokens (`readStatement(unreadExpression(…))`, no text lexed), so a
+  step can write parts flat, `a + b * c`, and the next step sees them as the
+  text's would be: a member read off a call (MadeMembers: the made name and
+  its path as tokens), `max(t)` as its pick (`withPicks`: a `callNode`, parts
+  to a series' rule and a condition too), `@interp` as its line (a
+  `groupNode` of `operatorBetween`s, its target the call's own argument's
+  parts), a `where` as its series' name, a list's statistics
+  (`writeListStats` on the line's parts: its call by `callNode`, its rule's
+  text a string node, a function's rule back to its list by
+  `definedRuleAsList`, each row's value by `rowValuesWritten` on the value's
+  parts; `symbolsIn` and `seriesUsedIn` take parts as well as text), and a
+  value adopting a species (a species token after it, in a quantity's node as
+  the lexer puts it). Decided: the lines the engine makes to be read stay
+  text, the one way a line comes in; so do the values handed to the maths
+  library to work out, till 7c. Left for 7b: a series line's own values
+  (`series.ts`). Whole outputs compared before and after over the corpus,
+  the visual sheets and edge sheets (one new, of lists' statistics, rules in
+  functions, picks, conditions with members after them, interpolations,
+  members off calls and adopted species, nested and in text): unchanged.
+
 - [x] **7b-i. The top level read from parts; a call's members from its
       node; a series' shared unit where it's written** (2026-12-12, from
       `TOKENS.md`, step 7b): "The text helpers in `topLevel.ts` go

@@ -411,7 +411,7 @@ export class SeriesForm extends LineForm {
     // (A series' largest or smallest in a rule, `[D / max(D)]`, is the member it picks, before it goes row by row.)
     const picks = shared || bracketed(shape.value) === undefined ? undefined : withPicks(shape.valueParts, host)
     if (picks && 'error' in picks) return { tex: '', error: picks.error }
-    const inner = bracketed(withSharing?.list ?? (picks ? picks.text.trim() : shape.value))
+    const inner = bracketed(withSharing?.list ?? (picks ? partsText(trimmed(picks.parts)) : shape.value))
       ?? (target?.kind === NODE_KIND.assigned ? rowCall(host, shape.valueParts) : undefined)
     // Another series, or a slice of one: `z = m[2:4]` (read already as the series it is).
     const other = inner === undefined && target?.kind === NODE_KIND.assigned && IS_NAME.test(shape.value) && !host.has(shape.value)

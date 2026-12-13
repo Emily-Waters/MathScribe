@@ -16,7 +16,7 @@
  */
 import {
   IS_NAME, LINE_STAGE, type LineInProgress, type LineResult, LineStep, MEMBER_INDEX, type ModuleHost, NODE_KIND, TOKEN_KIND,
-  describeName, expandDots, isQuantity, isToken, isTuple, seriesMemberName, symbolTex,
+  describeName, expandLineDots, isQuantity, rewriteParts, token, trimmed, isToken, isTuple, seriesMemberName, symbolTex,
   textOf, typedName, whereName, type Part, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { seriesUsedIn, withRowValues } from './columns.ts'
@@ -50,23 +50,17 @@ export class WhereStep extends LineStep {
   run(line: LineInProgress, host: ModuleHost): LineResult | undefined {
     if (!line.text.includes(MEMBER_INDEX.open)) return undefined
     let error: string | undefined
-    let changed = false
-    const written = (parts: readonly Part[]): string => parts.map((p) => {
-      if (isToken(p)) return p.text
-      if (p.kind === NODE_KIND.index && error === undefined) {
-        const made = this.conditionOf(p, host)
-        if (made && 'error' in made) error = made.error
-        else if (made) {
-          changed = true
-          return made.name
-        }
-      }
-      return written(p.parts)
-    }).join('')
-    const out = written(line.parts)
+    const written = rewriteParts(line.parts, (p) => {
+      if (isToken(p) || p.kind !== NODE_KIND.index || error !== undefined) return undefined
+      const made = this.conditionOf(p, host)
+      if (made && 'error' in made) error = made.error
+      return made && 'name' in made ? [token(TOKEN_KIND.word, made.name)] : undefined
+    })
     if (error !== undefined) return { tex: '', error }
+    if (written === line.parts) return undefined
+    line.replace(written)
     // (What follows a condition's `]`, `.avg`, is read as a member now.)
-    if (changed) line.text = expandDots(out)
+    expandLineDots(line)
     return undefined
   }
 
@@ -83,7 +77,7 @@ export class WhereStep extends LineStep {
     // (A series' largest or smallest in it, `max(D)`, is the member it picks, before it goes row by row.)
     const picked = withPicks(inside, host)
     if (picked && 'error' in picked) return picked
-    return this.where(base.text, rows, condition, picked ? picked.text.trim() : condition, host)
+    return this.where(base.text, rows, condition, picked ? trimmed(picked.parts).map(textOf).join('') : condition, host)
   }
 
   /**

@@ -178,10 +178,10 @@ export interface LineInProgress {
   prepared?: PreparedLine
   /**
    * Change what it says by its parts: each `change` replaces replaced
-   * (tree/rewrite.ts), its text then theirs.
+   * (tree/rewrite.ts), its text then theirs (as `replace`).
    */
   rewrite(change: PartChange): void
-  /** Change what it says to these parts, its text then theirs. */
+  /** Change what it says to these parts, its text then theirs (their structure read again, as its text's would be: tree/expressions.ts). */
   replace(parts: readonly Part[]): void
 }
 

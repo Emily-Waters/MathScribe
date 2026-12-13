@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { last, readable } from '../../test/helpers.ts'
+import { last, readable, sheet, written } from '../../test/helpers.ts'
+import { BLOCK_KIND } from '../../lib/sheet/blocks.ts'
 import { symbolTex } from '../../lib/plugin.ts'
 
 const data = 't = [0.10 s, 0.20 s, 0.30 s, 0.40 s]\nx = [0.051 m, 0.098 m, 0.152 m, 0.199 m]\n'
@@ -21,6 +22,9 @@ describe('a named plot\'s fit, as the series module says it', () => {
     expect(last(`${data}r = @plot(t, x; fit linear).r2`).tex).toContain('R^{2}_{x}')
     // (A series it draws is that series, with its statistics.)
     expect(readable(last(`${data}a = @plot(t, x; fit linear).x.avg`).tex)).toBe(readable(last(`${data}a = x.avg`).tex))
+    // (In text too, as a value: {{…}}.)
+    const text = sheet(`${data}> The mean is {{@plot(t, x; fit linear).x.avg}}.`).blocks.find((b) => b.kind === BLOCK_KIND.text)
+    expect(text && 'text' in text ? written(text.text) : '').toBe('The mean is $\\left(0.13 \\pm 0.03\\right)\\,\\mathrm{m}$.')
     expect(last(`${data}v = @plot(t, x).slope`).error).toBe('@plot(t, x).slope isn\'t one of its members: it has .t, .x.')
   })
 

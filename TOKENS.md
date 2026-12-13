@@ -563,7 +563,8 @@ each as it says.
         name as its formula by parts (`rewriteLine`), and 7a-vii, a
         function's body by its parts (`functionBody`), and 7a-viii, a row's
         values by parts (`withRowValues`), and 7a-ix, a solve system's
-        equations by their parts, are done: see
+        equations by their parts, and 7a-x, a line given as text written out
+        once by its parts (`writtenLine`), are done: see
         `CHANGELOG.md`; `expandDots` stays for the text it's still given
         elsewhere, and for a line the tree reads with an error.) The text
         rewrites still done on a line go: `expandDots`, and constants'

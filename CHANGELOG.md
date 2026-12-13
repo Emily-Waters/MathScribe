@@ -241,6 +241,30 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7a-x. A line written out once, by its parts, where the engine is
+      given its text** (2026-12-12, from `TOKENS.md`, step 7a): the engine's
+      steps pass parts, not `line.text`; `expandDots` went with the text
+      rewrites.
+
+  Resolved: where the calculator is given a line's or a value's text to show
+  or check (a value in text, `{{…}}`, with its steps or not; a function's
+  block's line typeset as written; a line's names, to tell a stale one), it
+  writes it out once by its parts (`Calculator.writtenLine`: the modules'
+  `rewriteLine`, then `dotsExpanded`), in place of lexing it twice, the
+  second time for `expandDots` on the text; a line the tree reads with an
+  error keeps the text's rewrite, as the names step does. Side by side
+  with the text over the whole suite: the same but for a member read off a
+  call, `@plot(t, x; fit linear).x.avg`, whose call's own members the text
+  rewrite made words (`.x__avg`), where a line's pipeline leaves them to
+  its first step (MadeMembers, which reads them off the call); by its parts
+  it's left so too. So in text, `{{@plot(t, x; fit linear).x.avg}}`, once
+  an error (`x.avg isn't one of its members`), is now the value, as on a
+  line (a test says so); whole outputs otherwise unchanged over the corpus,
+  the visual sheets and edge sheets. `expandDots` stays for the text still
+  given it (a value worked out by a module, `evaluateExpression`; a
+  message's name; the series' `where`; a substance's value) and for a line
+  read with an error.
+
 - [x] **7a-ix. A solve system's equations by their parts** (2026-12-12,
       from `TOKENS.md`, step 7a): the engine's steps pass parts, not
       `line.text`; a solve system's arguments went with the text rewrites.

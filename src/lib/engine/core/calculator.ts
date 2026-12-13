@@ -427,7 +427,7 @@ export class Calculator {
     const inline = STEPS_SYNTAX.readInline(source)
     if (inline?.error) return { error: inline.error }
     if (inline?.chain) return this.inlineSteps(inline.inner, stepsOf([...steps, inline.chain], this.sheetSteps))
-    const text = expandDots(this.rewriteLine(source.trim()))
+    const text = this.writtenLine(source.trim())
     // (A name a module shows itself, a reaction's: modules are asked first.)
     const own = IS_NAME.test(text) ? moduleInlineTex(this.modules, text, this.host) : undefined
     if (own !== undefined) return { tex: own }
@@ -450,7 +450,7 @@ export class Calculator {
 
   /** A value for text with steps of its own (inlineValue): its line, `F = m a = 6.0 N`, showing them. */
   private inlineSteps(source: string, shown: ShownSteps): { tex?: string; error?: string } {
-    const result = this.evaluateLine(expandDots(this.rewriteLine(source)), shown, true)
+    const result = this.evaluateLine(this.writtenLine(source), shown, true)
     return result.error ? { error: readableMembers(result.error) } : { tex: nestBrackets(result.tex) }
   }
 
@@ -539,7 +539,7 @@ export class Calculator {
    * them so (x.avg, [(x - x.avg)^2].sum: Σᵢ (xᵢ − x̄)²).
    */
   writtenTex(line: string, head?: string): string {
-    const { target, value: typed } = lineShape(expandDots(this.rewriteLine(line)))
+    const { target, value: typed } = lineShape(this.writtenLine(line))
     if (target && target.kind !== NODE_KIND.assigned) return ''
     const value = head ? lineShape(this.beforeShape(`${head} ${typed}`)).value : typed
     try {
@@ -844,7 +844,7 @@ export class Calculator {
       const internal = internalTyped(input)
       if (internal) return { tex: '', error: internal }
       // (A name whose line failed, used here: this line can't be what it says. See `unworked`.)
-      const written = expandDots(this.rewriteLine(input))
+      const written = this.writtenLine(input)
       const stale = nested ? undefined : this.unworkedUse(written)
       if (stale) {
         this.noteWorked(written, false)
@@ -977,6 +977,21 @@ export class Calculator {
     const parts = lexLine(text)
     const rewritten = this.modules.reduce((p, m) => m.rewriteLine(p), parts)
     return rewritten === parts ? text : rewritten.map(textOf).join('')
+  }
+
+  /**
+   * A line's text written out as its pipeline's first steps would, before it's
+   * read for anything else (its shape, its names): the modules' rewrite (a
+   * species' name as its formula), then a name's members as words (`a.x_1` →
+   * a__x_1), by its parts; a line the tree reads with an error in it by its
+   * text's rewrite, as the names step does.
+   */
+  private writtenLine(text: string): string {
+    const read = readStatement(lexLine(text))
+    const rewritten: readonly Part[] = this.modules.reduce<readonly Part[]>((p, m) => m.rewriteLine(p), read)
+    if (hasErrorNode(rewritten)) return expandDots(rewritten.map(textOf).join(''))
+    const written = rewriteParts(rewritten, dotsExpanded)
+    return written === read ? text : written.map(textOf).join('')
   }
 
   /** The steps the sheet's lines show, where no `@show` block says otherwise (and what `@show.sheet` starts from). */

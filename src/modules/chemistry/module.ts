@@ -6,7 +6,7 @@
  */
 import {
   type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isOp, isSymbol, isUnitCall, OP, type ModulePart, type Part,
-  type NodeReader, type ReadsLines, unwrap, JOIN, TEX_LIST, withSubscriptTex,
+  type NodeReader, type ReadsLines, unwrap, TEX_LIST, withSubscriptTex,
 } from '../../lib/plugin.ts'
 import { REACTION_MEMBER } from './amounts.ts'
 
@@ -126,17 +126,16 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
     return isNameFormula(subscript) || (inPath && isElement(subscript)) ? formulaTex(subscript) : undefined
   }
 
-  /** Formulas, `\ce{…}`, need mhchem. */
   /**
    * A reaction's product's yield, `r.H2O.py`, as it's said: % yield, with the
    * species and the reaction below (as any of a species' members has them).
    */
-  override memberTex(member: string, ns: string): string | undefined {
-    const [species, own, ...more] = member.split(JOIN)
+  override memberTex([species, own, ...more]: readonly string[], ns: string): string | undefined {
     if (own !== REACTION_MEMBER.yield || more.length) return undefined
     return withSubscriptTex(YIELD_TEX, [this.nameSubscriptTex(species, true) ?? species, ns].join(TEX_LIST))
   }
 
+  /** Formulas, `\ce{…}`, need mhchem. */
   override latexPreamble(tex: string): string[] {
     return usesFormulas(tex) ? ['% Chemical formulas, \\ce{…}.', '\\usepackage[version=4]{mhchem}'] : []
   }

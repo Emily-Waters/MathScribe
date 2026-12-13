@@ -603,13 +603,16 @@ each as it says.
             member's member made member by member (`memberPath`), a named
             import's rows a member's rows; the editor and the sheet index ask
             a member's path (`pathWithin`), a plot what's in it (`isWithin`).
-          - 7c-iv-ii. What's still done to an inside name's text: a member's
-            path split at `__` (`memberTex` in core/tex.ts, chemistry's
-            `memberTex`, madeMembers' message and hooks), a plot's clashing
-            series (`run1__x` → `run1_x`, plot.ts), a series' row name
-            (series.ts), `unworkedKey` and a row's subscript
-            (calculator.ts, workingTex.ts), and built-in paths
-            (builtins.ts, builtinCalls.ts); each asks the record instead.
+          - 7c-iv-ii. Done (see `CHANGELOG.md`): a member is kept with its
+            path, each member picked in turn (`[H2O, m]`, not `H2O__m`), and
+            `memberTex` (core/tex.ts), the modules' `memberTex` hook and
+            `MadeByCall.memberTex` are given it; madeMembers' message, a
+            plot's clashing series (`run1.x` → `run1_x`, `flatName`) and its
+            graph's names, a series' row by row name and `unworkedKey` ask the
+            record. Left as they are: the `@` tree's keys (builtins.ts,
+            builtinCalls.ts), its own vocabulary of paths joined; and a plain
+            name's row subscript (`T_i`, calculator.ts, workingTex.ts), which
+            only checks a `_` isn't half of `__`.
           - 7c-iv-iii. The `parse…Name` functions go: their callers ask the
             record (`symbolTex` by what a name is, in one switch), and the
             module hooks given a joined path (`memberTex`) are given its parts.

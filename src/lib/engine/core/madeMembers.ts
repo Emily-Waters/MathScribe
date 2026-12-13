@@ -20,7 +20,7 @@ import { token } from '../../tree/lexer.ts'
 import { rewriteParts } from '../../tree/rewrite.ts'
 import { textOf } from '../../tree/codec.ts'
 import { ASSIGN, MEMBER_DOT, ROUND_BRACKETS, SIGIL } from '../../syntax.ts'
-import { JOIN, describeName, madeName, memberPath } from '../../sheet/names.ts'
+import { describeName, madeName, memberPath, pathWithin } from '../../sheet/names.ts'
 import type { LineInProgress, ModuleHost } from './module.ts'
 import { SHOWN_STEPS, type LineResult } from './results.ts'
 import { memberTex } from './tex.ts'
@@ -92,15 +92,14 @@ export class MadeMembers {
     if (length === 0) {
       // (Its members as the call says them; else every one it defined.)
       const said = made.members([]).map((m) => m.name)
-      const defined = (result.defines ?? []).map((d) => d.name).filter((d) => d.startsWith(`${name}${JOIN}`))
-        .map((d) => d.slice(name.length + JOIN.length).split(JOIN).join(MEMBER_DOT))
+      const defined = (result.defines ?? []).flatMap((d) => pathWithin(d.name, name)?.join(MEMBER_DOT) ?? [])
       const members = (said.length ? said : defined).map((m) => `${MEMBER_DOT}${m}`)
       const has = members.length ? `: it has ${members.join(', ')}` : ''
       return { error: `${typed}${MEMBER_DOT}${path.join(MEMBER_DOT)} isn't one of its members${has}.` }
     }
-    const member = path.slice(0, length).join(JOIN)
-    const inside = memberPath(name, path.slice(0, length))
-    describeName(inside, [typed, ...path.slice(0, length)].join(MEMBER_DOT), made.memberTex?.(member) ?? memberTex(made.tex, member))
+    const member = path.slice(0, length)
+    const inside = memberPath(name, member)
+    describeName(inside, [typed, ...member].join(MEMBER_DOT), made.memberTex?.(member) ?? memberTex(made.tex, member))
     return { parts: [inside, ...path.slice(length)].flatMap((name, i) => [...(i ? [token(TOKEN_KIND.delimiter, MEMBER_DOT)] : []), token(TOKEN_KIND.word, name)]) }
   }
 }

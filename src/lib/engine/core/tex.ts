@@ -7,7 +7,7 @@ import {
 import {
   ENDS_IN_BARE_SUBSCRIPT, SUBSCRIPT_TAIL, endingSubscript, TEX_GROUP, TEX_LIST, TEX_SUPERSCRIPT, TEX_THIN_SPACE, TEX_TIE,
 } from '../../latex/syntax.ts'
-import { JOIN, parseConstantRefName, parseMemberName, parseNumberedName, parseSeriesStatName, parseSliceName, typedSlice, describedName, parseHeldName, parseUncertaintyName } from '../../sheet/names.ts'
+import { parseConstantRefName, parseMemberName, parseNumberedName, parseSeriesStatName, parseSliceName, typedSlice, describedName, parseHeldName, parseUncertaintyName } from '../../sheet/names.ts'
 import {
   FN, UNIT_LOOKS, isCall, isConstant, quantity, unitParts, type CallExpr, type ConstantExpr, type Expr,
 } from '../../maths/library/index.ts'
@@ -61,23 +61,22 @@ export function withSubscriptTex(tex: string, subscript: string | number): strin
 }
 
 /**
- * A namespace's member, by the namespace's LaTeX (`ns`) and the member's inside
- * name below it (`x_1`, `H__n`): the namespace first in the subscript, x_{a,1}.
+ * A namespace's member, by the namespace's LaTeX (`ns`) and each member picked
+ * from it in turn (`[x_1]`, `[H, n]`): the namespace first in the subscript, x_{a,1}.
  * (Also a member of what a call makes, read off it, `@chem.substance({H2O}).M`:
  * its namespace typeset as the call says, FunctionMember.made.)
  */
-export function memberTex(ns: string, member: string): string {
+export function memberTex(ns: string, path: readonly string[]): string {
   // A member a module typesets its own way (a named plot's fit: p.r2 → R²_p).
-  const own = moduleMemberTex(member, ns)
+  const own = moduleMemberTex(path, ns)
   if (own !== undefined) return own
   // A member's member, H2SO4.H.n: the last part, with the others below it, innermost first (n with H, H₂SO₄).
-  const inner = member.split(JOIN)
-  if (inner.length > 1) {
-    const last = inner.pop()!
-    const parts = inner.reverse().map((p) => moduleNameSubscriptTex(p, true) ?? namePart(p))
+  if (path.length > 1) {
+    const last = path.at(-1)!
+    const parts = path.slice(0, -1).reverse().map((p) => moduleNameSubscriptTex(p, true) ?? namePart(p))
     return `${symbolTex(last)}_{${[...parts, ns].join(TEX_LIST)}}`
   }
-  const tex = symbolTex(member)
+  const tex = symbolTex(path[0])
   const ending = endingSubscript(tex)
   return ending ? `${ending.base}_{${ns}${TEX_LIST}${ending.subscript}}` : `${tex}_{${ns}}`
 }
@@ -118,7 +117,7 @@ export function symbolTex(name: string, shown?: ShownName): string {
   const member = parseMemberName(name)
   if (member) {
     // (A namespace in a module's notation is drawn as it: a substance's, H2SO4.m, as m with H₂SO₄ below.)
-    return memberTex(moduleNameSubscriptTex(member.namespace, true) ?? namePart(member.namespace), member.member)
+    return memberTex(moduleNameSubscriptTex(member.namespace, true) ?? namePart(member.namespace), member.path)
   }
   const trailingDigits = TRAILING_DIGITS.exec(name)
   if (trailingDigits) return `${namePart(trailingDigits[1])}_{${trailingDigits[2]}}`

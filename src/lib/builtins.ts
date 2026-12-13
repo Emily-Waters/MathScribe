@@ -124,8 +124,8 @@ export interface MadeMember {
 export interface MadeByCall {
   /** How it's typeset where a name would be, in its members' subscripts: H₂O, as M with H₂O below. */
   readonly tex: string
-  /** How a member (its inside name, `H__n`) is typeset, if not as a namespace's member is with `tex` (the series a plot draws, as themselves). */
-  memberTex?(member: string): string | undefined
+  /** How a member (each picked in turn, `[H, n]`) is typeset, if not as a namespace's member is with `tex` (the series a plot draws, as themselves). */
+  memberTex?(path: readonly string[]): string | undefined
   /** Its members after a path of them, for suggestions: [] → M, n, m, H, O; [H] → H's n, m, M, w. */
   members(path: readonly string[]): readonly MadeMember[]
 }

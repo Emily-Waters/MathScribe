@@ -335,7 +335,7 @@ export function nameSvg(p: PlotName): string {
   if (!p.name) return escapeXml(p.expr ?? '')
   // A namespace's series, a.x, reads x with a lowered, as in the equations.
   const member = parseMemberName(p.name)
-  const own = member?.member ?? p.name
+  const own = member?.path.join(SUBSCRIPT) ?? p.name
   // A letter then a number, without an underscore (`m1`, `v1x`), is the letter with the rest lowered.
   const numbered = LETTER_THEN_NUMBER.exec(own)
   const [base, ...rest] = numbered ? [numbered[1], numbered[2]] : own.split(SUBSCRIPT)

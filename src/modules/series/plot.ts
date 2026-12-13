@@ -12,7 +12,7 @@
  * curve across the x axis beside the data: see `curvePoints`.
  */
 import {
-  baseMagnitude, type Definition, divide, EXACT, fixPrefix, type FormLine, IS_NAME, isDimensionless, isQuantity, JOIN, LineForm, type LineResult,
+  baseMagnitude, type Definition, divide, EXACT, fixPrefix, type FormLine, IS_NAME, isDimensionless, isQuantity, LineForm, type LineResult,
   magnitude, magnitudeOf, memberName, memberPath, isWithin, type ModuleHost, parseMemberName, quantity, type Quantity, sameDimension, unitParts,
   parseSliceName, RESERVED_NAMESPACES, ROUND_BRACKETS, whereOf, seriesDefinitions, SIGIL, SUBSCRIPT, symbolTex, TEX_ROW_BREAK,
   SEPARATOR, TOKEN_KIND, closingIndex, isToken, isTokenOf, piecesOf, textOf, type Part, type SyntaxNode,
@@ -174,6 +174,12 @@ function fitTex(
 /** `@plot`, as a plot's line calls it. */
 const PLOT_CALLEE = `${SIGIL}${SERIES_CALL.plot}`
 
+/** A namespace's series as one plain name, to keep two of the same name apart: run1.x → run1_x. */
+const flatName = (name: string) => {
+  const member = parseMemberName(name)
+  return member ? [member.namespace, ...member.path].join(SUBSCRIPT) : name
+}
+
 /** A series a plot draws, beside it in suggestions. */
 const PLOTTED_DETAIL = 'series'
 
@@ -215,7 +221,7 @@ export class PlotFunction extends LineFormMember {
     return {
       tex: symbolTex(shown ?? UNNAMED_SERIES),
       // (A series it draws is that series: its rows as they are.)
-      memberTex: (member) => (series.includes(member) ? symbolTex(member) : undefined),
+      memberTex: ([member, ...more]) => (!more.length && series.includes(member) ? symbolTex(member) : undefined),
       members: (path) => (path.length ? [] : members),
     }
   }
@@ -411,11 +417,11 @@ export class PlotForm extends LineForm {
       const once = named.filter((n, i) => named.findIndex((m) => m.c.name === n.c.name) === i)
       // (A slice's or condition's rows, x[2:4] or x[t > 0.2 s], are named for their series: p.x.)
       const plain = once.map(({ c }) => parseSliceName(c.name!)?.of ?? whereOf(c.name!) ?? c.name!)
-      const shorts = plain.map((name) => parseMemberName(name)?.member ?? name)
+      const shorts = plain.map((name) => parseMemberName(name)?.path.join(SUBSCRIPT) ?? name)
       once.forEach(({ c, drawn }, i) => {
         // Two with the same name (run1.x, run2.x) keep their namespaces apart: p.run1_x, p.run2_x.
         const clash = shorts.filter((s) => s === shorts[i]).length > 1
-        const base = memberName(plotName, clash ? plain[i].replace(JOIN, SUBSCRIPT) : shorts[i])
+        const base = memberName(plotName, clash ? flatName(plain[i]) : shorts[i])
         // A lookup into the variables drawn, not a copy (see Views).
         const picked = drawn.map((n) => c.rows.get(n))
         host.setView(base, picked)
@@ -427,7 +433,7 @@ export class PlotForm extends LineForm {
     const fits: string[] = []
     if (settings.fit === PLOT_FIT.linear) {
       // What each series' fit is named by: its own name (x in run1.x), or the whole of it if two share one (run1_x).
-      const owns = data.map((s, i) => parseMemberName(s.name ?? '')?.member ?? s.name ?? `${UNNAMED_SERIES}${i + 1}`)
+      const owns = data.map((s, i) => (s.name ? parseMemberName(s.name)?.path.join(SUBSCRIPT) ?? s.name : `${UNNAMED_SERIES}${i + 1}`))
       for (const [i, s] of data.entries()) {
         const fit = linearFit(s.points)
         if (!fit) {
@@ -437,7 +443,7 @@ export class PlotForm extends LineForm {
         s.fit = fit
         // Where the fit's numbers go: p.slope for a named plot (p.x.slope when it
         // has several series); x.slope for an unnamed plot's named series.
-        const own = owns.filter((o) => o === owns[i]).length > 1 && s.name ? s.name.replace(JOIN, SUBSCRIPT) : owns[i]
+        const own = owns.filter((o) => o === owns[i]).length > 1 && s.name ? flatName(s.name) : owns[i]
         const target = (suffix: string) => (plotName
           ? memberPath(plotName, data.length === 1 ? [suffix] : [own, suffix])
           : s.name ? memberName(s.name, suffix) : undefined)

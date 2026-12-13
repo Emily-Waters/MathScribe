@@ -714,11 +714,11 @@ export abstract class EngineModule {
   }
 
   /**
-   * A namespace's member as this module typesets it, given the namespace as
-   * TeX (`ns`): a named plot's fit, `p.r2` → R²_p. Undefined leaves it as any
-   * member is typeset (x_{a}).
+   * A namespace's member as this module typesets it, given each member picked
+   * in turn (`path`) and the namespace as TeX (`ns`): a named plot's fit,
+   * `p.r2` → R²_p. Undefined leaves it as any member is typeset (x_{a}).
    */
-  memberTex(_member: string, _ns: string): string | undefined {
+  memberTex(_path: readonly string[], _ns: string): string | undefined {
     return undefined
   }
 
@@ -1086,8 +1086,8 @@ export const moduleExplainedMessage = (message: string) =>
   sharedAnswer((m) => m.explainMessage(message)) ?? message
 
 /** A namespace's member as a module typesets it (EngineModule.memberTex), if one does. */
-export const moduleMemberTex = (member: string, ns: string) =>
-  sharedAnswer((m) => m.memberTex(member, ns))
+export const moduleMemberTex = (path: readonly string[], ns: string) =>
+  sharedAnswer((m) => m.memberTex(path, ns))
 
 export const unitMismatchNotes = () => shared().map((m) => m.unitMismatchNote).filter((n) => n !== undefined)
 

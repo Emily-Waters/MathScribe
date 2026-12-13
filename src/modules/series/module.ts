@@ -99,8 +99,8 @@ export class SeriesModule extends EngineModule implements ReadsLines {
   }
 
   /** A named plot's R² and χ² as written by hand, p.r2 → R²_p (fitNames.ts). */
-  override memberTex(member: string, ns: string): string | undefined {
-    return fitMemberTex(member, ns)
+  override memberTex(path: readonly string[], ns: string): string | undefined {
+    return path.length === 1 ? fitMemberTex(path[0], ns) : undefined
   }
 
   /** What a document with a table in it needs: tabularx, float and caption; and, for shaded cells, colortbl. */

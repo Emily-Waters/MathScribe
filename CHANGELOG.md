@@ -241,6 +241,17 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7c-iv-ii. A member's path as its parts** (2026-12-13, from
+      `TOKENS.md`, step 7c-iv): "What's still done to an inside name's text:
+      a member's path split at `__` …". Resolved: a member's record keeps
+      its path (`[H2O, m]`) and `parseMemberName` gives it; `memberTex`, the
+      modules' `memberTex` hook (series' fit, chemistry's yield) and
+      `MadeByCall.memberTex` take it in place of a joined name; madeMembers'
+      "isn't one of its members" message (`pathWithin`), a plot's clashing
+      series (`flatName`) and its graph's names, a series' row by row name
+      (`memberName`) and `unworkedKey` ask the record. Whole outputs
+      compared before and after: unchanged.
+
 - [x] **7c-iv-i. Inside names kept with what they are** (2026-12-13, from
       `TOKENS.md`, step 7c-iv, with 7c-iii merged into it): "Hidden names
       stop carrying meaning: what's asked of one … is asked of what declared

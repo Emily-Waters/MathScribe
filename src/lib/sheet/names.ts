@@ -80,9 +80,9 @@ type MadeName =
   | { readonly kind: typeof NAME_KIND.builtin; readonly of: string }
   /**
    * A namespace's member, `a.x_1`: what it's a member of (`of`), and from the
-   * outermost namespace, its path (`r.H2O.m`: r, H2O__m).
+   * outermost namespace, each member picked in turn (`r.H2O.m`: r, [H2O, m]).
    */
-  | { readonly kind: typeof NAME_KIND.member; readonly of: string; readonly last: string; readonly namespace: string; readonly member: string }
+  | { readonly kind: typeof NAME_KIND.member; readonly of: string; readonly last: string; readonly namespace: string; readonly path: readonly string[] }
   /** A series' member, `t[3]`. */
   | { readonly kind: typeof NAME_KIND.row; readonly of: string; readonly n: number }
   /** The rows of a series where a condition holds, `x[t > 0.2 s]`: the series. */
@@ -164,7 +164,7 @@ export const RETURNED_NAME = `${HIDDEN_PREFIX.returned}${JOIN}value`
 export const memberName = (namespace: string, member: string) => {
   // (A member's member, r.H2O.m: its path from the outermost namespace, r, H2O__m.)
   const outer = madeAs(namespace, NAME_KIND.member)
-  const path = outer ? { namespace: outer.namespace, member: `${outer.member}${JOIN}${member}` } : { namespace, member }
+  const path = outer ? { namespace: outer.namespace, path: [...outer.path, member] } : { namespace, path: [member] }
   return made(`${namespace}${JOIN}${member}`, { kind: NAME_KIND.member, of: namespace, last: member, ...path })
 }
 
@@ -338,16 +338,16 @@ export function isArgumentUncertaintyName(name: string): boolean {
 }
 
 /**
- * A namespace's member's namespace and member, from the outermost: a__x_1 → a,
- * x_1; r__H2O__m → r, H2O__m; a member of a namespace's series, a__x__3 → a,
- * x__3 (null if it isn't one).
+ * A namespace's member's namespace and each member picked from it in turn, from
+ * the outermost: a__x_1 → a, [x_1]; r__H2O__m → r, [H2O, m]; a member of a
+ * namespace's series, a__x__3 → a, [x, 3] (null if it isn't one).
  */
-export function parseMemberName(name: string): { namespace: string; member: string } | null {
+export function parseMemberName(name: string): { namespace: string; path: readonly string[] } | null {
   const member = madeAs(name, NAME_KIND.member)
-  if (member) return { namespace: member.namespace, member: member.member }
+  if (member) return { namespace: member.namespace, path: member.path }
   const row = madeAs(name, NAME_KIND.row)
   const of = row && madeAs(row.of, NAME_KIND.member)
-  return of ? { namespace: of.namespace, member: `${of.member}${JOIN}${row.n}` } : null
+  return of ? { namespace: of.namespace, path: [...of.path, String(row.n)] } : null
 }
 
 // (Members as typed, `a.x_1`, are read into their inside names from the line's tokens: engine/core/memberAccess.ts.)
@@ -367,7 +367,7 @@ export function typedName(name: string): string {
   if (builtin) return `${SIGIL}${builtin.of}`
   const m = parseMemberName(name)
   // (A member's member, H2SO4__H__n, as typed: H2SO4.H.n.)
-  return m ? `${m.namespace}${MEMBER_DOT}${m.member.split(JOIN).join(MEMBER_DOT)}` : name
+  return m ? [m.namespace, ...m.path].join(MEMBER_DOT) : name
 }
 
 /** Inside names in a message written back as typed: a__x_1 → a.x_1. */

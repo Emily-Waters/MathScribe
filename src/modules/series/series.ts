@@ -27,7 +27,7 @@ import {
   ASSIGN, type Definition, layoutEquation, SHOWN_STEPS, type ShownSteps, STEP_KIND, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
   SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, isCoreKind, inUnit, lexExpression, lineShape, magnitude, tokensIn, tokensOf, unitsIn,
   quantity, parseSliceName, regex, sliceBounds, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
-  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, JOIN, OPERATOR, describeName, closingIndex, heldName, soleCall, piecesOf, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, LEADING_MINUS, SETTING_SHAPE, WHOLE_ENDING_IN_ZERO,
+  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, memberName, OPERATOR, describeName, closingIndex, heldName, soleCall, piecesOf, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, LEADING_MINUS, SETTING_SHAPE, WHOLE_ENDING_IN_ZERO,
   KEYWORD, unreadExpression, argumentParts, pmSides, textOf as textOfPart, token, trimmed, isToken, isTokenOf,
 } from '../../lib/plugin.ts'
 import { rowErrors, rowValuesWritten, seriesUsedIn, sharedRows } from './columns.ts'
@@ -161,7 +161,7 @@ export function inRowI(host: ModuleHost, ids: Iterable<string>): Map<string, Map
     // Its member in row i is the series' (from − step) + step·i.
     const offset = from - step
     const index = `${step === 1 ? '' : step}${ROW_INDEX}${offset > 0 ? `${OPERATOR.add}${offset}` : offset < 0 ? `${OPERATOR.subtract}${-offset}` : ''}`
-    const name = `${id}${JOIN}${ROW_INDEX}`
+    const name = memberName(id, ROW_INDEX)
     describeName(name, `${typedName(slice.of)}${MEMBER_INDEX.open}${index}${MEMBER_INDEX.close}`, withSubscriptTex(seriesNameTex(host, slice.of), index))
     return name
   }

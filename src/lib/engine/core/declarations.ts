@@ -24,7 +24,7 @@ export interface Declaration {
   label?: string
   /** `m_w:massName(H2O)`: shown as the display name a template makes from these arguments. */
   template?: { name: string; args: string[] }
-  /** Settings that are a module's (see EngineModule.lineSettings): `m:formula = 5.00 g {dietzeite}`. */
+  /** Settings that are a module's (its LineSettings): `m:formula = 5.00 g {dietzeite}`. */
   moduleSettings?: string[]
 }
 

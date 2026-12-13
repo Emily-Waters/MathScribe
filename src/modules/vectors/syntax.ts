@@ -22,9 +22,6 @@ export const UNIT_VECTOR_SETTING = 'ijk'
 /** Break a vector into its components, each a variable of its own (F_x, F_y, F_z): `F:xyz = …`. */
 export const COMPONENTS_SETTING = 'xyz'
 
-/** The settings on a name that are the vectors module's. */
-export const VECTOR_SETTINGS: readonly string[] = [UNIT_VECTOR_SETTING, COMPONENTS_SETTING]
-
 /** The axes of a vector's components, in order: F_x, F_y, F_z. */
 export const AXES = ['x', 'y', 'z'] as const
 

@@ -402,8 +402,93 @@ export class FigureKind implements FigureKindDeclared {
   }
 }
 
-/** A part a module adds (TOKENS.md, "Declaring a module's parts"): a kind of token or node of its own, its rules for another's (kinds.ts), a kind of block or of figure. */
-export type ModulePart = KindPart | BlockKind | FigureKind
+/** A unit a module adds to the maths library when it's installed, before its functions (see UnitDeclaration): `marsyear`, 687 day. */
+export class Unit implements UnitDeclaration {
+  readonly name: string
+  readonly definition?: string
+  readonly prefixes?: boolean
+
+  constructor(declared: UnitDeclaration) {
+    this.name = declared.name
+    this.definition = declared.definition
+    this.prefixes = declared.prefixes
+  }
+}
+
+/** A function a module adds to the maths library, as declared (see MathsFunction). */
+export interface MathsFunctionDeclared {
+  readonly name: string
+  /** What the library calls. */
+  readonly fn: unknown
+  /** Whether it takes the place of the library's own of its name (vectors' cross). */
+  readonly replaces?: boolean
+}
+
+/**
+ * A function a module adds to the maths library by name when it's installed,
+ * so the text it writes for the engine can call it (`builtin__vector(3, 4)`);
+ * or one taking the place of the library's own of its name.
+ */
+export class MathsFunction {
+  readonly name: string
+  readonly fn: unknown
+  readonly replaces: boolean
+
+  constructor(declared: MathsFunctionDeclared) {
+    this.name = declared.name
+    this.fn = declared.fn
+    this.replaces = declared.replaces ?? false
+  }
+}
+
+/** Functions by name, each a MathsFunction (`replaces`: each the library's own of its name's replacement). */
+export const mathsFunctions = (fns: Readonly<Record<string, unknown>>, replaces = false): MathsFunction[] =>
+  Object.entries(fns).map(([name, fn]) => new MathsFunction({ name, fn, replaces }))
+
+/**
+ * A setting after an assigned name that's a module's (`m:formula = …`): its
+ * name, what it does (for the editor's suggestions), and what's wrong with it
+ * where it's written. (Shared: settings are read before a Calculator is.)
+ */
+export class LineSetting {
+  readonly name: string
+  readonly describes: string
+
+  constructor(declared: { readonly name: string; readonly describes: string }) {
+    this.name = declared.name
+    this.describes = declared.describes
+  }
+
+  /** What's wrong with it after `name` where it's written (on a function's result, an unpacked name); undefined: nothing. */
+  problem(_name: string, _place: SettingPlace): string | undefined {
+    return undefined
+  }
+}
+
+/**
+ * A topic of the language tree a module adds (lib/language/tree.ts): a feature
+ * of it, what's said about it, the rules for writing it, and whole sheets
+ * showing it, placed after the core's topic it follows. The Reference tab, the
+ * AI primer and the docs are made from the tree, and the tests check every
+ * example in it.
+ */
+export class Topic {
+  readonly placed: PlacedTopic
+
+  constructor(placed: PlacedTopic) {
+    this.placed = placed
+  }
+}
+
+/** Topics of the language tree, each a Topic. */
+export const topicParts = (placed: readonly PlacedTopic[]): Topic[] => placed.map((t) => new Topic(t))
+
+/**
+ * A part a module adds (TOKENS.md, "Declaring a module's parts"): a kind of
+ * token or node of its own, its rules for another's (kinds.ts), a kind of block
+ * or of figure, a unit, a function, a setting, a topic.
+ */
+export type ModulePart = KindPart | BlockKind | FigureKind | Unit | MathsFunction | LineSetting | Topic
 
 /** A module class that can be installed: made with no arguments (each sheet makes its own, keeping its own state). */
 export type InstallableModule = new () => EngineModule
@@ -442,38 +527,25 @@ export abstract class EngineModule {
   // -------------------------------------------------------------------------
 
   /**
-   * Its units, added to the maths library when it's installed, before its
-   * functions: each a name and what it is in others, or a unit of its own (see
-   * UnitDeclaration). A unit it makes only as a sheet needs it (a species,
-   * named in a sheet) is declared then: declareUnit.
-   */
-  units(): readonly UnitDeclaration[] {
-    return []
-  }
-
-  /**
-   * Its functions, added to the maths library by name when it's installed (so
-   * the text it writes for the engine can call them, `builtin__vector(3, 4)`);
-   * `replacing`: the library's own of those names, which these take the place of.
-   */
-  functions(): { readonly adding?: Readonly<Record<string, unknown>>; readonly replacing?: Readonly<Record<string, unknown>> } {
-    return {}
-  }
-
-  /** Anything else it does once, when the first module of its class is installed (after its units and functions). */
-  install(): void {}
-
-  /**
    * What it adds, each part an instance of the class for its kind of part:
-   * its kinds of token and node, each with the rules that make it (a kind of
-   * line with how it's told, and the context it fills), and its rules for
-   * kinds it doesn't own (declared when it's installed, in order); its kinds
-   * of block (`BlockKind`: a `CustomBlock` its readers make, written and
-   * drawn) and of figure (`FigureKind`: a line form's drawing, a plot).
+   *   - its kinds of token and node, each with the rules that make it (a kind
+   *     of line with how it's told, and the context it fills), and its rules
+   *     for kinds it doesn't own (declared when it's installed, in order);
+   *   - its kinds of block (`BlockKind`: a `CustomBlock` its readers make,
+   *     written and drawn) and of figure (`FigureKind`: a line form's drawing,
+   *     a plot);
+   *   - its units (`Unit`) and functions (`MathsFunction`), added to the maths
+   *     library when it's installed, its units first (a unit it makes only as
+   *     a sheet needs it, a species, is declared then: declareUnit);
+   *   - its settings after an assigned name (`LineSetting`), and its topics of
+   *     the language tree (`Topic`).
    */
   parts(): readonly ModulePart[] {
     return []
   }
+
+  /** Anything else it does once, when the first module of its class is installed (after its units and functions). */
+  install(): void {}
 
   /** Its own members of the `@` tree (`@chem`, `@vector(…)`), made fresh: put in @ when it's installed. */
   builtinMembers(): Member[] {
@@ -483,17 +555,6 @@ export abstract class EngineModule {
   // -------------------------------------------------------------------------
   // The sheet's language: settings after a name, and expressions as mathjs reads them
   // -------------------------------------------------------------------------
-
-  /** Settings after an assigned name that are this module's (`m:formula = …`), each with what it does (for the editor's suggestions). */
-  readonly lineSettings: Readonly<Record<string, string>> = {}
-
-  /**
-   * What's wrong with one of this module's settings where it's written (on a function's result, an unpacked name).
-   * (Shared, like lineSettings: settings are read before a Calculator is.)
-   */
-  settingProblem(_name: string, _setting: string, _place: SettingPlace): string | undefined {
-    return undefined
-  }
 
   /** How to write a bracketed list with commas, `(a, b)` (which isn't a value), as this module's: `for a vector, write <a, b>`. */
   bareTupleHint(_bare: string): string | undefined {
@@ -587,17 +648,6 @@ export abstract class EngineModule {
     return []
   }
 
-  /**
-   * Its topics of the language tree (lib/language/tree.ts): each of its
-   * features, what's said about it, the rules for writing it, and whole sheets
-   * showing it, each placed after the core's topic it follows. The Reference tab,
-   * the AI primer and the docs are made from the tree, and the tests check
-   * every example in it.
-   */
-  languageTopics(): readonly PlacedTopic[] {
-    return []
-  }
-
   // =========================================================================
   // Per sheet: called on the sheet's own module, which keeps the sheet's state
   // =========================================================================
@@ -614,7 +664,7 @@ export abstract class EngineModule {
   /** Before a line is worked out. */
   beginLine(): void {}
 
-  /** The line's settings that are this module's (see lineSettings), once its declaration is read. */
+  /** The line's settings that are this module's (its LineSettings), once its declaration is read. */
   useLineSettings(_settings: readonly string[]): void {}
 
   /** After a line is worked out, whatever happened. */
@@ -766,13 +816,14 @@ export function installModule(module: EngineModule): void {
   const same = [...installed.values()].find((m) => m.id === module.id)
   if (same || module.id === CORE_OWNER) throw new Error(`${kind.name}'s id, "${module.id}", is ${same ? `${classOf(same).name}'s` : 'the core\'s'} already.`)
   installed.set(kind, module)
-  for (const unit of module.units()) declareUnit(unit)
-  const { adding, replacing } = module.functions()
-  if (adding) defineFunctions(adding)
-  if (replacing) defineFunctions(replacing, true)
+  const index = partIndex(module)
+  for (const unit of index.units) declareUnit(unit)
+  const functions = (replaces: boolean) => Object.fromEntries(index.functions.filter((f) => f.replaces === replaces).map((f) => [f.name, f.fn]))
+  defineFunctions(functions(false))
+  defineFunctions(functions(true), true)
   module.install()
   for (const member of module.builtinMembers()) BUILTINS.add(member)
-  declareTreeParts(module.id, kindIndex(module).parts)
+  declareTreeParts(module.id, index.parts)
 }
 
 const shared = (): EngineModule[] => [...installed.values()]
@@ -810,7 +861,7 @@ const declaredUnits = new Set<string>()
 
 /**
  * Add a unit to the maths library, now: a module's, when it's installed
- * (EngineModule.units), or when a sheet first needs it (chemistry's species, each
+ * (its Unit parts), or when a sheet first needs it (chemistry's species, each
  * a unit of its own made the first time a sheet names it). The library's units
  * are shared by every sheet, so a unit, once declared, stays.
  */
@@ -825,38 +876,50 @@ export const isLabelUnit = (unitName: string) => shared().some((m) => m.isLabelU
 export const labelUnitTex = (unitName: string, alone: boolean) =>
   sharedAnswer((m) => m.labelUnitTex(unitName, alone))
 
-/** A module's parts, by kind: its own kinds, its extensions of others', its kinds of block and of figure, by type. */
-interface KindIndex {
+/** A module's parts, by what they are: its kinds and their extensions, by kind; its kinds of block and figure, by type; the rest in order. */
+interface PartIndex {
   /** Its parts about the tree's kinds, in order. */
   readonly parts: readonly KindPart[]
   readonly own: ReadonlyMap<string, TokenKind | NodeKind>
   readonly extensions: ReadonlyMap<string, readonly KindExtension[]>
   readonly blocks: ReadonlyMap<string, BlockKind>
   readonly figures: ReadonlyMap<string, FigureKind>
+  readonly units: readonly Unit[]
+  readonly functions: readonly MathsFunction[]
+  readonly settings: readonly LineSetting[]
+  readonly topics: readonly PlacedTopic[]
 }
 
 /** Each module's parts, listed once: a sheet's modules keep their own (a sheet's references, cited from its text). */
-const kindIndexes = new WeakMap<EngineModule, KindIndex>()
+const partIndexes = new WeakMap<EngineModule, PartIndex>()
 
-function kindIndex(module: EngineModule): KindIndex {
-  const known = kindIndexes.get(module)
+function partIndex(module: EngineModule): PartIndex {
+  const known = partIndexes.get(module)
   if (known) return known
   const parts: KindPart[] = []
   const own = new Map<string, TokenKind | NodeKind>()
   const extensions = new Map<string, KindExtension[]>()
   const blocks = new Map<string, BlockKind>()
   const figures = new Map<string, FigureKind>()
+  const units: Unit[] = []
+  const functions: MathsFunction[] = []
+  const settings: LineSetting[] = []
+  const topics: PlacedTopic[] = []
   for (const part of module.parts()) {
     if (part instanceof BlockKind) blocks.set(part.type, part)
     else if (part instanceof FigureKind) figures.set(part.type, part)
+    else if (part instanceof Unit) units.push(part)
+    else if (part instanceof MathsFunction) functions.push(part)
+    else if (part instanceof LineSetting) settings.push(part)
+    else if (part instanceof Topic) topics.push(part.placed)
     else {
       parts.push(part)
       if (part instanceof KindExtension) extensions.set(part.kind, [...(extensions.get(part.kind) ?? []), part])
       else own.set(part.kind, part)
     }
   }
-  const index = { parts, own, extensions, blocks, figures }
-  kindIndexes.set(module, index)
+  const index = { parts, own, extensions, blocks, figures, units, functions, settings, topics }
+  partIndexes.set(module, index)
   return index
 }
 
@@ -873,7 +936,7 @@ export function kindAnswer<T>(
   let own: TokenKind | NodeKind | undefined
   const extensions: KindExtension[] = []
   for (const module of modules) {
-    const index = kindIndex(module)
+    const index = partIndex(module)
     own ??= index.own.get(kind)
     const its = index.extensions.get(kind)
     if (its) extensions.push(...its)
@@ -913,17 +976,17 @@ export const modulePreamble = (tex: string) => shared().flatMap((m) => m.latexPr
 
 /** A module's own kind of block, by its type: its construct and view (undefined if no module installed has it). */
 export const moduleBlockKind = (type: string): BlockKind | undefined =>
-  sharedAnswer((m) => kindIndex(m).blocks.get(type))
+  sharedAnswer((m) => partIndex(m).blocks.get(type))
 
 /** A module's own kind of figure, by its type: how it's drawn (undefined if no module installed has it). */
 export const moduleFigureKind = (type: string): FigureKind | undefined =>
-  sharedAnswer((m) => kindIndex(m).figures.get(type))
+  sharedAnswer((m) => partIndex(m).figures.get(type))
 
 /** What the modules add to the editor. */
 export const moduleEditorExtensions = (): Extension[] => shared().flatMap((m) => [...m.editorExtensions()])
 
-/** Every installed module's topics of the language tree, in the order the modules are installed (EngineModule.languageTopics). */
-export const moduleLanguageTopics = (): PlacedTopic[] => shared().flatMap((m) => [...m.languageTopics()])
+/** Every installed module's topics of the language tree, in the order the modules are installed (its Topics). */
+export const moduleLanguageTopics = (): PlacedTopic[] => shared().flatMap((m) => [...partIndex(m).topics])
 
 
 export const moduleReadableMessage = (message: string) => shared().reduce((s, m) => m.readableMessage(s), message)
@@ -938,13 +1001,22 @@ export const moduleMemberTex = (member: string, ns: string) =>
 
 export const unitMismatchNotes = () => shared().map((m) => m.unitMismatchNote).filter((n) => n !== undefined)
 
-export const isModuleLineSetting = (setting: string) => shared().some((m) => Object.hasOwn(m.lineSettings, setting))
+/** The settings the installed modules add after a name (their LineSettings). */
+const moduleSettings = (): LineSetting[] => shared().flatMap((m) => [...partIndex(m).settings])
+
+export const isModuleLineSetting = (setting: string) => moduleSettings().some((s) => s.name === setting)
 
 /** The settings the modules add after a name, each with what it does: `ijk`, `formula`. */
 export const moduleSettingWords = (): { name: string; description: string }[] =>
-  shared().flatMap((m) => Object.entries(m.lineSettings).map(([name, description]) => ({ name, description })))
+  moduleSettings().map(({ name, describes }) => ({ name, description: describes }))
 
 export const bareTupleHints = (bare: string) => shared().map((m) => m.bareTupleHint(bare)).filter((h) => h !== undefined)
 
-export const moduleSettingProblem = (name: string, setting: string, place: SettingPlace) =>
-  sharedAnswer((m) => m.settingProblem(name, setting, place))
+/** What's wrong with a module's setting after `name` where it's written (its LineSetting's problem); undefined: nothing, or not a module's. */
+export function moduleSettingProblem(name: string, setting: string, place: SettingPlace): string | undefined {
+  for (const s of moduleSettings()) {
+    const problem = s.name === setting ? s.problem(name, place) : undefined
+    if (problem !== undefined) return problem
+  }
+  return undefined
+}

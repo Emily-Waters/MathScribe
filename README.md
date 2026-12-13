@@ -412,7 +412,7 @@ renamed, change it there too.
   menus and the plot drawing need); a module adds to what the app knows through
   hooks, not by being imported: the LaTeX packages its notation needs
   (`latexPreamble`), the settings it adds after a name with what each does
-  (`lineSettings`), what its kinds of token are (a `TokenKind`'s role, which
+  (its `LineSetting` parts), what its kinds of token are (a `TokenKind`'s role, which
   the editor colours by), the names its blocks define (`CardBlock.defines`), and
   whether a line form's name is a namespace (`LineForm.assignsNamespace`). A
   module can have kinds of block of its own (a `BlockKind` among its parts: a `CustomBlock`'s
@@ -504,7 +504,7 @@ renamed, change it there too.
   topics (Basics, Units, …), each a list of entries (a feature: what's said
   about it, the rules for writing it, whole sheets showing it); `topics.ts`:
   the core's topics (a module's are its own `language.ts`, given by
-  `EngineModule.languageTopics` and placed among them: `languageTopics()` in
+  its `Topic` parts and placed among them: `languageTopics()` in
   `engine/index.ts`). The Reference tab shows the tree, and the tests check
   every example in it (`tree.test.ts`: it works and is formatted;
   `golden.test.ts`: its output). `settings.ts`: a call's settings

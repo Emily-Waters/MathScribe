@@ -10,7 +10,7 @@ import {
   BLOCK_KIND, CONTENT, ConstantMember, Construct, EngineModule, LINE_CONTEXT, LINE_STAGE, LineStep, NodeReader, SIGIL, latexKit,
   TOKEN_KIND, isToken, declareUnit, multiply, ownedKinds, quantity, type Part, type Value,
   type CustomBlock, type LineInProgress, type LineResult, type Member, BlockKind, type ModulePart, NodeKind,
-  type NodeReader as Reader, type ReadsLines, type SheetReader, type TreeItem,
+  type NodeReader as Reader, type ReadsLines, type SheetReader, type TreeItem, LineSetting, MathsFunction, Unit,
 } from './plugin.ts'
 import { Calculator, moduleSettingWords, sheetModules } from './engine/index.ts'
 import { evaluateSheet } from './sheet/document.ts'
@@ -95,22 +95,16 @@ class MarsModule extends EngineModule implements ReadsLines {
     return [new ConstantMember('g_mars', { value: 3.72076, unit: 'm/s^2', tex: 'g_{\\mathrm{Mars}}', description: 'surface gravity on Mars' })]
   }
 
-  /** A Martian year, a unit of its own kind of thing: added to the maths library when the module's installed. */
-  override units() {
-    return [{ name: 'marsyear', definition: '687 day' }]
-  }
-
-  /** A function of its own, by name, in the maths library: a mass's weight on Mars. */
-  override functions() {
-    return { adding: { marsWeight: (m: Value) => multiply(m, quantity(3.72076, 'm/s^2')) } }
-  }
-
-  override readonly lineSettings = { mars: 'shown as on Mars (an example)' }
-
   override readonly lineSteps = [new SolStep()]
 
+  /** Its parts: an orbit line and its block (above); a Martian year, a unit of its own kind of thing, and a mass's weight on Mars, a function of its own, added to the maths library when it's installed; and a setting. */
   override parts(): readonly ModulePart[] {
-    return PARTS
+    return [
+      ...PARTS,
+      new Unit({ name: 'marsyear', definition: '687 day' }),
+      new MathsFunction({ name: 'marsWeight', fn: (m: Value) => multiply(m, quantity(3.72076, 'm/s^2')) }),
+      new LineSetting({ name: 'mars', describes: 'shown as on Mars (an example)' }),
+    ]
   }
 
   lineReaders(): Reader[] {

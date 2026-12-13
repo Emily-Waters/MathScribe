@@ -241,6 +241,23 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **6c-iii. Units, functions, settings and topics as parts** (2026-12-12,
+      from `TOKENS.md`, step 6c): the other kinds of part as classes:
+      `Setting`, `Unit`, `MathsFunction`, `Topic`.
+
+  Resolved: a module's units are `Unit` parts and its functions
+  `MathsFunction` parts (`replaces` for one taking the place of the library's,
+  vectors' cross; `mathsFunctions` makes them from a table by name), added to
+  the maths library when it's installed, units first, as before. A setting
+  after a name is a `LineSetting` (its name, what it does, and its `problem`
+  where it's written: vectors' two, `:components` not on a function's result,
+  neither on an unpacked name); named so beside the language's call
+  `Setting`s. A topic of the language tree is a `Topic` (`topicParts`).
+  `EngineModule.units()`, `functions()`, `lineSettings`, `settingProblem` and
+  `languageTopics()` go, and with them vectors' `VECTOR_SETTINGS`; every
+  module, and the plugin test's, lists them in `parts()`. Outputs, the
+  Reference tab's tree and the docs unchanged.
+
 - [x] **6c-ii. Kinds of block and figure as parts** (2026-12-12, from
       `TOKENS.md`, step 6c): the other kinds of part as classes:
       `BlockKind`, `FigureKind`.

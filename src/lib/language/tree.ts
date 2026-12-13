@@ -3,7 +3,7 @@
  * each a list of entries, each entry one feature: how it's written, what it
  * does, the rules for writing it, and whole sheets showing it. The core
  * declares its topics (lib/language/topics.ts), and each module its own
- * (EngineModule.languageTopics), placed after the topic they follow (the
+ * (Topic parts), placed after the topic they follow (the
  * core's, or one a module gave before).
  *
  * What MathScribe says about itself is made from this tree: the Reference tab,

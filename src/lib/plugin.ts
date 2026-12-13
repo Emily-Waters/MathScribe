@@ -36,7 +36,7 @@ export { settingsTopic, type SettingsTopicPlace } from './language/reference.ts'
 // The module itself, and what the engine offers it.
 export {
   EngineModule, LINE_STAGE, LINE_STAGES, LineForm, LineStep, SETTING_PLACE, registerModules,
-  type DerivedVariable, type DisplayName, type InstallableModule, type LineInProgress, type LineStage, BlockKind, type ModuleClass, type FormLine, type LookSetting, type ModuleHost, type ModulePart, type PreparedLine, type SettingPlace,
+  type DerivedVariable, type DisplayName, type InstallableModule, type LineInProgress, type LineStage, BlockKind, LineSetting, MathsFunction, mathsFunctions, type ModuleClass, Topic, topicParts, Unit, type FormLine, type LookSetting, type ModuleHost, type ModulePart, type PreparedLine, type SettingPlace,
   type TupleLook, type TupleLooks, type FigurePicture, type FunctionBodyRewrite, FigureKind, type RowFunction,
 } from './engine/core/module.ts'
 // (withModuleTokens: text not from a sheet's line, a display name's or a text value's, with every module's token in it as the module draws it, as a sheet's text has them: a kind's typeset.)
@@ -102,7 +102,7 @@ export type { Contributions, VariableFields } from './sheet/values.ts'
 // results, and writing them.
 export * from './maths/library/index.ts'
 // (declareUnit: a unit added to the maths library when a sheet first needs it, as a species is; a module's units
-// known from the start are its EngineModule.units.)
+// known from the start are its Unit parts.)
 export { declareUnit, type UnitDeclaration } from './engine/core/module.ts'
 export { EXACT } from './maths/sigfigs.ts'
 // (tupleOfValues: a tuple, as @tuple and a vector make one: a 0 among quantities in their unit.)

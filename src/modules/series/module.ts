@@ -29,7 +29,7 @@ import { LIST_STAT_FUNCTIONS, ListStatStep, listStatTex, namedListStats } from '
 import { tableMenu } from './tableMenu.ts'
 import { memberLabelsExtension } from './memberLabels.ts'
 import { SERIES_TOPICS } from './language.ts'
-import type { CallExpr, Expr, FunctionBodyRewrite, ModuleHost, PlacedTopic } from '../../lib/plugin.ts'
+import { mathsFunctions, topicParts, type CallExpr, type Expr, type FunctionBodyRewrite, type ModuleHost } from '../../lib/plugin.ts'
 
 /** A table, `@table(…)`, as a block of its own (tableBlock.ts). */
 const TABLE_BLOCK = new BlockKind({
@@ -40,8 +40,16 @@ const TABLE_BLOCK = new BlockKind({
   caption: (block) => ((block.data as TableData).title === undefined ? undefined : TABLE_CAPTION),
 })
 
-/** Its parts: its kinds of token and node (grammar.ts), a table as a block, and a plot, `@plot(…)`, as a figure above its line's equations (plotFigure.ts). */
-const PARTS: readonly ModulePart[] = [...SERIES_PARTS, TABLE_BLOCK, PLOT_FIGURE]
+/**
+ * Its parts: its kinds of token and node (grammar.ts); a table as a block; a
+ * plot, `@plot(…)`, as a figure above its line's equations (plotFigure.ts); the
+ * functions `max(t)` and `min(t)` stand for once they've picked their member
+ * (extremes.ts), and a list's `.sum` and `.avg` (listStats.ts); and its topics
+ * of the language tree (language.ts).
+ */
+const PARTS: readonly ModulePart[] = [
+  ...SERIES_PARTS, TABLE_BLOCK, PLOT_FIGURE, ...mathsFunctions({ ...PICKED_FUNCTIONS, ...LIST_STAT_FUNCTIONS }), ...topicParts(SERIES_TOPICS),
+]
 
 export class SeriesModule extends EngineModule implements ReadsLines {
   readonly id = SERIES_ID
@@ -51,22 +59,12 @@ export class SeriesModule extends EngineModule implements ReadsLines {
     return [new TypedTableReader()]
   }
 
-  /** Its topics of the language tree: what's said about its features, with examples the tests check (language.ts). */
-  override languageTopics(): readonly PlacedTopic[] {
-    return SERIES_TOPICS
-  }
-
   /**
    * The rows of a series where a condition holds, `x[t > 0.2 s]`, read as the series they make (where.ts);
    * the largest or smallest of a series' values, `max(t)`, as the member it is (extremes.ts); and a list's
    * square brackets in a line's maths, said plainly (brackets.ts).
    */
   override readonly lineSteps: readonly LineStep[] = [new ListStatStep(LINE_STAGE.members), new ListStatStep(LINE_STAGE.settings), new WhereStep(), new ExtremeStep(), new InterpStep(), new StrayBracketsStep()]
-
-  /** The functions `max(t)` and `min(t)` stand for once they've picked their member (extremes.ts), and a list's `.sum` and `.avg` (listStats.ts). */
-  override functions() {
-    return { adding: { ...PICKED_FUNCTIONS, ...LIST_STAT_FUNCTIONS } }
-  }
 
   /** `max(t)` written as it was typed, though it stands for the member it picked; a list's sum as `\sum[1, 2, 3]`. */
   override functionTex(node: CallExpr, tex: (n: Expr) => string, host: ModuleHost): string | undefined {
@@ -86,7 +84,7 @@ export class SeriesModule extends EngineModule implements ReadsLines {
     return rowFunctionBody(written, params, host)
   }
 
-  /** Its kinds of token and node (a call's settings after its `;`, as one token, and a typed table's; its rules for `...` and a list's shared unit), a table as a block, and a plot as a figure. */
+  /** Its parts (above). */
   override parts(): readonly ModulePart[] {
     return PARTS
   }

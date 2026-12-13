@@ -15,10 +15,10 @@ import { crossProduct } from './products.ts'
 import { VECTOR_PARTS, VECTORS_ID } from './grammar.ts'
 import { VECTOR_TUPLE_LOOKS } from './looks.ts'
 import {
-  COMPONENTS_SETTING, CROSS, UNIT_VECTOR_SETTING, VECTOR_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION, VECTOR_PRODUCTS, VECTOR_SETTINGS,
+  COMPONENTS_SETTING, CROSS, UNIT_VECTOR_SETTING, VECTOR_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION, VECTOR_PRODUCTS,
 } from './syntax.ts'
 import { VECTOR_TOPICS } from './language.ts'
-import type { PlacedTopic } from '../../lib/plugin.ts'
+import { LineSetting, MathsFunction, topicParts } from '../../lib/plugin.ts'
 
 /** Whether a function is a vector product, written as an operator. */
 const isProduct = (name: string): name is keyof typeof VECTOR_PRODUCTS => Object.hasOwn(VECTOR_PRODUCTS, name)
@@ -36,34 +36,48 @@ class VectorFunction extends FunctionMember {
   }
 }
 
+/** A vector's setting after its name: for a vector, so not on an unpacked name, which gets a single value. */
+class VectorSetting extends LineSetting {
+  override problem(name: string, place: SettingPlace): string | undefined {
+    return place === SETTING_PLACE.unpacked ? `${name}:${this.name} is for a vector, but an unpacked name gets a single value.` : undefined
+  }
+}
+
+/** `:components`, its components as variables too: on the variable that stores a vector, not a function's result. */
+class ComponentsSetting extends VectorSetting {
+  override problem(name: string, place: SettingPlace): string | undefined {
+    if (place === SETTING_PLACE.functionResult) return `${name}:${this.name} isn't available on a function; use it on the variable that stores the result.`
+    return super.problem(name, place)
+  }
+}
+
+/**
+ * Its parts: a vector, `<3.0, 4.0>`, read as a node (grammar.ts);
+ * VECTOR_FUNCTION(3.0, 4.0), a tuple like any other (so everything that works
+ * on tuples works on it); cross(a, b) taking a vector in a plane as one in
+ * space, its z 0 (products.ts), in place of the library's, which it hands
+ * anything else to (taken now, before it's replaced); its settings after a
+ * name; and its topics of the language tree (language.ts).
+ */
+const PARTS: readonly ModulePart[] = [
+  ...VECTOR_PARTS,
+  new MathsFunction({ name: VECTOR_FUNCTION, fn: (...values: Value[]) => tupleOfValues(values) }),
+  new MathsFunction({ name: CROSS, fn: crossProduct(libraryFunction(CROSS)), replaces: true }),
+  new VectorSetting({ name: UNIT_VECTOR_SETTING, describes: 'a vector with unit vectors: (3.0 î + 4.0 ĵ) N' }),
+  new ComponentsSetting({ name: COMPONENTS_SETTING, describes: 'a vector’s components as variables too: F_x, F_y, F_z' }),
+  ...topicParts(VECTOR_TOPICS),
+]
+
 export class VectorModule extends EngineModule {
   readonly id = VECTORS_ID
-
-  /** Its topics of the language tree: what's said about its features, with examples the tests check (language.ts). */
-  override languageTopics(): readonly PlacedTopic[] {
-    return VECTOR_TOPICS
-  }
 
   // -------------------------------------------------------------------------
   // Shared
   // -------------------------------------------------------------------------
 
-  /**
-   * VECTOR_FUNCTION(3.0, 4.0): a tuple like any other (so everything that works
-   * on tuples works on it); and cross(a, b) taking a vector in a plane as one in
-   * space, its z 0 (products.ts), in place of the library's, which it hands
-   * anything else to (taken now, before it's replaced).
-   */
-  override functions() {
-    return {
-      adding: { [VECTOR_FUNCTION]: (...values: Value[]) => tupleOfValues(values) },
-      replacing: { [CROSS]: crossProduct(libraryFunction(CROSS)) },
-    }
-  }
-
-  /** Its part of a sheet's tree: a vector, `<3.0, 4.0>`, read as a node. */
+  /** Its parts (above). */
   override parts(): readonly ModulePart[] {
-    return VECTOR_PARTS
+    return PARTS
   }
 
   override builtinMembers(): Member[] {
@@ -72,21 +86,6 @@ export class VectorModule extends EngineModule {
 
   override bareTupleHint(bare: string): string {
     return `for a vector, write <${bare.slice(1, -1)}>`
-  }
-
-  override readonly lineSettings: Readonly<Record<string, string>> = {
-    [UNIT_VECTOR_SETTING]: 'a vector with unit vectors: (3.0 î + 4.0 ĵ) N',
-    [COMPONENTS_SETTING]: 'a vector’s components as variables too: F_x, F_y, F_z',
-  }
-
-  override settingProblem(name: string, setting: string, place: SettingPlace): string | undefined {
-    if (place === SETTING_PLACE.unpacked && VECTOR_SETTINGS.includes(setting)) {
-      return `${name}:${setting} is for a vector, but an unpacked name gets a single value.`
-    }
-    if (place === SETTING_PLACE.functionResult && setting === COMPONENTS_SETTING) {
-      return `${name}:${COMPONENTS_SETTING} isn't available on a function; use it on the variable that stores the result.`
-    }
-    return undefined
   }
 
   // -------------------------------------------------------------------------

@@ -7,7 +7,7 @@
  * Output pane's place to edit it (editor.tsx).
  */
 import {
-  BlockMember, EngineModule, type Extension, type Member, BlockKind, type ModulePart, type NodeReader, type PlacedTopic,
+  BlockMember, EngineModule, type Extension, type Member, BlockKind, type ModulePart, type NodeReader, topicParts,
   type ReadsLines,
 } from '../../lib/plugin.ts'
 import { REFERENCES_TYPE, ReferencesConstruct } from './block.ts'
@@ -22,6 +22,9 @@ import { ReferencesView } from './view.tsx'
 /** The list of references, as a block of its own (block.ts). */
 const REFERENCES_BLOCK_KIND = new BlockKind({ type: REFERENCES_TYPE, construct: new ReferencesConstruct(), view: ReferencesView })
 
+/** Its topics of the language tree. */
+const REFERENCES_TOPIC_PARTS = topicParts(REFERENCES_TOPICS)
+
 export class ReferencesModule extends EngineModule implements ReadsLines {
   readonly id = REFERENCES_ID
 
@@ -33,14 +36,9 @@ export class ReferencesModule extends EngineModule implements ReadsLines {
     return [new ReferencesReader(this.references)]
   }
 
-  /** Its topics of the language tree: what's said about its features, with examples the tests check (language.ts). */
-  override languageTopics(): readonly PlacedTopic[] {
-    return REFERENCES_TOPICS
-  }
-
-  /** Its kinds of node and token (the `@references { }` block's, and a citation in text, typeset from this sheet's references), and the list as a block of its own. */
+  /** Its kinds of node and token (the `@references { }` block's, and a citation in text, typeset from this sheet's references), the list as a block of its own, and its topics of the language tree (language.ts). */
   override parts(): readonly ModulePart[] {
-    return [...referencesParts(this.references), REFERENCES_BLOCK_KIND]
+    return [...referencesParts(this.references), REFERENCES_BLOCK_KIND, ...REFERENCES_TOPIC_PARTS]
   }
 
   /** A ⚙ after the list's `{`, which opens its panel (menu.ts). */

@@ -2,7 +2,7 @@
  * The core's topics of the language tree (tree.ts): each feature, what's said
  * about it, the rules for writing it, and whole sheets showing it, which the
  * Reference tab shows live and the tests check. A module's topics are its own
- * (EngineModule.languageTopics), placed among these.
+ * (Topic parts), placed among these.
  */
 import {
   EXACT_SETTING, KEYWORD, NOTATION, PERCENT, UNCERTAINTY_WORDS,

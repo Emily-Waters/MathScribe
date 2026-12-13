@@ -22,7 +22,7 @@ import { SubstanceForm, Substances } from './substance.ts'
 import { ReactionLineReader, SpeciesReader } from './readers.ts'
 import { ANY_SPECIES_FUNCTION, SPECIES_DISPLAY, SPECIES_DISPLAYS, SPECIES_FUNCTION, type SpeciesDisplay } from './syntax.ts'
 import { CHEMISTRY_TOPICS } from './language.ts'
-import type { PlacedTopic } from '../../lib/plugin.ts'
+import { LineSetting, mathsFunctions, topicParts } from '../../lib/plugin.ts'
 
 /** A number and its unit, as a value is shown in the working: `0.002500 mol`. */
 const isNumberWithUnit = (n: Expr) => isOp(n, OP.multiply) && isUnitCall(n.args[1]) && (isConstant(n.args[0]) || isSymbol(n.args[0]))
@@ -30,13 +30,30 @@ const isNumberWithUnit = (n: Expr) => isOp(n, OP.multiply) && isUnitCall(n.args[
 /** Whether a setting on an assigned name says how its line's named species are shown (`m:formula`). */
 const isSpeciesDisplay = (setting: string): setting is SpeciesDisplay => (SPECIES_DISPLAYS as readonly string[]).includes(setting)
 
+/**
+ * Its parts: its kinds of token and node (a species and a formula, each with
+ * the rule that reads it; a species after a quantity's unit: kinds.ts); giving
+ * a value its species, and taking them off, as functions (each species' own
+ * units are declared as a sheet first names it: species.ts, speciesUnitName);
+ * its settings after a name; and its topics of the language tree (language.ts).
+ */
+const PARTS: readonly ModulePart[] = [
+  ...CHEM_PARTS,
+  ...mathsFunctions({
+    [SPECIES_FUNCTION.shown]: withSpecies,
+    [SPECIES_FUNCTION.quiet]: withSpecies,
+    [ANY_SPECIES_FUNCTION]: withoutSpecies,
+    [SPECIES_FUNCTION.plain]: withoutSpecies,
+  }),
+  ...Object.entries({
+    [SPECIES_DISPLAY.name]: 'named species on this line shown by their names (dietzeite)',
+    [SPECIES_DISPLAY.formula]: 'named species on this line shown by their formulas',
+  } satisfies Record<SpeciesDisplay, string>).map(([name, describes]) => new LineSetting({ name, describes })),
+  ...topicParts(CHEMISTRY_TOPICS),
+]
+
 export class ChemistryModule extends EngineModule implements ReadsLines {
   readonly id = CHEM_ID
-
-  /** Its topics of the language tree: what's said about its features, with examples the tests check (language.ts). */
-  override languageTopics(): readonly PlacedTopic[] {
-    return CHEMISTRY_TOPICS
-  }
 
   /** The species the sheet names (`@chem.species { dietzeite = {…} }`), named before anything else is worked out. */
   readonly names = new SpeciesNames()
@@ -59,25 +76,10 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   // Shared
   // -------------------------------------------------------------------------
 
-  /**
-   * Giving a value its species, and taking them off. (Each species' own units are
-   * declared as a sheet first names it: species.ts, speciesUnitName.)
-   */
-  override functions() {
-    return {
-      adding: {
-        [SPECIES_FUNCTION.shown]: withSpecies,
-        [SPECIES_FUNCTION.quiet]: withSpecies,
-        [ANY_SPECIES_FUNCTION]: withoutSpecies,
-        [SPECIES_FUNCTION.plain]: withoutSpecies,
-      },
-    }
-  }
-
   /** `@chem`: molar masses, @chem.total, @chem.reaction and the @chem.species block. */
-  /** Its kinds of token and node: a species and a formula, each with the rule that reads it; and a species after a quantity's unit. */
+  /** Its parts (CHEM_PARTS beside its other parts, above). */
   override parts(): readonly ModulePart[] {
-    return CHEM_PARTS
+    return PARTS
   }
 
   override builtinMembers(): Member[] {
@@ -123,10 +125,6 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
 
   override readonly unitMismatchNote = 'That includes amounts of different species (mol {Na^+} and mol {Cl^-}).'
 
-  override readonly lineSettings: Readonly<Record<string, string>> = {
-    [SPECIES_DISPLAY.name]: 'named species on this line shown by their names (dietzeite)',
-    [SPECIES_DISPLAY.formula]: 'named species on this line shown by their formulas',
-  } satisfies Record<SpeciesDisplay, string>
 
 
   // -------------------------------------------------------------------------

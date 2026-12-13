@@ -12,7 +12,7 @@ import {
   quantitySource, ROUND_BRACKETS, textOf, TOKEN_KIND, isUnitPart, unitCallSource, unitSource, unitText, openingIndex, buildExpr, type BuildAt, type Built,
 } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
-import { speciesUnits } from './species.ts'
+import { SPECIES_UNIT, speciesUnits } from './species.ts'
 import { SPECIES_FUNCTION } from './syntax.ts'
 
 /** A species' formula, from its token: `{H2O}` → H2O. */
@@ -73,7 +73,7 @@ export function builtQuantity({ part, build }: BuildAt): Built | undefined {
   const unit = part.parts.find(isUnitPart)!
   const species = part.parts.filter((p) => isTokenOf(p, CHEM_TOKEN.species))
   const source = species.reduce((u, s) => speciesUnitSource(u, formulaOf(s)), unitSource(textOf(unit)))
-  return { expr: buildExpr.quantity(build(part.parts, 0, 0), source) }
+  return { expr: buildExpr.quantity(build(part.parts, 0, 0), SPECIES_UNIT.set(buildExpr.unit(source), true)) }
 }
 
 /**

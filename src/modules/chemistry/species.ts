@@ -1,8 +1,8 @@
 /** Species in units: giving a value its species, taking them off, and the strict rules. */
 import {
-  BASE_DIMENSION, type CallExpr, declareUnit, type Expr, isConstant, isQuantity,
+  BASE_DIMENSION, declareUnit, type Expr, isConstant, isQuantity,
   isUnitCall, magnitude, mapValues, multiply, parse, quantity, type Quantity, sameDimension, source, transform,
-  UNIT, type UnitPart, unitCallText, unitParts, unitText, type Value, valuesOf, dimensionPower, isValueMatrix, NOT_JUST_DIGITS, typedNumber,
+  UNIT, type UnitPart, unitCallText, unitParts, unitText, type Value, valuesOf, dimensionPower, isValueMatrix, NOT_JUST_DIGITS, typedNumber, exprMark,
 } from '../../lib/plugin.ts'
 import { SPECIES_KINDS, SpeciesError, isSpeciesUnit, speciesOf, speciesPowers, speciesUnit, type SpeciesKind } from './chemistry.ts'
 
@@ -160,6 +160,9 @@ export function isOneMole(number: Expr, unit: Expr): boolean {
   }
 }
 
+/** A unit built from a species written after it (`mol {H2O}`, a quantity's: writers.ts's builtQuantity). */
+export const SPECIES_UNIT = exprMark<true>()
+
 /**
  * A whole number of a species, written without a decimal point (`1 mol {X}`,
  * `2 mol {H2O}`): a coefficient from a balanced equation, so exact.
@@ -167,5 +170,6 @@ export function isOneMole(number: Expr, unit: Expr): boolean {
 export function isSpeciesCount(number: Expr, unit: Expr): boolean {
   if (!isConstant(number) || typeof number.value !== 'number' || !Number.isInteger(number.value)) return false
   if (NOT_JUST_DIGITS.test(typedNumber(number) ?? '')) return false
-  return isUnitCall(unit) && unitCallText(unit as CallExpr).split(/[\s*/^]+/).some(isSpeciesUnit)
+  // (Its unit says so as it's built, not by reading the library's unit: SPECIES_UNIT.)
+  return SPECIES_UNIT.get(unit) === true
 }

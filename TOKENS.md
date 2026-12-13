@@ -618,15 +618,13 @@ each as it says.
             (`nameMade`, `nameAs(name, NAME_KIND.row)`), with what's worked
             out from it named for what it is (`statisticOf`, `memberOf`,
             `pathWithin`, `isWithin`, `isSliceName`), and `symbolTex`
-            typesets a made name in one switch on its kind. 7c closes with
-            the species count below.
-        Sig figs then ask a part's kind: a quantity of a
-        species, `2 mol {H2O}`, says it's an exact count (chemistry's
-        extension of the quantity, where `EngineModule.isExactCount` is asked
-        of the library's `2 * unit("mol molH2O")` now, with `1 mol`), and the
-        numbers that count are a part's kind's (each node's `typedNumber`, 7c-ii). Hidden names
-        (`t__2`, `delta__x`) stop carrying
-        meaning: the nine `parse…Name` functions go.
+            typesets a made name in one switch on its kind.
+        - 7c-v. Done (see `CHANGELOG.md`): a quantity of a species,
+          `2 mol {H2O}`, says it's an exact count by its part's kind: the
+          unit chemistry builds for it carries a mark (`SPECIES_UNIT`, one of
+          the adapter's `exprMark`s, kept as `typedNumber` is), and
+          `isExactCount` asks the mark, not the library's unit's text. 7c is
+          done.
 - [ ] `[low]` **8. One reader per small language.** Names (base, subscript,
       Greek), numbers (digits, decimals, exponent, for sig figs), units, and
       chemistry's formula node. A name's subscript and member, and a label

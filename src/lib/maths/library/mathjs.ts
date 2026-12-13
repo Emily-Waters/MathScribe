@@ -312,14 +312,44 @@ export const transform = (expr: Expr, change: (part: Expr, path: ExprPath, paren
 export const mapParts = (expr: Expr, change: (part: Expr, path: ExprPath, parent: Expr) => Expr): Expr =>
   expr.map(change as never)
 
-/** A copy of an expression, every part of it, to change without changing it (its numbers' forms as typed copied too). */
+/**
+ * What's known of a part of an expression past what the library keeps of it,
+ * from what it was built from: a number's form as typed (typedNumber), a
+ * module's own (chemistry's species' units). Kept with the part wherever it
+ * goes: a transform leaves it the same part, and copyExpr copies it.
+ */
+export interface ExprMark<T> {
+  /** Mark a part (it's given back). */
+  set(expr: Expr, value: T): Expr
+  /** What a part is marked with, if it is. */
+  get(expr: Expr): T | undefined
+}
+
+/** Every kind of mark, for copyExpr to copy. */
+const MARKS: WeakMap<Expr, unknown>[] = []
+
+/** A kind of mark of its own (made once, where what it marks is built). */
+export function exprMark<T>(): ExprMark<T> {
+  const marked = new WeakMap<Expr, T>()
+  MARKS.push(marked)
+  return {
+    set: (expr, value) => {
+      marked.set(expr, value)
+      return expr
+    },
+    get: (expr) => marked.get(expr),
+  }
+}
+
+/** A copy of an expression, every part of it, to change without changing it (what's marked of its parts copied too). */
 export const copyExpr = (expr: Expr): Expr => {
   const copy = expr.cloneDeep()
   const [from, to] = [expr, copy].map((e) => e.filter(() => true))
-  from.forEach((part, i) => {
-    const typed = TYPED.get(part)
-    if (typed !== undefined) TYPED.set(to[i], typed)
-  })
+  for (const marked of MARKS) {
+    from.forEach((part, i) => {
+      if (marked.has(part)) marked.set(to[i], marked.get(part))
+    })
+  }
   return copy
 }
 
@@ -328,7 +358,7 @@ export const copyExpr = (expr: Expr): Expr => {
  * shown and counted as typed wherever its node goes, never looked up by its
  * value (which two numbers can share).
  */
-const TYPED = new WeakMap<Expr, string>()
+const TYPED = exprMark<string>()
 
 /** A number as it was typed, if it's one built from what a sheet says (buildExpr.number); undefined for one worked out. */
 export const typedNumber = (expr: Expr): string | undefined => TYPED.get(expr)
@@ -465,8 +495,8 @@ export const buildExpr = {
   /** A unit on its own (after `to`), as the library writes units (`source.unit`). */
   unit: (unit: string): Expr => new math.FunctionNode(new math.SymbolNode(FN.unit), [new math.ConstantNode(unit)]),
   /** A value with a unit, `9.81 m/s^2` (`source.quantity`). */
-  quantity: (value: Expr, unit: string): Expr =>
-    new math.ParenthesisNode(new math.OperatorNode(OP_SYMBOL.multiply, OP.multiply, [value, buildExpr.unit(unit)])),
+  quantity: (value: Expr, unit: string | Expr): Expr =>
+    new math.ParenthesisNode(new math.OperatorNode(OP_SYMBOL.multiply, OP.multiply, [value, typeof unit === 'string' ? buildExpr.unit(unit) : unit])),
   /** A call of a function by its name. */
   call: (name: string, args: readonly Expr[]): Expr => new math.FunctionNode(new math.SymbolNode(name), [...args]),
   /** An expression in round brackets. */

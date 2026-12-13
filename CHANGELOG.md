@@ -241,6 +241,18 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7c-v. A species' exact count by its part's kind** (2026-12-13, from
+      `TOKENS.md`, step 7c): "a quantity of a species, `2 mol {H2O}`, says
+      it's an exact count (… where `EngineModule.isExactCount` is asked of
+      the library's `2 * unit("mol molH2O")` now …)". Resolved: the adapter
+      keeps marks on built nodes of any kind (`exprMark<T>()`, each copied by
+      `copyExpr` and kept by `transform`; `typedNumber` is now one), and
+      `buildExpr.quantity` takes a built unit; chemistry's `builtQuantity`
+      marks the unit it builds for a species (`SPECIES_UNIT`), and
+      `isSpeciesCount` asks the mark, its regex on the unit's text gone. Run
+      side by side over the whole suite first: no mismatches. Whole outputs
+      compared before and after: unchanged. Step 7c done.
+
 - [x] **7c-iv-iii. The parse…Name functions gone** (2026-12-13, from
       `TOKENS.md`, step 7c-iv): "their callers ask the record (`symbolTex` by
       what a name is, in one switch)". Resolved: `parseNumberedName`,

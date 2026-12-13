@@ -190,7 +190,7 @@ const FINDINGS: ReadonlyMap<string, Finding[]> = new Map(
 const KNOWN: Readonly<Record<string, number>> = {
   'lib/engine/core/normalise.ts': 1,
   'lib/engine/core/tex.ts': 19,
-  'modules/chemistry/species.ts': 2,
+  'modules/chemistry/species.ts': 1,
   'modules/series/plotGraph.ts': 14,
 }
 

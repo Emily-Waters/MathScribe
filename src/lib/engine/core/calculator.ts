@@ -44,7 +44,7 @@ import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
 import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
 import { isTokenOf, lexExpression, node, token } from '../../tree/lexer.ts'
 import { NOT_NAMES, isLayout, tokensIn } from '../../tree/tokens.ts'
-import { lexLine, lineShape, soleCall, type LineShape, type TargetSetting, type UnpackedName } from '../../tree/shapes.ts'
+import { lexLine, lineShape, soleCall, trimmed, type LineShape, type TargetSetting, type UnpackedName } from '../../tree/shapes.ts'
 import { readStatement } from '../../tree/expressions.ts'
 import { explainedSyntaxError } from './syntaxErrors.ts'
 import { textOf } from '../../tree/codec.ts'
@@ -1264,17 +1264,20 @@ export class Calculator {
         + `(${PLUS_MINUS_SIGN} is only how it's shown, and ${OPERATOR.add}${OPERATOR.subtract} would subtract it).` }
     }
     // `delta F =` asks for F's uncertainty; a trailing = is just a prompt.
-    const constants = this.constants.expand(withoutTrailingAssign(line.parts).trim())
+    // (Its constants, and its calls to built-in functions, written out by its parts.)
+    const constants = this.constants.expandParts(trimmed(withoutTrailingAssign(line.parts)))
     if (constants.error) return { tex: '', error: constants.error }
-    const cleaned = constants.text
+    line.replace(constants.parts)
+    const cleaned = line.text
     const cleanedShape = lineShape(cleaned)
     const assignedName = cleanedShape.target?.kind === NODE_KIND.assigned ? cleanedShape.target.name : undefined
     const aggregateError = this.aggregates.defineNamedIn(cleaned, assignedName)
     if (aggregateError) return { tex: '', error: aggregateError }
     // `… to percent` isn't a mathjs unit: take it off and show the result as a percentage.
-    const percent = withoutToPercent(readStatement(lexLine(cleaned)))
+    const percent = withoutToPercent(line.parts)
     line.asPercent = percent !== undefined || declaration?.unit === PERCENT
-    line.text = expandParenPm(this.uncertainty.expandDeltaRefs(percent ?? cleaned))
+    if (percent) line.replace(percent)
+    line.text = expandParenPm(this.uncertainty.expandDeltaRefs(line.text))
     line.prepared = {
       literals: typedNumbers(line.text),
       declaredSf: declaration?.sf,
@@ -1849,15 +1852,15 @@ function misspeltUncertainty(parts: readonly Part[]): boolean {
 }
 
 /**
- * A line's text without a `=` it ends with, as the tree reads it (its last
+ * A line's parts without a `=` it ends with, as the tree reads it (its last
  * token, at the top of the statement or the expression after its name's `=`):
  * `delta F =` asks for F's uncertainty, the `=` just a prompt. (Not a `==`'s:
  * that's an operator of its own.)
  */
-function withoutTrailingAssign(parts: readonly Part[]): string {
+function withoutTrailingAssign(parts: readonly Part[]): readonly Part[] {
   const at = parts.findLastIndex((p) => !isLayout(p))
   const last = parts[at]
-  if (last && isToken(last) && last.t === TOKEN_KIND.delimiter && last.text === ASSIGN) return parts.slice(0, at).map(textOf).join('')
+  if (last && isToken(last) && last.t === TOKEN_KIND.delimiter && last.text === ASSIGN) return parts.slice(0, at)
   // (Read as an equation with nothing after its `=`: `delta F =`.)
   if (last && !isToken(last) && last.kind === NODE_KIND.binary) {
     const inner = last.parts.findLastIndex((p) => !isLayout(p))
@@ -1865,10 +1868,10 @@ function withoutTrailingAssign(parts: readonly Part[]): string {
     const before = last.parts.slice(0, inner).findLastIndex((p) => !isLayout(p))
     const sign = last.parts[before]
     if (!isToken(missing) && missing.kind === NODE_KIND.missing && isToken(sign) && sign.text === ASSIGN) {
-      return [...parts.slice(0, at), ...last.parts.slice(0, before)].map(textOf).join('')
+      return [...parts.slice(0, at), ...last.parts.slice(0, before)]
     }
   }
-  return parts.map(textOf).join('')
+  return parts
 }
 
 /**
@@ -1918,12 +1921,12 @@ function lineInProgress(input: string, shown: ShownSteps, explicit: boolean): Co
 const NAMES_CALL = `${SIGIL}${CALL.name}`
 
 /**
- * A line's text without its `… to percent`, if what it works out is a
+ * A line's parts without its `… to percent`, if what it works out is a
  * conversion to percent, as the tree reads it: the whole of its expression,
  * a space before its `to` (`ratio = 0.125 to percent` → `ratio = 0.125`;
  * `a + b to percent`, the sum's). Undefined if it isn't one.
  */
-function withoutToPercent(parts: readonly Part[]): string | undefined {
+function withoutToPercent(parts: readonly Part[]): readonly Part[] | undefined {
   const at = parts.findLastIndex((p) => !isLayout(p))
   const value = parts[at]
   if (!value || isToken(value) || value.kind !== NODE_KIND.binary) return undefined
@@ -1933,7 +1936,7 @@ function withoutToPercent(parts: readonly Part[]): string | undefined {
   let end = to
   while (end > 0 && isLayout(value.parts[end - 1])) end--
   if (end === to) return undefined
-  return [...parts.slice(0, at), ...value.parts.slice(0, end)].map(textOf).join('')
+  return [...parts.slice(0, at), ...value.parts.slice(0, end)]
 }
 
 function passedVariable(arg: Expr, cast: string | undefined, vars: Variables): Variable | undefined {

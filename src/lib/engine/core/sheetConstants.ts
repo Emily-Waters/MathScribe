@@ -11,10 +11,11 @@ import { DEFAULT_CONSTANT_SIG_FIGS, isNamespaceConstant, suggestConstant, type B
 import { builtinConstant, builtinConstantKeys } from '../../builtins.ts'
 import { CONSTANTS_BLOCK, EXACT_SETTING, MEMBER_DOT, SETTING_MARK, SIGIL, VALUE_THEN_UNIT, type Precision } from '../../syntax.ts'
 import { constantKey, constantRefName, typedConstant } from '../../sheet/names.ts'
-import { builtinPath, builtinPrecision, isBuiltinPart, isCallKind, isToken, type Part } from '../../tree/nodes.ts'
+import { TOKEN_KIND, builtinPath, builtinPrecision, isBuiltinPart, isCallKind, isToken, type Part } from '../../tree/nodes.ts'
 import { textOf } from '../../tree/codec.ts'
-import { lexExpression } from '../../tree/lexer.ts'
-import { expandNamespaceCalls } from './builtinCalls.ts'
+import { lexExpression, node, token } from '../../tree/lexer.ts'
+import { namespaceCallsExpanded } from './builtinCalls.ts'
+import { rewriteParts, type PartChange } from '../../tree/rewrite.ts'
 import type { CustomConstant } from './functions.ts'
 import type { InScope } from './scope.ts'
 
@@ -68,12 +69,17 @@ export class SheetConstants {
    * `:exact` gives full precision and doesn't limit sig figs.
    */
   expand(line: string): { text: string; error?: string } {
-    // `@chem.mm({H2O})` is a sum of `@chem.mm.H`s and `@chem.mm.O`s, worked out below.
-    const calls = expandNamespaceCalls(line)
+    const written = this.expandParts(lexExpression(line))
+    return { text: written.parts.map(textOf).join(''), error: written.error }
+  }
+
+  /** A line's parts with its constants, and its calls to built-in functions, written out (see expand). */
+  expandParts(line: readonly Part[]): { parts: readonly Part[]; error?: string } {
+    const calls = namespaceCallsExpanded(line)
     if (calls.error) return calls
     let error: string | undefined
     /** A constant as written, `@c:4` (its name as typed, and its precision if it has one), as the hidden variable that holds it. */
-    const use = (match: string, typed: string, spec?: string): string => {
+    const hiddenOf = (match: string, typed: string, spec?: string): string => {
       // `@chem.mm.Na` is chem__mm__Na inside (with its first dot read already, or not).
       const name = constantKey(typed)
       const custom = this.custom.get(name)
@@ -126,14 +132,15 @@ export class SheetConstants {
       return hidden
     }
     // Each constant is an `@` name's node that isn't called (`@chem.mm(…)` is a call), as the lexer reads it
-    // (tree/lexer.ts): not one in a label's quotes, and with its precision, `@c:4`.
-    const write = (parts: readonly Part[], call: boolean): string => parts.map((p, i) => {
-      if (isToken(p)) return p.text
-      if (!isBuiltinPart(p)) return write(p.parts, isCallKind(p.kind))
-      if (call && i === 0) return textOf(p)
-      return use(textOf(p), builtinPath(p).join(MEMBER_DOT), builtinPrecision(p).slice(SETTING_MARK.length) || undefined)
-    }).join('')
-    const text = write(lexExpression(calls.text), false)
-    return { text, error }
+    // (tree/lexer.ts): not one in a label's quotes, and with its precision, `@c:4`; a word, its hidden name, in its place.
+    const change: PartChange = (p) => {
+      if (isToken(p)) return undefined
+      if (isCallKind(p.kind) && isBuiltinPart(p.parts[0])) return [node(p.kind, [p.parts[0], ...rewriteParts(p.parts.slice(1), change)])]
+      if (!isBuiltinPart(p)) return undefined
+      const typed = textOf(p)
+      const hidden = hiddenOf(typed, builtinPath(p).join(MEMBER_DOT), builtinPrecision(p).slice(SETTING_MARK.length) || undefined)
+      return hidden === typed ? [p] : [token(TOKEN_KIND.word, hidden)]
+    }
+    return { parts: rewriteParts(calls.parts, change), error }
   }
 }

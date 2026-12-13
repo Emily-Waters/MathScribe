@@ -11,6 +11,7 @@
  */
 import {
   BlockMember, ConstantMember, type Expansion, FunctionMember, LineFormMember, type MadeByCall, type MadeMember, Namespace, SIGIL, symbolTex, type Value,
+  OPERATOR, callNode, groupNode, operatorBetween, type Part,
 } from '../../lib/plugin.ts'
 import { withSpecies } from './species.ts'
 import { ANY_SPECIES_FUNCTION, CHEM_FUNCTION, CHEM_NAMESPACE, SPECIES_BLOCK, SPECIES_BRACES, STOICHIOMETRIC_COEFFICIENT } from './syntax.ts'
@@ -84,10 +85,10 @@ class TotalFunction extends FunctionMember {
     super(CHEM_FUNCTION.total, 'Amounts of different species added, as plain amounts')
   }
 
-  expand(args: readonly string[]): Expansion {
-    const amounts = args.filter(Boolean)
+  expand(args: readonly (readonly Part[])[]): Expansion {
+    const amounts = args.filter((a) => a.length)
     if (!amounts.length) return { error: `${this.typed} needs the amounts to add: ${this.typed}(n_Na, n_Cl).` }
-    return { text: `(${amounts.map((a) => `${ANY_SPECIES_FUNCTION}(${a})`).join(' + ')})` }
+    return { parts: [groupNode(operatorBetween(amounts.map((a) => [callNode(ANY_SPECIES_FUNCTION, [a])]), OPERATOR.add))] }
   }
 }
 

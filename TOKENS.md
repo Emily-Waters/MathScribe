@@ -556,9 +556,13 @@ each as it says.
         pass parts, not `line.text`. (7a-i, the API, `line.rewrite`, and a
         name's members, `a.x_1`, as a word in the line's pipeline, and 7a-ii,
         a namespace's member read as a name assigned, `a.b:3 = …`, and the
-        settings taken off the name by its parts, are done: see
-        `CHANGELOG.md`; `expandDots` stays for the text it's still given
-        elsewhere, and for a line the tree reads with an error.) The text rewrites still done on a line go:
+        settings taken off the name by its parts, and 7a-iii, a built-in
+        call's expansion as parts, and constants and `to percent` by parts,
+        are done: see `CHANGELOG.md`; `expandDots` stays for the text it's
+        still given elsewhere, and for a line the tree reads with an error.
+        Left in the expand step: `delta` references, and `(a pm b) unit`,
+        which waits for the tree to read a bracketed value with a unit after
+        it as a quantity.) The text rewrites still done on a line go:
         `expandDots`, constants' expansion, built-in calls written out, a
         module's `rewriteLine` and `functionBody`, `withRowValues`, `returnLine`, a solve system's
         arguments.

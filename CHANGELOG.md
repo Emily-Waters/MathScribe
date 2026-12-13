@@ -241,6 +241,29 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7a-iii. A built-in call written out as parts; constants and `to percent` by parts**
+      (2026-12-12, from `TOKENS.md`, step 7a): the engine's steps pass
+      parts, not `line.text`; the text rewrites go (constants' expansion,
+      built-in calls written out).
+
+  Resolved: a function member writes its call out as parts
+  (`FunctionMember.expand(args)`: each argument its parts, trimmed; it gives
+  `{ parts }`), with builders for what a step writes (tree/rewrite.ts:
+  `callNode`, `groupNode`, `joinedParts`, `operatorBetween`, through
+  `plugin.ts`): `@tuple`, `@inv`, `@vector` and `@chem.total`. Calls to
+  built-in functions are written out by a rewrite of the line's parts
+  (`namespaceCallsExpanded`, in place of `expandNamespaceCalls` and its text
+  read again), and so are constants (`SheetConstants.expandParts`: each `@`
+  name a word, its hidden name; `expand(text)` stays for the text it's
+  given elsewhere, a function's body, a rule). The pipeline's expand step
+  then takes its line's parts through both, without a trailing `=`, and
+  takes `… to percent` off by its parts too (`withoutToPercent`,
+  `withoutTrailingAssign` give parts; `argumentParts`, `trimmed` in
+  shapes.ts). Run side by side with the text first, over the whole suite,
+  the visual sheets and edge lines (precisions, errors, open and empty
+  calls, calls inside calls, constants in calls and in labels): the same
+  text and errors. Outputs unchanged.
+
 - [x] **7a-ii. A namespace's member assigned, and its settings by its parts**
       (2026-12-12, from `TOKENS.md`, step 7a): the engine's steps pass
       parts, not `line.text`.

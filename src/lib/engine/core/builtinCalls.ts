@@ -4,7 +4,8 @@ import { SIGIL } from '../../syntax.ts'
 import { JOIN, constantKey } from '../../sheet/names.ts'
 import { NODE_KIND, isBuiltinPart, isCallKind, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
 import { lexExpression, partText } from '../../tree/lexer.ts'
-import { argumentTexts } from '../../tree/shapes.ts'
+import { argumentParts } from '../../tree/shapes.ts'
+import { rewriteParts, type PartChange } from '../../tree/rewrite.ts'
 
 /** A call to a built-in function in a line, as the tree reads it: its node, and where it starts in the line. */
 interface PlacedCall {
@@ -30,40 +31,39 @@ function* builtinCallsIn(parts: readonly Part[], at = 0): Generator<PlacedCall> 
 const pathOf = (call: SyntaxNode) => constantKey(partText(call.parts[0]).slice(SIGIL.length)).split(JOIN)
 
 /**
- * A line with each call to a built-in function written out as what it stands
- * for (see builtins.ts), for the engine to work out, innermost first:
+ * A line's parts with each call to a built-in function written out as what it
+ * stands for (see builtins.ts), for the engine to work out, its arguments
+ * first; what's wrong with the first that can't be, if one can't (the parts
+ * then as they were):
  *   `@tuple(1.0, 2.0)`         → the function mathjs makes a tuple with
- *   `@chem.mm({Ca(OH)2})`      → (@chem.mm.Ca + 2 * @chem.mm.O + 2 * @chem.mm.H)
  *   `@chem.total(n_Na, n_Cl)`  → (n_Na + n_Cl), each with its species taken off
  * A call that's a line of its own, `@table(…)`, is left for its line form.
  */
-export function expandNamespaceCalls(line: string): { text: string; error?: string } {
-  for (const { node, at } of builtinCallsIn(lexExpression(line))) {
-    const path = pathOf(node)
+export function namespaceCallsExpanded(parts: readonly Part[]): { parts: readonly Part[]; error?: string } {
+  let error: string | undefined
+  const change: PartChange = (p) => {
+    if (error !== undefined || isToken(p) || !isCallKind(p.kind) || !isBuiltinPart(p.parts[0])) return undefined
+    const path = pathOf(p)
     // (A name on its own that isn't a function, `@c(`, is left for the constants to explain.)
-    if (path.length < 2 && !(builtinAt(path) instanceof FunctionMember)) continue
+    if (path.length < 2 && !(builtinAt(path) instanceof FunctionMember)) return undefined
     const fn = builtinFunction(path)
-    if ('error' in fn) return { text: line, error: fn.error }
-    if (fn.standsAlone) continue
-    return expandCallNode(line, node, at, fn)
+    if ('error' in fn) error = fn.error
+    else if (fn.standsAlone) return undefined
+    else if (p.kind === NODE_KIND.openCall) error = `${fn.typed}( is missing its closing ).`
+    if (error !== undefined || 'error' in fn) return [p]
+    // (Each argument with any call in it written out first.)
+    const args = argumentParts(p).map((arg) => rewriteParts(arg, change))
+    if (error !== undefined) return [p]
+    const call = fn.expand(args)
+    if ('error' in call) {
+      error = call.error
+      return [p]
+    }
+    // (What's written out in place of the call reads as itself.)
+    return rewriteParts(call.parts, change)
   }
-  return { text: line }
-}
-
-/** A line with one call to a built-in function (its node, at `at`) written out, and any after it. */
-function expandCallNode(line: string, node: SyntaxNode, at: number, fn: FunctionMember): { text: string; error?: string } {
-  if (node.kind === NODE_KIND.openCall) return { text: line, error: `${fn.typed}( is missing its closing ).` }
-  // (Each argument with any call in it written out first.)
-  const args: string[] = []
-  for (const arg of argumentTexts(node)) {
-    const written = expandNamespaceCalls(arg)
-    if (written.error) return written
-    args.push(written.text)
-  }
-  const call = fn.expand(args)
-  if ('error' in call) return { text: line, error: call.error }
-  // (Then the line again, read again: what's written out in place of the call reads as itself.)
-  return expandNamespaceCalls(line.slice(0, at) + call.text + line.slice(at + partText(node).length))
+  const written = rewriteParts(parts, change)
+  return error === undefined ? { parts: written } : { parts, error }
 }
 
 /**

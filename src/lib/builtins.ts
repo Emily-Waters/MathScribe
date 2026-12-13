@@ -20,8 +20,10 @@
  */
 import { BUILTIN_CONSTANTS, type BuiltinConstant, type NamespaceConstant } from './constants.ts'
 import { INV_FUNCTION, JOIN, TUPLE_FUNCTION } from './sheet/names.ts'
+import type { Part } from './tree/nodes.ts'
+import { callNode } from './tree/rewrite.ts'
 import {
-  ARGUMENT_JOIN, CALL, CONSTANTS_BLOCK, LATEX_BLOCK, LAYOUT_ARRANGEMENT, LAYOUT_MODIFIER, LAYOUT_STYLE, MEMBER_DOT, NAMESPACE, SIGIL, TITLED_BLOCK,
+  CALL, CONSTANTS_BLOCK, LATEX_BLOCK, LAYOUT_ARRANGEMENT, LAYOUT_MODIFIER, LAYOUT_STYLE, MEMBER_DOT, NAMESPACE, SIGIL, TITLED_BLOCK,
   type LayoutArrangement, type LayoutModifier, type LayoutStyle, type StepsStart, type StepWord, type STEPS_NOT,
 } from './syntax.ts'
 
@@ -107,7 +109,7 @@ export class ConstantMember extends Member {
 }
 
 /** What a call to a built-in function stands for, for the engine to work out; or what's wrong with the call. */
-export type Expansion = { text: string } | { error: string }
+export type Expansion = { parts: readonly Part[] } | { error: string }
 
 /** A member of what a call makes, as suggested after the call and a dot: `M`, its molar mass. */
 export interface MadeMember {
@@ -147,11 +149,13 @@ export abstract class FunctionMember extends Member {
   }
 
   /**
-   * The call, as text, written out as what it stands for, from its arguments:
-   * each as typed (split at the call's own commas, as the tree reads it), any
-   * built-in call in it written out already. `@f()` has one, empty.
+   * The call written out as what it stands for, as parts (tree/rewrite.ts
+   * writes them: callNode, groupNode, operatorBetween), from its arguments:
+   * each its parts (split at the call's own commas, as the tree reads it,
+   * without the spaces at its ends), any built-in call in it written out
+   * already. `@f()` has one, empty.
    */
-  abstract expand(args: readonly string[]): Expansion
+  abstract expand(args: readonly (readonly Part[])[]): Expansion
 
   /**
    * What a call of it makes, if that has members read with a dot, as a name
@@ -359,8 +363,8 @@ class TupleFunction extends FunctionMember {
     super(CALL.tuple, 'A tuple of values, such as coordinates; @tuple(a, b) = … unpacks one')
   }
 
-  expand(args: readonly string[]): Expansion {
-    return { text: `${TUPLE_FUNCTION}(${args.join(ARGUMENT_JOIN)})` }
+  expand(args: readonly (readonly Part[])[]): Expansion {
+    return { parts: [callNode(TUPLE_FUNCTION, args)] }
   }
 }
 
@@ -372,9 +376,9 @@ class InvFunction extends FunctionMember {
     super(CALL.inv, 'One over a value, written as its fraction flipped: @inv(m/V) is V/m, @inv(r) is 1/r')
   }
 
-  expand(args: readonly string[]): Expansion {
-    if (!args.join('').trim()) return { error: `${this.typed} needs the value to flip: ${this.typed}(m/V).` }
-    return { text: `${INV_FUNCTION}(${args.join(ARGUMENT_JOIN)})` }
+  expand(args: readonly (readonly Part[])[]): Expansion {
+    if (args.every((a) => !a.length)) return { error: `${this.typed} needs the value to flip: ${this.typed}(m/V).` }
+    return { parts: [callNode(INV_FUNCTION, args)] }
   }
 }
 

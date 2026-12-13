@@ -18,7 +18,7 @@ export { preprocess } from './core/writer.ts'
 export { numberTex, symbolTex, unitTex } from './core/tex.ts'
 export { filledValueTex, splitInlineMath, wordsTex } from './core/text.ts'
 export { bareTuple } from './core/tuples.ts'
-export { expandNamespaceCalls } from './core/builtinCalls.ts'
+export { namespaceCallsExpanded } from './core/builtinCalls.ts'
 export {
   EngineModule, LineForm, typesetToken, withModuleTokens, moduleBlockKind, moduleFigureKind, registerModules, sheetModules, moduleEditorExtensions, moduleLanguageTopics, modulePreamble, moduleSettingWords, moduleSubscriptTex,
   BlockKind, FigureKind, type FigurePicture, type ModuleHost,

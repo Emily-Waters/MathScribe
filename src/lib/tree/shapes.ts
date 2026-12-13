@@ -281,13 +281,17 @@ function readShape(text: string): LineShape {
 }
 
 /** Parts without the spaces at their ends. */
-function trimmed(parts: readonly Part[]): readonly Part[] {
+export function trimmed(parts: readonly Part[]): readonly Part[] {
   let start = 0
   let end = parts.length
   while (start < end && isSpace(parts[start])) start++
   while (end > start && isSpace(parts[end - 1])) end--
   return parts.slice(start, end)
 }
+
+/** A call's arguments, each its parts without the spaces at its ends, split at the call's own commas (see argumentTexts). */
+export const argumentParts = (call: SyntaxNode): (readonly Part[])[] =>
+  splitParts(argumentsOf(call), matchesDelimiter(SEPARATOR)).map(trimmed)
 
 /**
  * A call's arguments, each as typed and trimmed, split at the call's own commas

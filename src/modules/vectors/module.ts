@@ -7,7 +7,7 @@
  * written and shown.
  */
 import {
-  ARGUMENT_JOIN, type DerivedVariable, EngineModule, type Expansion, FunctionMember, tupleOfValues, type Value, type CallExpr, type Expr,
+  callNode, type Part, type DerivedVariable, EngineModule, type Expansion, FunctionMember, tupleOfValues, type Value, type CallExpr, type Expr,
   type ModulePart, type ModuleHost, needsBrackets, SETTING_PLACE, type SettingPlace, SIDE, libraryFunction,
 } from '../../lib/plugin.ts'
 import { componentsOf } from './components.ts'
@@ -31,8 +31,8 @@ class VectorFunction extends FunctionMember {
     super(VECTOR_CALL, 'A vector, the same as <x, y, …>')
   }
 
-  expand(args: readonly string[]): Expansion {
-    return { text: `${VECTOR_FUNCTION}(${args.join(ARGUMENT_JOIN)})` }
+  expand(args: readonly (readonly Part[])[]): Expansion {
+    return { parts: [callNode(VECTOR_FUNCTION, args)] }
   }
 }
 

@@ -8,6 +8,8 @@ import { BUILTIN_CONSTANTS } from './constants.ts'
 import { ELEMENTS } from '../modules/chemistry/elements.ts'
 // (The engine installs its modules' members, @chem among them, when it's loaded.)
 import './engine/index.ts'
+import { lexExpression } from './tree/lexer.ts'
+import { textOf } from './tree/codec.ts'
 
 describe('the tree', () => {
   it('names each member by its path: as typed, and inside', () => {
@@ -77,8 +79,9 @@ describe('built-in functions', () => {
 
   it('write their call out as what it stands for', () => {
     const total = builtinFunction(['chem', 'total']) as FunctionMember
-    expect(total.expand(['n_Na', 'n_Cl'])).toEqual({ text: '(chem__anySpecies(n_Na) + chem__anySpecies(n_Cl))' })
-    expect(total.expand([''])).toEqual({ error: '@chem.total needs the amounts to add: @chem.total(n_Na, n_Cl).' })
+    const written = total.expand([lexExpression('n_Na'), lexExpression('n_Cl')])
+    expect('parts' in written && written.parts.map(textOf).join('')).toBe('(chem__anySpecies(n_Na) + chem__anySpecies(n_Cl))')
+    expect(total.expand([[]])).toEqual({ error: '@chem.total needs the amounts to add: @chem.total(n_Na, n_Cl).' })
   })
 
   it('keep a module’s own members out of what a sheet is offered, and say what to write instead', () => {

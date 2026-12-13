@@ -31,4 +31,4 @@ export { NOT_NAMES, bracketOf, inUnit, isLayout, isNameAt, isLayoutKind, saidPar
 export { SYNTAX_PROBLEM, firstSyntaxProblem, hasErrorNode, type SyntaxProblem, type SyntaxProblemKind } from './problems.ts'
 export { JSON_SCHEMA_DRAFT, introspect, jsonSchema, type SchemaListing, type SyntaxInfo } from './schema.ts'
 export { fillTokens, fillValues, isValueNode, mathsTex, valueSource, outsideMaths, readTextParts, splitInlineMath, wordPieces, type MathsPiece, type WordPiece } from './text.ts'
-export { rewriteParts, type PartChange } from './rewrite.ts'
+export { callNode, groupNode, joinedParts, operatorBetween, rewriteParts, type PartChange } from './rewrite.ts'

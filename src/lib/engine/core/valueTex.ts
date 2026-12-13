@@ -12,7 +12,7 @@ import {
   convert, exprTex, formatValue, isQuantity, isValueMatrix, magnitude, parse, valuesOf, withFixedPrefix, type Quantity, type ValueMatrix,
 } from '../../maths/library/index.ts'
 import { isTuple } from './math.ts'
-import { firstAnswer, withModuleTokens, type EngineModule, type TupleLook } from './module.ts'
+import { firstAnswer, tupleLooksOf, withModuleTokens, type EngineModule, type TupleLook } from './module.ts'
 import { AUTO_PRECISION, FIXED_UNCERTAINTY_SIG_FIGS, type CalcOptions } from './results.ts'
 import { attachUnit, numberTex, unitTex } from './tex.ts'
 import { stringTex } from './text.ts'
@@ -251,7 +251,7 @@ export class ValueTex {
       : this.inNotation(shown[i].notation, () => this.valueTex(v, shown[i].sf, undefined, undefined, shown[i].forced))))
     const sharedUnit = shared && unit ? unitTex(unit) : ''
     // A tuple with a look is drawn by the module that gave it (a vector, ⟨3.0, 4.0⟩ N).
-    const drawn = look === undefined ? undefined : firstAnswer(this.host.modules(), (m) => m.tupleLooks?.tex(each, sharedUnit, look))
+    const drawn = look === undefined ? undefined : firstAnswer(tupleLooksOf(this.host.modules()), (l) => l.tex(each, sharedUnit, look))
     if (drawn !== undefined) return drawn
     return attachUnit(`\\left(${each.join(', ')}\\right)`, sharedUnit)
   }

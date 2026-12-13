@@ -273,18 +273,25 @@ function ruleTex(rule: string, host: ModuleHost): string {
 export function namedListStats(node: Expr): Expr | undefined {
   let found = false
   const written = transform(node, (n, _path, parent) => {
-    const call = listCall(n)
-    // (One in a definition stays Σ, its rows not known.)
-    if (!call || (call.rule !== undefined && call.count === SOME_ROWS)) return n
+    const it = isCall(n) ? listStatNamed(n, parent) : undefined
+    if (it === undefined) return n
     found = true
-    // A rule over many rows shows its first two, ⋯, and its last, as a long series' sum does: all of them wouldn't fit.
-    // (Only when ⋯ stands for two or more: for one, the row itself is as short.)
-    const many = call.rule !== undefined && call.values.length > ROWS_WRITTEN_OUT + 1
-    const values = many ? [call.values[0], call.values[1], rawNode(TEX_ELIDED), call.values.at(-1)!] : call.values
-    const [first, ...rest] = values.map(named)
-    const added = rest.reduce((sum, v) => operator(OP.add, [sum, v]), first)
-    const whole = call.stat === SERIES_STAT_SUFFIX.avg ? operator(OP.divide, [added, constant(call.values.length)]) : added
-    return parent && isOperator(parent) ? paren(whole) : whole
+    return it
   })
   return found ? written : undefined
+}
+
+/** A list's call as its sum written out (see namedListStats); undefined if it isn't one, or is in a definition. */
+export function listStatNamed(n: CallExpr, parent: Expr | null): Expr | undefined {
+  const call = listCall(n)
+  // (One in a definition stays Σ, its rows not known.)
+  if (!call || (call.rule !== undefined && call.count === SOME_ROWS)) return undefined
+  // A rule over many rows shows its first two, ⋯, and its last, as a long series' sum does: all of them wouldn't fit.
+  // (Only when ⋯ stands for two or more: for one, the row itself is as short.)
+  const many = call.rule !== undefined && call.values.length > ROWS_WRITTEN_OUT + 1
+  const values = many ? [call.values[0], call.values[1], rawNode(TEX_ELIDED), call.values.at(-1)!] : call.values
+  const [first, ...rest] = values.map(named)
+  const added = rest.reduce((sum, v) => operator(OP.add, [sum, v]), first)
+  const whole = call.stat === SERIES_STAT_SUFFIX.avg ? operator(OP.divide, [added, constant(call.values.length)]) : added
+  return parent && isOperator(parent) ? paren(whole) : whole
 }

@@ -256,7 +256,8 @@ How it fits together:
   `requires` and `parts()`. A hook that remains there says why it can't belong
   to a part. What a part needs from its line or sheet (a line's settings, the
   sheet's species) is handed to it where it's asked, never set as page-wide
-  state between `beginLine` and `endLine` (step 6d).
+  state between `beginLine` and `endLine` (step 8, once a unit's node can
+  carry it).
 - **Everything listed comes from the parts:** the schema's listing, the
   Reference tab and the plugin tests read the installed tables, so a part
   appears wherever it should by being declared, and nowhere else needs editing.
@@ -516,8 +517,11 @@ outputs unchanged, a step that swaps one way of reading for another runs both
 side by side over the whole suite first, and we check in between steps.
 
 Steps 1 (token properties, one traversal, owners' prefixes), 2 (one
-scanner for quotes, comments and brackets) and 3 (the lexer split into
-scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
+scanner for quotes, comments and brackets), 3 (the lexer split into
+scanner and parser) and 6 (a module's parts as classes, answering by kind,
+in its parts 6a to 6d-iv) are done: see `CHANGELOG.md`, "Tokens and the
+tree". The module hooks still asked with text move in steps 7a, 7c and 8,
+each as it says.
 
 - [ ] `[low]` **Decide after step 3: one walker over nodes and tokens.** Seven
       walkers over the tree carry something down or count positions their own
@@ -545,34 +549,13 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         `CHANGELOG.md`. A braced name being typed, `{dietz` (`BRACED_SO_FAR`),
         is chemistry's syntax, in prose too, so its suggestions are its kind's
         to give: step 6.)
-- [ ] `[medium]` **6. A module's parts as classes, answering by kind**
-      (Declaring a module's parts), in parts (6a, `TokenKind` and `NodeKind`
-      classes and `EngineModule.parts()`; 6b, answers by kind, in its parts
-      6b-i to 6b-iii; and 6c, in its parts 6c-i to 6c-v: kinds of line and
-      contexts as node kinds', blocks, figures, units, functions, settings,
-      topics, members and a line's steps as parts, and a kind of line told by
-      its lead, are done: see `CHANGELOG.md`):
-      - 6d. `EngineModule`'s remaining hooks moved onto the part they're about
-        (`subscriptTex`, `labelUnitTex`, `memberTex`, `functionTex`,
-        `isLabelUnit`, `constantValue`, …); what stays says why. The line's
-        settings and the sheet's species names are handed to chemistry's
-        typesetting where it's asked, so `beginLine`, `useLineSettings` and
-        `endLine` go, with the globals they set (`setSpeciesNames`,
-        `showSpeciesOnLine` in chemistry/module.ts). In parts (6d-i, a call's
-        LaTeX by its function, and 6d-ii, a value given by the part that makes
-        it, are done: see `CHANGELOG.md`; a name's subscript and member, and
-        label units, wait for step 8, which reads them as nodes):
-        - 6d-iii. Chemistry's state for a line handed to it where it's asked:
-          `beginLine`, `useLineSettings`, `endLine` and the globals go.
-        - 6d-iv. The rest (values, messages, the working, tuples), each moved
-          or saying why it stays a module's hook.
 - [ ] `[high]` **7. The tree in, the tree out** (taking in what was left of
       "The syntax tree and semantic layer" and "The text-splitting helpers on
       nodes", from `TODO.md`), in parts:
       - 7a. A rewrite API (replace a node, with new tokens); the engine's steps
         pass parts, not `line.text`. The text rewrites still done on a line go:
         `expandDots`, constants' expansion, built-in calls written out, a
-        module's `rewriteLine`, `withRowValues`, `returnLine`, a solve system's
+        module's `rewriteLine` and `functionBody`, `withRowValues`, `returnLine`, a solve system's
         arguments.
       - 7b. The text helpers in `topLevel.ts` go (`splitArgs`, `splitEquation`,
         `topLevelAt`, `closingBracketAt`, `splitTopLevel`), each caller given
@@ -596,7 +579,13 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
       chemistry's formula node. A name's subscript and member, and a label
       unit, are then asked of their node's kind, not as text (from 6d:
       `subscriptTex`, `nameSubscriptTex`, `memberTex`, `isLabelUnit`,
-      `labelUnitTex`, which the engine asks with text till then). The unit regexes in `tex.ts` and chemistry's
+      `labelUnitTex`, which the engine asks with text till then; with
+      `readableMessage` and `unitMismatchNote`, which write species' units).
+      The line's settings and the sheet's species names are then handed to
+      chemistry's typesetting where it's asked, the unit's node carrying the
+      sheet, so `beginLine`, `useLineSettings` and `endLine` go, with the
+      globals they set (`setSpeciesNames`, `showSpeciesOnLine` in
+      chemistry/chemistry.ts): what was 6d-iii. The unit regexes in `tex.ts` and chemistry's
       formula regexes go. Units are read from parts, never from the maths
       library's text (`kg*m/s^2`, `(J)/(mol K)`, `mol*molEDTA`), so a change of
       library touches only the adapter:

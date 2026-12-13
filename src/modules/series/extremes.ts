@@ -14,7 +14,7 @@
 import {
   IS_NAME, LINE_STAGE, type LineInProgress, type LineResult, LineStep, type ModuleHost, NODE_KIND, isToken, type Part, type SyntaxNode,
   ROUND_BRACKETS, TOKEN_KIND, isCall, isQuantity, isSymbol, isTuple, larger, parseNumberedName, smaller, symbol,
-  symbolTex, transform, typedName, type CallExpr, type Expr, type SymbolExpr, type Value,
+  symbolTex, typedName, type CallExpr, type Expr, type SymbolExpr, type Value,
 } from '../../lib/plugin.ts'
 import { PICKED_FUNCTION, SERIES_EXTREME, type SeriesExtreme } from './syntax.ts'
 
@@ -41,20 +41,15 @@ export function pickedTex(node: CallExpr): string | undefined {
 }
 
 /**
- * An expression with each picked member's call as the member: `\max(t) - \min(t)`
- * as t_3 - t_2 (undefined if there's none). A slice's or a condition's member is
+ * A picked member's call as the member, for the working: `\max(t) - \min(t)`
+ * as t_3 - t_2 (undefined if it isn't one). A slice's or a condition's member is
  * the series' own it looks up: max(t[2:3]) is t_3.
  */
-export function namedPicks(node: Expr, host: ModuleHost): Expr | undefined {
-  let found = false
-  const named = transform(node, (n) => {
-    const call = picked(n)
-    if (!call) return n
-    found = true
-    const looked = host.lookedUp(call.member.name)
-    return looked ? symbol(looked) : call.member
-  })
-  return found ? named : undefined
+export function pickedNamed(node: CallExpr, _parent: Expr | null, host: ModuleHost): Expr | undefined {
+  const call = picked(node)
+  if (!call) return undefined
+  const looked = host.lookedUp(call.member.name)
+  return looked ? symbol(looked) : call.member
 }
 
 /**

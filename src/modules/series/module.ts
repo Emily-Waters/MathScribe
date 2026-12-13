@@ -23,13 +23,13 @@ import { PlotForm, PlotFunction } from './plot.ts'
 import { SeriesForm, SeriesShownForm, UnpackedSeriesForm, rowFunctionBody } from './series.ts'
 import { TableForm } from './table.ts'
 import { WhereStep } from './where.ts'
-import { ExtremeStep, PICKED_FUNCTIONS, namedPicks, pickedTex } from './extremes.ts'
+import { ExtremeStep, PICKED_FUNCTIONS, pickedNamed, pickedTex } from './extremes.ts'
 import { InterpFunction, InterpStep } from './interp.ts'
-import { LIST_STAT_FUNCTIONS, ListStatStep, listStatTex, namedListStats } from './listStats.ts'
+import { LIST_STAT_FUNCTIONS, ListStatStep, listStatNamed, listStatTex } from './listStats.ts'
 import { tableMenu } from './tableMenu.ts'
 import { memberLabelsExtension } from './memberLabels.ts'
 import { SERIES_TOPICS } from './language.ts'
-import { CallTex, mathsFunctions, topicParts, type Expr, type FunctionBodyRewrite, type ModuleHost } from '../../lib/plugin.ts'
+import { CallTex, mathsFunctions, topicParts, type FunctionBodyRewrite, type ModuleHost } from '../../lib/plugin.ts'
 
 /** A table, `@table(…)`, as a block of its own (tableBlock.ts). */
 const TABLE_BLOCK = new BlockKind({
@@ -49,9 +49,10 @@ const TABLE_BLOCK = new BlockKind({
  */
 const PARTS: readonly ModulePart[] = [
   ...SERIES_PARTS, TABLE_BLOCK, PLOT_FIGURE, ...mathsFunctions({ ...PICKED_FUNCTIONS, ...LIST_STAT_FUNCTIONS }),
-  // (`max(t)` written as it was typed, though it stands for the member it picked; a list's sum as `\sum[1, 2, 3]`.)
-  new CallTex({ names: Object.keys(PICKED_FUNCTIONS), tex: pickedTex }),
-  new CallTex({ names: Object.keys(LIST_STAT_FUNCTIONS), tex: listStatTex }),
+  // (`max(t)` written as it was typed, though it stands for the member it picked; a list's sum as `\sum[1, 2, 3]`. In the
+  // working, `max(t)` is then the member it picked, t_3, before its value goes in; a list's sum is its values added, 1 + 2 + 3.)
+  new CallTex({ names: Object.keys(PICKED_FUNCTIONS), tex: pickedTex, named: pickedNamed }),
+  new CallTex({ names: Object.keys(LIST_STAT_FUNCTIONS), tex: listStatTex, named: listStatNamed }),
   ...topicParts(SERIES_TOPICS),
 ]
 
@@ -62,13 +63,6 @@ export class SeriesModule extends EngineModule implements ReadsLines {
   lineReaders(): NodeReader[] {
     return [new TypedTableReader()]
   }
-
-  /** In the working, `max(t)` is the member it picked, t_3, before its value goes in; a list's sum is its values added, 1 + 2 + 3. */
-  override namedWorking(node: Expr, host: ModuleHost): Expr | undefined {
-    const picked = namedPicks(node, host) ?? node
-    return namedListStats(picked) ?? (picked === node ? undefined : picked)
-  }
-
 
   /** `G(L, T) = [4 * pi^2 * L / T^2]`: a function that works row by row, a line calling it with series making a series. */
   override functionBody(written: string, params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {

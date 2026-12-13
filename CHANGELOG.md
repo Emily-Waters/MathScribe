@@ -241,6 +241,26 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **6d-iv. The rest of `EngineModule`'s hooks** (2026-12-12, from
+      `TOKENS.md`, step 6d): `EngineModule`'s remaining hooks moved onto the
+      part they're about; what stays says why.
+
+  Resolved: a tuple's looks are a part (`TupleLooks`, a class; vectors'
+  `VectorLooks`), with how a bracketed list is written as one (`bareHint`),
+  in place of `EngineModule.tupleLooks` and `bareTupleHint`
+  (`tupleLooksOf`); the variables a setting makes are its own
+  (`LineSetting.derived`: vectors' `:xyz`), in place of
+  `EngineModule.derivedVariables`; and a call written as what it comes to in
+  the working is its `CallTex`'s (`named`: series' picked members and list
+  sums, each part's calls in turn, as before), in place of
+  `EngineModule.namedWorking` (`moduleNamedWorking`). What stays says why:
+  the preamble and the editor's extensions are the module's, over the whole
+  document or editor; a value's problem is the module's, whatever made it;
+  messages are the maths library's text; and the hooks asked with text go in
+  steps 7a (`rewriteLine`, `functionBody`), 7c (`isExactCount`) and 8
+  (names' and units' LaTeX, species' units in messages, and chemistry's line
+  state: what was 6d-iii, decided with Emily). Outputs unchanged.
+
 - [x] **6d-ii. A value given by the part that makes it** (2026-12-12, from
       `TOKENS.md`, step 6d): `EngineModule`'s remaining hooks moved onto the
       part they're about (`constantValue`, …).

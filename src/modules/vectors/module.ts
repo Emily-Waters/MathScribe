@@ -13,7 +13,7 @@ import {
 import { componentsOf } from './components.ts'
 import { crossProduct } from './products.ts'
 import { VECTOR_PARTS, VECTORS_ID } from './grammar.ts'
-import { VECTOR_TUPLE_LOOKS } from './looks.ts'
+import { VectorLooks } from './looks.ts'
 import {
   COMPONENTS_SETTING, CROSS, UNIT_VECTOR_SETTING, VECTOR_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION, VECTOR_PRODUCTS,
 } from './syntax.ts'
@@ -49,6 +49,11 @@ class ComponentsSetting extends VectorSetting {
     if (place === SETTING_PLACE.functionResult) return `${name}:${this.name} isn't available on a function; use it on the variable that stores the result.`
     return super.problem(name, place)
   }
+
+  /** `F:xyz`: its components, F_x, F_y (and F_z). */
+  override derived(name: string, value: unknown): DerivedVariable[] {
+    return componentsOf(name, value)
+  }
 }
 
 /** A dot or cross product as an operator, F · d and a × b (unless the sheet has its own dot or cross). */
@@ -80,6 +85,7 @@ const PARTS: readonly ModulePart[] = [
   new CallTex({ names: Object.keys(VECTOR_PRODUCTS), tex: productTex }),
   new VectorSetting({ name: UNIT_VECTOR_SETTING, describes: 'a vector with unit vectors: (3.0 î + 4.0 ĵ) N' }),
   new ComponentsSetting({ name: COMPONENTS_SETTING, describes: 'a vector’s components as variables too: F_x, F_y, F_z' }),
+  new VectorLooks(),
   ...topicParts(VECTOR_TOPICS),
 ]
 
@@ -95,18 +101,8 @@ export class VectorModule extends EngineModule {
     return [...PARTS, new VectorFunction()]
   }
 
-  override bareTupleHint(bare: string): string {
-    return `for a vector, write <${bare.slice(1, -1)}>`
-  }
-
   // -------------------------------------------------------------------------
   // Per calculator
   // -------------------------------------------------------------------------
 
-  override readonly tupleLooks = VECTOR_TUPLE_LOOKS
-
-  /** `F:xyz`: its components, F_x, F_y (and F_z). */
-  override derivedVariables(name: string, value: unknown, settings: readonly string[]): DerivedVariable[] {
-    return settings.includes(COMPONENTS_SETTING) ? componentsOf(name, value) : []
-  }
 }

@@ -13,7 +13,7 @@
  *    installed once per class, by installModule (engine/index.ts installs
  *    MathScribe's when it's loaded), and must not depend on the instance's own state.
  */
-import { defineFunctions, defineUnit, type CallExpr, type Expr } from '../../maths/library/index.ts'
+import { defineFunctions, defineUnit, isCall, transform, type CallExpr, type Expr } from '../../maths/library/index.ts'
 import type { InScope, Values } from './scope.ts'
 import { BUILTINS, Member } from '../../builtins.ts'
 import { CORE_OWNER } from '../../tree/registry.ts'
@@ -271,29 +271,37 @@ export interface LookSetting {
 }
 
 /**
- * The looks a module gives tuples (EngineModule.tupleLooks): which tuples have
- * one, and how a tuple and a name holding one are drawn in it. Each answer is
+ * The looks a module gives tuples, a part of it: which tuples have one, and
+ * how a tuple and a name holding one are drawn in it. Each answer is
  * undefined where the look isn't this module's.
  */
-export interface TupleLooks {
+export abstract class TupleLooks {
   /** Functions that make a tuple of what they're given, which typed as numbers keeps each one's sig figs: `@vector(0.50, -9.81)`. */
-  readonly typedFunctions: readonly string[]
+  abstract readonly typedFunctions: readonly string[]
   /** The look a call to one of this module's functions gives the tuple it makes. */
-  ofFunction(name: string): TupleLook | undefined
+  abstract ofFunction(name: string): TupleLook | undefined
   /** The look a function's expression gives what it returns, from how it's written (a vector typed in it). */
-  ofWritten(text: string): TupleLook | undefined
+  abstract ofWritten(text: string): TupleLook | undefined
   /** The look a tuple made from tuples with these looks has, if this module decides it. */
-  choose(looks: readonly (TupleLook | undefined)[]): TupleLook | undefined
+  abstract choose(looks: readonly (TupleLook | undefined)[]): TupleLook | undefined
   /** The look a line's settings (this module's) give what it assigns: `F:ijk`. */
-  ofSettings(settings: readonly string[]): LookSetting | undefined
+  abstract ofSettings(settings: readonly string[]): LookSetting | undefined
   /** A tuple as LaTeX in a look of this module's: its values (each as LaTeX), and the unit they share ('' if none). */
-  tex(values: readonly string[], sharedUnit: string, look: TupleLook): string | undefined
+  abstract tex(values: readonly string[], sharedUnit: string, look: TupleLook): string | undefined
   /**
    * The name of a variable holding a tuple in a look of this module's, as
    * LaTeX, given the name as it's usually typeset. A vector's name wears an
    * arrow, F_net → F⃗_net, wherever it's shown.
    */
-  nameTex(nameTex: string, look: TupleLook): string | undefined
+  abstract nameTex(nameTex: string, look: TupleLook): string | undefined
+
+  /**
+   * How to write a bracketed list with commas, `(a, b)` (which isn't a
+   * value), as a tuple in one of its looks: `for a vector, write <a, b>`.
+   */
+  bareHint(_bare: string): string | undefined {
+    return undefined
+  }
 }
 
 /** A variable made from the one a line assigns (F_x from F): its name, value, and which of the tuple's values it is, if one. */
@@ -470,6 +478,13 @@ export interface CallTexDeclared {
    * through where how a node is written is asked (seeThrough).
    */
   readonly unwritten?: boolean
+  /**
+   * The call written as what it comes to, for a step of the working before
+   * the values go in: `max(t)` as t_3, the member it picks (`\max(t) = t_3 =
+   * 1.55 s`); a list's sum as its values added. `parent`: the node it's in,
+   * if any. Undefined leaves it as it is.
+   */
+  readonly named?: (node: CallExpr, parent: Expr | null, host: ModuleHost) => Expr | undefined
 }
 
 /** How a module writes a call of a function, by its name (CallTexDeclared). */
@@ -477,11 +492,13 @@ export class CallTex implements CallTexDeclared {
   readonly names: readonly string[]
   readonly tex?: (node: CallExpr, tex: (n: Expr) => string, host: ModuleHost) => string | undefined
   readonly unwritten: boolean
+  readonly named?: (node: CallExpr, parent: Expr | null, host: ModuleHost) => Expr | undefined
 
   constructor(declared: CallTexDeclared) {
     this.names = declared.names
     this.tex = declared.tex
     this.unwritten = declared.unwritten ?? false
+    this.named = declared.named
   }
 
   /** A call of one of its functions as LaTeX: as `tex` says, else, if it's unwritten, its first argument; undefined leaves it as any call. */
@@ -512,6 +529,14 @@ export class LineSetting {
   problem(_name: string, _place: SettingPlace): string | undefined {
     return undefined
   }
+
+  /**
+   * Variables it makes from the value its line assigns `name`: `F:xyz` makes
+   * F_x, F_y. Throws an ExplainedError if the value can't have them.
+   */
+  derived(_name: string, _value: unknown): DerivedVariable[] {
+    return []
+  }
 }
 
 /**
@@ -538,7 +563,7 @@ export const topicParts = (placed: readonly PlacedTopic[]): Topic[] => placed.ma
  * or of figure, a unit, a function, a setting, a topic, a member of the `@`
  * tree, a step of a line's pipeline or a kind of line it works out (a form).
  */
-export type ModulePart = KindPart | BlockKind | FigureKind | Unit | MathsFunction | CallTex | LineSetting | Topic | Member | LineStep
+export type ModulePart = KindPart | BlockKind | FigureKind | Unit | MathsFunction | CallTex | TupleLooks | LineSetting | Topic | Member | LineStep
 
 /** A module class that can be installed: made with no arguments (each sheet makes its own, keeping its own state). */
 export type InstallableModule = new () => EngineModule
@@ -606,13 +631,11 @@ export abstract class EngineModule {
   install(): void {}
 
   // -------------------------------------------------------------------------
-  // The sheet's language: settings after a name, and expressions as mathjs reads them
+  // Hooks still asked with text (a unit's or a name's, a message), which no
+  // part is about yet: they move to the kind of their node when names and
+  // units are read as nodes (TOKENS.md, step 8), and the line's settings and
+  // the sheet's species names are handed to chemistry where they're asked.
   // -------------------------------------------------------------------------
-
-  /** How to write a bracketed list with commas, `(a, b)` (which isn't a value), as this module's: `for a vector, write <a, b>`. */
-  bareTupleHint(_bare: string): string | undefined {
-    return undefined
-  }
 
   // -------------------------------------------------------------------------
   // Units
@@ -637,7 +660,8 @@ export abstract class EngineModule {
   readonly unitMismatchNote: string | undefined = undefined
 
   // -------------------------------------------------------------------------
-  // How its notation is written: LaTeX, and messages
+  // How its notation is written: LaTeX, and messages (a message is the maths
+  // library's text, so it's read as text: explained, its names as written)
   // -------------------------------------------------------------------------
 
   /** A subscript in words as LaTeX, if it's in this module's notation (`m_{H2O}`, chemistry). */
@@ -655,6 +679,7 @@ export abstract class EngineModule {
   }
 
   /**
+   * (The module's, not a part's: asked of the whole document.)
    * What a LaTeX document needs in its preamble for this module's notation, if
    * its LaTeX (`tex`, the document's body) uses any: lines of the preamble,
    * a comment then a package (chemistry's formulas, `\ce{…}`, need mhchem).
@@ -687,7 +712,7 @@ export abstract class EngineModule {
   }
 
   // -------------------------------------------------------------------------
-  // Blocks of its own, and the editor
+  // The editor (the module's, not a part's: extensions over the whole editor)
   // -------------------------------------------------------------------------
 
   /**
@@ -706,12 +731,12 @@ export abstract class EngineModule {
   // A line's pipeline
   // -------------------------------------------------------------------------
 
-  /** A line's text before anything reads it (a species' name as its formula). */
+  /** A line's text before anything reads it (a species' name as its formula). (A text rewrite: it goes in TOKENS.md, step 7a.) */
   rewriteLine(text: string): string {
     return text
   }
 
-  /** Before a line is worked out. */
+  /** Before a line is worked out. (These three go with the text hooks above: step 8.) */
   beginLine(): void {}
 
   /** The line's settings that are this module's (its LineSettings), once its declaration is read. */
@@ -724,23 +749,13 @@ export abstract class EngineModule {
   // Values: counted, given, checked and written
   // -------------------------------------------------------------------------
 
-  /** Whether a number times a unit, as typed, is an exact count (no sig-fig limit). */
+  /** Whether a number times a unit, as typed, is an exact count (no sig-fig limit). (Asked of a part's kind in TOKENS.md, step 7c.) */
   isExactCount(_number: Expr, _unit: Expr, _literals: Map<number, string>): boolean {
     return false
   }
 
-  /** What's wrong with a line's value, by this module's rules, if anything. */
+  /** What's wrong with a line's value, by this module's rules, if anything. (The module's: a value's rules hold whatever part made it.) */
   valueProblem(_value: unknown): string | undefined {
-    return undefined
-  }
-
-  /**
-   * A line's expression with this module's calls in it written as the names
-   * they come to, for a step of the working before the values go in: `max(t)`
-   * as t_3, the member it picks (`\max(t) = t_3 = 1.55 s`). The values are then
-   * put into this. Undefined if it has none of them.
-   */
-  namedWorking(_node: Expr, _host: ModuleHost): Expr | undefined {
     return undefined
   }
 
@@ -749,25 +764,11 @@ export abstract class EngineModule {
    * ordinary expression it comes to, which the function then is: `f(F, m) =
    * @solve(F = m a, a)` is F / m, its definition shown as F = m a ⇒ f(F, m) =
    * F/m (`given`: what it follows from, as LaTeX). What's wrong with it, if it's
-   * one that can't be; undefined if it isn't one.
+   * one that can't be; undefined if it isn't one. (Read from the body's text,
+   * as written: a text rewrite, it goes in TOKENS.md, step 7a.)
    */
   functionBody(_written: string, _params: readonly string[], _host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
     return undefined
-  }
-
-  // -------------------------------------------------------------------------
-  // Tuples: a module can give a tuple a look of its own (a vector, ⟨3.0, 4.0⟩ N)
-  // -------------------------------------------------------------------------
-
-  /** The looks it gives tuples (a vector, ⟨3.0, 4.0⟩ N, or (3.0 î + 4.0 ĵ) N): see TupleLooks. */
-  readonly tupleLooks: TupleLooks | undefined = undefined
-
-  /**
-   * Variables a line's settings (this module's) make from the value it assigns:
-   * `F:xyz` makes F_x, F_y. Throws an ExplainedError if the value can't have them.
-   */
-  derivedVariables(_name: string, _value: unknown, _settings: readonly string[]): DerivedVariable[] {
-    return []
   }
 }
 
@@ -907,6 +908,8 @@ interface PartIndex {
   readonly functions: readonly MathsFunction[]
   /** How it writes calls, by the function's name. */
   readonly calls: ReadonlyMap<string, CallTex>
+  readonly callParts: readonly CallTex[]
+  readonly looks: readonly TupleLooks[]
   readonly settings: readonly LineSetting[]
   readonly topics: readonly PlacedTopic[]
   readonly members: readonly Member[]
@@ -929,6 +932,8 @@ function partIndex(module: EngineModule): PartIndex {
   const units: Unit[] = []
   const functions: MathsFunction[] = []
   const calls = new Map<string, CallTex>()
+  const callParts: CallTex[] = []
+  const looks: TupleLooks[] = []
   const settings: LineSetting[] = []
   const topics: PlacedTopic[] = []
   const members: Member[] = []
@@ -939,7 +944,11 @@ function partIndex(module: EngineModule): PartIndex {
     else if (part instanceof FigureKind) figures.set(part.type, part)
     else if (part instanceof Unit) units.push(part)
     else if (part instanceof MathsFunction) functions.push(part)
-    else if (part instanceof CallTex) for (const name of part.names) calls.set(name, part)
+    else if (part instanceof CallTex) {
+      callParts.push(part)
+      for (const name of part.names) calls.set(name, part)
+    }
+    else if (part instanceof TupleLooks) looks.push(part)
     else if (part instanceof LineSetting) settings.push(part)
     else if (part instanceof Topic) topics.push(part.placed)
     else if (part instanceof Member) members.push(part)
@@ -951,7 +960,7 @@ function partIndex(module: EngineModule): PartIndex {
       else own.set(part.kind, part)
     }
   }
-  const index = { parts, own, extensions, blocks, figures, units, functions, calls, settings, topics, members, steps: [...forms, ...otherSteps], forms }
+  const index = { parts, own, extensions, blocks, figures, units, functions, calls, callParts, looks, settings, topics, members, steps: [...forms, ...otherSteps], forms }
   partIndexes.set(module, index)
   return index
 }
@@ -985,6 +994,29 @@ export function kindAnswer<T>(
 /** A name in text, `{{r}}`, as the line form of `modules` that made it shows it (LineForm.inlineTex); undefined if none does. */
 export const moduleInlineTex = (modules: readonly EngineModule[], name: string, host: ModuleHost) =>
   firstAnswer(modules, (m) => firstAnswer(partIndex(m).forms, (form) => form.inlineTex(name, host)))
+
+/**
+ * A line's expression with the calls in it that `modules` name (CallTex.named)
+ * written as what they come to, for a step of the working before the values
+ * go in: `max(t)` as t_3. Each part's calls in turn, so one's are named inside
+ * another's (a list's sum of picked members). Undefined if it has none.
+ */
+export function moduleNamedWorking(modules: readonly EngineModule[], node: Expr, host: ModuleHost): Expr | undefined {
+  let written: Expr | undefined
+  for (const part of modules.flatMap((m) => partIndex(m).callParts)) {
+    const named = part.named
+    if (!named) continue
+    let found = false
+    const next = transform(written ?? node, (n, _path, parent) => {
+      const it = isCall(n) && part.names.includes(n.fn.name) ? named(n, parent, host) : undefined
+      if (it === undefined) return n
+      found = true
+      return it
+    })
+    if (found) written = next
+  }
+  return written
+}
 
 export const isUnwrittenFunction = (name: string) => shared().some((m) => partIndex(m).calls.get(name)?.unwritten)
 
@@ -1057,7 +1089,14 @@ export const isModuleLineSetting = (setting: string) => moduleSettings().some((s
 export const moduleSettingWords = (): { name: string; description: string }[] =>
   moduleSettings().map(({ name, describes }) => ({ name, description: describes }))
 
-export const bareTupleHints = (bare: string) => shared().map((m) => m.bareTupleHint(bare)).filter((h) => h !== undefined)
+export const bareTupleHints = (bare: string) => tupleLooksOf(shared()).map((l) => l.bareHint(bare)).filter((h) => h !== undefined)
+
+/** The looks `modules` give tuples (their TupleLooks), in order. */
+export const tupleLooksOf = (modules: readonly EngineModule[]): readonly TupleLooks[] => modules.flatMap((m) => partIndex(m).looks)
+
+/** The variables a line's settings (`settings`, those of `modules`) make from the value it assigns `name` (LineSetting.derived). */
+export const derivedVariables = (modules: readonly EngineModule[], name: string, value: unknown, settings: readonly string[]): DerivedVariable[] =>
+  modules.flatMap((m) => partIndex(m).settings.filter((s) => settings.includes(s.name)).flatMap((s) => s.derived(name, value)))
 
 /** What's wrong with a module's setting after `name` where it's written (its LineSetting's problem); undefined: nothing, or not a module's. */
 export function moduleSettingProblem(name: string, setting: string, place: SettingPlace): string | undefined {

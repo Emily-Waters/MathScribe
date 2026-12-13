@@ -17,7 +17,7 @@ import {
   isSymbol, operator, paren, symbol, transform, type CallExpr, type Expr, type SymbolExpr, type TexOptions,
 } from '../../maths/library/index.ts'
 import { isTuple } from './math.ts'
-import type { EngineModule, ModuleHost } from './module.ts'
+import { moduleCallTex, type EngineModule, type ModuleHost } from './module.ts'
 import { RAW, rawNode, type CalcOptions } from './results.ts'
 import { CASE_WORDS, attachUnit, caseTex, isLitCall, isUnitCall, numberTex, splitUnit, symbolTex, unitCallText, unitTex } from './tex.ts'
 import { isLiteral, unwrap } from './nodes.ts'
@@ -53,7 +53,7 @@ export interface WorkingTexHost extends Pick<InScope, 'variable' | 'value' | 'ha
   shownName(name: string): string | undefined
   options(): CalcOptions
   modules(): readonly EngineModule[]
-  /** What the modules are given, for writing their own functions (EngineModule.functionTex). */
+  /** What the modules are given, for writing their own functions (CallTex). */
   moduleHost(): ModuleHost
   display(): ValueTex
 }
@@ -279,10 +279,8 @@ export class WorkingTex {
       }
       // A module's own functions (giving a value its species, `{H2O}`; a vector, ⟨…⟩) are written as it says.
       if (isCall(n)) {
-        for (const m of this.host.modules()) {
-          const tex = m.functionTex(n, (a) => exprTex(a, options).trim(), this.host.moduleHost())
-          if (tex !== undefined) return tex
-        }
+        const tex = moduleCallTex(this.host.modules(), n, (a) => exprTex(a, options).trim(), this.host.moduleHost())
+        if (tex !== undefined) return tex
       }
       if (isCall(n) && (!isLibraryName(n.fn.name) || typeof this.host.value(n.fn.name) === 'function')) {
         // User-defined function (even one named like a built-in, e.g. sum): f(x), not \mathrm{f}(x); by its display name, if it has one.

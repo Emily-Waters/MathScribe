@@ -558,7 +558,15 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
         settings and the sheet's species names are handed to chemistry's
         typesetting where it's asked, so `beginLine`, `useLineSettings` and
         `endLine` go, with the globals they set (`setSpeciesNames`,
-        `showSpeciesOnLine` in chemistry/module.ts).
+        `showSpeciesOnLine` in chemistry/module.ts). In parts (6d-i, a call's
+        LaTeX by its function, is done: see `CHANGELOG.md`):
+        - 6d-ii. Names and units: a subscript's and a member's LaTeX
+          (`subscriptTex`, `nameSubscriptTex`, `memberTex`) and label units
+          (`isLabelUnit`, `labelUnitTex`) asked of the part they're about.
+        - 6d-iii. Chemistry's state for a line handed to it where it's asked:
+          `beginLine`, `useLineSettings`, `endLine` and the globals go.
+        - 6d-iv. The rest (values, messages, the working, tuples), each moved
+          or saying why it stays a module's hook.
 - [ ] `[high]` **7. The tree in, the tree out** (taking in what was left of
       "The syntax tree and semantic layer" and "The text-splitting helpers on
       nodes", from `TODO.md`), in parts:

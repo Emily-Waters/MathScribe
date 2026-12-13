@@ -22,13 +22,23 @@ import { SubstanceForm, Substances } from './substance.ts'
 import { ReactionLineReader, SpeciesReader } from './readers.ts'
 import { ANY_SPECIES_FUNCTION, SPECIES_DISPLAY, SPECIES_DISPLAYS, SPECIES_FUNCTION, type SpeciesDisplay } from './syntax.ts'
 import { CHEMISTRY_TOPICS } from './language.ts'
-import { LineSetting, mathsFunctions, topicParts } from '../../lib/plugin.ts'
+import { CallTex, LineSetting, mathsFunctions, topicParts } from '../../lib/plugin.ts'
 
 /** A number and its unit, as a value is shown in the working: `0.002500 mol`. */
 const isNumberWithUnit = (n: Expr) => isOp(n, OP.multiply) && isUnitCall(n.args[1]) && (isConstant(n.args[0]) || isSymbol(n.args[0]))
 
 /** Whether a setting on an assigned name says how its line's named species are shown (`m:formula`). */
 const isSpeciesDisplay = (setting: string): setting is SpeciesDisplay => (SPECIES_DISPLAYS as readonly string[]).includes(setting)
+
+/** A value given its species, `(18.02 g / 1 mol) {H2O}`, as LaTeX: the value, then the formula. */
+function speciesShownTex(n: CallExpr, tex: (n: Expr) => string): string | undefined {
+  if (!isConstant(n.args[1])) return undefined
+  const of = unwrap(n.args[0])
+  const value = tex(of)
+  // (A name, or a value as typed, needs no brackets: `n_b NaOH`, `0.002500 mol NaOH`, the species after its unit.)
+  const bracketed = isSymbol(of) || isConstant(of) || isLitCall(of) || isNumberWithUnit(of) ? value : `\\left(${value}\\right)`
+  return ` ${bracketed}\\,${formulaTex(String(n.args[1].value))}`
+}
 
 /**
  * Its parts: its kinds of token and node (a species and a formula, each with
@@ -45,6 +55,12 @@ const PARTS: readonly ModulePart[] = [
     [ANY_SPECIES_FUNCTION]: withoutSpecies,
     [SPECIES_FUNCTION.plain]: withoutSpecies,
   }),
+  // (Taking a species off, in `@chem.total(…)`, and @chem.mm's compound as just its value (its species shows in its unit), aren't written: n_Na + n_Cl.)
+  new CallTex({ names: [ANY_SPECIES_FUNCTION, SPECIES_FUNCTION.quiet], unwritten: true }),
+  // (An element's term in a compound's molar mass, without its species: 15.999 g/mol, not g O/mol O.)
+  new CallTex({ names: [SPECIES_FUNCTION.plain], unwritten: true, tex: (n, tex) => ` ${tex(withoutSpeciesUnits(n.args[0]))}` }),
+  // (A value given its species: `(18.02 g / 1 mol) {H2O}` as the value then the formula.)
+  new CallTex({ names: [SPECIES_FUNCTION.shown], tex: speciesShownTex }),
   ...Object.entries({
     [SPECIES_DISPLAY.name]: 'named species on this line shown by their names (dietzeite)',
     [SPECIES_DISPLAY.formula]: 'named species on this line shown by their formulas',
@@ -95,9 +111,6 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
     // (A named species is shown by its name, or its formula, as its declaration or the line says: speciesTex.)
     return alone ? `\\mathrm{${SPECIES_RATIO_UNIT[species.kind]}}\\,${speciesTex(species.formula)}` : speciesTex(species.formula)
   }
-
-  /** Giving or taking a species isn't written, only what it's given to. */
-  override readonly unwrittenFunctions: readonly string[] = [ANY_SPECIES_FUNCTION, SPECIES_FUNCTION.quiet, SPECIES_FUNCTION.plain]
 
   override subscriptTex(subscript: string): string | undefined {
     return isFormulaSubscript(subscript) ? formulaTex(subscript) : undefined
@@ -151,31 +164,6 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   /** A reaction in text, `{{r}}`, is its equation; a substance, `{{alum}}`, its formula. */
   override inlineNameTex(name: string, host: ModuleHost): string | undefined {
     return this.reactions.inlineTex(name, host) ?? this.substances.inlineTex(name, host)
-  }
-
-  override functionTex(n: CallExpr, tex: (n: Expr) => string): string | undefined {
-    switch (n.fn.name) {
-      // Taking a species off (in `@chem.total(…)`) isn't written: n_Na + n_Cl.
-      case ANY_SPECIES_FUNCTION:
-        return ` ${tex(n.args[0])}`
-      // An element's term in a compound's molar mass, without its species (15.999 g/mol, not g O/mol O).
-      case SPECIES_FUNCTION.plain:
-        return ` ${tex(withoutSpeciesUnits(n.args[0]))}`
-      // @chem.mm's compound as just its value (its species shows in its unit).
-      case SPECIES_FUNCTION.quiet:
-        return ` ${tex(n.args[0])}`
-      // A value given its species: `(18.02 g / 1 mol) {H2O}` as the value then the formula.
-      case SPECIES_FUNCTION.shown: {
-        if (!isConstant(n.args[1])) return undefined
-        const of = unwrap(n.args[0])
-        const value = tex(of)
-        // (A name, or a value as typed, needs no brackets: `n_b NaOH`, `0.002500 mol NaOH`, the species after its unit.)
-        const bracketed = isSymbol(of) || isConstant(of) || isLitCall(of) || isNumberWithUnit(of) ? value : `\\left(${value}\\right)`
-        return ` ${bracketed}\\,${formulaTex(String(n.args[1].value))}`
-      }
-      default:
-        return undefined
-    }
   }
 
   /** `1 mol` (per one mole, as in a molar mass), and a whole number of a species (`2 mol {H2O}`, a coefficient) are exact. */

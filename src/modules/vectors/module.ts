@@ -18,7 +18,7 @@ import {
   COMPONENTS_SETTING, CROSS, UNIT_VECTOR_SETTING, VECTOR_BRACKETS, VECTOR_CALL, VECTOR_FUNCTION, VECTOR_PRODUCTS,
 } from './syntax.ts'
 import { VECTOR_TOPICS } from './language.ts'
-import { LineSetting, MathsFunction, topicParts } from '../../lib/plugin.ts'
+import { CallTex, LineSetting, MathsFunction, topicParts } from '../../lib/plugin.ts'
 
 /** Whether a function is a vector product, written as an operator. */
 const isProduct = (name: string): name is keyof typeof VECTOR_PRODUCTS => Object.hasOwn(VECTOR_PRODUCTS, name)
@@ -51,6 +51,18 @@ class ComponentsSetting extends VectorSetting {
   }
 }
 
+/** A dot or cross product as an operator, F · d and a × b (unless the sheet has its own dot or cross). */
+function productTex(n: CallExpr, tex: (n: Expr) => string, host: ModuleHost): string | undefined {
+  const name = n.fn.name
+  if (!isProduct(name) || n.args.length !== 2 || typeof host.value(name) === 'function') return undefined
+  // (Bracketing an argument only where it needs it, such as a sum.)
+  const [a, b] = n.args.map((arg, i) => {
+    const written = tex(arg)
+    return needsBrackets(arg, i === 0 ? SIDE.left : SIDE.right) ? `\\left(${written}\\right)` : written
+  })
+  return ` ${a} ${VECTOR_PRODUCTS[name]} ${b}`
+}
+
 /**
  * Its parts: a vector, `<3.0, 4.0>`, read as a node (grammar.ts);
  * VECTOR_FUNCTION(3.0, 4.0), a tuple like any other (so everything that works
@@ -63,6 +75,9 @@ const PARTS: readonly ModulePart[] = [
   ...VECTOR_PARTS,
   new MathsFunction({ name: VECTOR_FUNCTION, fn: (...values: Value[]) => tupleOfValues(values) }),
   new MathsFunction({ name: CROSS, fn: crossProduct(libraryFunction(CROSS)), replaces: true }),
+  // (⟨3.0, 4.0⟩, and dot and cross products as operators, F · d and a × b.)
+  new CallTex({ names: [VECTOR_FUNCTION], tex: (n, tex) => `${VECTOR_BRACKETS.open}${n.args.map(tex).join(', ')}${VECTOR_BRACKETS.close}` }),
+  new CallTex({ names: Object.keys(VECTOR_PRODUCTS), tex: productTex }),
   new VectorSetting({ name: UNIT_VECTOR_SETTING, describes: 'a vector with unit vectors: (3.0 î + 4.0 ĵ) N' }),
   new ComponentsSetting({ name: COMPONENTS_SETTING, describes: 'a vector’s components as variables too: F_x, F_y, F_z' }),
   ...topicParts(VECTOR_TOPICS),
@@ -87,19 +102,6 @@ export class VectorModule extends EngineModule {
   // -------------------------------------------------------------------------
   // Per calculator
   // -------------------------------------------------------------------------
-
-  /** ⟨3.0, 4.0⟩, and dot and cross products as operators, F · d and a × b (unless the sheet has its own dot or cross). */
-  override functionTex(n: CallExpr, tex: (n: Expr) => string, host: ModuleHost): string | undefined {
-    const name = n.fn.name
-    if (name === VECTOR_FUNCTION) return `${VECTOR_BRACKETS.open}${n.args.map(tex).join(', ')}${VECTOR_BRACKETS.close}`
-    if (!isProduct(name) || n.args.length !== 2 || typeof host.value(name) === 'function') return undefined
-    // (Bracketing an argument only where it needs it, such as a sum.)
-    const [a, b] = n.args.map((arg, i) => {
-      const written = tex(arg)
-      return needsBrackets(arg, i === 0 ? SIDE.left : SIDE.right) ? `\\left(${written}\\right)` : written
-    })
-    return ` ${a} ${VECTOR_PRODUCTS[name]} ${b}`
-  }
 
   override readonly tupleLooks = VECTOR_TUPLE_LOOKS
 

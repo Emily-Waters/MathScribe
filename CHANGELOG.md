@@ -241,6 +241,18 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **6d-i. A call's LaTeX by its function** (2026-12-12, from
+      `TOKENS.md`, step 6d): `EngineModule`'s remaining hooks moved onto the
+      part they're about (`functionTex`, …).
+
+  Resolved: how a module writes a call is a part, `CallTex` (the functions'
+  names, its `tex`, and whether it's `unwritten`, only what's inside it
+  written), listed in `parts()` and asked by the function's name
+  (`moduleCallTex`, the sheet's modules in order; `isUnwrittenFunction`).
+  Chemistry's species functions, vectors' ⟨…⟩ and products, and series'
+  picked members and list sums are each one. `EngineModule.functionTex` and
+  `unwrittenFunctions` go. Outputs unchanged.
+
 - [x] **6c-v. A kind of line told by its leading tokens** (2026-12-12, from
       `TOKENS.md`, step 6c): A kind of line is told by its leading tokens,
       made by a first scan of only those (a heading's `#`s, a `>`, a block's

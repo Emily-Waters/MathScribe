@@ -441,6 +441,47 @@ export class MathsFunction {
   }
 }
 
+/**
+ * How a module writes a call of a function, by its name: one of its own
+ * (giving a value its species, `{H2O}`; a vector, ⟨…⟩) or the library's (a dot
+ * product, a · b). Asked of the sheet's modules in the working's LaTeX.
+ */
+export interface CallTexDeclared {
+  /** The functions it writes, by name. */
+  readonly names: readonly string[]
+  /**
+   * The call as LaTeX, `tex` writing a node; undefined leaves it as any call
+   * (and the sheet's own function of that name is written as one). Used as
+   * written, as mathjs's own would be: a leading space keeps it apart from
+   * what's before it, as in a sum.
+   */
+  readonly tex?: (node: CallExpr, tex: (n: Expr) => string, host: ModuleHost) => string | undefined
+  /**
+   * Whether the call isn't written, only what's inside it (giving or taking a
+   * species): its first argument, unless `tex` says otherwise, and it's seen
+   * through where how a node is written is asked (seeThrough).
+   */
+  readonly unwritten?: boolean
+}
+
+/** How a module writes a call of a function, by its name (CallTexDeclared). */
+export class CallTex implements CallTexDeclared {
+  readonly names: readonly string[]
+  readonly tex?: (node: CallExpr, tex: (n: Expr) => string, host: ModuleHost) => string | undefined
+  readonly unwritten: boolean
+
+  constructor(declared: CallTexDeclared) {
+    this.names = declared.names
+    this.tex = declared.tex
+    this.unwritten = declared.unwritten ?? false
+  }
+
+  /** A call of one of its functions as LaTeX: as `tex` says, else, if it's unwritten, its first argument; undefined leaves it as any call. */
+  write(node: CallExpr, tex: (n: Expr) => string, host: ModuleHost): string | undefined {
+    return this.tex?.(node, tex, host) ?? (this.unwritten ? ` ${tex(node.args[0])}` : undefined)
+  }
+}
+
 /** Functions by name, each a MathsFunction (`replaces`: each the library's own of its name's replacement). */
 export const mathsFunctions = (fns: Readonly<Record<string, unknown>>, replaces = false): MathsFunction[] =>
   Object.entries(fns).map(([name, fn]) => new MathsFunction({ name, fn, replaces }))
@@ -489,7 +530,7 @@ export const topicParts = (placed: readonly PlacedTopic[]): Topic[] => placed.ma
  * or of figure, a unit, a function, a setting, a topic, a member of the `@`
  * tree, a step of a line's pipeline or a kind of line it works out (a form).
  */
-export type ModulePart = KindPart | BlockKind | FigureKind | Unit | MathsFunction | LineSetting | Topic | Member | LineStep
+export type ModulePart = KindPart | BlockKind | FigureKind | Unit | MathsFunction | CallTex | LineSetting | Topic | Member | LineStep
 
 /** A module class that can be installed: made with no arguments (each sheet makes its own, keeping its own state). */
 export type InstallableModule = new () => EngineModule
@@ -590,9 +631,6 @@ export abstract class EngineModule {
   // -------------------------------------------------------------------------
   // How its notation is written: LaTeX, and messages
   // -------------------------------------------------------------------------
-
-  /** Functions that aren't written in the working, only what's inside them. */
-  readonly unwrittenFunctions: readonly string[] = []
 
   /** A subscript in words as LaTeX, if it's in this module's notation (`m_{H2O}`, chemistry). */
   subscriptTex(_subscript: string): string | undefined {
@@ -699,14 +737,6 @@ export abstract class EngineModule {
 
   /** What's wrong with a line's value, by this module's rules, if anything. */
   valueProblem(_value: unknown): string | undefined {
-    return undefined
-  }
-
-  /**
-   * A call as LaTeX, if it's one of this module's functions (and not the sheet's own of that name); `tex` writes a node.
-   * (Used as written, as mathjs's own would be: a leading space keeps it apart from what's before it, as in a sum.)
-   */
-  functionTex(_node: CallExpr, _tex: (n: Expr) => string, _host: ModuleHost): string | undefined {
     return undefined
   }
 
@@ -881,6 +911,8 @@ interface PartIndex {
   readonly figures: ReadonlyMap<string, FigureKind>
   readonly units: readonly Unit[]
   readonly functions: readonly MathsFunction[]
+  /** How it writes calls, by the function's name. */
+  readonly calls: ReadonlyMap<string, CallTex>
   readonly settings: readonly LineSetting[]
   readonly topics: readonly PlacedTopic[]
   readonly members: readonly Member[]
@@ -901,6 +933,7 @@ function partIndex(module: EngineModule): PartIndex {
   const figures = new Map<string, FigureKind>()
   const units: Unit[] = []
   const functions: MathsFunction[] = []
+  const calls = new Map<string, CallTex>()
   const settings: LineSetting[] = []
   const topics: PlacedTopic[] = []
   const members: Member[] = []
@@ -911,6 +944,7 @@ function partIndex(module: EngineModule): PartIndex {
     else if (part instanceof FigureKind) figures.set(part.type, part)
     else if (part instanceof Unit) units.push(part)
     else if (part instanceof MathsFunction) functions.push(part)
+    else if (part instanceof CallTex) for (const name of part.names) calls.set(name, part)
     else if (part instanceof LineSetting) settings.push(part)
     else if (part instanceof Topic) topics.push(part.placed)
     else if (part instanceof Member) members.push(part)
@@ -922,7 +956,7 @@ function partIndex(module: EngineModule): PartIndex {
       else own.set(part.kind, part)
     }
   }
-  const index = { parts, own, extensions, blocks, figures, units, functions, settings, topics, members, steps: [...forms, ...otherSteps] }
+  const index = { parts, own, extensions, blocks, figures, units, functions, calls, settings, topics, members, steps: [...forms, ...otherSteps] }
   partIndexes.set(module, index)
   return index
 }
@@ -953,7 +987,14 @@ export function kindAnswer<T>(
   return extensions.reduceRight((next: () => T, extension) => () => ask(extension, next), owned)()
 }
 
-export const isUnwrittenFunction = (name: string) => shared().some((m) => m.unwrittenFunctions.includes(name))
+export const isUnwrittenFunction = (name: string) => shared().some((m) => partIndex(m).calls.get(name)?.unwritten)
+
+/**
+ * A call as `modules` write it (their CallTex for its function), the first
+ * with something to say; undefined leaves it as any call.
+ */
+export const moduleCallTex = (modules: readonly EngineModule[], node: CallExpr, tex: (n: Expr) => string, host: ModuleHost) =>
+  firstAnswer(modules, (m) => partIndex(m).calls.get(node.fn.name)?.write(node, tex, host))
 
 export const moduleSubscriptTex = (subscript: string) =>
   sharedAnswer((m) => m.subscriptTex(subscript))

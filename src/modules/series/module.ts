@@ -29,7 +29,7 @@ import { LIST_STAT_FUNCTIONS, ListStatStep, listStatTex, namedListStats } from '
 import { tableMenu } from './tableMenu.ts'
 import { memberLabelsExtension } from './memberLabels.ts'
 import { SERIES_TOPICS } from './language.ts'
-import { mathsFunctions, topicParts, type CallExpr, type Expr, type FunctionBodyRewrite, type ModuleHost } from '../../lib/plugin.ts'
+import { CallTex, mathsFunctions, topicParts, type Expr, type FunctionBodyRewrite, type ModuleHost } from '../../lib/plugin.ts'
 
 /** A table, `@table(…)`, as a block of its own (tableBlock.ts). */
 const TABLE_BLOCK = new BlockKind({
@@ -48,7 +48,11 @@ const TABLE_BLOCK = new BlockKind({
  * of the language tree (language.ts).
  */
 const PARTS: readonly ModulePart[] = [
-  ...SERIES_PARTS, TABLE_BLOCK, PLOT_FIGURE, ...mathsFunctions({ ...PICKED_FUNCTIONS, ...LIST_STAT_FUNCTIONS }), ...topicParts(SERIES_TOPICS),
+  ...SERIES_PARTS, TABLE_BLOCK, PLOT_FIGURE, ...mathsFunctions({ ...PICKED_FUNCTIONS, ...LIST_STAT_FUNCTIONS }),
+  // (`max(t)` written as it was typed, though it stands for the member it picked; a list's sum as `\sum[1, 2, 3]`.)
+  new CallTex({ names: Object.keys(PICKED_FUNCTIONS), tex: pickedTex }),
+  new CallTex({ names: Object.keys(LIST_STAT_FUNCTIONS), tex: listStatTex }),
+  ...topicParts(SERIES_TOPICS),
 ]
 
 export class SeriesModule extends EngineModule implements ReadsLines {
@@ -57,11 +61,6 @@ export class SeriesModule extends EngineModule implements ReadsLines {
   /** Its lines of a sheet: a typed table, `@table { … }` (typedTable.ts; see ReadsLines). */
   lineReaders(): NodeReader[] {
     return [new TypedTableReader()]
-  }
-
-  /** `max(t)` written as it was typed, though it stands for the member it picked; a list's sum as `\sum[1, 2, 3]`. */
-  override functionTex(node: CallExpr, tex: (n: Expr) => string, host: ModuleHost): string | undefined {
-    return pickedTex(node) ?? listStatTex(node, tex, host)
   }
 
   /** In the working, `max(t)` is the member it picked, t_3, before its value goes in; a list's sum is its values added, 1 + 2 + 3. */

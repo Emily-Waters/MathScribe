@@ -16,11 +16,10 @@
  */
 import {
   ASSIGN, BLOCK_CLOSE, BLOCK_OPEN, CELL_SEPARATOR, INDENT, LEADING_SPACES, MATHS_MARK, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, encode, isToken,
-  NODE_KIND, NOT_NAMES, blockArgument, blockNameIn, blockParts, builtinName, isBuiltinPart, tokensOf, closingIndex, outsideMaths, sheetStatements, sheetTokens, splitArgs, statementNodeOf, textOf, type Part, type SheetToken, type SyntaxNode,
+  NODE_KIND, NOT_NAMES, blockArgument, blockNameIn, blockParts, builtinName, isBuiltinPart, tokensOf, closingIndex, outsideMaths, sheetStatements, sheetTokens, statementNodeOf, lexExpression, matchesDelimiter, piecesOf, splitFirst, textOf, type Part, type SheetToken, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { SERIES_NODE } from './grammar.ts'
 import { CALLS_WITH_SETTINGS, SERIES_CALL, type CallWithSettings as CallKind } from './syntax.ts'
-import { splitCallArgs } from './tableSettings.ts'
 import { SETTINGS_START } from './syntax.ts'
 import { TABLE_NAME, rowCells } from './typedTable.ts'
 
@@ -203,10 +202,12 @@ export interface SeriesTableModel {
 /** A table of series' call, `@table(t, x; lines header)`, as the grid shows it. */
 export function readSeriesTable(call: string): SeriesTableModel {
   const inner = call.slice(call.indexOf(ROUND_BRACKETS.open) + ROUND_BRACKETS.open.length, call.lastIndexOf(ROUND_BRACKETS.close))
-  const { columns, settings } = splitCallArgs(inner)
+  // (What's between its brackets, read once: its columns, before its first top-level `;`, and its settings, after it.)
+  const parts = lexExpression(inner)
+  const [columns, settings] = splitFirst(parts, matchesDelimiter(SETTINGS_START)) ?? [parts, undefined]
   return {
-    columns: splitArgs(columns).map((c) => c.trim()).filter(Boolean),
-    settings: settings?.trim() ?? '',
+    columns: piecesOf(columns, SEPARATOR).map((c) => c.map(textOf).join('')).filter(Boolean),
+    settings: settings?.map(textOf).join('') ?? '',
     multiline: call.includes(LINE_BREAK),
   }
 }

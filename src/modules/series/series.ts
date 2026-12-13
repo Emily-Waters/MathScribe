@@ -27,8 +27,8 @@ import {
   ASSIGN, type Definition, layoutEquation, SHOWN_STEPS, type ShownSteps, STEP_KIND, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
   SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, isCoreKind, inUnit, lexExpression, lineShape, magnitude, tokensIn, tokensOf, unitsIn,
   quantity, parseSliceName, regex, sliceBounds, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
-  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, JOIN, OPERATOR, describeName, closingIndex, heldName, soleCall, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, LEADING_MINUS, SETTING_SHAPE, WHOLE_ENDING_IN_ZERO,
-  KEYWORD, splitPm, textOf as textOfPart, trimmed, isTokenOf,
+  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, JOIN, OPERATOR, describeName, closingIndex, heldName, soleCall, piecesOf, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, LEADING_MINUS, SETTING_SHAPE, WHOLE_ENDING_IN_ZERO,
+  KEYWORD, pmSides, textOf as textOfPart, trimmed, isToken, isTokenOf,
 } from '../../lib/plugin.ts'
 import { rowErrors, seriesUsedIn, sharedRows, withRowValues } from './columns.ts'
 import { sharedUnitCells } from './table.ts'
@@ -234,27 +234,31 @@ const hasLabel = (text: string) => tokensIn(lexExpression(text)).some((t) => !is
  * from the tree's tokens.
  */
 function withShared(value: string): { list: string; shared: Shared } | { error: string } | undefined {
-  const tokens = tokensIn(lexExpression(value))
-  if (tokens[0]?.t !== TOKEN_KIND.delimiter || tokens[0].text !== MEMBER_INDEX.open) return undefined
-  const close = closingIndex(tokens, 0)
-  if (close < 0 || tokens[close].text !== MEMBER_INDEX.close) return undefined
-  const first = tokens.slice(close + 1).find((t) => t.t !== TOKEN_KIND.space)
+  const parts = lexExpression(value)
+  if (!isTokenOf(parts[0], TOKEN_KIND.delimiter, MEMBER_INDEX.open)) return undefined
+  const close = closingIndex(parts, 0, asToken)
+  if (close < 0 || !isTokenOf(parts[close], TOKEN_KIND.delimiter, MEMBER_INDEX.close)) return undefined
+  const after = parts.slice(close + 1)
+  // (What follows starts with a unit, its first word, a label, or pm.)
+  const [first] = tokensIn(after).filter((t) => t.t !== TOKEN_KIND.space)
   const startsShared = first && (SHARED_STARTS.has(first.t) || !isCoreKind(first.t) || (first.t === TOKEN_KIND.keyword && first.text === KEYWORD.pm))
   if (!startsShared) return undefined
-  const textOf = (from: number, to?: number) => tokens.slice(from, to).map((t) => t.text).join('')
-  const after = textOf(close + 1)
-  const [said, uncertainty] = splitPm(after) ?? [after.trim(), undefined]
+  const [saidParts, uncertaintyParts] = pmSides(after) ?? [trimmed(after), undefined]
+  const said = partsText(saidParts)
+  const uncertainty = uncertaintyParts && partsText(uncertaintyParts)
   if (uncertainty === '') return { error: `An uncertainty follows ${KEYWORD.pm}: ${WRITTEN.shared}.` }
-  // Its unit and labels, as they'd be read after a number.
-  const parts = lexExpression(`1 ${said}`)
-  const read = tokensOf(parts).slice(1).filter((t) => t.token.t !== TOKEN_KIND.space)
+  // Its unit and labels: a unit after the list's ] is read as its values share it (the series' rule), as after a number.
+  const read = tokensOf(saidParts).filter((t) => t.token.t !== TOKEN_KIND.space)
   if (read.some((t) => !inUnit(t) && isCoreKind(t.token.t))) {
     return { error: `What a series' values share follows its brackets, a unit and an uncertainty: ${WRITTEN.shared}. "${said}" isn't a unit.` }
   }
-  const unit = unitsIn(parts).map(textOfPart).join(' ')
+  const unit = unitsIn(saidParts).map(textOfPart).join(' ')
   const labels = read.filter((t) => !isCoreKind(t.token.t)).map((t) => t.token.text).join(' ')
-  return { list: textOf(0, close + 1), shared: { unit, labels, uncertainty } }
+  return { list: partsText(parts.slice(0, close + 1)), shared: { unit, labels, uncertainty } }
 }
+
+/** A part as a token, if it is one (a node isn't: a call's brackets are its own). */
+const asToken = (part: Part) => (isToken(part) ? part : undefined)
 
 /**
  * A series' value with what its values share: a number alone takes the shared
@@ -263,7 +267,7 @@ function withShared(value: string): { list: string; shared: Shared } | { error: 
  * (`2 ms pm 0.2 ms` as it is).
  */
 function sharing(value: string, shared: Shared): string {
-  const [own, ownUncertainty] = splitPm(value) ?? [value.trim(), undefined]
+  const [own, ownUncertainty] = textsOf(pmSides(lexExpression(value))) ?? [value.trim(), undefined]
   const unit = shared.unit && NUMBER_ONLY.test(own) ? ` ${shared.unit}` : ''
   const labels = shared.labels && !hasLabel(own) ? ` ${shared.labels}` : ''
   let uncertainty = ownUncertainty ?? shared.uncertainty
@@ -290,7 +294,7 @@ export function rowFunctionBody(body: readonly Part[], params: readonly string[]
   const rule = bracketedParts(body)
   if (rule === undefined) return undefined
   const formula = rule.map(textOfPart).join('')
-  if (piecesAt(formula, SEPARATOR).length > 1 || piecesAt(formula, SLICE_COLON).length > 1) {
+  if (piecesAt(rule, SEPARATOR).length > 1 || piecesAt(rule, SLICE_COLON).length > 1) {
     return { error: `A function's rule is one formula, worked out for each row: ${WRITTEN.ruleFunction}.` }
   }
   const inRow = withNamesAs(formula, params, params.map((p) => `${p}${SUBSCRIPT}${ROW_INDEX}`))
@@ -327,7 +331,15 @@ function shownAlone(line: FormLine, host: ModuleHost): LineResult {
 }
 
 /** Text split at a delimiter at its top level (not in a call's, a member's or a label's brackets), as the tree reads it, each piece trimmed. */
-const piecesAt = (text: string, delimiter: string): string[] => splitTopLevel(text, delimiter).map((piece) => piece.trim())
+/** A value's and its uncertainty's text, split by their parts (pmSides), or undefined. */
+const textsOf = (sides: readonly [readonly Part[], readonly Part[]] | undefined): [string, string] | undefined =>
+  sides && [partsText(sides[0]), partsText(sides[1])]
+
+/** Parts as typed. */
+const partsText = (parts: readonly Part[]) => parts.map(textOfPart).join('')
+
+/** Parts split at a delimiter at their top level (not in a call's, a member's or a label's brackets), each piece's text, trimmed. */
+const piecesAt = (parts: readonly Part[], delimiter: string): string[] => piecesOf(parts, delimiter).map(partsText)
 
 /** Decimal places a number has as typed, or as worked out (to a sensible precision): 0.10 → 2, 2 → 0. */
 const decimalsOf = (n: string) => {
@@ -456,10 +468,12 @@ export class SeriesForm extends LineForm {
     const ownFigures = nameSettings.some((s) => s.shape === SETTING_SHAPE.figures)
     const assigned = (n: number) => `${seriesMemberName(name, n)}${[...nameSettings.map((s) => s.text), ...(figures[n - 1] && !ownFigures ? [String(figures[n - 1])] : [])]
       .map((s) => `${SETTING_MARK}${s}`).join('')}`
-    if (piecesAt(inner!, MATRIX_ROWS).length > 1) {
+    // (What's in its brackets, read once.)
+    const innerParts = lexExpression(inner!)
+    if (piecesAt(innerParts, MATRIX_ROWS).length > 1) {
       return { tex: '', error: `Square brackets make a series, a list of values: ${WRITTEN.listed}. A ; between rows (a matrix) isn't one.` }
     }
-    let args = piecesAt(inner!, SEPARATOR).filter(Boolean)
+    let args = piecesAt(innerParts, SEPARATOR).filter(Boolean)
     if (!args.length) {
       return { tex: '', error: `Give the series its values, ${WRITTEN.listed}, a rule, ${WRITTEN.rule}, or a range, ${WRITTEN.range}.` }
     }
@@ -474,7 +488,7 @@ export class SeriesForm extends LineForm {
     }
 
     // A range, `[0:2.0:0.1] s`: its values, listed.
-    const range = args.length === 1 && !args[0].includes(CONDITION) ? piecesAt(args[0], SLICE_COLON) : []
+    const range = args.length === 1 && !args[0].includes(CONDITION) ? piecesAt(lexExpression(args[0]), SLICE_COLON) : []
     if (range.length > 1) {
       if (range.length > 3) return { tex: '', error: `A range is from, to and step: ${WRITTEN.range}.` }
       // (Its from, to and step in the shared unit, each that's a number alone: `[0:300:30] s`.)
@@ -570,11 +584,11 @@ export class SeriesForm extends LineForm {
  */
 export class UnpackedSeriesForm extends LineForm {
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
-    const sides = piecesAt(line.text, ASSIGN)
+    const sides = piecesOf(lexExpression(line.text), ASSIGN)
     if (sides.length !== 2) return undefined
-    const inner = bracketed(sides[0])
+    const inner = bracketedParts(sides[0])
     if (inner === undefined) return undefined
-    const of = sides[1]
+    const of = partsText(sides[1])
     const rows = IS_NAME.test(of) && !host.has(of) ? host.seriesRows(of) : new Map<number, string>()
     if (!rows.size) return { tex: '', error: `What's taken apart is a series: ${WRITTEN.unpacked}, with x a series.` }
     const members = [...rows.entries()].sort((a, b) => a[0] - b[0]).map(([, m]) => m)

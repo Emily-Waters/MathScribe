@@ -38,7 +38,7 @@ import {
 import { strayLineFormCall } from './builtinCalls.ts'
 import { formulaSides, preprocess, typedNumbers } from './writer.ts'
 import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, SHOWN_STEPS, showsWorking, stepsOf, type ShownSteps, stepOf, type Step, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError } from './results.ts'
-import { NAME_THEN_SETTINGS, parenPmWritten, splitPm } from './uncertainty.ts'
+import { NAME_THEN_SETTINGS, parenPmWritten, pmSides } from './uncertainty.ts'
 import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
 import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
@@ -1316,7 +1316,8 @@ export class Calculator {
     // Separate `value pm uncertainty` on the right-hand side.
     const lineHead = lineShape(line.text)
     const lhs = lineHead.target?.kind === NODE_KIND.assigned ? lineHead.head : ''
-    const pm = splitPm(line.text.slice(lhs.length))
+    const pmParts = pmSides(lhs ? lineHead.valueParts : lexExpression(line.text))
+    const pm = pmParts?.map((side) => side.map(textOf).join(''))
     const percent = !!pm?.[1].endsWith(RELATIVE_MARK)
 
     let node: Expr

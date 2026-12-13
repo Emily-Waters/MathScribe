@@ -13,7 +13,7 @@
  */
 import {
   type Expansion, FunctionMember, IS_NAME, LINE_STAGE, type LineInProgress, type LineResult, LineStep, type ModuleHost, NODE_KIND, OPERATOR, ROUND_BRACKETS,
-  SIGIL, isQuantity, isToken, larger, smaller, seriesMemberName, splitArgs, textOf, typedName, type Part, type Value,
+  SIGIL, isQuantity, isToken, larger, smaller, seriesMemberName, argumentTexts, textOf, typedName, type Part, type Value,
 } from '../../lib/plugin.ts'
 import { SERIES_FUNCTION } from './syntax.ts'
 
@@ -38,9 +38,7 @@ export function withInterpolations(parts: readonly Part[], host: ModuleHost): { 
     if (isToken(p)) return p.text
     const [callee] = p.parts
     if (error !== undefined || p.kind !== NODE_KIND.call || !callee || textOf(callee).trim() !== INTERP_CALL) return written(p.parts)
-    const inside = p.parts.map(textOf).join('')
-    const open = inside.indexOf(ROUND_BRACKETS.open)
-    const line = interpolation(splitArgs(inside.slice(open + ROUND_BRACKETS.open.length, inside.lastIndexOf(ROUND_BRACKETS.close))), host)
+    const line = interpolation(argumentTexts(p), host)
     if ('error' in line) {
       error = line.error
       return ''

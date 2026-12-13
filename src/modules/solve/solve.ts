@@ -8,7 +8,7 @@ import {
   assign, call as callExpr, compile, constant, contains, type Contributions, CONVERSION_TAIL, countOccurrences, evaluate, evaluateCompiled, EXACT,
   type Expr, FN, type FormLine, IS_NAME, isQuantity, isRealValue, LINE_STAGE, LineForm, type LineResult, magnitudeOf,
   type ModuleHost, normalise, OP, type OperatorExpr, operator, paren, parse, POLYNOMIAL_KIND, type PreparedLine, preprocess, quantity,
-  sameDimension, sameValue, heldName, Solver, splitEquation, symbol, symbolTex, UNIT, withMagnitude,
+  sameDimension, sameValue, heldName, Solver, equationSides, piecesOf, unreadExpression, symbol, symbolTex, UNIT, withMagnitude,
   ASSIGN, NODE_KIND, ROUND_BRACKETS, SEPARATOR, SIGIL, TOKEN_KIND, builtinName, isBuiltinPart, isToken, textOf, type Part, type SyntaxNode,
   exprText, lexExpression, type FunctionBodyRewrite, saidParts,
 } from '../../lib/plugin.ts'
@@ -44,12 +44,15 @@ export class SolveForm extends LineForm {
   }
 }
 
-/** A `@solve(…)` line, read: the name it's assigned to (if any), its arguments as typed, and the unit after `to` (if any). */
+/** A `@solve(…)` line, read: the name it's assigned to (if any), its arguments (each its parts, as the lexer reads them, trimmed), and the unit after `to` (if any). */
 interface SolveCall {
   readonly target?: string
-  readonly args: readonly string[]
+  readonly args: readonly (readonly Part[])[]
   readonly conversion?: string
 }
+
+/** Parts as typed. */
+const partsText = (parts: readonly Part[] | undefined) => (parts ?? []).map(textOf).join('')
 
 /** What's said of a `@solve(…)` that isn't the whole right-hand side. */
 const NOT_WHOLE = '@solve(…) has to be the whole right-hand side, optionally followed by "to unit".'
@@ -81,16 +84,8 @@ function readSolve(parts: readonly Part[]): SolveCall | { error: string } | unde
   const tail = whole.slice(whole.indexOf(textOf(first)) + textOf(first).length).trim()
   const conversion = CONVERSION_TAIL.exec(tail)?.[1]
   if (tail && !conversion) return { error: NOT_WHOLE }
-  const inside = first.parts.slice(2, -1)
-  const args: string[] = []
-  let run = ''
-  for (const p of inside) {
-    if (isDelimiterPart(p, SEPARATOR)) {
-      args.push(run.trim())
-      run = ''
-    } else run += textOf(p)
-  }
-  args.push(run.trim())
+  // (Its arguments, between the call's own commas, as the lexer reads them: an equation's `=` is its own.)
+  const args = piecesOf(unreadExpression(first.parts.slice(2, -1)), SEPARATOR)
   return { target: named ? textOf(top[0]).trim() : undefined, args, conversion }
 }
 
@@ -109,10 +104,11 @@ export function solvedBody(body: readonly Part[], params: readonly string[], hos
   if (read.args.length !== 2) {
     return { error: `A function's ${SIGIL}${SOLVE_FUNCTION} is rearranged as it's defined, so it takes no guess: ${SIGIL}${SOLVE_FUNCTION}(equation, unknown).` }
   }
-  const [equation, x] = read.args
+  const [equation, unknown] = read.args
+  const x = partsText(unknown)
   if (!IS_NAME.test(x)) return { error: `The second part of solve is the unknown to solve for, like d (got "${x}").` }
   if (params.includes(x)) return { error: `${x} is a parameter, so it's given: solve for something else.` }
-  const sides = splitEquation(equation)
+  const sides = equationSides(equation)?.map(partsText)
   if (!sides) return { error: 'The first part of solve is an equation with one =, like v^2 = 2*a*d.' }
   let lhs: Expr
   let rhs: Expr
@@ -139,9 +135,11 @@ function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: Mo
   const fail = (error: string, tex = '') => ({ tex, error })
   const { target, args, conversion } = read
   if (args.length < 2 || args.length > 3) return fail('Write @solve(equation, unknown), or @solve(equation, unknown, guess).')
-  const [equation, x, guessText] = args
+  const [equation, unknown, guessParts] = args
+  const x = partsText(unknown)
+  const guessText = partsText(guessParts)
   if (!IS_NAME.test(x)) return fail(`The second part of solve is the unknown to solve for, like d (got "${x}").`)
-  const sides = splitEquation(equation)
+  const sides = equationSides(equation)?.map(partsText)
   if (!sides) return fail('The first part of solve is an equation with one =, like v^2 = 2*a*d.')
 
   let lhs: Expr

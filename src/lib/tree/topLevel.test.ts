@@ -1,8 +1,11 @@
 /** An expression's top level, as the tree reads it (topLevel.ts). */
 import { describe, expect, it } from 'vitest'
-import { TOKEN_KIND } from './nodes.ts'
-import { lexExpression, isTokenOf } from './lexer.ts'
-import { closingBracketAt, closingIndex, levelled, openingIndex, splitArgs, splitEquation, splitTopLevel, splitWithin, topLevelAt } from './topLevel.ts'
+import { TOKEN_KIND, type Part } from './nodes.ts'
+import { lexExpression, isTokenOf, partText } from './lexer.ts'
+import { closingIndex, equationSides, levelled, openingIndex, piecesOf, splitFirst, splitWithin } from './topLevel.ts'
+
+/** Parts as typed. */
+const typed = (parts: readonly Part[]) => parts.map(partText).join('')
 import { lineTokens } from '../engine/core/memberAccess.ts'
 
 describe('the top level', () => {
@@ -18,31 +21,30 @@ describe('the top level', () => {
     expect([b.depth, open.depth]).toEqual([1, 0])
   })
 
-  it('splits text at a delimiter outside brackets, nodes and quotes', () => {
-    expect(splitTopLevel('f(a, b), [1, 2], c', ',')).toEqual(['f(a, b)', ' [1, 2]', ' c'])
-    expect(splitTopLevel('<3.0, 4.0> N, x', ',')).toEqual(['<3.0, 4.0> N', ' x'])
-    expect(splitTopLevel('"KBr, solid", 2', ',')).toEqual(['"KBr, solid"', ' 2'])
-    expect(splitTopLevel('x^2 = 4', '=')).toEqual(['x^2 ', ' 4'])
-    expect(splitTopLevel('x <= 4', '=')).toEqual(['x <= 4'])
-    expect(splitTopLevel('', ',')).toEqual([''])
+  it('splits parts at a delimiter outside brackets, nodes and quotes, each piece trimmed', () => {
+    const pieces = (text: string, delimiter: string) => piecesOf(lexExpression(text), delimiter).map(typed)
+    expect(pieces('f(a, b), [1, 2], c', ',')).toEqual(['f(a, b)', '[1, 2]', 'c'])
+    expect(pieces('<3.0, 4.0> N, x', ',')).toEqual(['<3.0, 4.0> N', 'x'])
+    expect(pieces('"KBr, solid", 2', ',')).toEqual(['"KBr, solid"', '2'])
+    expect(pieces('n_1, 2.0 mol {Na^+}', ',')).toEqual(['n_1', '2.0 mol {Na^+}'])
+    expect(pieces('x <= 4', '=')).toEqual(['x <= 4'])
+    expect(pieces('', ',')).toEqual([''])
   })
 
-  it('splits a call\'s arguments, and an equation at its one = (which a scan of the text got wrong)', () => {
-    expect(splitArgs('a, f(b, c), "d, e"')).toEqual(['a', 'f(b, c)', '"d, e"'])
-    expect(splitArgs('<3.0, 4.0> N, x')).toEqual(['<3.0, 4.0> N', 'x'])
-    expect(splitArgs('n_1, 2.0 mol {Na^+}')).toEqual(['n_1', '2.0 mol {Na^+}'])
-    expect(splitEquation('x^2 = 4')).toEqual(['x^2', '4'])
-    expect(splitEquation('a == b')).toEqual(['a', 'b'])
-    expect(splitEquation('f(x = 1) = 2')).toEqual(['f(x = 1)', '2'])
-    expect(splitEquation('"a = b" = c')).toEqual(['"a = b"', 'c'])
-    expect(splitEquation('a <= b')).toBeNull()
-    expect(splitEquation('a = b = c')).toBeNull()
+  it('splits an equation at its one = (which a scan of the text got wrong)', () => {
+    const sides = (text: string) => equationSides(lexExpression(text))?.map(typed) ?? null
+    expect(sides('x^2 = 4')).toEqual(['x^2', '4'])
+    expect(sides('a == b')).toEqual(['a', 'b'])
+    expect(sides('f(x = 1) = 2')).toEqual(['f(x = 1)', '2'])
+    expect(sides('"a = b" = c')).toEqual(['"a = b"', 'c'])
+    expect(sides('a <= b')).toBeNull()
+    expect(sides('a = b = c')).toBeNull()
   })
 
-  it('finds the first top-level part a test picks', () => {
-    const isEquals = (p: Parameters<Parameters<typeof topLevelAt>[1]>[0]) => isTokenOf(p, TOKEN_KIND.delimiter, '=')
-    expect(topLevelAt('f(a = 1) = 2', isEquals)).toBe(9)
-    expect(topLevelAt('a <= b', isEquals)).toBe(-1)
+  it('splits at the first top-level part a test picks', () => {
+    const isEquals = (p: Part) => isTokenOf(p, TOKEN_KIND.delimiter, '=')
+    expect(splitFirst(lexExpression('f(a = 1) = 2 = 3'), isEquals)?.map(typed)).toEqual(['f(a = 1)', '2 = 3'])
+    expect(splitFirst(lexExpression('a <= b'), isEquals)).toBeUndefined()
   })
 
   it('reads a flat list of tokens: a bracket\'s close, its opening, and what\'s directly in it', () => {
@@ -58,13 +60,5 @@ describe('the top level', () => {
     // (One still open: to the list's end.)
     const unclosed = lineTokens(lexExpression('[1, 2')).map((l) => l.token)
     expect(splitWithin(unclosed, 0, unclosed.length, isComma).length).toBe(2)
-  })
-
-  it('finds where a bracket closes, as the tree reads it', () => {
-    expect(closingBracketAt('f(a, (b), "c)") + 1', 1)).toBe(14)
-    expect(closingBracketAt('(a + [b]) * c', 0)).toBe(8)
-    expect(closingBracketAt('(a + b', 0)).toBe(-1)
-    expect(closingBracketAt('a + b', 2)).toBe(-1)
-    expect(closingBracketAt('"(" + (x)', 1)).toBe(-1)
   })
 })

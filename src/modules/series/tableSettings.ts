@@ -11,7 +11,7 @@
 
 import {
   ASSIGN, ChoiceSetting, FlagSetting, INDENT, NODE_KIND, NameSetting, RowsSetting, SEPARATOR, SettingsSpec, SwitchSetting, TOKEN_KIND, TitleSetting,
-  argumentsOf, isToken, matchesDelimiter, soleCall, splitParts, textOf, topLevelAt, unreadExpression, type Part, type SyntaxNode,
+  argumentsOf, isToken, matchesDelimiter, soleCall, splitParts, textOf, levelled, lexExpression, piecesOf, unreadExpression, type Part, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { SETTINGS_START } from './syntax.ts'
 
@@ -80,7 +80,8 @@ const LINE_BREAK = '\n'
  * quotes) into the columns and the settings.
  */
 export function splitCallArgs(inner: string): { columns: string; settings?: string } {
-  const at = topLevelAt(inner, matchesDelimiter(SETTINGS_START))
+  const parts = lexExpression(inner)
+  const at = levelled(parts).find(({ part, depth }) => depth === 0 && matchesDelimiter(SETTINGS_START)(part))?.at ?? -1
   return at < 0 ? { columns: inner } : { columns: inner.slice(0, at), settings: inner.slice(at + SETTINGS_START.length) }
 }
 
@@ -90,6 +91,8 @@ export interface SeriesCall {
   readonly name?: string
   /** Each column it's given, as typed and trimmed (empty ones left out): `t`, `v = x / t`. */
   readonly columns: readonly string[]
+  /** Each column's parts, as the lexer reads them (trimmed; the same columns as `columns`). */
+  readonly columnParts: readonly (readonly Part[])[]
   /** Its settings' text, after its `;` (undefined without one). */
   readonly settings?: string
 }
@@ -126,8 +129,10 @@ export function readCall(parts: readonly Part[], callee: string, named: boolean)
 /** A table's or plot's call's columns and settings, from its node: its arguments, split at the first top-level `;`, then at each `,` before it. */
 function callColumns(call: SyntaxNode): Omit<SeriesCall, 'name'> {
   const [columns, ...settings] = splitParts(argumentsOf(call), matchesDelimiter(SETTINGS_START))
+  const columnParts = piecesOf(columns, SEPARATOR).filter((c) => c.length)
   return {
-    columns: splitParts(columns, matchesDelimiter(SEPARATOR)).map((c) => textOfParts(c).trim()).filter(Boolean),
+    columns: columnParts.map(textOfParts),
+    columnParts,
     ...(settings.length ? { settings: settings.map(textOfParts).join(SETTINGS_START) } : {}),
   }
 }

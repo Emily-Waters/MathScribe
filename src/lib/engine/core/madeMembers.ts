@@ -45,7 +45,7 @@ function builtinCallOf(part: Part) {
   if (!isBuiltinPart(callee) || !isToken(open) || open.text !== ROUND_BRACKETS.open) return undefined
   if (!close || !isToken(close) || close.text !== ROUND_BRACKETS.close) return undefined
   const fn = builtinFunction(builtinPath(callee))
-  return 'error' in fn ? undefined : { fn, args: part.parts.slice(2, -1).map(textOf).join('') }
+  return 'error' in fn ? undefined : { fn, call: part }
 }
 
 export class MadeMembers {
@@ -83,7 +83,7 @@ export class MadeMembers {
   private member(part: Part, host: ModuleHost): { text: string } | { error: string } | undefined {
     const chain = memberChainOf(part)
     const call = chain && builtinCallOf(chain.of)
-    const made = call?.fn.made(call.args)
+    const made = call?.fn.made(call.call)
     if (!chain || !call || !made) return undefined
     const typed = textOf(chain.of).trim()
     const name = madeName(++this.made)

@@ -16,7 +16,7 @@ import { bracketedUncertainty, isTokenOf, token } from '../../tree/lexer.ts'
 import { rewriteParts } from '../../tree/rewrite.ts'
 import { unreadExpression } from '../../tree/expressions.ts'
 import { trimmed } from '../../tree/shapes.ts'
-import { topLevelAt } from '../../tree/topLevel.ts'
+import { splitFirst } from '../../tree/topLevel.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part } from '../../tree/nodes.ts'
 
 /** A value in text with settings on its name: `V:4 to mL` (1: the name, 2: the settings, 3: the rest). */
@@ -45,8 +45,6 @@ export function parenPmWritten(parts: readonly Part[]): readonly Part[] {
   })
 }
 
-/** Split `value pm uncertainty` at a top-level pm. */
-export function splitPm(text: string): [string, string] | null {
-  const at = topLevelAt(text, (part) => isTokenOf(part, TOKEN_KIND.keyword, KEYWORD.pm))
-  return at < 0 ? null : [text.slice(0, at).trim(), text.slice(at + KEYWORD.pm.length).trim()]
-}
+/** `value pm uncertainty` split at its first top-level pm, by its parts: the value's and the uncertainty's, each trimmed; undefined if there's none. */
+export const pmSides = (parts: readonly Part[]): [readonly Part[], readonly Part[]] | undefined =>
+  splitFirst(parts, (part) => isTokenOf(part, TOKEN_KIND.keyword, KEYWORD.pm))

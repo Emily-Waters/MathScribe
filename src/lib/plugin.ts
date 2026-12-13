@@ -67,7 +67,7 @@ export { BODY_END, CONTENT } from './tree/grammar.ts'
 // (opensBracket, closesBracket: whether a delimiter opens or closes a bracket, for following a call's depth over its tokens.)
 // (An expression's top level, as the tree reads it: split at a delimiter, a bracket's close; instead of scanning text.)
 export {
-  closingBracketAt, closingIndex, levelled, matchesDelimiter, openingIndex, splitArgs, splitEquation, splitParts, splitTopLevel, splitWithin, topLevelAt,
+  closingIndex, equationSides, levelled, matchesDelimiter, openingIndex, piecesOf, splitFirst, splitParts, splitWithin,
   type LevelledPart, type TokenOf,
 } from './tree/topLevel.ts'
 export { closesBracket, lexExpression, node, opensBracket, token, withUnitsAfter, type LexRule, type ParseRule } from './tree/lexer.ts'
@@ -87,7 +87,7 @@ export { blockArgument, blockNameIn } from './tree/lines.ts'
 export { sheetStatements, sheetTokens, type PlacedToken, type SheetStatement, type SheetToken, type Statement } from './tree/statements.ts'
 export type { FormatRule, TextChange } from './tree/format.ts'
 // (The punctuation a line is built from, `=`, `:`, `,`, brackets, is the language's: syntax/punctuation.ts, above.)
-export { SETTING_SHAPE, argumentParts, argumentsOf, lineShape, soleCall, trimmed, type TargetSetting, type UnpackedName } from './tree/shapes.ts'
+export { SETTING_SHAPE, argumentParts, argumentTexts, argumentsOf, lineShape, soleCall, trimmed, type TargetSetting, type UnpackedName } from './tree/shapes.ts'
 
 // Reading a sheet into blocks.
 export { NodeReader, SheetWideReader, bodyLines, type ReadsLines, type TreeItem } from './reading/reader.ts'
@@ -118,8 +118,8 @@ export {
   isConversionUnit, isTokenOf, partBefore, preprocess, quantitySource, typedNumbers, unitCallSource, unitSource, type WriteAt, type Written,
 } from './engine/core/writer.ts'
 export { parseTupleName, type TupleName } from './engine/core/declarations.ts'
-// (splitPm: a value and its uncertainty, split at a pm the tree reads at its top level.)
-export { splitPm } from './engine/core/uncertainty.ts'
+// (pmSides: a value and its uncertainty, split at a pm the tree reads at its top level, by its parts.)
+export { pmSides } from './engine/core/uncertainty.ts'
 export { expandDots, lineTokens, symbolsIn } from './engine/core/memberAccess.ts'
 export { unwrap } from './engine/core/nodes.ts'
 export { SIDE, needsBrackets } from './engine/core/products.ts'

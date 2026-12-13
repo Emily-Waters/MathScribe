@@ -20,7 +20,7 @@
  */
 import { BUILTIN_CONSTANTS, type BuiltinConstant, type NamespaceConstant } from './constants.ts'
 import { INV_FUNCTION, JOIN, TUPLE_FUNCTION } from './sheet/names.ts'
-import type { Part } from './tree/nodes.ts'
+import type { Part, SyntaxNode } from './tree/nodes.ts'
 import { callNode } from './tree/rewrite.ts'
 import {
   CALL, CONSTANTS_BLOCK, LATEX_BLOCK, LAYOUT_ARRANGEMENT, LAYOUT_MODIFIER, LAYOUT_STYLE, MEMBER_DOT, NAMESPACE, SIGIL, TITLED_BLOCK,
@@ -162,10 +162,10 @@ export abstract class FunctionMember extends Member {
    * given it has (`p = @plot(…)`, then p.slope): then they can be read straight
    * off the call as well, `@plot(t, x; fit linear).slope`, anywhere in an
    * expression (the core makes it under a name the sheet can't write, madeName,
-   * and reads the member there). `args`: what's in its brackets, as typed.
+   * and reads the member there). `call`: the call, as the tree reads it.
    * Undefined (the default): a call of it has no members.
    */
-  made(_args: string): MadeByCall | undefined {
+  made(_call: SyntaxNode): MadeByCall | undefined {
     return undefined
   }
 

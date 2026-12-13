@@ -2,19 +2,19 @@
  * An expression's top level: what's in it outside any brackets, as the tree
  * reads it. Splitting a call's arguments at their commas, an equation at its
  * `=`, a value at its `pm`, finding where a bracket closes: each is a question
- * about the top level, answered here once, from the lexer's parts, rather than
- * by a scan of the text with its own count of brackets and its own idea of
- * quotes.
+ * about the top level, answered here once, of parts the caller has (never of
+ * text, lexed again), rather than by a scan of the text with its own count of
+ * brackets and its own idea of quotes.
  *
  * At one level, a node is one part, whatever's in it: a call (`f(a, b)`), a
  * vector (`<3.0, 4.0>`), a quantity, a species (`{Na^+}`), a label in quotes,
  * a call's settings. What's in brackets that aren't a node's (a group,
  * `(a + b)`, a list, `[1, 2]`) is a level deeper than what's around them.
  */
-import { ASSIGN, SEPARATOR } from '../syntax.ts'
-import { isTokenOf, lexExpression, partText } from './lexer.ts'
+import { ASSIGN } from '../syntax.ts'
+import { isTokenOf, partText } from './lexer.ts'
 import { TOKEN_KIND, type Part, type Token } from './nodes.ts'
-import { closesBracketPart, opensBracketPart, tokensOf } from './tokens.ts'
+import { closesBracketPart, opensBracketPart } from './tokens.ts'
 
 /** A part at its level: where it starts in the text, and how deep in brackets it is (a bracket itself at the depth outside it). */
 export interface LevelledPart {
@@ -49,15 +49,24 @@ export function splitParts(parts: readonly Part[], isSplit: (part: Part) => bool
 /** Whether a part is the delimiter given: `,`, `;`, `=`. */
 export const matchesDelimiter = (delimiter: string) => (part: Part) => isTokenOf(part, TOKEN_KIND.delimiter, delimiter)
 
-/**
- * Text split at a delimiter at its top level, as the tree reads it, each piece
- * as typed (spaces and all): `f(a, b), "c, d"` at `,` → `f(a, b)` and ` "c, d"`.
- */
-export const splitTopLevel = (text: string, delimiter: string): string[] =>
-  splitParts(lexExpression(text), matchesDelimiter(delimiter)).map((piece) => piece.map(partText).join(''))
+/** Parts without the spaces at their ends. */
+export function trimmed(parts: readonly Part[]): readonly Part[] {
+  let start = 0
+  let end = parts.length
+  while (start < end && isTokenOf(parts[start], TOKEN_KIND.space)) start++
+  while (end > start && isTokenOf(parts[end - 1], TOKEN_KIND.space)) end--
+  return parts.slice(start, end)
+}
 
-/** A call's arguments, as typed between its brackets, each trimmed: `a, f(b, c), "d, e"` → a, f(b, c), "d, e". */
-export const splitArgs = (text: string): string[] => splitTopLevel(text, SEPARATOR).map((arg) => arg.trim())
+/** Parts split at each top-level `delimiter` (left out), each piece trimmed: a call's arguments at their commas, `a, f(b, c), "d, e"` → a, f(b, c), "d, e". */
+export const piecesOf = (parts: readonly Part[], delimiter: string): (readonly Part[])[] =>
+  splitParts(parts, matchesDelimiter(delimiter)).map(trimmed)
+
+/** Parts split at the first top-level one `isSplit` picks (left out): what's before it and what's after, each trimmed; undefined if there's none. */
+export function splitFirst(parts: readonly Part[], isSplit: (part: Part) => boolean): [readonly Part[], readonly Part[]] | undefined {
+  const at = levelled(parts).findIndex(({ part, depth }) => depth === 0 && isSplit(part))
+  return at < 0 ? undefined : [trimmed(parts.slice(0, at)), trimmed(parts.slice(at + 1))]
+}
 
 /** Whether a part is an equation's `=` (or `==`): not `<=`, `>=`, `!=`, which are tokens of their own. */
 const isEquals = (part: Part) => EQUATION_SIGNS.some((sign) => isTokenOf(part, TOKEN_KIND.delimiter, sign))
@@ -65,15 +74,10 @@ const isEquals = (part: Part) => EQUATION_SIGNS.some((sign) => isTokenOf(part, T
 /** The signs between an equation's sides. */
 const EQUATION_SIGNS = [ASSIGN, ASSIGN.repeat(2)] as const
 
-/** An equation split at its one top-level `=` (or `==`), each side trimmed; null if it has none, or more than one. */
-export function splitEquation(text: string): [string, string] | null {
-  const sides = splitParts(lexExpression(text), isEquals).map((side) => side.map(partText).join('').trim())
+/** An equation's sides, split at its one top-level `=` (or `==`), each trimmed; null if it has none, or more than one. */
+export function equationSides(parts: readonly Part[]): [readonly Part[], readonly Part[]] | null {
+  const sides = splitParts(parts, isEquals).map(trimmed)
   return sides.length === 2 ? [sides[0], sides[1]] : null
-}
-
-/** Where the first top-level part `test` picks starts in some text; -1 if there's none. */
-export function topLevelAt(text: string, test: (part: Part) => boolean): number {
-  return levelled(lexExpression(text)).find(({ part, depth }) => depth === 0 && test(part))?.at ?? -1
 }
 
 // ---------------------------------------------------------------------------
@@ -129,21 +133,4 @@ export function splitWithin<T>(items: readonly T[], open: number, end: number, i
     pieces[pieces.length - 1].push(items[i])
   }
   return pieces
-}
-
-/**
- * Where the bracket at `open` in some text closes (any kind: `(`, `[`, `{`),
- * as the tree reads it, so a bracket in a label in quotes isn't one; -1 if it
- * doesn't close, or there's no bracket at `open`.
- */
-export function closingBracketAt(text: string, open: number): number {
-  const tokens = tokensOf(lexExpression(text))
-  const first = tokens.findIndex(({ at }) => at >= open)
-  if (first < 0 || tokens[first].at !== open || !opensBracketPart(tokens[first].token)) return -1
-  let depth = 0
-  for (const { token, at } of tokens.slice(first)) {
-    if (opensBracketPart(token)) depth++
-    else if (closesBracketPart(token) && --depth === 0) return at
-  }
-  return -1
 }

@@ -357,7 +357,7 @@ export function complete(ctx: CompletionContext): CompletionResult | null {
       const { path, lineStart, call } = typing
       // `@chem.substance({H2O}).`: the members of what the call makes (FunctionMember.made).
       const fn = call ? builtinFunction(path) : undefined
-      const made = fn && !('error' in fn) ? fn.made(call!.args) : undefined
+      const made = fn && !('error' in fn) ? fn.made(call!.node) : undefined
       if (made) {
         const options = made.members(call!.members).map((m): Completion => ({ label: m.name, type: 'variable', detail: m.description }))
         return options.length ? { from, options, validFor: WORD_SO_FAR } : null

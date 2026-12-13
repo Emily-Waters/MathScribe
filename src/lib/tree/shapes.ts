@@ -13,7 +13,9 @@
 import { APOSTROPHE, ASSIGN, CALL, IS_NAME, KEYWORD, MEMBER_DOT, NOT_JUST_DIGITS, QUOTE, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL } from '../syntax.ts'
 import { lexExpression, isTokenOf, node, partText as textOf } from './lexer.ts'
 import { NODE_KIND, TOKEN_KIND, builtinName, builtinPrecision, isBuiltinPart, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
-import { matchesDelimiter, splitParts } from './topLevel.ts'
+import { matchesDelimiter, splitParts, trimmed } from './topLevel.ts'
+
+export { trimmed }
 
 /** `@tuple`, as typed. */
 const TUPLE_CALL = `${SIGIL}${CALL.tuple}`
@@ -278,15 +280,6 @@ function readShape(text: string): LineShape {
     value: parts.slice(assign + 1).map(textOf).join('').trim(),
     valueParts: trimmed(parts.slice(assign + 1)),
   }
-}
-
-/** Parts without the spaces at their ends. */
-export function trimmed(parts: readonly Part[]): readonly Part[] {
-  let start = 0
-  let end = parts.length
-  while (start < end && isSpace(parts[start])) start++
-  while (end > start && isSpace(parts[end - 1])) end--
-  return parts.slice(start, end)
 }
 
 /** A call's arguments, each its parts without the spaces at its ends, split at the call's own commas (see argumentTexts). */

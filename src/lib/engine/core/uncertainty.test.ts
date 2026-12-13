@@ -1,8 +1,13 @@
 /** A value split at its uncertainty's `pm`, as the tree reads it (uncertainty.ts). */
 import { describe, expect, it } from 'vitest'
-import { splitPm } from './uncertainty.ts'
+import { pmSides } from './uncertainty.ts'
+import { lexExpression } from '../../tree/lexer.ts'
+import { textOf } from '../../tree/codec.ts'
 
-describe('splitPm', () => {
+/** A value's text split at its pm, by its parts: each side's text. */
+const splitPm = (text: string) => pmSides(lexExpression(text))?.map((side) => side.map(textOf).join('')) ?? null
+
+describe('pmSides', () => {
   it('splits at the first pm at the top level', () => {
     expect(splitPm(' 2.0 kg pm 0.1 kg')).toEqual(['2.0 kg', '0.1 kg'])
     expect(splitPm(' 2.0 kg pm 5%')).toEqual(['2.0 kg', '5%'])

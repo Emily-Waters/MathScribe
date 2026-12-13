@@ -13,7 +13,7 @@ export { blockParts, decode, encode, statementNodeOf, textOf, type BlockParts } 
 export { blockArgument, blockNameIn, blockWords, notedOf, openerWords, openerWordsIn, readLine, splitLines, trailingSeparatorAt, type ReadLine, type SourceLine } from './lines.ts'
 export { lexExpression, startsByClosing } from './lexer.ts'
 export {
-  closingBracketAt, closingIndex, levelled, matchesDelimiter, openingIndex, splitArgs, splitEquation, splitParts, splitTopLevel, splitWithin, topLevelAt,
+  closingIndex, equationSides, levelled, matchesDelimiter, openingIndex, piecesOf, splitFirst, splitParts, splitWithin,
   type LevelledPart, type TokenOf,
 } from './topLevel.ts'
 export { applyChanges, formatChanges, formatSheet, rewriteChanges, type FormatRule, type TextChange } from './format.ts'

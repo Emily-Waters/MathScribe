@@ -552,36 +552,29 @@ each as it says.
 - [ ] `[high]` **7. The tree in, the tree out** (taking in what was left of
       "The syntax tree and semantic layer" and "The text-splitting helpers on
       nodes", from `TODO.md`), in parts:
-      - 7a. A rewrite API (replace a node, with new tokens); the engine's steps
-        pass parts, not `line.text`. (7a-i, the API, `line.rewrite`, and a
-        name's members, `a.x_1`, as a word in the line's pipeline, and 7a-ii,
-        a namespace's member read as a name assigned, `a.b:3 = …`, and the
-        settings taken off the name by its parts, and 7a-iii, a built-in
-        call's expansion as parts, and constants and `to percent` by parts,
-        and 7a-iv, `delta` references by parts, and 7a-v, `(a pm b) unit`
-        read as a quantity and written out by parts, and 7a-vi, a species'
-        name as its formula by parts (`rewriteLine`), and 7a-vii, a
-        function's body by its parts (`functionBody`), and 7a-viii, a row's
-        values by parts (`withRowValues`), and 7a-ix, a solve system's
-        equations by their parts, and 7a-x, a line given as text written out
-        once by its parts (`writtenLine`), are done: see
-        `CHANGELOG.md`; `expandDots` stays for the text it's still given
-        elsewhere, and for a line the tree reads with an error.) The text
-        rewrites still done on a line go: `expandDots`, and constants'
-        expansion (`SheetConstants.expand`), for the text they're still
-        given. (`returnLine` rewrites nothing: it makes a line, `name =
-        what's returned`, as text to be read, as `inlineValue` and a series
-        alone do; those go with 7b's workarounds.)
-      - 7b. The text helpers in `topLevel.ts` go (`splitArgs`, `splitEquation`,
-        `topLevelAt`, `closingBracketAt`, `splitTopLevel`), each caller given
-        parts instead: a plot's dataset, `(t, x)` (plot.ts
-        `bracketedDataset`); `@solve`, once the constants it expands are
-        expanded on nodes; the editor's grid (`tableText.ts`, `tableMenu.ts`).
-        So do the workarounds that build text to lex it
-        (`lexExpression(\`1 ${said}\`)` in series.ts, the plot's call in
-        plot.ts, `1 to ${conversion}` in solve.ts), and the lines the engine
-        makes as text to be read (`returnLine`'s `name = …`, `inlineValue`'s,
-        a series alone's, a function's call's `held = …`).
+      - 7a. Done (7a-i to 7a-x, see `CHANGELOG.md`): a rewrite API, and the
+        engine's steps pass parts, not `line.text`. What it left, text the
+        engine is still given, goes with 7b.
+      - 7b. Text read again, given parts instead. 7b-i is done (see
+        `CHANGELOG.md`): the text helpers in `topLevel.ts` are gone, a
+        built-in's `made` is given its call's node, and a series' shared unit
+        is read where it's written. Left:
+        - The series module's own values as parts: a series' values, its
+          rule, a range, a `where`, a list's statistics (`series.ts`,
+          `where.ts`, `listStats.ts`) pass text between their steps and lex it
+          again (`lexExpression(inner)`, `withRowValues`, `hasLabel`,
+          `sharing`), and so call the text entry points 7a left:
+          `expandDots` (`where.ts`, `evaluateExpression`, a substance's value
+          in chemistry) and `SheetConstants.expand` (a rule's TeX, an
+          inlined function's kept expression).
+        - The lines the engine makes as text to be read (`returnLine`'s
+          `name = …`, `inlineValue`'s, a series alone's, a function's call's
+          `held = …`, each value of a series, `name[n] = value`): to decide
+          whether these stay text, the one way a line comes in, read by the
+          tree as any line is.
+        - `1 to ${conversion}` in solve.ts: a unit as the library reads it
+          after `to`, written by the modules' writers; goes with 7c, when the
+          adapter builds the library's nodes from ours.
       - 7c. The working, sig figs, uncertainty and LaTeX walk our nodes; the
         maths adapter builds the library's nodes directly, so each traces back
         to one of ours. Sig figs then ask a part's kind: a quantity of a

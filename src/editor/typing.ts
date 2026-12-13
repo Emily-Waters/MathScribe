@@ -32,8 +32,8 @@ export type Typing =
   | { readonly kind: typeof TYPING.note; readonly typed: '' }
   | {
     readonly kind: typeof TYPING.builtin; readonly typed: string; readonly path: readonly string[]; readonly lineStart: boolean
-    /** After a call and a dot, `@chem.substance({H2O}).H.`: what's in its brackets, and the members already chosen after it. */
-    readonly call?: { readonly args: string; readonly members: readonly string[] }
+    /** After a call and a dot, `@chem.substance({H2O}).H.`: the call, and the members already chosen after it. */
+    readonly call?: { readonly node: SyntaxNode; readonly members: readonly string[] }
   }
   | { readonly kind: typeof TYPING.setting; readonly typed: string }
   | { readonly kind: typeof TYPING.unit; readonly typed: string; readonly afterTo: boolean }
@@ -51,8 +51,8 @@ interface Piece {
   readonly callee?: string
   /** A closed call: whether what it calls is an `@` name. */
   readonly builtinCall?: boolean
-  /** A closed call: what's in its brackets, as typed. */
-  readonly args?: string
+  /** A closed call: the call itself, as the tree reads it. */
+  readonly node?: SyntaxNode
 }
 
 /** Each token of the parts, in order, with a closed call kept whole, and a unit (`m/s^2`, as typed so far). */
@@ -72,7 +72,7 @@ function callPiece(call: SyntaxNode): Piece {
   const head = call.parts[0]
   return {
     t: NODE_KIND.call, text: textOf(call), callee: textOf(head), builtinCall: isBuiltinPart(head),
-    args: call.parts.slice(2, -1).map(textOf).join(''),
+    node: call,
   }
 }
 
@@ -154,10 +154,10 @@ function afterCall(pieces: readonly Piece[]): Typing | null | undefined {
     end -= 2
   }
   const call = pieces[end - 2]
-  if (!isDelimiter(pieces[end - 1], MEMBER_DOT) || !call?.builtinCall || call.callee === undefined) return undefined
+  if (!isDelimiter(pieces[end - 1], MEMBER_DOT) || !call?.builtinCall || call.callee === undefined || !call.node) return undefined
   const lineStart = pieces.slice(0, end - 2).every(isSpace)
   const path = call.callee.slice(SIGIL.length).split(MEMBER_DOT)
-  return { kind: TYPING.builtin, path, typed, lineStart, call: { args: call.args ?? '', members } }
+  return { kind: TYPING.builtin, path, typed, lineStart, call: { node: call.node, members } }
 }
 
 /** `@chem.mm.N`, `@sci.`: the namespaces' path, and what's typed of the next member. */

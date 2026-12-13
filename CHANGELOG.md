@@ -241,6 +241,45 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7b-i. The top level read from parts; a call's members from its
+      node; a series' shared unit where it's written** (2026-12-12, from
+      `TOKENS.md`, step 7b): "The text helpers in `topLevel.ts` go
+      (`splitArgs`, `splitEquation`, `topLevelAt`, `closingBracketAt`,
+      `splitTopLevel`), each caller given parts instead: a plot's dataset,
+      `(t, x)` (plot.ts `bracketedDataset`); `@solve`, once the constants it
+      expands are expanded on nodes; the editor's grid (`tableText.ts`,
+      `tableMenu.ts`). So do the workarounds that build text to lex it
+      (`lexExpression(\`1 ${said}\`)` in series.ts, the plot's call in
+      plot.ts, `1 to ${conversion}` in solve.ts)." With 7a closed.
+
+  Resolved: `topLevel.ts` answers of parts only: `piecesOf` (split at a
+  delimiter, each piece trimmed), `splitFirst` (at the first part a test
+  picks), `equationSides`, and `trimmed` (moved from shapes.ts); the five
+  helpers that took text and lexed it again are gone. Each caller splits the
+  parts it has: `@solve`'s arguments (its call's, read once; `SolveCall.args`
+  are parts) and their equation's sides; a solve system's equations; a
+  value's `pm` (`pmSides`, in place of `splitPm`: a line's value parts in
+  the work step, a series' shared uncertainty); `@interp`'s arguments
+  (`argumentTexts`, now in plugin.ts); a plot's datasets (`SeriesCall`
+  carries each column's parts; `bracketedDataset` reads `(t2, x2)` by
+  them); a series' rule function, its values, its range and an unpacking.
+  Where a caller has only text from outside (the editor's table grid and ⚙,
+  `readSeriesTable`, `splitCallArgs`), it lexes it once and splits the parts.
+  A built-in's `made` (what a call makes, with members) is given the call's
+  node, not its arguments' text, so the plot reads its call from it rather
+  than writing `@plot(…)` to lex again, chemistry its formula from the
+  species token, and the editor's suggestions after `@chem.substance({H2O}).`
+  pass the node they have. A series' shared unit and labels, `[1, 2] g {KHP}
+  pm 0.1 g`, are read from the parts after its `]` (its unit made there by
+  the series' rule) in place of writing `1 ${said}` to lex. `1 to
+  ${conversion}` in solve.ts stays for 7c (it needs the modules' writers on
+  parts). Whole outputs compared before and after over the corpus, the visual
+  sheets and edge sheets (series shared units, labels and uncertainties,
+  ranges, spreads, matrices, unpacking, tables and plots with datasets and
+  settings, `@interp`, `@solve` and its errors, systems, `pm` at the top level
+  and in brackets, rule functions): the same. Outputs unchanged; the top
+  level's tests now of parts.
+
 - [x] **7a-x. A line written out once, by its parts, where the engine is
       given its text** (2026-12-12, from `TOKENS.md`, step 7a): the engine's
       steps pass parts, not `line.text`; `expandDots` went with the text

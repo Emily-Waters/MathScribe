@@ -11,8 +11,9 @@
  */
 import {
   BlockMember, ConstantMember, type Expansion, FunctionMember, LineFormMember, type MadeByCall, type MadeMember, Namespace, SIGIL, symbolTex, type Value,
-  OPERATOR, callNode, groupNode, operatorBetween, type Part,
+  OPERATOR, callNode, groupNode, operatorBetween, type Part, type SyntaxNode, argumentsOf, isTokenOf, trimmed,
 } from '../../lib/plugin.ts'
+import { CHEM_TOKEN } from './grammar.ts'
 import { withSpecies } from './species.ts'
 import { ANY_SPECIES_FUNCTION, CHEM_FUNCTION, CHEM_NAMESPACE, SPECIES_BLOCK, SPECIES_BRACES, STOICHIOMETRIC_COEFFICIENT } from './syntax.ts'
 import { ELEMENTS, MOLAR_MASS_UNIT, elementDescription, type ElementSymbol } from './elements.ts'
@@ -21,11 +22,11 @@ import { ELEMENT_MEMBER, SUBSTANCE_MEMBER } from './substance.ts'
 import { REACTION_MEMBER } from './amounts.ts'
 
 /** A formula in braces, as typed in a call's brackets: what's inside them; undefined if that isn't what's there. */
-function bracedFormula(args: string): string | undefined {
-  const text = args.trim()
-  return text.startsWith(SPECIES_BRACES.open) && text.endsWith(SPECIES_BRACES.close)
-    ? text.slice(SPECIES_BRACES.open.length, -SPECIES_BRACES.close.length).trim()
-    : undefined
+function bracedFormula(call: SyntaxNode): string | undefined {
+  const [only, ...more] = trimmed(argumentsOf(call))
+  if (more.length || !isTokenOf(only, CHEM_TOKEN.species)) return undefined
+  const { text } = only as { text: string }
+  return text.slice(SPECIES_BRACES.open.length, -SPECIES_BRACES.close.length).trim()
 }
 
 /** What a substance's own members are, and each element's in it, for suggestions. */
@@ -63,8 +64,8 @@ class SubstanceFunction extends LineFormMember {
   }
 
   /** Typeset as its formula (M with H₂O below); its members, and each of its elements'. */
-  override made(args: string): MadeByCall {
-    const formula = bracedFormula(args) ?? ''
+  override made(call: SyntaxNode): MadeByCall {
+    const formula = bracedFormula(call) ?? ''
     const atoms = parseFormula(splitCoefficient(formula).compound)
     const elements = 'error' in atoms ? [] : [...atoms.keys()]
     return {
@@ -116,8 +117,8 @@ class ReactionFunction extends FunctionMember {
   }
 
   /** Its species' coefficients, each typeset as ν with the species below. */
-  override made(args: string): MadeByCall {
-    const written = bracedFormula(args)
+  override made(call: SyntaxNode): MadeByCall {
+    const written = bracedFormula(call)
     const parsed = written === undefined ? undefined : parseReaction(written, (formula) => this.names.nameOf(formula) !== undefined)
     const terms = !parsed || 'error' in parsed ? [] : [...parsed.reactants, ...parsed.products]
     const reactants = !parsed || 'error' in parsed ? [] : parsed.reactants

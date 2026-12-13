@@ -14,8 +14,9 @@
 import {
   baseMagnitude, type Definition, divide, EXACT, fixPrefix, type FormLine, IS_NAME, isDimensionless, isQuantity, JOIN, LineForm, type LineResult,
   magnitude, magnitudeOf, memberName, type ModuleHost, parseMemberName, quantity, type Quantity, sameDimension, unitParts,
-  parseSliceName, RESERVED_NAMESPACES, ROUND_BRACKETS, whereOf, seriesDefinitions, SIGIL, splitArgs, SUBSCRIPT, symbolTex, closingBracketAt, TEX_ROW_BREAK,
-  lexExpression, LineFormMember, type MadeByCall, type MadeMember,
+  parseSliceName, RESERVED_NAMESPACES, ROUND_BRACKETS, whereOf, seriesDefinitions, SIGIL, SUBSCRIPT, symbolTex, TEX_ROW_BREAK,
+  SEPARATOR, TOKEN_KIND, closingIndex, isToken, isTokenOf, piecesOf, textOf, type Part, type SyntaxNode,
+  LineFormMember, type MadeByCall, type MadeMember,
 } from '../../lib/plugin.ts'
 import { linearFit, plotScales, type LinearFit, type PlotData, type PlotName, type PlotPoint, type PlotSeries } from './plotGraph.ts'
 import { SERIES_FIGURE } from './tableData.ts'
@@ -42,12 +43,15 @@ interface DatasetArgs {
 /** The brackets around a dataset of its own, `(t2, x2)`. */
 const DATASET = ROUND_BRACKETS
 
-/** A dataset written in brackets, `(t2, x2)`, as its parts (x first); null if it's anything else, `(x / t)` too. */
-function bracketedDataset(arg: string): string[] | null {
-  if (!arg.startsWith(DATASET.open) || !arg.endsWith(DATASET.close)) return null
+/** A part as a token, if it is one (a node isn't: a call's brackets are its own). */
+const asToken = (part: Part) => (isToken(part) ? part : undefined)
+
+/** A dataset written in brackets, `(t2, x2)`, by its parts: what's in it, each as typed (x first); null if it's anything else, `(x / t)` too. */
+function bracketedDataset(arg: readonly Part[]): string[] | null {
+  if (!isTokenOf(arg[0], TOKEN_KIND.delimiter, DATASET.open) || !isTokenOf(arg.at(-1), TOKEN_KIND.delimiter, DATASET.close)) return null
   // (Its first bracket closes at its end: not `(a + b) / (c + d)`.)
-  if (closingBracketAt(arg, 0) !== arg.length - DATASET.close.length) return null
-  const parts = splitArgs(arg.slice(DATASET.open.length, -DATASET.close.length)).filter(Boolean)
+  if (closingIndex(arg, 0, asToken) !== arg.length - 1) return null
+  const parts = piecesOf(arg.slice(1, -1), SEPARATOR).map((piece) => piece.map(textOf).join('')).filter(Boolean)
   return parts.length >= 2 ? parts : null
 }
 
@@ -56,14 +60,14 @@ function bracketedDataset(arg: string): string[] | null {
  * against t); a dataset in brackets, `(t2, x2)`, is one with an x of its own,
  * and what follows it, up to the next, goes with it: `@plot((t1, x1), (t2, x2, y2))`.
  */
-function plotDatasets(args: readonly string[]): DatasetArgs[] | { error: string } {
+function plotDatasets(args: readonly (readonly Part[])[]): DatasetArgs[] | { error: string } {
   const sets: DatasetArgs[] = []
   for (const arg of args) {
     const bracketed = bracketedDataset(arg)
     const last = sets.at(-1)
     if (bracketed) sets.push({ x: bracketed[0], ys: bracketed.slice(1) })
-    else if (last) last.ys.push(arg)
-    else sets.push({ x: arg, ys: [] })
+    else if (last) last.ys.push(arg.map(textOf).join(''))
+    else sets.push({ x: arg.map(textOf).join(''), ys: [] })
   }
   if (!sets.length || sets.some((s) => !s.ys.length)) {
     return {
@@ -187,9 +191,9 @@ export class PlotFunction extends LineFormMember {
   }
 
   /** Its series and, with a fit, the fit's members; typeset as what it plots (one series: its fit's slope is that series'). */
-  override made(args: string): MadeByCall {
-    const call = readCall(lexExpression(`${PLOT_CALLEE}${ROUND_BRACKETS.open}${args}${ROUND_BRACKETS.close}`), PLOT_CALLEE, false)
-    const found = call ? plotDatasets(call.columns) : []
+  override made(node: SyntaxNode): MadeByCall {
+    const call = readCall([node], PLOT_CALLEE, false)
+    const found = call ? plotDatasets(call.columnParts) : []
     const sets = 'error' in found ? [] : found
     const ys = sets.flatMap((d) => d.ys)
     const fitted = call && parsePlotSettings(call.settings).settings.fit !== PLOT_FIT.none
@@ -223,7 +227,7 @@ export class PlotForm extends LineForm {
     }
     const { settings, error: settingsError } = parsePlotSettings(call.settings)
     if (settingsError) return { tex: '', error: settingsError }
-    const found = plotDatasets(call.columns)
+    const found = plotDatasets(call.columnParts)
     if ('error' in found) return { tex: '', error: found.error }
     // A function of the sheet's, by its name, is a curve; everything else a series (or a column worked out from them).
     const isCurve = (arg: string) => IS_NAME.test(arg) && host.isUserFunction(arg) && !host.seriesRows(arg).size

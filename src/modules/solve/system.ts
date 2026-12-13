@@ -9,7 +9,7 @@
  */
 import {
   assign, contains, countOccurrences, type Expr, type FormLine, isSymbol, LineForm, type LineResult, lineShape, type ModuleHost,
-  NODE_KIND, OP, operator, paren, parseTupleName, type UnpackedName, symbol, transform, SIGIL, soleCall, Solver, splitEquation, symbolTex, type TraceLine,
+  NODE_KIND, OP, operator, paren, parseTupleName, type UnpackedName, symbol, transform, SIGIL, soleCall, Solver, equationSides, symbolTex, type TraceLine,
   type TupleName, typedNumbers, layoutEquation, STEP_KIND, argumentParts, textOf, type Part, ARGUMENT_JOIN,
 } from '../../lib/plugin.ts'
 import { SOLVE_FUNCTION } from './syntax.ts'
@@ -49,6 +49,7 @@ function solveSystem(entries: readonly UnpackedName[], args: readonly (readonly 
   const error = expanded.find((e) => e.error)?.error
   if (error) return fail(error)
   const texts = expanded.map((e) => e.parts.map(textOf).join(''))
+  const sidesOf = expanded.map((e) => equationSides(e.parts)?.map((side) => side.map(textOf).join('')))
   if (texts.length !== names.length) {
     return fail(`${names.length} unknowns need ${names.length} equations, but there ${texts.length === 1 ? 'is' : 'are'} ${texts.length}: `
       + `@tuple(${names.join(', ')}) = @solve(${names.map((_, i) => `equation ${i + 1}`).join(', ')}).`)
@@ -57,8 +58,8 @@ function solveSystem(entries: readonly UnpackedName[], args: readonly (readonly 
 
   let equations: Equation[]
   try {
-    equations = texts.map((text) => {
-      const sides = splitEquation(text)
+    equations = texts.map((text, i) => {
+      const sides = sidesOf[i]
       if (!sides) throw new Error(`"${text.trim()}" isn't an equation: each needs one =, like v^2 = 2*a*d.`)
       return { lhs: host.parse(sides[0]), rhs: host.parse(sides[1]) }
     })

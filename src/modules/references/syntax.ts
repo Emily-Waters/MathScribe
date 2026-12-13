@@ -5,7 +5,7 @@
  * styles write them with.
  */
 import {
-  BLOCK_ARGS, EMPHASIS_MARK, ROUND_BRACKETS, SEPARATOR, SIGIL, SQUARE_BRACKETS, SUBSCRIPT, TEXT_ESCAPE, blockOpener, inClass, lit, named, optional, regex, src,
+  EMPHASIS_MARK, ROUND_BRACKETS, SEPARATOR, SIGIL, SQUARE_BRACKETS, SUBSCRIPT, TEXT_ESCAPE, inClass, lit, named, regex, src,
   words, type WordOf,
 } from '../../lib/plugin.ts'
 
@@ -15,8 +15,6 @@ export const REFERENCES_BLOCK = 'references'
 /** What it's called, as typed: `@references`. */
 export const REFERENCES_NAME = `${SIGIL}${REFERENCES_BLOCK}`
 
-/** Its opener: `@references {`, or with its settings in brackets, `@references(style mla) {`. */
-export const REFERENCES_OPENER = blockOpener(src`${REFERENCES_BLOCK}${optional(BLOCK_ARGS)}`)
 
 /** A citation, written after @: `@cite[1]`. */
 export const CITE = 'cite'

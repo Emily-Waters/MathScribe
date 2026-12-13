@@ -8,7 +8,7 @@ import {
   BODY_END, CONTENT, type LexRule, LINE_CONTEXT, type LineTold, NODE_KIND, type ParseRule, type Part,
   isToken, isTokenOf, node, ownedKinds, regex, src, type TextRule, token, TOKEN_KIND,
 } from '../../lib/plugin.ts'
-import { BRACE_CLOSE, BRACE_OPEN, CHEM_NAMESPACE, FORMULA_AT, REACTION_LINE, SPECIES_BRACES, SPECIES_INSIDE, SPECIES_LINE, SPECIES_OPENER } from './syntax.ts'
+import { BRACE_CLOSE, BRACE_OPEN, CHEM_NAMESPACE, FORMULA_AT, REACTION_LINE, SPECIES_BLOCK, SPECIES_BRACES, SPECIES_INSIDE, SPECIES_LINE } from './syntax.ts'
 
 /** The chemistry module's id (EngineModule.id), its `@` namespace's: its kinds are `chem.…`. */
 export const CHEM_ID = CHEM_NAMESPACE
@@ -91,7 +91,7 @@ export const SPECIES_LINE_TOLD: LineTold = { contexts: [LINE_CONTEXT.sheet], con
 /** `@chem.species {`, opening a block of species' names. */
 export const SPECIES_OPENER_TOLD: LineTold = {
   contexts: [LINE_CONTEXT.sheet], content: CONTENT.opener,
-  matches: (_, split) => SPECIES_OPENER.test(split().body),
+  opener: { words: [CHEM_NAMESPACE, SPECIES_BLOCK] },
   opens: { node: CHEM_NODE.species, context: SPECIES_CONTEXT, ends: BODY_END.brace },
 }
 

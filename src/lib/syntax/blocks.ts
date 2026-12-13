@@ -5,7 +5,7 @@
  * blocks are in layout.ts, `@constants { }` in constants.ts.)
  */
 import { CALL, LEADING_SPACES, MEMBER_DOT, NAME, NAME_CHAR, SIGIL, builtinOpening } from './lexical.ts'
-import { inClass, lit, named, optional, regex, src, words, type Piece, type WordOf } from './patterns.ts'
+import { inClass, lit, named, optional, regex, src, words, type WordOf } from './patterns.ts'
 import { CURLY_BRACKETS, QUOTE, ROUND_BRACKETS } from './punctuation.ts'
 
 const { open: OPEN, close: CLOSE } = ROUND_BRACKETS
@@ -45,12 +45,6 @@ export interface OpenerWords {
   readonly title?: string
 }
 
-/**
- * The opener of a block named after `@`, alone on its line with its brace:
- * blockOpener(CONSTANTS_BLOCK) reads `@constants {` (a name can be a pattern:
- * `table(…)`, with what's in its brackets).
- */
-export const blockOpener = (name: Piece) => regex(src`^${SIGIL}${name}\s*${lit(BLOCK_OPEN)}$`)
 
 /** Whether a line closes a block: `}`, with anything after it. */
 export const closesBlock = (text: string) => text.trimStart().startsWith(BLOCK_CLOSE)
@@ -87,11 +81,6 @@ export interface TitledOpener {
   title: string
 }
 
-/** A titled block's opener, `@scope(## Kinematics) {`, read; null if the line isn't one. */
-export function readTitled(body: string): TitledOpener | null {
-  const groups = TITLED_HEAD.exec(body)?.groups
-  return groups ? { name: groups.name as TitledBlockName, title: (groups.title ?? '').trim() } : null
-}
 
 /** A titled block's opener as written: `@scope(## Kinematics) {`, `@text {`. */
 export const titledOpenerText = (name: TitledBlockName, title = '') =>

@@ -3,7 +3,7 @@
  * and a typed table, `@table { … }`. (A series itself is in square brackets: series.ts.)
  */
 import {
-  BLOCK_ARGS, ROW_SEPARATOR, SERIES_STAT_SUFFIX, blockOpener, builtinFunctionName, optional, src, words, type WordOf,
+  ROW_SEPARATOR, SERIES_STAT_SUFFIX, builtinFunctionName, words, type WordOf,
 } from '../../lib/plugin.ts'
 
 /** The series module's functions, each written after @: `@table(t, x)`. */
@@ -17,12 +17,6 @@ export const SERIES_FUNCTION = {
   interp: 'interp',
 } as const
 
-/**
- * A typed table's opener: `@table {`, or with its settings in brackets,
- * `@table(title "Observations", lines header) {`. Its rows follow, a line each,
- * their cells between `|`s, up to its `}`.
- */
-export const TYPED_TABLE_OPENER = blockOpener(src`${SERIES_CALL.table}${optional(BLOCK_ARGS)}`)
 
 /** What a named plot's fit holds: p.slope, p.intercept, p.r2, p.chi2 (a weighted fit's). */
 export const FIT = words({ slope: 'slope', intercept: 'intercept', r2: 'r2', chi2: 'chi2' })

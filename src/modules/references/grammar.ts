@@ -7,7 +7,7 @@
 import {
   BODY_END, CONTENT, LINE_CONTEXT, SIGIL, ownedKinds, token, type ContextFilled, type LineTold, type TextRule,
 } from '../../lib/plugin.ts'
-import { CITATION_AT, REFERENCES_OPENER } from './syntax.ts'
+import { CITATION_AT, REFERENCES_BLOCK } from './syntax.ts'
 
 /** The references module's id (EngineModule.id): its kinds are `references.…`. */
 export const REFERENCES_ID = 'references'
@@ -45,7 +45,7 @@ export const CITATION_RULE: TextRule = {
 /** `@references {`, opening the block of references. */
 export const REFERENCES_OPENER_TOLD: LineTold = {
   contexts: [LINE_CONTEXT.sheet], content: CONTENT.opener,
-  matches: (_, split) => REFERENCES_OPENER.test(split().body),
+  opener: { words: [REFERENCES_BLOCK], argument: true },
   opens: { node: REFERENCES_NODE.block, context: REFERENCES_CONTEXT, ends: BODY_END.brace },
 }
 

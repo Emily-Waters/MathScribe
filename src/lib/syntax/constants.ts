@@ -3,16 +3,12 @@
  * a line (`@c`, `@c:4`, `@chem.mm.Na:5`).
  */
 import { DOTTED_NAME, SIGIL } from './lexical.ts'
-import { blockOpener } from './blocks.ts'
 import { EXACT_SETTING } from './settings.ts'
 import { named, optional, regex, src } from './patterns.ts'
 import { SETTING_MARK } from './punctuation.ts'
 
 /** `@constants { … }`: the block of your own constants, usable anywhere as `@name`. */
 export const CONSTANTS_BLOCK = 'constants'
-
-/** The opener of an `@constants { }` block. */
-export const CONSTANTS_OPENER = blockOpener(CONSTANTS_BLOCK)
 
 /** A constant's name, optionally in namespaces: `c`, `chem.mm.Na` (or chem__mm.Na, once the first dot is read). */
 const CONSTANT_NAME = DOTTED_NAME

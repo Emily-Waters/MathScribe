@@ -11,9 +11,9 @@
  */
 import {
   BLOCK_NAME, BLOCK_OPEN, BLOCK_WORD, CELL_SEPARATOR, MEMBER_DOT, ROUND_BRACKETS, COMMENT_START, EMPHASIS_MARK, ESCAPED_MARKS, LINK_ADDRESS, LINK_TEXT, TEXT_ESCAPE, TEXT_LINK, ROW_SEPARATOR, SEPARATOR, SIGIL, TITLED_HEAD, INLINE_MATHS, MATHS_MARK, NOTED_PIECE, VALUE_BRACES, SUBSCRIPT, SUBSCRIPT_IN_WORDS, TEXT_ADDRESS, ADDRESS_STARTS, isSubscriptBase, isComment, lit, readNoted, regex, SPACES, src,
-  type BlockWord, type NotedLine, type OpenerWords, type SplitLine,
+  type BlockWord, type NotedLine, type OpenerWords, type SplitLine, type TitledBlockName, type TitledOpener,
 } from '../syntax.ts'
-import { CONTENT, contextInfo, syntaxesIn, type Body, type Content, type LineSyntax } from './grammar.ts'
+import { CONTENT, contextInfo, syntaxesIn, type Body, type Content, type LineSyntax, type OpenerTold } from './grammar.ts'
 import { HEADING_MARKS } from './core.ts'
 import { callAt, closesBracket, isTokenOf, lexExpression, listed, node, openBrackets, opensBracket, partText, readAfter, valueAt, withValueNodes } from './lexer.ts'
 import { lexLine, lineShape } from './shapes.ts'
@@ -91,6 +91,11 @@ const OPENING_BRACE = regex(src`${lit(BLOCK_OPEN)}${SPACES}$`)
  * (`@list`), its `{` at the end, and its title between.
  */
 const openerBody: BodyReader = (text, into) => {
+  readOpener(text, into)
+}
+
+/** A block opener's body read into its tokens (openerBody); and, if it's a titled block's (`@scope(## Kinematics) {`, `@text {`), which, and its title. */
+function readOpener(text: string, into: Part[]): TitledOpener | undefined {
   let rest = text
   // (A titled block's, `@scope(## Kinematics) {`: its name, then its title in its brackets, any `#`s first.)
   const titled = TITLED_HEAD.exec(rest)
@@ -115,6 +120,7 @@ const openerBody: BodyReader = (text, into) => {
     into.push(token(TOKEN_KIND.blockOpen, BLOCK_OPEN))
     spaced(TOKEN_KIND.space, brace[0].slice(BLOCK_OPEN.length), into)
   }
+  return titled ? { name: titled.groups!.name as TitledBlockName, title: (titled.groups!.title ?? '').trim() } : undefined
 }
 
 /** A block's `@` name as typed (BLOCK_NAME), as its node: its `@`, then each word, with the dot before it and its brackets, what's in them a text token. */
@@ -175,12 +181,76 @@ export function openerWords(opener: SyntaxNode): OpenerWords | undefined {
 }
 
 /** A line's body read as a block's opener (openerBody), for its words (openerWords); undefined if it isn't one. */
-export function openerWordsIn(body: string): OpenerWords | undefined {
-  // (Only a line starting with an @ and ending with a { can be one: most lines are passed over at once.)
-  if (!body.startsWith(SIGIL) || !body.trimEnd().endsWith(BLOCK_OPEN)) return undefined
+export const openerWordsIn = (body: string): OpenerWords | undefined => openerRead(body)?.words
+
+/** Whether a body could be a block's opener: it starts with an `@` and ends with a `{` (most lines are passed over at once). */
+const mayOpen = (body: string) => body.startsWith(SIGIL) && body.trimEnd().endsWith(BLOCK_OPEN)
+
+/** A body read as a block's opener: its tokens, its words, and the titled block it is, if it is one; undefined if it can't be an opener. */
+interface OpenerRead {
+  readonly text: string
+  readonly parts: readonly Part[]
+  readonly words?: OpenerWords
+  readonly titled?: TitledOpener
+}
+
+function openerRead(body: string): OpenerRead | undefined {
+  if (!mayOpen(body)) return undefined
   const parts: Part[] = []
-  openerBody(body, parts)
-  return openerWords(node(NODE_KIND.blockOpener, parts))
+  const titled = readOpener(body, parts)
+  return { text: body, parts, words: openerWords(node(NODE_KIND.blockOpener, parts)), titled }
+}
+
+/**
+ * What a line starts and ends with, read once, for which kind of line it is
+ * (LineSyntax.matches): a heading's `#`s; its `@` name, with what's after it;
+ * whether what it says ends with a block's `{`; and the block's opener it is,
+ * if it's one: its words and its title, and the titled block it is
+ * (`@scope(## Kinematics) {`). (The opener's tokens are kept for its node.)
+ */
+export interface LineLead {
+  /** A heading's `#`s at its start ('' if it has none). */
+  readonly marks: string
+  /** Its `@` name at its start (`@latex`, `@columns(2).list`), its words, and what's written after it; undefined without one. */
+  readonly name?: { readonly words: readonly BlockWord[]; readonly after: string }
+  /** Whether what it says, before its note, ends with a block's `{`. */
+  readonly opens: boolean
+  /** What it says read as a block's opener, its words and title, if it starts with an `@` name and ends with its `{`. */
+  readonly opener?: OpenerWords
+  /** The titled block it opens, with its title (`@scope(## Kinematics) {`, `@text {`), if it's one. */
+  readonly titled?: TitledOpener
+}
+
+/** A line's lead, as read (LineLead), with its body's opener tokens, kept for its node. */
+interface ReadLead extends LineLead {
+  readonly read?: OpenerRead
+}
+
+/** A line's lead (LineLead): `trimmed`, the line; `split`, it split into its body and note; `body`, its body as written (with any spaces before its note). */
+function readLead(trimmed: string, split: () => NotedLine, body: () => string): ReadLead {
+  const marks = HEADING_MARKS.exec(trimmed)?.[0] ?? ''
+  const name = BLOCK_NAME.exec(trimmed)?.[0]
+  const said = split().body
+  const read = mayOpen(said) ? openerRead(body()) : undefined
+  return {
+    marks,
+    name: name === undefined ? undefined : { words: blockWords(blockNameNode(name)), after: trimmed.slice(name.length) },
+    opens: said.endsWith(BLOCK_OPEN),
+    opener: read?.words,
+    titled: read?.titled,
+    read,
+  }
+}
+
+/** Whether a block's opener is the one a kind of line declares (OpenerTold): its words, none with brackets but the last if it may, and no title. */
+export function isOpenerOf(opener: OpenerWords | undefined, told: OpenerTold): boolean {
+  if (!opener || opener.title !== undefined || opener.words.length !== told.words.length) return false
+  return opener.words.every((w, i) => w.name === told.words[i] && (w.argument === undefined || (told.argument === true && i === told.words.length - 1)))
+}
+
+/** Whether a line is of a kind (LineSyntax): the opener it declares, else its matches. */
+function tells(syntax: LineSyntax, trimmed: string, split: () => NotedLine, lead: () => LineLead): boolean {
+  return syntax.opener ? isOpenerOf(lead().opener, syntax.opener) : syntax.matches!(trimmed, split, lead)
 }
 
 /** A block's title: the spaces around it, and between them a title node of its text's tokens, as a line's text is read. */
@@ -279,7 +349,7 @@ export const statementLinesOf = (node: SyntaxNode): KeptLines | undefined => sta
  * read as a noted line, if it was already; `carried`: for a continuation line,
  * what the lines it carries on carry, lexer.ts carriedParts).
  */
-function contentTokens(content: string, style: Content, into: Part[], noted?: NotedLine, syntax?: LineSyntax, carried?: readonly Part[]): void {
+function contentTokens(content: string, style: Content, into: Part[], noted?: NotedLine, syntax?: LineSyntax, carried?: readonly Part[], opened?: OpenerRead): void {
   // (A line's marks, `> words`, `$$x^2$$`: tokens of their own, around its content.)
   if (syntax?.mark || syntax?.endMark) {
     markedTokens(content, syntax, into, (rest) => contentTokens(rest, style, into))
@@ -306,7 +376,8 @@ function contentTokens(content: string, style: Content, into: Part[], noted?: No
     // (A line whose body is a token of its own kind, a reaction's formula, has it as that.)
     const body: BodyReader = bodyToken && style === CONTENT.noted ? (text, parts) => spaced(bodyToken, text, parts)
       : carried !== undefined && style === CONTENT.continuation ? tailBody(carried)
-        : BODY_READER[style]
+        : opened ? (text, parts) => (text === opened.text ? parts.push(...opened.parts) : openerBody(text, parts))
+          : BODY_READER[style]
     notedTokens(content, into, body, noted)
     return
   }
@@ -569,14 +640,22 @@ function parseLine(line: SourceLine, context: string, carried?: readonly Part[])
     parts.push(token(TOKEN_KIND.comment, content))
   } else {
     const notedOnce = () => (noted ??= readNoted(content))
-    const syntax = syntaxesIn(context).find((s) => s.matches(content, notedOnce))
+    let lead: ReadLead | undefined
+    const bodyOf = () => {
+      const piece = notedOnce().pieces.find((p) => p.kind === NOTED_PIECE.body)
+      return piece ? content.slice(piece.start, piece.end) : ''
+    }
+    const leadOnce = () => (lead ??= readLead(content, notedOnce, bodyOf))
+    const syntax = syntaxesIn(context).find((s) => tells(s, content, notedOnce, leadOnce))
     const info = contextInfo(context)
     kind = syntax?.kind ?? info.lineKind
     body = syntax?.opens
     const style = syntax?.content ?? info.content
     if (isNoted(style)) notedOnce()
     const start = parts.length
-    contentTokens(content, style, parts, noted, syntax, carried)
+    // (A block's opener's tokens, as its lead read them.)
+    const opened = style === CONTENT.opener ? lead?.read : undefined
+    contentTokens(content, style, parts, noted, syntax, carried, opened)
     if (EXPRESSION_CONTENT.has(style)) brackets = openBrackets(parts.slice(start)) || undefined
   }
   if (trailing) parts.push(token(TOKEN_KIND.space, trailing))
@@ -654,8 +733,14 @@ export function standsAlone(text: string, context: string): boolean {
   const trimmed = text.trim()
   if (isComment(trimmed)) return false
   let noted: NotedLine | undefined
+  let lead: LineLead | undefined
   const split = () => (noted ??= readNoted(trimmed))
-  return syntaxesIn(context).some((s) => s.matches(trimmed, split)) || lineShape(split().body).target !== undefined
+  const bodyOf = () => {
+    const piece = split().pieces.find((p) => p.kind === NOTED_PIECE.body)
+    return piece ? trimmed.slice(piece.start, piece.end) : ''
+  }
+  const leadOnce = () => (lead ??= readLead(trimmed, split, bodyOf))
+  return syntaxesIn(context).some((s) => tells(s, trimmed, split, leadOnce)) || lineShape(split().body).target !== undefined
 }
 
 /** A block's closing line, `}` with any note: read the same wherever it is. */

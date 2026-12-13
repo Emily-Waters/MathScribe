@@ -10,7 +10,7 @@ import {
   TOKEN_CATEGORY, TOKEN_KIND, TOKEN_ROLE, TokenKind, KindExtension, NodeKind, type ModulePart, NODE_KIND, type ParseRule, type SyntaxNode, isCallKind, isToken, isTokenOf, node, ownedKinds,
   textOf, type Part, withUnitsAfter,
 } from '../../lib/plugin.ts'
-import { SERIES_CALL, SETTINGS_START, SPREAD, TYPED_TABLE_OPENER } from './syntax.ts'
+import { SERIES_CALL, SETTINGS_START, SPREAD } from './syntax.ts'
 import { SERIES_FORMAT_RULES } from './tidy.ts'
 
 /** The series module's id (EngineModule.id): its kinds are `series.…`. */
@@ -108,7 +108,7 @@ export const SERIES_PARTS: readonly ModulePart[] = [
     kind: SERIES_NODE.tableOpener, describes: 'A typed table’s opener, with any settings in its brackets: @table(title "Runs") {',
     line: {
       contexts: [LINE_CONTEXT.sheet], content: CONTENT.opener,
-      matches: (_, split) => TYPED_TABLE_OPENER.test(split().body),
+      opener: { words: [SERIES_CALL.table], argument: true },
       opens: { node: SERIES_NODE.table, context: TABLE_CONTEXT, ends: BODY_END.brace },
     },
   }),

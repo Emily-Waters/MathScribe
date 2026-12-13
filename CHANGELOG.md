@@ -241,6 +241,36 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **6c-v. A kind of line told by its leading tokens** (2026-12-12, from
+      `TOKENS.md`, step 6c): A kind of line is told by its leading tokens,
+      made by a first scan of only those (a heading's `#`s, a `>`, a block's
+      `@` name and its `(…)`, a trailing `{`) and kept in its node, so the
+      kind and its tokens come from one reading: the matchers' patterns on
+      the text go (`HEADING_MARKS` twice, `TITLED_HEAD` in `readTitled` and
+      `openerBody`), and a module declares the tokens its kind starts with.
+      (What a leading token can't tell, a function's head, a layout's
+      members, stays its kind's own check.)
+
+  Resolved: a line in the sheet is read for its lead once, lazily
+  (`readLead` in `tree/lines.ts`): its heading's `#`s, its `@` name's words
+  and what follows them, whether it ends in a block's `{`, and a block
+  opener's words and title, with the tokens it read them as, which the
+  opener's tokens then reuse. A kind of line says which `@` block it opens
+  as data, `opener: { words, argument? }` (`@constants`, `@formula`,
+  `@chem.species`, `@references(…)`, `@table(…)`), told by `isOpenerOf`; the
+  rest ask the lead in `matches` (a heading, a headed block, `@latex`, a
+  text block, a layout, steps, a function's block, any block). So go: the
+  opener regexes (`CONSTANTS_OPENER`, `FORMULA_OPENER`, `SPECIES_OPENER`,
+  `REFERENCES_OPENER`, `TYPED_TABLE_OPENER`) with `blockOpener`, `readTitled`,
+  `splitHeaded`, and the core's second readings of a line's `#`s and opener.
+  Run side by side with the old matchers over the whole suite and a corpus of
+  edge lines (each in the sheet, a block, a function, a text block and a
+  title page) first: the same kind for every line. Left as their own checks:
+  a text block's marks (`$$`, `-`, `1.`, `>`, `---`, `#`), each one pattern
+  from `syntax/text.ts`, and chemistry's species and reaction lines, told by
+  what they say rather than how they start; `LATEX_OPENER` stays for the
+  editor's prose lines. Outputs unchanged.
+
 - [x] **6c-iv. Members and a line's steps as parts** (2026-12-12, from
       `TOKENS.md`, step 6c): `Member`s, `LineForm`s and `LineStep`s listed
       in `parts()` too.

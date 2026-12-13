@@ -3,7 +3,7 @@
  * the context of its lines.
  */
 import { BODY_END, CONTENT, LINE_CONTEXT, type ModulePart, NodeKind, ownedKinds } from '../../lib/plugin.ts'
-import { FORMULA_OPENER } from './syntax.ts'
+import { FORMULA_BLOCK } from './syntax.ts'
 
 /** The formula module's id (EngineModule.id): its kinds are `formula.…`. */
 export const FORMULA_ID = 'formula'
@@ -27,7 +27,7 @@ export const FORMULA_PARTS: readonly ModulePart[] = [
     kind: FORMULA_NODE.opener, describes: 'An @formula block’s opener: @formula {',
     line: {
       contexts: [LINE_CONTEXT.sheet], content: CONTENT.opener,
-      matches: (_, split) => FORMULA_OPENER.test(split().body),
+      opener: { words: [FORMULA_BLOCK] },
       opens: { node: FORMULA_NODE.block, context: FORMULA_CONTEXT, ends: BODY_END.brace },
     },
   }),

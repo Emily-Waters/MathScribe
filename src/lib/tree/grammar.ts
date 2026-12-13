@@ -3,7 +3,8 @@
  * core and each module add to (as kinds are, in registry.ts).
  *
  *   LineSyntax   a kind of line: where it can be (its contexts), how to tell
- *                one (matches), and what it opens, if anything (a body)
+ *                one (the opener it is, or matches, from what it starts and
+ *                ends with), and what it opens, if anything (a body)
  *   Context      what a line is inside (the sheet, prose, raw LaTeX,
  *                constants, imported data), and the kind its lines are
  *
@@ -14,6 +15,7 @@
  */
 import type { NotedLine } from '../syntax.ts'
 import { LINE_CONTEXT, type SyntaxNode } from './nodes.ts'
+import type { LineLead } from './lines.ts'
 
 /** A line split into what it says and its note (as syntax/notes.ts reads it): what a syntax needs of it. */
 export type { NotedLine }
@@ -98,6 +100,16 @@ export interface Body {
  */
 export const CONTINUED: Body = { node: STATEMENT_BODY, context: LINE_CONTEXT.continued, ends: BODY_END.brackets }
 
+/**
+ * A block's opener as a kind of line declares it: its `@` name's words, alone
+ * with its `{` (`@chem.species {`, words chem and species); `argument`: its last
+ * word can have brackets (`@references(style mla) {`).
+ */
+export interface OpenerTold {
+  readonly words: readonly string[]
+  readonly argument?: boolean
+}
+
 /** A kind of line. */
 export interface LineSyntax {
   /** The kind of node the line is. */
@@ -106,8 +118,15 @@ export interface LineSyntax {
   readonly contexts: readonly string[]
   /** How its content is read into tokens. */
   readonly content: Content
-  /** Whether a line (trimmed, and split into its body and note) is one of these. */
-  matches(trimmed: string, split: () => NotedLine): boolean
+  /**
+   * Whether a line is one of these, if it isn't told by `opener` alone: given
+   * the line, trimmed; split into its body and note; and its lead, what it
+   * starts and ends with, read once (lines.ts LineLead: its `#`s, its `@`
+   * name, its `{`, the block's opener it is). Each read when it's asked for.
+   */
+  readonly matches?: (trimmed: string, split: () => NotedLine, lead: () => LineLead) => boolean
+  /** The block's opener it is, if that's what tells it: `@chem.species {` (see OpenerTold). */
+  readonly opener?: OpenerTold
   /** What it opens, if anything: the lines after it are its body. (Declared, so the schema can list it.) */
   readonly opens?: Body
   /** The kind of token what it says is, before its note, if not `body` (a reaction's: a formula). */

@@ -3,16 +3,16 @@
  * is offered them (after any module's), as the reading layer reads them.
  */
 import {
-  BLOCK_CLOSE, BLOCK_OPEN, CONSTANTS_OPENER, DISPLAY_MATHS_MARK, LATEX_OPENER, LAYOUT_STYLE, PARAGRAPH_LEADING_MARK, PARAGRAPH_MARK, PROSE_LAYOUTS,
-  TEXT_BULLET, TEXT_HEADING, TEXT_LEADING_MARK, TEXT_NUMBERED, TEXT_QUOTE, TEXT_RULE, TITLED_BLOCK, readTitled, type LayoutStyle,
+  BLOCK_CLOSE, BLOCK_OPEN, DISPLAY_MATHS_MARK, LAYOUT_STYLE, PARAGRAPH_LEADING_MARK, PARAGRAPH_MARK, PROSE_LAYOUTS,
+  TEXT_BULLET, TEXT_HEADING, TEXT_LEADING_MARK, TEXT_NUMBERED, TEXT_QUOTE, TEXT_RULE, TITLED_BLOCK, CONSTANTS_BLOCK, LATEX_BLOCK, type LayoutStyle, type OpenerWords,
 } from '../syntax.ts'
-import { HEADING_MARKS, LAYOUT_SYNTAX, STEPS_SYNTAX, splitNote } from '../syntax.ts'
+import { HEADING_MARKS, LAYOUT_SYNTAX, STEPS_SYNTAX } from '../syntax.ts'
 import { BODY_END, CONTENT, GRAMMAR_CORE, declareContexts, declareLineSyntaxes, type LineGrouping, type LineSyntax } from './grammar.ts'
 import { LINE_CONTEXT, NODE_KIND, TOKEN_KIND, type SyntaxNode } from './nodes.ts'
 import { isTokenOf } from './lexer.ts'
 import { isLayout, tokensOf } from './tokens.ts'
 import { importOf, lexLine, lineShape, returnedOf } from './shapes.ts'
-import { openerWordsIn } from './lines.ts'
+import type { LineLead } from './lines.ts'
 
 // (A heading's `#`s at the start of a line are the language's: syntax/text.ts.)
 export { HEADING_MARKS }
@@ -36,26 +36,26 @@ function opensFunction(body: string): boolean {
 const SYNTAXES: LineSyntax[] = [
   {
     kind: NODE_KIND.constantsOpener, contexts: SHEET, content: CONTENT.opener,
-    matches: (_, split) => CONSTANTS_OPENER.test(split().body),
+    opener: { words: [CONSTANTS_BLOCK] },
     opens: { node: NODE_KIND.constants, context: LINE_CONTEXT.constants, ends: BODY_END.brace },
   },
   {
     // `# Kinematics {`: not a heading, but a block written as one, which its reader says to write as `@scope(# Kinematics) {`.
     kind: NODE_KIND.blockOpener, contexts: SHEET, content: CONTENT.headedOpener,
-    matches: (trimmed) => HEADING_MARKS.test(trimmed) && opensBlock(splitHeaded(trimmed)),
+    matches: (_, _split, lead) => lead().marks !== '' && lead().opens,
     opens: { node: NODE_KIND.block, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
-  { kind: NODE_KIND.heading, contexts: SHEET, content: CONTENT.heading, matches: (trimmed) => HEADING_MARKS.test(trimmed) },
+  { kind: NODE_KIND.heading, contexts: SHEET, content: CONTENT.heading, matches: (_, _split, lead) => lead().marks !== '' },
   {
     kind: NODE_KIND.paragraph, contexts: SHEET, content: CONTENT.text, mark: PARAGRAPH_LEADING_MARK,
     matches: (trimmed) => trimmed.startsWith(PARAGRAPH_MARK),
   },
   {
     kind: NODE_KIND.latexOpener, contexts: SHEET, content: CONTENT.rawOpener,
-    matches: (trimmed) => LATEX_OPENER.exec(trimmed)?.groups?.rest.trim() === '',
+    matches: (_, _split, lead) => isRawOpener(lead(), true),
     opens: { node: NODE_KIND.latexBlock, context: LINE_CONTEXT.latex, ends: BODY_END.braceAlone },
   },
-  { kind: NODE_KIND.latex, contexts: SHEET, content: CONTENT.rawOpener, matches: (trimmed) => LATEX_OPENER.test(trimmed) },
+  { kind: NODE_KIND.latex, contexts: SHEET, content: CONTENT.rawOpener, matches: (_, _split, lead) => isRawOpener(lead(), false) },
   {
     kind: NODE_KIND.importLine, contexts: SHEET, content: CONTENT.expression,
     matches: (_, split) => importOf(lexLine(split().body)) !== undefined,
@@ -65,41 +65,41 @@ const SYNTAXES: LineSyntax[] = [
   {
     // `@text(Discussion) {`: lines of prose, Markdown, not calculations.
     kind: NODE_KIND.proseOpener, contexts: SHEET, content: CONTENT.opener,
-    matches: (_, split) => readTitled(split().body)?.name === TITLED_BLOCK.text || proseLayoutOf(split().body) === LAYOUT_STYLE.text,
+    matches: (_, _split, lead) => lead().titled?.name === TITLED_BLOCK.text || proseLayoutOf(lead().opener) === LAYOUT_STYLE.text,
     opens: { node: NODE_KIND.prose, context: LINE_CONTEXT.prose, ends: BODY_END.brace },
   },
   {
     // `@titlepage {`: lines of prose, each one of its own.
     kind: NODE_KIND.proseOpener, contexts: SHEET, content: CONTENT.opener,
-    matches: (_, split) => proseLayoutOf(split().body) !== undefined,
+    matches: (_, _split, lead) => proseLayoutOf(lead().opener) !== undefined,
     opens: { node: NODE_KIND.prose, context: LINE_CONTEXT.titlePage, ends: BODY_END.brace },
   },
   {
     kind: NODE_KIND.layoutOpener, contexts: SHEET, content: CONTENT.opener,
-    matches: (_, split) => LAYOUT_SYNTAX.read(openerWordsIn(split().body)) !== null,
+    matches: (_, _split, lead) => LAYOUT_SYNTAX.read(lead().opener) !== null,
     opens: { node: NODE_KIND.layout, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
   {
     // `@center {` in prose: some of its lines, laid out (its reader says which layouts go there).
     kind: NODE_KIND.layoutOpener, contexts: PROSE, content: CONTENT.opener,
-    matches: (_, split) => LAYOUT_SYNTAX.read(openerWordsIn(split().body)) !== null,
+    matches: (_, _split, lead) => LAYOUT_SYNTAX.read(lead().opener) !== null,
     opens: { node: NODE_KIND.layout, context: LINE_CONTEXT.prose, ends: BODY_END.brace },
   },
   {
     kind: NODE_KIND.stepsOpener, contexts: SHEET, content: CONTENT.opener,
-    matches: (_, split) => STEPS_SYNTAX.read(openerWordsIn(split().body)) !== null,
+    matches: (_, _split, lead) => STEPS_SYNTAX.read(lead().opener) !== null,
     opens: { node: NODE_KIND.steps, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
   {
     // `f(x, y) = {`: a function written over several lines, a block whose lines are worked out at each call.
     kind: NODE_KIND.functionOpener, contexts: SHEET, content: CONTENT.functionOpener,
-    matches: (_, split) => opensFunction(split().body),
+    matches: (_, split, lead) => lead().opens && opensFunction(split().body),
     opens: { node: NODE_KIND.function, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
   {
     // `@scope(## Kinematics) {`; any other line ending in a `{` is read as one too, which its reader says to write so.
     kind: NODE_KIND.blockOpener, contexts: SHEET, content: CONTENT.opener,
-    matches: (_, split) => opensBlock(split().body),
+    matches: (_, _split, lead) => lead().opens,
     opens: { node: NODE_KIND.block, context: LINE_CONTEXT.sheet, ends: BODY_END.closer },
   },
   // (What a function gives back, `return z`; anywhere else, its reader says it belongs in a function.)
@@ -107,9 +107,21 @@ const SYNTAXES: LineSyntax[] = [
 ]
 
 /** The prose layout a block's opener is, `@titlepage {`: undefined if it's none. */
-function proseLayoutOf(body: string): LayoutStyle | undefined {
-  const style = LAYOUT_SYNTAX.read(openerWordsIn(body))?.style
+function proseLayoutOf(opener: OpenerWords | undefined): LayoutStyle | undefined {
+  const style = LAYOUT_SYNTAX.read(opener)?.style
   return style !== undefined && PROSE_LAYOUTS.has(style) ? style : undefined
+}
+
+/**
+ * Whether a line is a raw block's opener (`@latex {`), its `@` name alone
+ * then its `{`: `alone`, with nothing after the `{` (its lines follow), or
+ * with its text after it, on one line (`@latex { \frac{a}{b} }`).
+ */
+function isRawOpener(lead: LineLead, alone: boolean): boolean {
+  const name = lead.name
+  if (!name || name.words.length !== 1 || name.words[0].name !== LATEX_BLOCK || name.words[0].argument !== undefined) return false
+  const after = name.after.trimStart()
+  return alone ? after === BLOCK_OPEN : after.startsWith(BLOCK_OPEN)
 }
 
 /** A line in a text block. */
@@ -174,9 +186,6 @@ const TEXT_GROUPING: LineGrouping = {
     return PROSE_LINES.has(line.kind) || line.kind === NODE_KIND.comment || (first.kind === NODE_KIND.quote && line.kind === NODE_KIND.quote)
   },
 }
-
-/** A heading line's body, after its `#`s and before its note: `# Kinematics {  // part 1` → `Kinematics {`. */
-export const splitHeaded = (trimmed: string) => splitNote(trimmed.replace(HEADING_MARKS, '').trim()).body
 
 declareContexts([
   // (A line in the sheet that's no other kind is a calculation.)

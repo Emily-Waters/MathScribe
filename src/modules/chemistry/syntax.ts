@@ -4,7 +4,7 @@
  * own syntax is in src/lib/syntax.ts, which this builds on.)
  */
 import {
-  ASSIGN, blockOpener, CURLY_BRACKETS, MEMBER_DOT, ROUND_BRACKETS, SETTING_MARK, SIGIL, SQUARE_BRACKETS, SUBSCRIPT, inClass, lit, memberName, NAME,
+  ASSIGN, CURLY_BRACKETS, MEMBER_DOT, ROUND_BRACKETS, SETTING_MARK, SIGIL, SQUARE_BRACKETS, SUBSCRIPT, inClass, lit, memberName, NAME,
   named, oneOf, regex, src, texCommand,
 } from '../../lib/plugin.ts'
 
@@ -78,8 +78,6 @@ const NAMED_SPECIES = src`${SPECIES_DISPLAY_SETTING}${ASSIGNED}${BRACED_SPECIES}
 /** A species' name, as declared: `dietzeite = {7Ca(IO3)2*8CaCrO4}`, `edta:formula = {EDTA^4-}` (1: name, 2: how it's shown, 3: the formula). */
 export const SPECIES_ENTRY = regex(src`^(${NAME})${NAMED_SPECIES}`)
 
-/** The opener of an `@chem.species { }` block. */
-export const SPECIES_OPENER = blockOpener(src`${CHEM_NAMESPACE}${lit(MEMBER_DOT)}${SPECIES_BLOCK}`)
 
 /** One species named on a line of its own: `@chem.species dietzeite = {7Ca(IO3)2*8CaCrO4}` (1–3 as SPECIES_ENTRY). */
 export const SPECIES_LINE = regex(src`^${CHEM_PREFIX}${SPECIES_BLOCK}\s+(${NAME})${NAMED_SPECIES}`)

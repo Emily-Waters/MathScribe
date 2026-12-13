@@ -548,16 +548,10 @@ scanner and parser) are done: see `CHANGELOG.md`, "Tokens and the tree".
 - [ ] `[medium]` **6. A module's parts as classes, answering by kind**
       (Declaring a module's parts), in parts (6a, `TokenKind` and `NodeKind`
       classes and `EngineModule.parts()`; 6b, answers by kind, in its parts
-      6b-i to 6b-iii; and 6c-i to 6c-iv, kinds of line and contexts as node
-      kinds', and blocks, figures, units, functions, settings, topics,
-      members and a line's steps as parts, are done: see `CHANGELOG.md`):
-      - 6c. A kind of line is told by its leading tokens, made by a first scan of only those (a heading's `#`s, a `>`, a block's `@`
-        name and its `(…)`, a trailing `{`) and kept in its node, so the kind
-        and its tokens come from one reading: the matchers' patterns on the
-        text go (`HEADING_MARKS` twice, `TITLED_HEAD` in `readTitled` and
-        `openerBody`), and a module declares the tokens its kind starts with.
-        (What a leading token can't tell, a function's head, a layout's
-        members, stays its kind's own check.)
+      6b-i to 6b-iii; and 6c, in its parts 6c-i to 6c-v: kinds of line and
+      contexts as node kinds', blocks, figures, units, functions, settings,
+      topics, members and a line's steps as parts, and a kind of line told by
+      its lead, are done: see `CHANGELOG.md`):
       - 6d. `EngineModule`'s remaining hooks moved onto the part they're about
         (`subscriptTex`, `labelUnitTex`, `memberTex`, `functionTex`,
         `isLabelUnit`, `constantValue`, …); what stays says why. The line's

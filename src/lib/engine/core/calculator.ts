@@ -30,7 +30,7 @@ import type { CsvColumn } from '../../data/csv.ts'
 
 import { isTuple } from './math.ts'
 import {
-  EngineModule, LINE_STAGE, LINE_STAGES, LineStep, firstAnswer, inDependencyOrder, installModule, moduleExplainedMessage, moduleReadableMessage, withModuleTokens,
+  EngineModule, LINE_STAGE, LINE_STAGES, LineStep, firstAnswer, moduleLineSteps, inDependencyOrder, installModule, moduleExplainedMessage, moduleReadableMessage, withModuleTokens,
   type DerivedVariable, type DisplayName, type LineInProgress, type LineStage, type LookSetting, type ModuleHost, type TupleLook,
 } from './module.ts'
 import { strayLineFormCall } from './builtinCalls.ts'
@@ -1100,7 +1100,7 @@ export class Calculator {
    */
   private get steps(): readonly LineStep[] {
     if (!this.pipeline) {
-      const steps: LineStep[] = [...this.coreSteps(), ...this.modules.flatMap((m) => [...m.lineForms, ...m.lineSteps])]
+      const steps: LineStep[] = [...this.coreSteps(), ...this.modules.flatMap(moduleLineSteps)]
       // (Sorting keeps the order within a stage: the core's, then each module's as given.)
       this.pipeline = steps.sort((a, b) => LINE_STAGES.indexOf(a.stage) - LINE_STAGES.indexOf(b.stage))
     }

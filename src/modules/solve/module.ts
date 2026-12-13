@@ -5,7 +5,7 @@
  * worked out as any formula is, through the ModuleHost, so units, sig figs and
  * uncertainty carry through.
  */
-import { EngineModule, type FunctionBodyRewrite, type LineForm, LineFormMember, type Member, type ModuleHost } from '../../lib/plugin.ts'
+import { EngineModule, type FunctionBodyRewrite, LineFormMember, type ModuleHost } from '../../lib/plugin.ts'
 import { SOLVE_FUNCTION } from './syntax.ts'
 import { SolveForm, solvedBody } from './solve.ts'
 import { SolveSystemForm } from './system.ts'
@@ -23,19 +23,16 @@ export class SolveModule extends EngineModule {
 
   /** Its parts (above). */
   override parts(): readonly ModulePart[] {
-    return PARTS
+    return [
+      ...PARTS, new SolveSystemForm(), new SolveForm(),
+      new LineFormMember(SOLVE_FUNCTION, 'equation, unknown, guess?',
+        'Rearrange an equation for the unknown and evaluate it; @tuple(x, y) = @solve(eq, eq) solves a system',
+        'x = @solve(equation, x), or @tuple(x, y) = @solve(equation, equation)'),
+    ]
   }
-
-  override readonly lineForms: readonly LineForm[] = [new SolveSystemForm(), new SolveForm()]
 
   /** `f(F, m) = @solve(F = m a, a)`: the function is the equation rearranged, F / m, shown after it. */
   override functionBody(written: string, params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
     return solvedBody(written, params, host)
-  }
-
-  override builtinMembers(): Member[] {
-    return [new LineFormMember(SOLVE_FUNCTION, 'equation, unknown, guess?',
-      'Rearrange an equation for the unknown and evaluate it; @tuple(x, y) = @solve(eq, eq) solves a system',
-      'x = @solve(equation, x), or @tuple(x, y) = @solve(equation, equation)')]
   }
 }

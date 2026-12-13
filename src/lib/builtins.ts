@@ -12,7 +12,7 @@
  *   ├─ constants          the @constants { } block
  *   ├─ latex              the @latex { } block
  *   └─ chem, vector, …    an engine module's own members, added when it's installed
- *                         (EngineModule.builtinMembers: @chem, @vector, @table, @solve)
+ *                         (a module's Member parts: @chem, @vector, @table, @solve)
  *
  * The engine (constants and calls), the sheet (reserved names) and the editor
  * (suggestions and hovers after any dot) all read this tree, so a new member is

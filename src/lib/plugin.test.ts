@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import {
   BLOCK_KIND, CONTENT, ConstantMember, Construct, EngineModule, LINE_CONTEXT, LINE_STAGE, LineStep, NodeReader, SIGIL, latexKit,
   TOKEN_KIND, isToken, declareUnit, multiply, ownedKinds, quantity, type Part, type Value,
-  type CustomBlock, type LineInProgress, type LineResult, type Member, BlockKind, type ModulePart, NodeKind,
+  type CustomBlock, type LineInProgress, type LineResult, BlockKind, type ModulePart, NodeKind,
   type NodeReader as Reader, type ReadsLines, type SheetReader, type TreeItem, LineSetting, MathsFunction, Unit,
 } from './plugin.ts'
 import { Calculator, moduleSettingWords, sheetModules } from './engine/index.ts'
@@ -91,12 +91,6 @@ class SolStep extends LineStep {
 class MarsModule extends EngineModule implements ReadsLines {
   readonly id = MARS
 
-  override builtinMembers(): Member[] {
-    return [new ConstantMember('g_mars', { value: 3.72076, unit: 'm/s^2', tex: 'g_{\\mathrm{Mars}}', description: 'surface gravity on Mars' })]
-  }
-
-  override readonly lineSteps = [new SolStep()]
-
   /** Its parts: an orbit line and its block (above); a Martian year, a unit of its own kind of thing, and a mass's weight on Mars, a function of its own, added to the maths library when it's installed; and a setting. */
   override parts(): readonly ModulePart[] {
     return [
@@ -104,6 +98,8 @@ class MarsModule extends EngineModule implements ReadsLines {
       new Unit({ name: 'marsyear', definition: '687 day' }),
       new MathsFunction({ name: 'marsWeight', fn: (m: Value) => multiply(m, quantity(3.72076, 'm/s^2')) }),
       new LineSetting({ name: 'mars', describes: 'shown as on Mars (an example)' }),
+      new ConstantMember('g_mars', { value: 3.72076, unit: 'm/s^2', tex: 'g_{\\mathrm{Mars}}', description: 'surface gravity on Mars' }),
+      new SolStep(),
     ]
   }
 

@@ -7,7 +7,7 @@
  * Output pane's place to edit it (editor.tsx).
  */
 import {
-  BlockMember, EngineModule, type Extension, type Member, BlockKind, type ModulePart, type NodeReader, topicParts,
+  BlockMember, EngineModule, type Extension, BlockKind, type ModulePart, type NodeReader, topicParts,
   type ReadsLines,
 } from '../../lib/plugin.ts'
 import { REFERENCES_TYPE, ReferencesConstruct } from './block.ts'
@@ -38,15 +38,14 @@ export class ReferencesModule extends EngineModule implements ReadsLines {
 
   /** Its kinds of node and token (the `@references { }` block's, and a citation in text, typeset from this sheet's references), the list as a block of its own, and its topics of the language tree (language.ts). */
   override parts(): readonly ModulePart[] {
-    return [...referencesParts(this.references), REFERENCES_BLOCK_KIND, ...REFERENCES_TOPIC_PARTS]
+    return [
+      ...referencesParts(this.references), REFERENCES_BLOCK_KIND, ...REFERENCES_TOPIC_PARTS,
+      new BlockMember(REFERENCES_BLOCK, 'The sheet’s references, a line each, listed on a page of their own at the end; cite them in text with @cite[1]'),
+    ]
   }
 
   /** A ⚙ after the list's `{`, which opens its panel (menu.ts). */
   override editorExtensions(): readonly Extension[] {
     return [referencesMenu]
-  }
-
-  override builtinMembers(): Member[] {
-    return [new BlockMember(REFERENCES_BLOCK, 'The sheet’s references, a line each, listed on a page of their own at the end; cite them in text with @cite[1]')]
   }
 }

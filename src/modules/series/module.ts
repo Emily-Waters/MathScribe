@@ -7,7 +7,7 @@
  * ModuleHost.
  */
 import {
-  EngineModule, LINE_STAGE, type Extension, type LineForm, type LineStep, LineFormMember, type Member, BlockKind, type ModulePart,
+  EngineModule, LINE_STAGE, type Extension, LineFormMember, BlockKind, type ModulePart,
   type NodeReader, type ReadsLines,
 } from '../../lib/plugin.ts'
 import { TypedTableReader } from './typedTable.ts'
@@ -59,13 +59,6 @@ export class SeriesModule extends EngineModule implements ReadsLines {
     return [new TypedTableReader()]
   }
 
-  /**
-   * The rows of a series where a condition holds, `x[t > 0.2 s]`, read as the series they make (where.ts);
-   * the largest or smallest of a series' values, `max(t)`, as the member it is (extremes.ts); and a list's
-   * square brackets in a line's maths, said plainly (brackets.ts).
-   */
-  override readonly lineSteps: readonly LineStep[] = [new ListStatStep(LINE_STAGE.members), new ListStatStep(LINE_STAGE.settings), new WhereStep(), new ExtremeStep(), new InterpStep(), new StrayBracketsStep()]
-
   /** `max(t)` written as it was typed, though it stands for the member it picked; a list's sum as `\sum[1, 2, 3]`. */
   override functionTex(node: CallExpr, tex: (n: Expr) => string, host: ModuleHost): string | undefined {
     return pickedTex(node) ?? listStatTex(node, tex, host)
@@ -77,7 +70,6 @@ export class SeriesModule extends EngineModule implements ReadsLines {
     return namedListStats(picked) ?? (picked === node ? undefined : picked)
   }
 
-  override readonly lineForms: readonly LineForm[] = [new TableForm(), new PlotForm(), new SeriesForm(), new UnpackedSeriesForm(), new SeriesShownForm()]
 
   /** `G(L, T) = [4 * pi^2 * L / T^2]`: a function that works row by row, a line calling it with series making a series. */
   override functionBody(written: string, params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
@@ -86,7 +78,20 @@ export class SeriesModule extends EngineModule implements ReadsLines {
 
   /** Its parts (above). */
   override parts(): readonly ModulePart[] {
-    return PARTS
+    return [
+      ...PARTS,
+      // (Its kinds of line: a table, a plot, a series, unpacked or shown.)
+      new TableForm(), new PlotForm(), new SeriesForm(), new UnpackedSeriesForm(), new SeriesShownForm(),
+      // (The rows of a series where a condition holds, `x[t > 0.2 s]`, read as the series they make: where.ts; the
+      // largest or smallest of a series' values, `max(t)`, as the member it is: extremes.ts; and a list's square
+      // brackets in a line's maths, said plainly: brackets.ts.)
+      new ListStatStep(LINE_STAGE.members), new ListStatStep(LINE_STAGE.settings), new WhereStep(), new ExtremeStep(), new InterpStep(), new StrayBracketsStep(),
+      // (Its members of @.)
+      new LineFormMember(SERIES_CALL.table, 't, x, v = x / t',
+        'Series side by side, one row per number; name = … works out a column row by row', '@table(t, x, v = x / t)'),
+      new PlotFunction(),
+      new InterpFunction(),
+    ]
   }
 
   /** A ⚙ after a table or plot in the editor, whose panel edits its settings. */
@@ -108,14 +113,5 @@ export class SeriesModule extends EngineModule implements ReadsLines {
   /** What a document with a table in it needs: tabularx, float and caption; and, for shaded cells, colortbl. */
   override latexPreamble(tex: string): string[] {
     return [...(usesTables(tex) ? TABLE_PREAMBLE : []), ...(usesShading(tex) ? SHADING_PREAMBLE : [])]
-  }
-
-  override builtinMembers(): Member[] {
-    return [
-      new LineFormMember(SERIES_CALL.table, 't, x, v = x / t',
-        'Series side by side, one row per number; name = … works out a column row by row', '@table(t, x, v = x / t)'),
-      new PlotFunction(),
-      new InterpFunction(),
-    ]
   }
 }

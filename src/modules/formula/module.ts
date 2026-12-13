@@ -4,7 +4,7 @@
  * relations here, rather than in raw LaTeX (`@latex`), and works values out on
  * calculation lines.
  */
-import { BlockMember, EngineModule, type Member, type ModulePart, type NodeReader, type ReadsLines, topicParts } from '../../lib/plugin.ts'
+import { BlockMember, EngineModule, type ModulePart, type NodeReader, type ReadsLines, topicParts } from '../../lib/plugin.ts'
 import { FORMULA_PARTS, FORMULA_ID } from './grammar.ts'
 import { FORMULA_TOPICS } from './language.ts'
 import { FormulaReader } from './readers.ts'
@@ -15,15 +15,14 @@ export class FormulaModule extends EngineModule implements ReadsLines {
 
   /** Its kinds of node, the `@formula { }` block's, and its topics of the language tree (language.ts). */
   override parts(): readonly ModulePart[] {
-    return [...FORMULA_PARTS, ...topicParts(FORMULA_TOPICS)]
+    return [
+      ...FORMULA_PARTS, ...topicParts(FORMULA_TOPICS),
+      new BlockMember(FORMULA_BLOCK, 'Formulas, typeset and not worked out, every name a symbol: F = m * a'),
+    ]
   }
 
   /** Its lines of a sheet: the formulas in an `@formula { }` block (see ReadsLines). */
   lineReaders(): NodeReader[] {
     return [new FormulaReader()]
-  }
-
-  override builtinMembers(): Member[] {
-    return [new BlockMember(FORMULA_BLOCK, 'Formulas, typeset and not worked out, every name a symbol: F = m * a')]
   }
 }

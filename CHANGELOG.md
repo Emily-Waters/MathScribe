@@ -241,6 +241,19 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **6c-iv. Members and a line's steps as parts** (2026-12-12, from
+      `TOKENS.md`, step 6c): `Member`s, `LineForm`s and `LineStep`s listed
+      in `parts()` too.
+
+  Resolved: a module's members of the `@` tree, its line forms and its other
+  steps of a line's pipeline are parts (the classes they were already), listed
+  in `parts()`; `EngineModule.builtinMembers()`, `lineForms` and `lineSteps`
+  go. A sheet's module lists its own, made fresh (chemistry's forms keep the
+  sheet's reactions and substances), and the pipeline takes each module's
+  forms, then its other steps, as before (`moduleLineSteps`); the installed
+  module's members are put in @. Listing a sheet's parts takes about 0.1 ms.
+  Outputs unchanged.
+
 - [x] **6c-iii. Units, functions, settings and topics as parts** (2026-12-12,
       from `TOKENS.md`, step 6c): the other kinds of part as classes:
       `Setting`, `Unit`, `MathsFunction`, `Topic`.

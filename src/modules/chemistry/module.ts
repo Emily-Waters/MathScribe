@@ -5,7 +5,7 @@
  * meets it, through EngineModule's hooks.
  */
 import {
-  type BuiltinConstant, type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isOp, isSymbol, isUnitCall, OP, type LineForm, type LineStep, type Member, type ModulePart,
+  type BuiltinConstant, type CallExpr, EngineModule, type Expr, isConstant, isLitCall, isOp, isSymbol, isUnitCall, OP,  type ModulePart,
   type ModuleHost, type NamespaceConstant, type NodeReader, type ReadsLines, unwrap,
 } from '../../lib/plugin.ts'
 
@@ -63,9 +63,6 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   readonly substances = new Substances()
   /** The sheet's reactions, `r = @chem.reaction({2 H2 + O2 -> 2 H2O})`. */
   private readonly reactions = new ReactionForm(this.names)
-  override readonly lineForms: readonly LineForm[] = [this.reactions, new SubstanceForm(this.substances)]
-  /** A plain value given the species its line needs it to have (adopt.ts). */
-  override readonly lineSteps: readonly LineStep[] = [new SpeciesAdoption()]
 
   /** Its lines of a sheet: species' names, and a reaction on a line of its own (see ReadsLines). */
   lineReaders(): NodeReader[] {
@@ -79,11 +76,12 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   /** `@chem`: molar masses, @chem.total, @chem.reaction and the @chem.species block. */
   /** Its parts (CHEM_PARTS beside its other parts, above). */
   override parts(): readonly ModulePart[] {
-    return PARTS
-  }
-
-  override builtinMembers(): Member[] {
-    return [chemNamespace(this.names)]
+    return [
+      ...PARTS,
+      // (Its kinds of line, with the sheet's reactions and substances; and a plain value given the species its line needs it to have: adopt.ts.)
+      this.reactions, new SubstanceForm(this.substances), new SpeciesAdoption(),
+      chemNamespace(this.names),
+    ]
   }
 
   override isLabelUnit(unitName: string): boolean {

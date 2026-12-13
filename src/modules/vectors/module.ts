@@ -7,7 +7,7 @@
  * written and shown.
  */
 import {
-  ARGUMENT_JOIN, type DerivedVariable, EngineModule, type Expansion, FunctionMember, type Member, tupleOfValues, type Value, type CallExpr, type Expr,
+  ARGUMENT_JOIN, type DerivedVariable, EngineModule, type Expansion, FunctionMember, tupleOfValues, type Value, type CallExpr, type Expr,
   type ModulePart, type ModuleHost, needsBrackets, SETTING_PLACE, type SettingPlace, SIDE, libraryFunction,
 } from '../../lib/plugin.ts'
 import { componentsOf } from './components.ts'
@@ -77,11 +77,7 @@ export class VectorModule extends EngineModule {
 
   /** Its parts (above). */
   override parts(): readonly ModulePart[] {
-    return PARTS
-  }
-
-  override builtinMembers(): Member[] {
-    return [new VectorFunction()]
+    return [...PARTS, new VectorFunction()]
   }
 
   override bareTupleHint(bare: string): string {

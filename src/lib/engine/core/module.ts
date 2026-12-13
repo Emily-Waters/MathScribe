@@ -15,7 +15,7 @@
  */
 import { defineFunctions, defineUnit, type CallExpr, type Expr } from '../../maths/library/index.ts'
 import type { InScope, Values } from './scope.ts'
-import { BUILTINS, type Member } from '../../builtins.ts'
+import { BUILTINS, Member } from '../../builtins.ts'
 import { CORE_OWNER } from '../../tree/registry.ts'
 import { declareTreeParts } from '../../tree/kinds.ts'
 import { KindExtension, type KindAnswers, type KindPart, type NodeKind, type TokenKind, type Typeset } from './kinds.ts'
@@ -180,7 +180,7 @@ export interface LineInProgress {
  * One step of a line's pipeline, at a stage (LINE_STAGE): it changes the line
  * on its way (writing something out, reading something off it), or works the
  * line out as a whole and gives its result, which ends the line. A module adds
- * its own (EngineModule.lineSteps); a LineForm is a step that only does the second.
+ * its own among its parts; a LineForm is a step that only does the second.
  */
 export abstract class LineStep {
   /** When it runs. */
@@ -219,7 +219,7 @@ export interface FormLine {
 /**
  * A kind of line the engine works out as a whole, rather than as an
  * assignment or expression: `@table(t, x)`, `r = @chem.reaction({…})`. A module
- * adds its own (EngineModule.lineForms); a line goes to the first whose
+ * adds its own among its parts; a line goes to the first whose
  * `evaluate` takes it.
  */
 export abstract class LineForm extends LineStep {
@@ -486,9 +486,10 @@ export const topicParts = (placed: readonly PlacedTopic[]): Topic[] => placed.ma
 /**
  * A part a module adds (TOKENS.md, "Declaring a module's parts"): a kind of
  * token or node of its own, its rules for another's (kinds.ts), a kind of block
- * or of figure, a unit, a function, a setting, a topic.
+ * or of figure, a unit, a function, a setting, a topic, a member of the `@`
+ * tree, a step of a line's pipeline or a kind of line it works out (a form).
  */
-export type ModulePart = KindPart | BlockKind | FigureKind | Unit | MathsFunction | LineSetting | Topic
+export type ModulePart = KindPart | BlockKind | FigureKind | Unit | MathsFunction | LineSetting | Topic | Member | LineStep
 
 /** A module class that can be installed: made with no arguments (each sheet makes its own, keeping its own state). */
 export type InstallableModule = new () => EngineModule
@@ -538,7 +539,15 @@ export abstract class EngineModule {
    *     library when it's installed, its units first (a unit it makes only as
    *     a sheet needs it, a species, is declared then: declareUnit);
    *   - its settings after an assigned name (`LineSetting`), and its topics of
-   *     the language tree (`Topic`).
+   *     the language tree (`Topic`);
+   *   - its members of the `@` tree (`Member`: `@chem`, `@vector(…)`), put in
+   *     @ when it's installed;
+   *   - its kinds of line it works out itself (`LineForm`: a reaction, a
+   *     table), and its other steps of a line's pipeline (`LineStep`: what it
+   *     changes on a line on its way, at a stage, after the core's steps
+   *     there).
+   * A sheet's module lists its own (its forms keep the sheet's state: its
+   * reactions), so make them here, fresh, each time it's asked.
    */
   parts(): readonly ModulePart[] {
     return []
@@ -546,11 +555,6 @@ export abstract class EngineModule {
 
   /** Anything else it does once, when the first module of its class is installed (after its units and functions). */
   install(): void {}
-
-  /** Its own members of the `@` tree (`@chem`, `@vector(…)`), made fresh: put in @ when it's installed. */
-  builtinMembers(): Member[] {
-    return []
-  }
 
   // -------------------------------------------------------------------------
   // The sheet's language: settings after a name, and expressions as mathjs reads them
@@ -678,15 +682,6 @@ export abstract class EngineModule {
   inlineNameTex(_name: string, _host: ModuleHost): string | undefined {
     return undefined
   }
-
-  /** The kinds of line this module works out itself (a reaction, a table): steps of a line's pipeline that take the whole line. */
-  readonly lineForms: readonly LineForm[] = []
-
-  /**
-   * Its other steps of a line's pipeline (LineStep): what it changes on a line
-   * on its way, at a stage (LINE_STAGE), after the core's steps there.
-   */
-  readonly lineSteps: readonly LineStep[] = []
 
   // -------------------------------------------------------------------------
   // Values: counted, given, checked and written
@@ -822,7 +817,7 @@ export function installModule(module: EngineModule): void {
   defineFunctions(functions(false))
   defineFunctions(functions(true), true)
   module.install()
-  for (const member of module.builtinMembers()) BUILTINS.add(member)
+  for (const member of index.members) BUILTINS.add(member)
   declareTreeParts(module.id, index.parts)
 }
 
@@ -888,6 +883,9 @@ interface PartIndex {
   readonly functions: readonly MathsFunction[]
   readonly settings: readonly LineSetting[]
   readonly topics: readonly PlacedTopic[]
+  readonly members: readonly Member[]
+  /** Its steps of a line's pipeline: its forms, then its other steps. */
+  readonly steps: readonly LineStep[]
 }
 
 /** Each module's parts, listed once: a sheet's modules keep their own (a sheet's references, cited from its text). */
@@ -905,6 +903,9 @@ function partIndex(module: EngineModule): PartIndex {
   const functions: MathsFunction[] = []
   const settings: LineSetting[] = []
   const topics: PlacedTopic[] = []
+  const members: Member[] = []
+  const forms: LineForm[] = []
+  const otherSteps: LineStep[] = []
   for (const part of module.parts()) {
     if (part instanceof BlockKind) blocks.set(part.type, part)
     else if (part instanceof FigureKind) figures.set(part.type, part)
@@ -912,13 +913,16 @@ function partIndex(module: EngineModule): PartIndex {
     else if (part instanceof MathsFunction) functions.push(part)
     else if (part instanceof LineSetting) settings.push(part)
     else if (part instanceof Topic) topics.push(part.placed)
+    else if (part instanceof Member) members.push(part)
+    else if (part instanceof LineForm) forms.push(part)
+    else if (part instanceof LineStep) otherSteps.push(part)
     else {
       parts.push(part)
       if (part instanceof KindExtension) extensions.set(part.kind, [...(extensions.get(part.kind) ?? []), part])
       else own.set(part.kind, part)
     }
   }
-  const index = { parts, own, extensions, blocks, figures, units, functions, settings, topics }
+  const index = { parts, own, extensions, blocks, figures, units, functions, settings, topics, members, steps: [...forms, ...otherSteps] }
   partIndexes.set(module, index)
   return index
 }
@@ -973,6 +977,9 @@ export const typesetToken = (token: Token, modules: readonly EngineModule[] = sh
 
 /** What a LaTeX document's body needs in its preamble for the modules' notation. */
 export const modulePreamble = (tex: string) => shared().flatMap((m) => m.latexPreamble(tex))
+
+/** A module's steps of a line's pipeline, its forms then its other steps (its parts': a sheet's module's are its own). */
+export const moduleLineSteps = (module: EngineModule): readonly LineStep[] => partIndex(module).steps
 
 /** A module's own kind of block, by its type: its construct and view (undefined if no module installed has it). */
 export const moduleBlockKind = (type: string): BlockKind | undefined =>

@@ -28,7 +28,7 @@ import {
   SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, isCoreKind, inUnit, lexExpression, lineShape, magnitude, tokensIn, tokensOf, unitsIn,
   quantity, parseSliceName, regex, sliceBounds, SIGNED_NUMBER, src, seriesMemberName, whereOf, symbolTex, typedName, unitTex, withSubscriptTex,
   ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, JOIN, OPERATOR, describeName, closingIndex, heldName, soleCall, splitTopLevel, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, LEADING_MINUS, SETTING_SHAPE, WHOLE_ENDING_IN_ZERO,
-  KEYWORD, splitPm, textOf as textOfPart,
+  KEYWORD, splitPm, textOf as textOfPart, trimmed, isTokenOf,
 } from '../../lib/plugin.ts'
 import { rowErrors, seriesUsedIn, sharedRows, withRowValues } from './columns.ts'
 import { sharedUnitCells } from './table.ts'
@@ -205,6 +205,15 @@ function bracketed(value: string): string | undefined {
   return close === tokens.length - 1 && tokens[close].text === MEMBER_INDEX.close ? value.trim().slice(1, -1) : undefined
 }
 
+/** What's inside square brackets that are the whole of parts (spaces either side or not): `[4 * pi^2 * L / T^2]`; undefined otherwise. */
+function bracketedParts(parts: readonly Part[]): readonly Part[] | undefined {
+  const said = trimmed(parts)
+  const tokens = tokensIn(said)
+  const [first, last] = [said[0], said.at(-1)]
+  if (!isTokenOf(first, TOKEN_KIND.delimiter, MEMBER_INDEX.open) || !isTokenOf(last, TOKEN_KIND.delimiter, MEMBER_INDEX.close)) return undefined
+  return closingIndex(tokens, 0) === tokens.length - 1 ? said.slice(1, -1) : undefined
+}
+
 /** The kinds of token what a series' values share can start with: a word (its unit's, or a name, as read after a bracket), or a label. */
 const SHARED_STARTS: ReadonlySet<string> = new Set([TOKEN_KIND.word])
 
@@ -277,14 +286,15 @@ function withNamesAs(formula: string, names: readonly string[], texts: readonly 
  * that's a call to it given series (`g = G(L, T)`) makes a series, as the rule with
  * them in would (rowCall). Its definition shows the formula in a row: G_i = 4π² L_i / T_i².
  */
-export function rowFunctionBody(written: string, params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
-  const formula = bracketed(written)
-  if (formula === undefined) return undefined
+export function rowFunctionBody(body: readonly Part[], params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
+  const rule = bracketedParts(body)
+  if (rule === undefined) return undefined
+  const formula = rule.map(textOfPart).join('')
   if (piecesAt(formula, SEPARATOR).length > 1 || piecesAt(formula, SLICE_COLON).length > 1) {
     return { error: `A function's rule is one formula, worked out for each row: ${WRITTEN.ruleFunction}.` }
   }
   const inRow = withNamesAs(formula, params, params.map((p) => `${p}${SUBSCRIPT}${ROW_INDEX}`))
-  return { expression: formula, byRow: { body: host.expressionTex(host.expandConstants(inRow).text), row: ROW_INDEX } }
+  return { expression: rule, byRow: { body: host.expressionTex(host.expandConstants(inRow).text), row: ROW_INDEX } }
 }
 
 /**

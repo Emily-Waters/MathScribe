@@ -315,8 +315,8 @@ export abstract class TupleLooks {
 /** A variable made from the one a line assigns (F_x from F): its name, value, and which of the tuple's values it is, if one. */
 /** A one-line function's body in a module's notation, as the expression it comes to (EngineModule.functionBody). */
 export interface FunctionBodyRewrite {
-  /** The expression, as a function's body is typed: `F / m`. */
-  expression: string
+  /** The expression, as a function's body is typed (its parts, as the lexer reads them): `F / m`. */
+  expression: readonly Part[]
   /** What it follows from, as LaTeX, shown before the function's head with ⇒: `F = m a`. */
   given?: string
   /**
@@ -772,10 +772,10 @@ export abstract class EngineModule {
    * ordinary expression it comes to, which the function then is: `f(F, m) =
    * @solve(F = m a, a)` is F / m, its definition shown as F = m a ⇒ f(F, m) =
    * F/m (`given`: what it follows from, as LaTeX). What's wrong with it, if it's
-   * one that can't be; undefined if it isn't one. (Read from the body's text,
-   * as written: a text rewrite, it goes in TOKENS.md, step 7a.)
+   * one that can't be; undefined if it isn't one. `body`: its parts, as the
+   * lexer reads them.
    */
-  functionBody(_written: string, _params: readonly string[], _host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
+  functionBody(_body: readonly Part[], _params: readonly string[], _host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
     return undefined
   }
 }

@@ -19,9 +19,8 @@ import { unitTex, attachUnit, unitCallText } from './tex.ts'
 import { unwrap } from './nodes.ts'
 import { NODE_KIND, TOKEN_KIND, isToken, type Part, type SyntaxNode } from '../../tree/nodes.ts'
 import { readExpression } from '../../tree/expressions.ts'
-import { lexExpression, token } from '../../tree/lexer.ts'
+import { token } from '../../tree/lexer.ts'
 import { rewriteParts } from '../../tree/rewrite.ts'
-import { textOf } from '../../tree/codec.ts'
 import { magnitudeOf } from './normalise.ts'
 import { isNumberWithUnit, signBeforeTex } from './products.ts'
 import type { ValuesInWorking } from './workingTex.ts'
@@ -62,17 +61,17 @@ export interface ParameterDelta {
  * arguments' uncertainties. (A variable's, `delta k1`, is expandDeltaRefs's, as
  * the body is worked out.)
  */
-export function parameterDeltas(body: string, params: readonly string[]): { text: string; deltas: ParameterDelta[] } {
+export function parameterDeltas(body: readonly Part[], params: readonly string[]): { parts: readonly Part[]; deltas: ParameterDelta[] } {
   const deltas: ParameterDelta[] = []
-  // (Each `delta A` as the tree reads it, a delta node of one name.)
-  const written = deltaRefsWritten(readExpression(lexExpression(body)), (letter, name) => {
+  // (Each `delta A` as the tree reads it, a delta node of one name: `body`, as the lexer reads it, read.)
+  const written = deltaRefsWritten(readExpression(body), (letter, name) => {
     const param = params.indexOf(name)
     if (param < 0) return undefined
     const hidden = uncertaintyName(letter, name)
     if (!deltas.some((d) => d.hidden === hidden)) deltas.push({ hidden, param })
     return hidden
   })
-  return { text: written.map(textOf).join(''), deltas }
+  return { parts: written, deltas }
 }
 
 /** How far apart, relative to their size, two nudged results can be from rounding alone (a double carries about 16 digits). */

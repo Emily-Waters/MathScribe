@@ -29,7 +29,7 @@ import { LIST_STAT_FUNCTIONS, ListStatStep, listStatNamed, listStatTex } from '.
 import { tableMenu } from './tableMenu.ts'
 import { memberLabelsExtension } from './memberLabels.ts'
 import { SERIES_TOPICS } from './language.ts'
-import { CallTex, mathsFunctions, topicParts, type FunctionBodyRewrite, type ModuleHost } from '../../lib/plugin.ts'
+import { CallTex, mathsFunctions, topicParts, type FunctionBodyRewrite, type ModuleHost, type Part } from '../../lib/plugin.ts'
 
 /** A table, `@table(…)`, as a block of its own (tableBlock.ts). */
 const TABLE_BLOCK = new BlockKind({
@@ -65,8 +65,8 @@ export class SeriesModule extends EngineModule implements ReadsLines {
   }
 
   /** `G(L, T) = [4 * pi^2 * L / T^2]`: a function that works row by row, a line calling it with series making a series. */
-  override functionBody(written: string, params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
-    return rowFunctionBody(written, params, host)
+  override functionBody(body: readonly Part[], params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
+    return rowFunctionBody(body, params, host)
   }
 
   /** Its parts (above). */

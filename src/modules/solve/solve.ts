@@ -99,11 +99,11 @@ function readSolve(parts: readonly Part[]): SolveCall | { error: string } | unde
  * equation rearranged for the unknown once, as it's defined, so the function is
  * the formula that comes to (F / m), shown after the equation (F = m a ⇒ …).
  * Of more than one solution, the first (the principal one) is used: there are no
- * values yet to choose by. Undefined if the body isn't a `@solve`.
+ * values yet to choose by. Undefined if the body isn't a `@solve`. `body`: its
+ * parts, as the lexer reads them.
  */
-export function solvedBody(written: string, params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
-  if (!written.includes(`${SIGIL}${SOLVE_FUNCTION}`)) return undefined
-  const read = readSolve(lexExpression(written))
+export function solvedBody(body: readonly Part[], params: readonly string[], host: ModuleHost): FunctionBodyRewrite | { error: string } | undefined {
+  const read = readSolve(body)
   if (!read || 'error' in read) return read
   if (read.conversion) return { error: `A function's ${SIGIL}${SOLVE_FUNCTION} can't convert with to: give the function its unit, f(x):km = ….` }
   if (read.args.length !== 2) {
@@ -131,7 +131,7 @@ export function solvedBody(written: string, params: readonly string[], host: Mod
     return { error: `Can't rearrange this for ${x}, so it can't be a function (a guess solves it numerically only on a line of its own).` }
   }
   const typed = new Map<number, string>()
-  return { expression: exprText(candidates[0]), given: `${host.tex(lhs, typed)} = ${host.tex(rhs, typed)}` }
+  return { expression: lexExpression(exprText(candidates[0])), given: `${host.tex(lhs, typed)} = ${host.tex(rhs, typed)}` }
 }
 
 function solve(read: SolveCall, line: FormLine, prepared: PreparedLine, host: ModuleHost): LineResult {

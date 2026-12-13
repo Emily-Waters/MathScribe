@@ -22,6 +22,9 @@ import type { FunctionBody, UserFunction } from './functions.ts'
 import { toDisplayUnit, declarationOf, isDisplayNameSetting, type Declaration } from './declarations.ts'
 import { parseParam, isValidUnit, castArgument } from './numbers.ts'
 import type { TargetSetting } from '../../tree/shapes.ts'
+import type { Part } from '../../tree/nodes.ts'
+import { lexExpression } from '../../tree/lexer.ts'
+import { textOf } from '../../tree/codec.ts'
 
 /** What the sheet's functions need of the Calculator they're defined in. */
 export interface SheetFunctionsHost extends Pick<InScope, 'value' | 'store'> {
@@ -29,6 +32,8 @@ export interface SheetFunctionsHost extends Pick<InScope, 'value' | 'store'> {
   variables(): Variables
   /** An expression with its `@name`s written out, or what's wrong with one. */
   expandConstants(text: string): { text: string; error?: string }
+  /** An expression's parts with its `@name`s written out, or what's wrong with one. */
+  expandConstantParts(parts: readonly Part[]): { parts: readonly Part[]; error?: string }
   /** An expression as typed, read as mathjs reads it. */
   parse(text: string): Expr
   /** An expression as LaTeX, its numbers as typed in `source`. */
@@ -38,7 +43,7 @@ export interface SheetFunctionsHost extends Pick<InScope, 'value' | 'store'> {
   /** The look a module reads from how a function's body is written (a vector typed in it), if any. */
   lookOfWritten(expression: string): TupleLook | undefined
   /** A body in a module's notation as the expression it comes to (`@solve(F = m a, a)` is F / m), if it's one (EngineModule.functionBody). */
-  functionBody(written: string, params: readonly string[]): FunctionBodyRewrite | { error: string } | undefined
+  functionBody(body: readonly Part[], params: readonly string[]): FunctionBodyRewrite | { error: string } | undefined
   /** An expression's value, worked out in scope. */
   valueOf(node: Expr): unknown
   /** The uncertainty of an expression worked out as `value` (a zero like it if none). */
@@ -131,9 +136,11 @@ export class SheetFunctions {
     const { params, inUnit } = head
     // A body in a module's notation is the expression it comes to (`@solve(F = m a, a)`, F / m), shown after
     // what it follows from: F = m a ⇒ f(F, m) = F/m.
-    const rewritten = this.host.functionBody(typed, params)
+    const typedParts = lexExpression(typed)
+    const rewritten = this.host.functionBody(typedParts, params)
     if (rewritten && 'error' in rewritten) return { tex: head.signature, error: rewritten.error }
-    const expression = rewritten?.expression ?? typed
+    const expressionParts = rewritten?.expression ?? typedParts
+    const expression = expressionParts.map(textOf).join('')
     // (One that works row by row, G(L, T) = [4 * pi^2 * L / T^2], has its head in a row: G_i = 4π² L_i / T_i².)
     const byRow = rewritten?.byRow
     const shownHead = byRow && head.label !== undefined ? withSubscriptTex(head.signature, byRow.row) : head.signature
@@ -143,12 +150,12 @@ export class SheetFunctions {
     let code: CompiledExpr
     let tex: string
     // (`delta A` of a parameter: the uncertainty of the argument A is given, set on each call.)
-    const { text: body, deltas } = parameterDeltas(expression, params)
+    const { parts: body, deltas } = parameterDeltas(expressionParts, params)
     try {
       // Constants resolve where the function is defined, so calls can see them.
-      const expanded = this.host.expandConstants(body)
+      const expanded = this.host.expandConstantParts(body)
       if (expanded.error) throw new Error(expanded.error)
-      const node = this.host.parse(expanded.text)
+      const node = this.host.parse(expanded.parts.map(textOf).join(''))
       code = compile(node)
       tex = `${signature} = ${byRow?.body ?? this.host.tex(node, expression)}${inUnit}`
     } catch (e) {

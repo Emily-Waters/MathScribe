@@ -241,6 +241,26 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7a-vii. A function's body by its parts** (2026-12-12, from
+      `TOKENS.md`, step 7a): the engine's steps pass parts, not `line.text`;
+      a module's `functionBody` went with the text rewrites.
+
+  Resolved: a one-line function's body is lexed once as it's defined
+  (`SheetFunctions.define`) and passed on as parts: to a module's
+  `functionBody` (which takes the body's parts, and gives its expression as
+  parts: `FunctionBodyRewrite.expression`), then `parameterDeltas` (parts in,
+  parts out), then the constants (`expandConstantParts`, SheetConstants'
+  `expandParts`); it's text only where the maths library parses it, and as
+  the expression kept for the function. Solve's `solvedBody` reads its
+  `@solve(…)` from the parts given (its quick test of the text is gone), its
+  rearranged formula lexed from the library's text; the series'
+  `rowFunctionBody` takes the rule inside the brackets by its parts
+  (`bracketedParts`). Whole outputs compared before and after over the
+  corpus, the visual sheets and edge sheets of functions (`@solve` bodies
+  and their errors, rules by row and their errors, `delta A`, constants, a
+  unit on the result, `@show` in the body, uncertain values in it): the
+  same. Outputs unchanged.
+
 - [x] **7a-vi. A species' name as its formula by parts** (2026-12-12, from
       `TOKENS.md`, step 7a): the engine's steps pass parts, not `line.text`;
       a module's `rewriteLine` went with the text rewrites.

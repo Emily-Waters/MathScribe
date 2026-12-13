@@ -3,10 +3,11 @@
  * the inside names they stand for (a__x_1, t__3), read from the line's tokens (the lexer's, tree/lexer.ts), so what
  * a dot is (a member's, not a number's, not in a label) is the lexer's to say.
  */
-import { lexExpression, partText } from '../../tree/lexer.ts'
-import { TOKEN_KIND, builtinPath, builtinPrecision, isBuiltinPart, isCallKind, isToken, type Part, type SyntaxNode, type Token } from '../../tree/nodes.ts'
+import { lexExpression, node, token } from '../../tree/lexer.ts'
+import { textOf } from '../../tree/codec.ts'
+import { NODE_KIND, TOKEN_KIND, builtinPath, isBuiltinPart, isCallKind, isToken, type Part, type SyntaxNode, type Token } from '../../tree/nodes.ts'
 import { isNameAt, tokensOf } from '../../tree/tokens.ts'
-import { IS_DIGITS, MEMBER_DOT, MEMBER_INDEX, NAMESPACE, OPERATOR, ROUND_BRACKETS, SEPARATOR, SIGIL } from '../../syntax.ts'
+import { IS_DIGITS, MEMBER_DOT, MEMBER_INDEX, NAMESPACE, OPERATOR, ROUND_BRACKETS, SEPARATOR } from '../../syntax.ts'
 import { JOIN, RESERVED_NAMESPACES, SLICE_COLON, type SliceSpec, memberName, seriesMemberName, sliceName } from '../../sheet/names.ts'
 
 /** A token of a line, whether it's what a call calls (`f` in `f(x)`), whether it's a name (not a unit's word, `m` in `5 m`, or an `@` name's), and the node it's in. */
@@ -122,9 +123,17 @@ const insideName = (namespace: string, members: readonly string[]) =>
  */
 export function expandDots(text: string): string {
   if (!text.includes(MEMBER_DOT) && !text.includes(MEMBER_INDEX.open)) return text
-  const read = lineTokens(lexExpression(text))
+  return dotsInTokens(lineTokens(lexExpression(text))).map(textOf).join('')
+}
+
+/**
+ * A run of tokens, each node's in its place, with each name and what's picked
+ * from it after it (`a`, `.`, `x_1`, `[`, `3`, `]`) as its inside name, a word,
+ * and each `@` name with dots as its (see expandDots); the rest as they are.
+ */
+function dotsInTokens(read: readonly LineToken[]): Part[] {
   const tokens = read.map((l) => l.token)
-  let out = ''
+  const out: Part[] = []
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i]
     if (isName(read[i])) {
@@ -150,21 +159,80 @@ export function expandDots(text: string): string {
       }
       flush()
       if (end > i) {
-        out += name
+        out.push(token(TOKEN_KIND.word, name))
         i = end
         continue
       }
     }
     const builtin = read[i].parent
     if (t.t === TOKEN_KIND.sigil && builtin && isBuiltinPart(builtin)) {
-      // An `@` name, whole: its path's dots read as members (`@chem.mm.Na` → `@chem__mm__Na`), its precision kept.
-      const [namespace, ...members] = builtinPath(builtin)
-      // (A `@show` chain isn't a value: its words stay as written, for what reads it, `@show.only.name { x }`.)
-      out += !members.length || namespace === NAMESPACE.show ? partText(builtin) : `${SIGIL}${insideName(namespace, members)}${builtinPrecision(builtin)}`
+      out.push(...dotsExpanded(builtin)!)
       i += tokensOf(builtin.parts).length - 1
       continue
     }
-    out += t.text
+    out.push(t)
   }
   return out
+}
+
+/** A name and what's picked from it so far: its inside name, and the members after it not yet joined to it. */
+interface Chain {
+  readonly name: string
+  readonly members: readonly string[]
+}
+
+/** A chain's inside name, its members joined to it. */
+const chainName = (chain: Chain) => (chain.members.length ? insideName(chain.name, chain.members) : chain.name)
+
+/**
+ * A name and what's picked from it, as the tree reads it (a member node, an
+ * index node, in each other): `a.x_1[3]`; undefined if it isn't one all
+ * through (what it's picked from isn't a name, or an index isn't a member's
+ * number or a slice).
+ */
+function chainOf(part: Part): Chain | undefined {
+  if (isToken(part)) return part.t === TOKEN_KIND.word ? { name: part.text, members: [] } : undefined
+  if (part.kind === NODE_KIND.member) {
+    const [of, , member] = part.parts
+    const chain = chainOf(of)
+    return chain && member && isToken(member) && member.t === TOKEN_KIND.word ? { name: chain.name, members: [...chain.members, member.text] } : undefined
+  }
+  if (part.kind === NODE_KIND.index) {
+    const [of, ...bracketed] = part.parts
+    const chain = chainOf(of)
+    const tokens = tokensOf(bracketed).map((at) => at.token)
+    const index = chain && isIndex(tokens[0], MEMBER_INDEX.open) ? readIndex(tokens, 1) : undefined
+    if (!chain || !index || index.close !== tokens.length - 1) return undefined
+    const name = chainName(chain)
+    return { name: typeof index.at === 'number' ? seriesMemberName(name, index.at) : sliceName(name, index.at), members: [] }
+  }
+  return undefined
+}
+
+/**
+ * A line's parts with each `a.x_1` as its inside name, a__x_1, as expandDots
+ * writes its text (a series' member, `t[3]`, t__3; a slice, `t[2:4]`, the
+ * series it is; an `@` name's dots, `@chem.mm.Na` → `@chem__mm__Na`): each a
+ * word in place of its node (TOKENS.md, step 7a).
+ */
+export function dotsExpanded(part: Part): readonly Part[] | undefined {
+  if (isToken(part)) return undefined
+  if (part.kind === NODE_KIND.member || part.kind === NODE_KIND.index) {
+    const chain = chainOf(part)
+    return chain ? [token(TOKEN_KIND.word, chainName(chain))] : undefined
+  }
+  // (A value in a label's text, `{{t.avg}}`, is its tokens, its maths not read: as expandDots reads them.)
+  if (part.kind === NODE_KIND.value) {
+    const read = lineTokens(part.parts)
+    return read.some((l) => isDot(l.token) || isIndex(l.token, MEMBER_INDEX.open)) ? [node(part.kind, dotsInTokens(read))] : undefined
+  }
+  if (isBuiltinPart(part)) {
+    // (A `@show` chain isn't a value: its words stay as written, for what reads it, `@show.only.name { x }`.)
+    const [namespace, ...members] = builtinPath(part)
+    if (!members.length || namespace === NAMESPACE.show) return [part]
+    const sigil = part.parts.find((p) => isToken(p) && p.t === TOKEN_KIND.sigil)!
+    const precision = part.parts.filter((p) => !isToken(p))
+    return [node(part.kind, [sigil, token(TOKEN_KIND.word, insideName(namespace, members)), ...precision])]
+  }
+  return undefined
 }

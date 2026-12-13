@@ -241,6 +241,26 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **7a-i. A rewrite API, and a name's members by it** (2026-12-12,
+      from `TOKENS.md`, step 7a): A rewrite API (replace a node, with new
+      tokens); the engine's steps pass parts, not `line.text`.
+
+  Resolved, the first part: `rewriteParts(parts, change)` (tree/rewrite.ts,
+  through `plugin.ts` too) gives parts with each node or token `change`
+  replaces replaced, a node made anew only where a part inside it changed;
+  a step of a line's pipeline changes the line by it (`line.rewrite`,
+  LineInProgress), its text then its parts'. The pipeline's `names` step
+  rewrites a name and what's picked from it, `a.x_1[3]` (a member node, an
+  index node), as a word, its inside name, and an `@` name's dots as its
+  (`dotsExpanded`, memberAccess.ts); a value in a label's text, `{{t.avg}}`,
+  whose maths isn't read, by its tokens, as before. A line the tree reads
+  with an error in it (`a.f(2)`) keeps the text's rewrite, so its message is
+  the same. `expandDots` stays for the text it's given elsewhere (a
+  rewritten line, a value in text, a definition), its scan shared. Run side
+  by side with the text's rewrite over the whole suite, the visual sheets,
+  `behaviours.txt` and edge lines first: the same text for every line.
+  Outputs unchanged.
+
 - [x] **6d-iv. The rest of `EngineModule`'s hooks** (2026-12-12, from
       `TOKENS.md`, step 6d): `EngineModule`'s remaining hooks moved onto the
       part they're about; what stays says why.

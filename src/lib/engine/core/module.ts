@@ -20,6 +20,7 @@ import { CORE_OWNER } from '../../tree/registry.ts'
 import { declareTreeParts } from '../../tree/kinds.ts'
 import { KindExtension, type KindAnswers, type KindPart, type NodeKind, type TokenKind, type Typeset } from './kinds.ts'
 import type { Part, Token } from '../../tree/nodes.ts'
+import type { PartChange } from '../../tree/rewrite.ts'
 import type { TargetSetting } from '../../tree/shapes.ts'
 import { fillTokens } from '../../tree/text.ts'
 import type { Contributions } from '../../sheet/values.ts'
@@ -173,6 +174,11 @@ export interface LineInProgress {
   explicit: boolean
   /** By the `expression` stage: what the core has read of it. */
   prepared?: PreparedLine
+  /**
+   * Change what it says by its parts: each `change` replaces replaced
+   * (tree/rewrite.ts), its text then theirs.
+   */
+  rewrite(change: PartChange): void
 }
 
 /**

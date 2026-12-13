@@ -9,7 +9,9 @@ import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
 import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, UNCERTAINTY_SHOWN, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, CALL, OPERATOR, PLUS_MINUS_SIGN, type Precision } from '../../syntax.ts'
 import { TEX_LIST } from '../../latex/syntax.ts'
 import { INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, parseUncertaintyName, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
-import { expandDots } from './memberAccess.ts'
+import { dotsExpanded, expandDots } from './memberAccess.ts'
+import { rewriteParts, type PartChange } from '../../tree/rewrite.ts'
+import { hasErrorNode } from '../../tree/problems.ts'
 import { MadeMembers } from './madeMembers.ts'
 import { SheetConstants } from './sheetConstants.ts'
 import { DisplayNames } from './displayNames.ts'
@@ -1154,9 +1156,11 @@ export class Calculator {
     return [
       // A member read off a call that makes something with members, `@chem.substance({H2O}).M`: of what it made.
       step(LINE_STAGE.raw, (line) => made.run(line, this.host)),
-      // `a.x_1`, a namespace's member, is the variable a__x_1 inside.
+      // `a.x_1`, a namespace's member, is the variable a__x_1 inside: a word in place of its node.
+      // (A line the tree reads with an error in it, `a.f(2)`, keeps its text's rewrite, and so the library's message for it.)
       step(LINE_STAGE.names, (line) => {
-        line.text = expandDots(line.text)
+        if (hasErrorNode(line.parts)) line.text = expandDots(line.text)
+        else line.rewrite(dotsExpanded)
         return undefined
       }),
       step(LINE_STAGE.shape, (line) => this.byShape(line)),
@@ -1879,6 +1883,12 @@ function lineInProgress(input: string, shown: ShownSteps, explicit: boolean): Co
         read = readStatement(lexLine(this.text))
       }
       return read
+    },
+    rewrite(change: PartChange) {
+      const parts = rewriteParts(this.parts, change)
+      if (parts === read) return
+      read = parts
+      this.text = readFrom = parts.map(textOf).join('')
     },
   }
 }

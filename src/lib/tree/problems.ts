@@ -76,3 +76,7 @@ function unclosed(node: SyntaxNode): string | undefined {
   const last = node.parts.findLast((p) => !isLayout(p))
   return isTokenOf(last, TOKEN_KIND.delimiter, brackets.close) ? undefined : brackets.open
 }
+
+/** Whether some parts have a part the tree couldn't read in them, at any depth (an error node). */
+export const hasErrorNode = (parts: readonly Part[]): boolean =>
+  parts.some((p) => !isToken(p) && (p.kind === NODE_KIND.error || hasErrorNode(p.parts)))

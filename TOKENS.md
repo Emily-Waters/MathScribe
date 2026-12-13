@@ -553,7 +553,10 @@ each as it says.
       "The syntax tree and semantic layer" and "The text-splitting helpers on
       nodes", from `TODO.md`), in parts:
       - 7a. A rewrite API (replace a node, with new tokens); the engine's steps
-        pass parts, not `line.text`. The text rewrites still done on a line go:
+        pass parts, not `line.text`. (7a-i, the API, `line.rewrite`, and a
+        name's members, `a.x_1`, as a word in the line's pipeline, is done:
+        see `CHANGELOG.md`; `expandDots` stays for the text it's still given
+        elsewhere, and for a line the tree reads with an error.) The text rewrites still done on a line go:
         `expandDots`, constants' expansion, built-in calls written out, a
         module's `rewriteLine` and `functionBody`, `withRowValues`, `returnLine`, a solve system's
         arguments.

@@ -652,6 +652,16 @@ each as it says.
         (core/normalise.ts). These are the 39 cases left in
         `src/lib/literals.test.ts`'s `KNOWN`; each file comes off it as it's
         done, the golden tests and the visual check proving it.
+      In steps:
+      - 8a. Done (see `CHANGELOG.md`): units typeset from their parts. The
+        adapter reads a unit's text into parts (`unitPartsOf`, leaving the
+        library's remembered units as they were); `unitTex`, `splitUnit`
+        (`unitSides`, `unitPartsTex`), the plot's plain-text unit, species'
+        `withoutSpeciesUnits` and normalise's count of a unit's names work on
+        them, so `KNOWN` is empty. Left: `readUnit` (core/literals.ts) still
+        joins a unit's pieces as text; a plot's axis shows a species' unit by
+        its inside name (`mol amountofa`), as before; and the readers of names,
+        numbers and formulas, and the hooks asked with text, above.
 - [ ] `[low]` **Later: the exports' LaTeX as a tree.** The exports build LaTeX
       as strings and inspect it by regex (`products.ts`'s edges, `brackets.ts`);
       the same principles, applied to output.

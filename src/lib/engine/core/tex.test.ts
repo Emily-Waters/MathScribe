@@ -9,6 +9,11 @@ describe('a unit, typeset', () => {
     expect(unitTex('J/mol/K')).toBe('\\mathrm{J}/(\\mathrm{mol}\\cdot \\mathrm{K})')
   })
 
+  it('puts a unit typed with a negative power below the line', () => {
+    expect(unitTex('J*g^-1*celsius^-1')).toBe(unitTex('J/(g*celsius)'))
+    expect(unitTex('s^-1')).toBe('\\mathrm{s}^{-1}')
+  })
+
   it('keeps one written plainly, or with brackets (as the library writes one), as it is', () => {
     expect(unitTex('kg*m/s^2')).toBe('\\mathrm{kg}\\cdot \\mathrm{m}/\\mathrm{s}^{2}')
     expect(unitTex('km/h')).toBe('\\mathrm{km}/\\mathrm{h}')

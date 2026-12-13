@@ -499,6 +499,25 @@ describe('display settings on the name', () => {
     expect(value('d:km = 1500. m * 2')).toBe('3.000 km')
   })
 
+  it('show a typed value in the unit its name declares, rather than the unit it was typed in', () => {
+    expect(shown('d:km = 2500. m')).toBe('d = 2.500 km')
+    expect(shown('c:J/(g*celsius) = 4.18 J*g^-1*celsius^-1')).toBe('c = 4.18 J/(g· °C)')
+    expect(shown('d:m = 2.50 m')).toBe('d = 2.50 m')
+  })
+
+  it('show the line in the unit of a `to` on it, the name keeping the unit it declares everywhere else', () => {
+    const src = 'd:km = 2500. m to mm\nd\ny = d * 2'
+    expect(lineAt(src, 1).tex).toContain('2.500 \\times 10^{6}\\,\\mathrm{mm}')
+    expect(shown(src.split('\n').slice(0, 2).join('\n'))).toBe('d = 2.500 km')
+    expect(shown(src)).toBe('y = d\\times 2 = 2.500 km\\times 2 = 5.000 km')
+  })
+
+  it('convert a value where it\'s used with `to`, for that use alone', () => {
+    const src = 'T = 25.0 celsius\nE = 2.00 J/K * (T to K)\nT'
+    expect(value(src.split('\n').slice(0, 2).join('\n'))).toBe('596 J')
+    expect(shown(src)).toBe('T = 25.0 °C')
+  })
+
   it('treat a unitless angle as radians, and keep the unit afterwards', () => {
     const src = 'phi:deg = atan(1.00/2.00)\ns = sin(phi)\nphi'
     expect(resultOfLine(src, 2)).toBe('0.447')

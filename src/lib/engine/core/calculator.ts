@@ -1630,11 +1630,15 @@ export class Calculator {
       }
       value = magnitude(u, '')
     }
-    // `phi:deg = …`: the result in that unit (a unitless angle counts as radians).
+    // `phi:deg = …`: the result in that unit (a unitless angle counts as radians). A `to` on the line,
+    // `x:km = 2000. m to mm`, shows this line in its own unit (mm); the name keeps the one it declares (km).
+    /** The value the name keeps: the line's own, unless its unit is declared. */
+    let keptValue = value
     if (ctx.displayUnit && value !== undefined) {
       try {
         const angle = !isQuantity(value) && !isValueMatrix(value) && isAngleUnit(ctx.displayUnit)
-        value = toDisplayUnit(value, ctx.displayUnit)
+        keptValue = toDisplayUnit(value, ctx.displayUnit)
+        if (!isConversion(expr)) value = keptValue
         if (angle) {
           contributions = new Map([...contributions].map(([k, c]) => [k, quantity(c as number, UNIT.radian)]))
         }
@@ -1702,15 +1706,21 @@ export class Calculator {
         ? this.display.valueTex(value, declaredSf, undefined, undefined, true)
         : this.display.valueTex(value, shownSf, unc, declaredUncSf)))
     }
+    // A typed value is shown in the unit its name declares, which takes precedence over the unit it's typed in:
+    // x:km = 2000 m → x = 2 km. (With declared sig figs or a notation, it already is.)
+    else if (ctx.displayUnit && isLiteral(expr) && value !== undefined && declaredSf === undefined) {
+      exprTex = this.display.valueTex(value, shownSf, unc, declaredUncSf)
+    }
 
     if (assigned) {
       // Defined in a block that shows no values (`@show.only.name.sym`): later substitutions keep the
       // symbol instead of the value. Otherwise, constant-only values stay symbolic.
       const keepSymbol = !ctx.shown.has(STEP_KIND.val) && explicit
       this.store(assigned, {
-        value, sf: shownSf, contributions, uncSf: declaredUncSf, declared: declaredSf !== undefined, notation: kept, look, label: ctx.label, percent: ctx.asPercent || undefined,
+        value: keptValue, sf: shownSf, contributions, uncSf: declaredUncSf, declared: declaredSf !== undefined, notation: kept, look, label: ctx.label, percent: ctx.asPercent || undefined,
         shown: keepSymbol ? assignedTex : this.working.constantForm(expr),
-        def: isLiteral(expr) ? undefined : expr,
+        // (A typed value, converted or not, is kept as its value: `x` alone shows x = 2.000 km, not how it was typed.)
+        def: isLiteral(expr) || (isConversion(expr) && isLiteral(expr.args[0])) ? undefined : expr,
       })
     }
 

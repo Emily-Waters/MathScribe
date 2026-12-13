@@ -241,6 +241,22 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **8a. Units typeset from their parts** (2026-12-13, from `TOKENS.md`,
+      step 8): "Units are read from parts, never from the maths library's
+      text … These are the 39 cases left in `src/lib/literals.test.ts`'s
+      `KNOWN`". Resolved: the adapter reads a unit written as text, as typed
+      or as it writes one, into its parts (`unitPartsOf`, with `UNIT_PREFIX`);
+      `unitTex` typesets from them (`unitPartsTex`, each side by `unitSides`),
+      `splitUnit` gives the sides, the plot's plain-text unit, chemistry's
+      `withoutSpeciesUnits` and normalise's count of a unit's names ask the
+      parts; the unit regexes and `asRead` are gone and `KNOWN` is empty.
+      Reading a unit this way first changed how later values were shown (the
+      library remembers the last unit of each kind it reads, a length in Å,
+      and shows by it), so the adapter puts that back after it reads. Run
+      side by side over the whole suite first: no mismatches. Whole outputs
+      compared before and after: unchanged. A unit typed with negative powers,
+      `J*g^-1*celsius^-1`, is now typeset as J/(g·°C).
+
 - [x] **7c-v. A species' exact count by its part's kind** (2026-12-13, from
       `TOKENS.md`, step 7c): "a quantity of a species, `2 mol {H2O}`, says
       it's an exact count (… where `EngineModule.isExactCount` is asked of

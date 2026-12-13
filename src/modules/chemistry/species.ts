@@ -2,7 +2,7 @@
 import {
   BASE_DIMENSION, declareUnit, type Expr, isConstant, isQuantity,
   isUnitCall, magnitude, mapValues, multiply, parse, quantity, type Quantity, sameDimension, source, transform,
-  UNIT, type UnitPart, unitCallText, unitParts, unitText, type Value, valuesOf, dimensionPower, isValueMatrix, NOT_JUST_DIGITS, typedNumber, exprMark,
+  UNIT, type UnitPart, unitCallText, unitParts, unitPartsOf, unitText, type Value, valuesOf, dimensionPower, isValueMatrix, NOT_JUST_DIGITS, typedNumber, exprMark,
 } from '../../lib/plugin.ts'
 import { SPECIES_KINDS, SpeciesError, isSpeciesUnit, speciesOf, speciesPowers, speciesUnit, type SpeciesKind } from './chemistry.ts'
 
@@ -60,7 +60,7 @@ export function withoutSpeciesUnits(node: Expr): Expr {
   return transform(node, (n) => {
     if (!isUnitCall(n)) return n
     const text = unitCallText(n)
-    if (!text.split(/[\s*/^()]+/).some(isSpeciesUnit)) return n
+    if (!unitPartsOf(text)?.some((p) => isSpeciesUnit(p.name))) return n
     const plain = withoutSpecies(quantity(1, text))
     return parse(isQuantity(plain) ? source.unit(unitText(plain)) : '1')
   })

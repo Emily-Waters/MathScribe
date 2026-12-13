@@ -6,12 +6,13 @@
  * (plotFigure.ts).
  */
 import {
-  type DisplayName, GREEK_BY_NAME, GREEK_CHARS, SUBSCRIPT, UNIT_LOOKS, memberOf, regex, src, typedName,
-  texSvg, unescapeMathsMarks, unescapeUnderscores, wordPieces,
+  type DisplayName, GREEK_BY_NAME, GREEK_CHARS, SUBSCRIPT, UNIT_LOOKS, UNIT_PREFIX, type UnitPart, inClass, memberOf, regex, src, typedName,
+  texSvg, unitPartsOf, unitSides, unescapeMathsMarks, unescapeUnderscores, wordPieces,
 } from '../../lib/plugin.ts'
 import {
   LEGEND_POSITION, PLOT_PART, PLOT_STYLE, partColour, seriesStyle, showsLegend, type PlotColour, type PlotPart, type PlotSettings,
 } from './plotSettings.ts'
+import { SUBSCRIPT_LIST, SUPERSCRIPTS, SVG_ESCAPES, UNIT_TEXT } from './syntax.ts'
 
 /** One point: its row number, and its x and y (in the axes' units), with any uncertainties. */
 export interface PlotPoint {
@@ -303,12 +304,11 @@ export function tickLabelTex(t: TickLabel): string {
 // Names and units as text
 // ---------------------------------------------------------------------------
 
-const SUPERSCRIPTS: Record<string, string> = {
-  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '.': '·',
-}
 const superscript = (n: number | string) => [...String(n)].map((c) => SUPERSCRIPTS[c] ?? c).join('')
 
-const escapeXml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+/** A character SVG text writes another way (SVG_ESCAPES). */
+const SVG_ESCAPED = regex(src`[${inClass(...Object.keys(SVG_ESCAPES))}]`, 'g')
+const escapeXml = (s: string) => s.replace(SVG_ESCAPED, (c) => SVG_ESCAPES[c])
 
 /** A name's base and subscript as SVG text: `v_f` → v with f lowered, `theta` → θ; one letter in italics. */
 /** A letter, then a number (and maybe letters), with no underscore: `m1`, `v1x` (1: the letter, 2: the rest). */
@@ -344,18 +344,28 @@ export function nameSvg(p: PlotName): string {
   const shownBase = part(base)
   const italic = [...shownBase].length === 1
   const baseSvg = italic ? `<tspan font-style="italic">${escapeXml(shownBase)}</tspan>` : escapeXml(shownBase)
-  const sub = subs.filter(Boolean).map(part).join(',')
+  const sub = subs.filter(Boolean).map(part).join(SUBSCRIPT_LIST)
   return sub ? `${baseSvg}<tspan baseline-shift="sub" font-size="75%">${escapeXml(sub)}</tspan>` : baseSvg
 }
 
 
-/** A unit as plain text: `m/s^2` → m/s², `kg m^2` → kg·m², `um` → µm. */
+/** One unit as plain text, with its power: `um` → µm, `s`, -1 → s⁻¹. */
+function unitPartText(p: UnitPart): string {
+  const name = p.prefix + p.name
+  const look = UNIT_LOOKS[name]?.text ?? (p.prefix === UNIT_PREFIX.micro ? `${UNIT_TEXT.micro}${p.name}` : name)
+  return p.power === 1 ? look : `${look}${superscript(p.power)}`
+}
+
+/** A unit as plain text, as the maths library writes it (`(kg m) / s^2`): (kg·m)/s², `kg m^2` → kg·m², `um` → µm. */
 export function unitText(unit: string): string {
-  return unit.trim()
-    .replace(/\s*\/\s*/g, '/')
-    .replace(/\s*[*·]\s*|\s+/g, '·')
-    .replace(/\^\(?(-?[\d.]+)\)?/g, (_m, p: string) => superscript(p))
-    .replace(/[A-Za-z]+/g, (w) => UNIT_LOOKS[w]?.text ?? (w.length > 1 && w.startsWith('u') && w !== 'u' ? `µ${w.slice(1)}` : w))
+  const parts = unitPartsOf(unit.trim())
+  if (!parts) return unit
+  const { above, below } = unitSides(parts)
+  const side = (ps: readonly UnitPart[]) => {
+    const text = ps.map(unitPartText).join(UNIT_TEXT.dot)
+    return below.length && ps.length > 1 ? `${UNIT_TEXT.open}${text}${UNIT_TEXT.close}` : text
+  }
+  return below.length ? `${side(above)}${UNIT_TEXT.divide}${side(below)}` : side(above)
 }
 
 /**

@@ -30,11 +30,11 @@ export const TEX_SUPERSCRIPT = '^'
 /** Between a subscript's parts, `F_{\mathrm{net},x}`, and a list's items (pgfplots' `xtick={1,2}`). */
 export const TEX_LIST = ','
 
-/** A space that doesn't break (between a unit and its label, `mol~EDTA`). */
-export const TEX_TIE = '~'
-
 /** A thin space, between a number and its unit. */
 export const TEX_THIN_SPACE = '\\,'
+
+/** Between a unit's units, kg·m. */
+export const TEX_UNIT_DOT = '\\cdot '
 
 /** Between an aligned row's columns, `&= b`. */
 export const TEX_ALIGN = '&'

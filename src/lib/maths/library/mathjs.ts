@@ -140,6 +140,9 @@ export const UNIT = {
   molar: 'M',
 } as const
 
+/** The library's names for the unit prefixes the engine shows its own way: micro, `u` (um), shown µ. */
+export const UNIT_PREFIX = { micro: 'u' } as const
+
 /** The library's names for the base dimensions the engine reads. */
 export const BASE_DIMENSION = { mass: 'MASS', amount: 'AMOUNT_OF_SUBSTANCE' } as const
 
@@ -617,7 +620,40 @@ export interface UnitPart {
 }
 
 /** A quantity's units, each with its power. */
-export const unitParts = (q: Quantity): UnitPart[] => q.units.map((p) => ({
+export const unitParts = (q: Quantity): UnitPart[] => partsOf(q)
+
+/**
+ * A unit written as text, as typed (`km/h`, `J/g*celsius`: read left to right,
+ * each `/` dividing by the one unit after it) or as the library writes one
+ * (`(J celsius) / g`), read into its units in the order it writes them;
+ * undefined if it isn't a unit.
+ */
+export function unitPartsOf(text: string): UnitPart[] | undefined {
+  try {
+    return unremembered(() => partsOf(math.Unit.parse(text)))
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * What `read` gives, the library's "auto" unit system left as it was. The
+ * library remembers the last unit of each kind it reads (a length in Å) and
+ * shows later values by it, so a unit read only to look at it (to typeset it)
+ * mustn't change how the values after it are shown.
+ */
+function unremembered<T>(read: () => T): T {
+  const auto = (math.Unit as unknown as { UNIT_SYSTEMS: Record<string, Record<string, unknown>> }).UNIT_SYSTEMS.auto
+  const saved = { ...auto }
+  try {
+    return read()
+  } finally {
+    for (const key of Object.keys(auto)) if (!(key in saved)) delete auto[key]
+    Object.assign(auto, saved)
+  }
+}
+
+const partsOf = (q: Quantity): UnitPart[] => q.units.map((p) => ({
   name: p.unit.name,
   // (mathjs's types call `prefix` a string; at runtime it's a { name } object.)
   prefix: (p.prefix as unknown as { name?: string } | undefined)?.name ?? '',

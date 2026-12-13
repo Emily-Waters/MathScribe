@@ -414,7 +414,9 @@ export const CORE_TOPICS: readonly LanguageTopic[] = [
         examples: [{ source: 'r = 0.400 angstrom' }],
       },
       {
-        explain: 'name:unit shows (and keeps) the result in that unit; a plain angle from atan or asin counts as '
+        explain: 'name:unit shows (and keeps) the result in that unit, a value typed in another unit too '
+          + '(d:km = 2500. m shows d = 2.500 km); a to on the line shows that line in its own unit, and the name '
+          + 'keeps the one it declares (d:km = 2500. m to mm). A plain angle from atan or asin counts as '
           + 'radians. Combine it with sig figs in either order: phi:3:deg.',
         rules: [
           'A unit that doesn\'t fit is an error (3.0 m can\'t be shown in deg); a plain number takes only an '

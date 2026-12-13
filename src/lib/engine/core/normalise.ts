@@ -22,8 +22,8 @@ export const DERIVED_UNITS = ['N', 'J', 'W', 'Pa', 'C', 'V', 'ohm', 'F', 'T', 'W
  */
 export const CONVENTIONAL_UNITS: ReadonlySet<string> = new Set([`${UNIT.gram}/${UNIT.mole}`].map((u) => unitText(quantity(u))))
 
-/** How many unit names a unit is written with (`kg m/s^2` → 3). */
-export const unitTokens = (s: string) => (s.match(/[A-Za-z]+/g) ?? []).length
+/** How many units a quantity's unit is written with (`kg m/s^2` → 3; one to the power 0 isn't written). */
+const unitCount = (parts: readonly UnitPart[]) => parts.filter((p) => p.power !== 0).length
 
 /**
  * Computed quantities can carry awkward units (N/kg, or kg^0.5 N^0.5 after a
@@ -77,7 +77,7 @@ export function normalise(value: unknown, keepUnits: boolean): unknown {
     return keepUnitsAsGiven(multiply(tidy as number | Quantity, quantity(1, labels)) as Quantity)
   }
   const units = unitText(u)
-  if (keepUnits || unitTokens(units) <= 1 || CONVENTIONAL_UNITS.has(units)) return copyQuantity(u)
+  if (keepUnits || unitCount(parts) <= 1 || CONVENTIONAL_UNITS.has(units)) return copyQuantity(u)
   const merged = mergeLikeUnits(u)
   if (merged) return merged
   const si = inSI(u)

@@ -5,16 +5,13 @@ import {
   GREEK_BY_CHAR, GREEK_BY_NAME, GREEK_CHARS, IS_DIGITS, OPERATOR, ROUND_BRACKETS, SCIENTIFIC, SERIES_SUFFIXES, inClass, lit, regex, src, type SeriesSuffix,
 } from '../../syntax.ts'
 import {
-  ENDS_IN_BARE_SUBSCRIPT, SUBSCRIPT_TAIL, endingSubscript, TEX_GROUP, TEX_LIST, TEX_SUPERSCRIPT, TEX_THIN_SPACE, TEX_TIE,
+  ENDS_IN_BARE_SUBSCRIPT, SUBSCRIPT_TAIL, endingSubscript, TEX_GROUP, TEX_LIST, TEX_SUPERSCRIPT, TEX_THIN_SPACE, TEX_UNIT_DOT,
 } from '../../latex/syntax.ts'
 import { NAME_KIND, nameMade, statisticOf, typedSlice, describedName } from '../../sheet/names.ts'
 import {
-  FN, UNIT_LOOKS, isCall, isConstant, quantity, unitParts, type CallExpr, type ConstantExpr, type Expr,
+  FN, UNIT_LOOKS, UNIT_PREFIX, isCall, isConstant, unitPartsOf, type CallExpr, type ConstantExpr, type Expr, type UnitPart,
 } from '../../maths/library/index.ts'
 import { isLabelUnit, labelUnitTex, moduleMemberTex, moduleNameSubscriptTex } from './module.ts'
-
-/** In unitTex: between a unit and the label unit after it (mol EDTA), a space rather than a dot. */
-export const LABEL_GAP = TEX_TIE
 
 // ---------------------------------------------------------------------------
 // LaTeX helpers
@@ -176,112 +173,92 @@ export function numberTex(s: string): string {
   return m ? `${m[1]} \\times 10^{${Number(m[2])}}` : s
 }
 
-/** `(kg m) / s^2` or `m/s^2` → \mathrm{kg}\cdot\mathrm{m}/\mathrm{s}^{2} */
-/** Whether a unit's name is a unit with the micro prefix (um, us, uF), worked out once per name. */
-export const microUnits = new Map<string, boolean>()
-export function hasMicroPrefix(name: string): boolean {
-  if (name.length < 2 || !name.startsWith('u')) return false
-  let micro = microUnits.get(name)
-  if (micro === undefined) {
-    try {
-      const parts = unitParts(quantity(1, name))
-      micro = parts.length === 1 && parts[0].prefix === 'u'
-    } catch {
-      micro = false
-    }
-    microUnits.set(name, micro)
+/** A unit's parts, as text read into them (unitPartsOf), each text read once; undefined if it isn't a unit. */
+const PARTS_OF_TEXT = new Map<string, readonly UnitPart[]>()
+function partsOfText(text: string): readonly UnitPart[] | undefined {
+  let parts = PARTS_OF_TEXT.get(text)
+  if (parts === undefined) {
+    // (Not kept when it isn't a unit yet: a species' unit is made as the sheet names it.)
+    parts = unitPartsOf(text)
+    if (parts) PARTS_OF_TEXT.set(text, parts)
   }
-  return micro
+  return parts
 }
 
-/** A denominator of one unit and its label, in brackets at the end: `/(mol~H2O)` (1: what's in them). */
-const LABELLED_DENOMINATOR = regex(src`\/\(([A-Za-z]+${lit(LABEL_GAP)}[a-z]+)\)$`)
-
-/** One piece of a unit, as unitTex draws it: a unit's name, a power (1: its number), a `*`, or a label's gap. */
-const UNIT_PIECE = regex(src`[A-Za-z]+|\^(-?[\d.]+)|\*|${lit(LABEL_GAP)}`, 'g')
-
-export function unitTex(s: string): string {
-  // Brackets matter in a denominator (J/(mol·K)), but not around a numerator.
-  let norm = s.trim()
-    .replace(/\s*\/\s*/g, '/')
-    .replace(/^\(([^()]*)\)\//, '$1/')
-    .replace(/\(\s*/g, '(').replace(/\s*\)/g, ')')
-    .replace(/\s*[*·]\s*|\s+/g, '*')
-  norm = asRead(norm)
-  // A label unit (a species, whose names are small letters) goes after its unit with a space, not a dot: mol EDTA, M NaOH.
-  // A unit of labels alone is a ratio of them (mol X / mol EDTA): its module shows it as one.
-  const words = norm.match(/[A-Za-z]+/g) ?? []
-  const onlyLabels = words.length > 0 && words.every(isLabelUnit)
-  norm = norm.replace(/\*(?=[a-z]+)/g, (star, at: number) => (isLabelUnit(/^[a-z]+/.exec(norm.slice(at + 1))![0]) ? LABEL_GAP : star))
-    // A denominator that's one unit and its label needs no brackets: g H2O/mol H2O.
-    .replace(LABELLED_DENOMINATOR, '/$1')
-  const tex = (part: string) => part.replace(UNIT_PIECE, (tok, pow) => {
-    if (tok === '*') return '\\cdot '
-    if (tok === LABEL_GAP) return '\\,'
-    if (pow !== undefined) return `^{${pow}}`
-    const label = labelUnitTex(tok, onlyLabels)
-    if (label !== undefined) return label
-    const look = UNIT_LOOKS[tok]
-    if (look) return look.tex
-    // The micro prefix, u in the library, as µ: um → µm.
-    if (hasMicroPrefix(tok)) return `\\mu\\mathrm{${tok.slice(1)}}`
-    return `\\mathrm{${tok}}`
-  })
-  // With a label above the line and below it (g H2O/mol H2O, grams of water per mole of it), it's stacked,
-  // so it reads as said; any other unit keeps its slash.
-  const stacked = STACKED_UNIT.exec(norm)
-  if (stacked && stacked[1].includes(LABEL_GAP) && stacked[2].includes(LABEL_GAP)) {
-    return `\\frac{${tex(stacked[1])}}{${tex(stacked[2].replace(/^\((.*)\)$/, '$1'))}}`
-  }
-  return tex(norm)
+/** A unit's parts above its line and below it, each with its power as it's shown there (s^-2 below as s^2). */
+export interface UnitSides {
+  readonly above: readonly UnitPart[]
+  readonly below: readonly UnitPart[]
 }
 
 /**
- * A unit without brackets, its units joined by `*` and `/`, put as it's read:
- * left to right, each `/` dividing by the one unit after it, so a unit after a
- * `*` is above the line wherever it's written. `J/g*celsius` is J·°C/g (not
- * J/(g·°C), as it can look), and `J/g/celsius` is J/(g·°C). A label unit (a
- * species) stays with the unit before it: `g*H2O/mol*H2O`. A unit with brackets,
- * as the library writes one, is as it is.
+ * A unit's parts above and below its line, as it's written: those with a
+ * power above 0 above, the others below with their power turned over (m/s^2);
+ * with none above, all stay above, each with its own power (s^-1).
  */
-function asRead(unit: string): string {
-  if (!unit.includes(OPERATOR.divide) || [...unit].some((c) => c === ROUND_BRACKETS.open || c === ROUND_BRACKETS.close)) return unit
-  const above: string[] = []
-  const below: string[] = []
-  let last: string[] = above
-  let joiner = OPERATOR.multiply as string
-  let piece = ''
-  const place = () => {
-    // (A label's word, before any power: mol*edta's edta.)
-    const word = piece.split(OPERATOR.pow)[0]
-    if (joiner === OPERATOR.multiply && last.length && isLabelUnit(word)) last[last.length - 1] += OPERATOR.multiply + piece
-    else {
-      last = joiner === OPERATOR.divide ? below : above
-      last.push(piece)
-    }
-    piece = ''
-  }
-  for (const c of unit) {
-    if (c === OPERATOR.multiply || c === OPERATOR.divide) {
-      place()
-      joiner = c
-    } else piece += c
-  }
-  place()
-  const over = below.length > 1 ? `${ROUND_BRACKETS.open}${below.join(OPERATOR.multiply)}${ROUND_BRACKETS.close}` : below[0]
-  return below.length ? `${above.join(OPERATOR.multiply)}${OPERATOR.divide}${over}` : above.join(OPERATOR.multiply)
+export function unitSides(parts: readonly UnitPart[]): UnitSides {
+  const above = parts.filter((p) => p.power > 0)
+  const below = parts.filter((p) => p.power < 0)
+  return above.length ? { above, below: below.map((p) => ({ ...p, power: -p.power })) } : { above: below, below: [] }
 }
 
-/** A unit with one division in it, at the top (1: above the line, 2: below it). */
-const STACKED_UNIT = /^([^/()]+)\/([^/]+)$/
+/** Whether a unit's part is a label unit (a species: mol EDTA's EDTA). */
+const isLabel = (p: UnitPart) => isLabelUnit(p.prefix + p.name)
 
-/** A unit as the library writes one with one division, either side bracketed or not: `kg / m^3`, `(g H2O) / (mol H2O)` (1: above, 2: below). */
-const DIVIDED_UNIT = /^\(?([^/()]+)\)?\/\(?([^/()]+)\)?$/
+/**
+ * One part of a unit as LaTeX: a label unit as its module draws it (`alone`:
+ * in a unit of labels alone), a unit with a look of its own as it (°C), the
+ * micro prefix as µ (um → µm), any other upright; with its power, if not 1.
+ */
+function unitPartTex(p: UnitPart, alone: boolean): string {
+  const name = p.prefix + p.name
+  const tex = labelUnitTex(name, alone) ?? UNIT_LOOKS[name]?.tex
+    ?? (p.prefix === UNIT_PREFIX.micro ? `\\mu\\mathrm{${p.name}}` : `\\mathrm{${name}}`)
+  return p.power === 1 ? tex : `${tex}^{${p.power}}`
+}
 
-/** A unit's parts above and below its line, if it has one (`kg / m^3`, `(g H2O) / (mol H2O)`); undefined if not. */
-export function splitUnit(s: string): { above: string; below: string } | undefined {
-  const m = DIVIDED_UNIT.exec(s.trim().replace(/\s*\/\s*/g, '/'))
-  return m ? { above: m[1].trim(), below: m[2].trim() } : undefined
+/**
+ * A unit's parts on one side of its line, as LaTeX: joined by a dot, but a label
+ * unit (a species) goes after its unit with a space: mol EDTA, M NaOH.
+ */
+function unitSideTex(parts: readonly UnitPart[], alone: boolean): string {
+  return parts.map((p, i) => `${i === 0 ? '' : isLabel(p) ? TEX_THIN_SPACE : TEX_UNIT_DOT}${unitPartTex(p, alone)}`).join('')
+}
+
+/** Whether a side of a unit has a label after a unit: g H2O, mol H2O. */
+const hasLabelled = (parts: readonly UnitPart[]) => parts.slice(1).some(isLabel)
+
+/** A unit, from its parts (unitParts, unitPartsOf): `kg m/s^2` → \mathrm{kg}\cdot\mathrm{m}/\mathrm{s}^{2}. */
+export function unitPartsTex(parts: readonly UnitPart[]): string {
+  // A unit of labels alone is a ratio of them (mol X / mol EDTA): its module shows it as one.
+  const alone = parts.length > 0 && parts.every(isLabel)
+  const { above, below } = unitSides(parts)
+  if (!below.length) return unitSideTex(above, alone)
+  // With a label above the line and below it (g H2O/mol H2O, grams of water per mole of it), it's stacked,
+  // so it reads as said; any other unit keeps its slash.
+  if (hasLabelled(above) && hasLabelled(below)) return `\\frac{${unitSideTex(above, alone)}}{${unitSideTex(below, alone)}}`
+  // Brackets matter in a denominator of more than one unit (J/(mol·K)), but not one unit and its label (g/mol H2O).
+  const bracketed = below.length > 1 && !(below.length === 2 && isLabel(below[1]) && below.every((p) => p.power === 1))
+  const under = unitSideTex(below, alone)
+  return `${unitSideTex(above, alone)}${OPERATOR.divide}${bracketed ? `${ROUND_BRACKETS.open}${under}${ROUND_BRACKETS.close}` : under}`
+}
+
+/**
+ * A unit written as text, as typed (`m/s^2`, `J/g*celsius`: read left to
+ * right, each `/` dividing by the one unit after it, so J·°C/g) or as the
+ * library writes one (`(kg m) / s^2`), as LaTeX: read into its parts by the
+ * library (unitPartsOf), then as unitPartsTex. Text that isn't a unit is upright as it is.
+ */
+export function unitTex(text: string): string {
+  const parts = partsOfText(text.trim())
+  return parts ? unitPartsTex(parts) : `\\mathrm{${text}}`
+}
+
+/** A unit written as text, its parts above and below its line, if it has both (`kg / m^3`, `g H2O / mol H2O`); undefined if not. */
+export function splitUnit(text: string): UnitSides | undefined {
+  const parts = partsOfText(text.trim())
+  const sides = parts && unitSides(parts)
+  return sides?.below.length ? sides : undefined
 }
 
 /** The words of a piecewise value's cases: `x, if x > 0`, `0, otherwise`. */

@@ -28,6 +28,9 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
 - [ ] `[high]` **Numerical integrals and derivatives**: `integral(f(x), x, 0, 2)`
       and `derivative(f(x), x, 1.5)`, with units, sig figs and uncertainty
       carried through, typeset as ∫ and d/dx.
+- [ ] `[medium]` **`to` after a bracketed uncertainty**: `x = (2000. pm 10) m to mm`
+      converts only the uncertainty (shown `2000. m ± 10 m → mm`, kept in m):
+      the `to` should take the whole value, `(2000 ± 10) m` in mm.
 - [ ] `[medium]` **Symbolic calculus and algebra**: differentiate, integrate,
       expand and simplify an expression symbolically (`derivative(x^2 * sin(x), x)`
       → 2x sin x + x² cos x), by way of a computer algebra library. A formula

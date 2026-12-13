@@ -56,3 +56,21 @@ export const CALLS_WITH_SETTINGS = [SERIES_CALL.table, SERIES_CALL.plot] as cons
 /** Between a call's columns and its settings: `@plot(t, x; fit linear)`. */
 export const SETTINGS_START = ROW_SEPARATOR
 export type CallWithSettings = (typeof CALLS_WITH_SETTINGS)[number]
+
+// ---------------------------------------------------------------------------
+// A plot's drawing, as SVG text (plotGraph.ts)
+// ---------------------------------------------------------------------------
+
+/** Characters SVG text writes another way, each as it's written there. */
+export const SVG_ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' }
+
+/** A number's characters raised, for a power in plain text: m/s², 10⁻³. */
+export const SUPERSCRIPTS: Readonly<Record<string, string>> = {
+  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻', '.': '·',
+}
+
+/** A unit as plain text: its units joined by a dot, divided by a slash, a bracket around more than one each side ((kg·m)/s²), µ for micro. */
+export const UNIT_TEXT = { dot: '·', divide: '/', open: '(', close: ')', micro: 'µ' } as const
+
+/** Between a name's subscripts in plain text: v with a,1 lowered. */
+export const SUBSCRIPT_LIST = ','

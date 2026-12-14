@@ -389,6 +389,23 @@ function sheetCall(node: MathNode): MathNode | undefined {
  * sheet writes it (sheetCall), so it reads as the same expression again: the
  * body @solve rearranges a function's into is read as the function's.
  */
+/**
+ * A value as text that's the same exactly when the value is: its kind, its
+ * numbers and units, and how a quantity is kept (a fixed prefix, its units as
+ * given), inside a tuple or matrix too. Undefined for a function (what one is
+ * can't be told from it).
+ */
+export function valueKey(value: unknown): string | undefined {
+  if (typeof value === 'function') return undefined
+  let functionInside = false
+  const text = JSON.stringify(value, function (this: Record<string, unknown>, key: string, json: unknown) {
+    const held = this[key]
+    if (typeof held === 'function') functionInside = true
+    return isQuantity(held) ? { ...held.toJSON(), asGiven: held.skipAutomaticSimplification === true } : json
+  })
+  return functionInside ? undefined : text ?? String(value)
+}
+
 export const exprText = (expr: Expr): string =>
   expr.toString({ handler: (node: MathNode, options: object) => sheetCall(node)?.toString(options) })
 

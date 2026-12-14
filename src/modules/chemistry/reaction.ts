@@ -8,7 +8,7 @@
  * `overall = @chem.reaction(r1 + 2 r2 - r3)`.
  */
 import {
-  EXACT, SHOWN_STEPS, type FormLine, LINE_STAGE, LineForm, type LineResult, memberName, type ModuleHost, quantity, symbolTex, UNIT, withSubscriptTex,
+  EXACT, SHOWN_STEPS, type FormLine, LINE_STAGE, LineForm, type LineResult, memberName, type ModuleHost, quantity, symbolTex, UNIT, withSubscriptTex, workKey,
   ASSIGN, MEMBER_DOT, NODE_KIND, OPERATOR, ROUND_BRACKETS, SIGIL, TOKEN_KIND, builtinName, isBuiltinPart, isLayout, isNameAt, isToken, type Part, saidParts, tokensOf,
 } from '../../lib/plugin.ts'
 import {
@@ -199,28 +199,36 @@ export class ReactionForm extends LineForm {
       species.set(member, { member, term: t, reactant: reaction.reactants.includes(t) })
     }
     const defined: string[] = []
-    for (const [member, t] of members) {
+    // Each species' coefficient, stored, then its own members' lines, worked out from it: the same each run while
+    // the reaction is, so kept between runs (ModuleHost.keep), under what's stored and the lines.
+    const plan = [...members].map(([member, t]) => {
       const species = memberName(name, member)
-      const coefficient = {
-        value: quantity(t.coefficient, `${UNIT.mole} ${speciesUnitName(t.formula, SPECIES_KIND.amount)}`),
-        sf: EXACT,
-        // r.H2O is written r with H₂O below (r_1.H2O with 1, H₂O).
-        symbol: withSubscriptTex(symbolTex(name), formulaTex(t.formula)),
-      }
-      host.store(species, coefficient)
-      defined.push(species)
       // (An electron has no atoms, so no more members.)
-      if (!t.atoms.size) continue
-      // Its own members, as a substance's (substance.ts): .n, its coefficient; .M, .m, and each element's, from that.
-      const amount = memberName(species, SUBSTANCE_MEMBER.amount)
-      host.store(amount, coefficient)
-      defined.push(amount)
-      for (const [inside, definition] of definitions(species, { formula: speciesKey(t.formula), atoms: t.atoms })) {
-        const worked = host.evaluateLine(`${inside} = ${definition}`, SHOWN_STEPS.every)
-        if (worked.error) return { tex, error: `${name}.${member}: ${worked.error}` }
-        defined.push(inside)
+      const own = t.atoms.size ? [...definitions(species, { formula: speciesKey(t.formula), atoms: t.atoms })] : []
+      defined.push(species, ...(t.atoms.size ? [memberName(species, SUBSTANCE_MEMBER.amount)] : []), ...own.map(([inside]) => inside))
+      return { member, t, species, lines: own.map(([inside, definition]) => `${inside} = ${definition}`) }
+    })
+    const key = workKey(...plan.flatMap((p) => [p.species, p.t.coefficient, p.t.formula, ...p.lines]))
+    const error = host.keep(key, () => {
+      for (const { member, t, species, lines } of plan) {
+        const coefficient = {
+          value: quantity(t.coefficient, `${UNIT.mole} ${speciesUnitName(t.formula, SPECIES_KIND.amount)}`),
+          sf: EXACT,
+          // r.H2O is written r with H₂O below (r_1.H2O with 1, H₂O).
+          symbol: withSubscriptTex(symbolTex(name), formulaTex(t.formula)),
+        }
+        host.store(species, coefficient)
+        if (!t.atoms.size) continue
+        // Its own members, as a substance's (substance.ts): .n, its coefficient; .M, .m, and each element's, from that.
+        host.store(memberName(species, SUBSTANCE_MEMBER.amount), coefficient)
+        for (const line of lines) {
+          const worked = host.evaluateLine(line, SHOWN_STEPS.every)
+          if (worked.error) return `${name}.${member}: ${worked.error}`
+        }
       }
-    }
+      return undefined
+    })
+    if (error) return { tex, error }
     // Each reactant's excess and each product's yield, until an amount, mass or yield is set (amounts.ts).
     const amounts = new ReactionAmounts(name, species)
     defined.push(...amounts.defaults(host))

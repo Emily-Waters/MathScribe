@@ -47,18 +47,24 @@ export class SheetConstants {
     this.host = host
   }
 
+  /** How many times a constant has been declared or defined: work that does it does more than store (Calculator.keep). */
+  version = 0
+
   /** Use `digits` sig figs for every `@name` in the sheet that doesn't give its own. */
   declarePrecision(name: string, digits: Precision): void {
+    this.version++
     this.precision.set(name, digits)
   }
 
   /** Show every `@name` in the sheet in `unit` (from a line like `@a_0:3 to angstrom`). */
   declareUnit(name: string, unit: string): void {
+    this.version++
     this.unit.set(name, unit)
   }
 
   /** Keep one of the sheet's own constants, worked out from its `@constants { }` line. */
   define(name: string, constant: CustomConstant): void {
+    this.version++
     this.custom.set(name, constant)
   }
 

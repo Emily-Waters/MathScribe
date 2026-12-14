@@ -8,6 +8,23 @@ import { NAME_KIND, nameAs, JOIN, isSliceName, memberOf, seriesMemberName, slice
 // ---------------------------------------------------------------------------
 
 /**
+ * What watches the names a piece of work reads and sets, as it's done (see
+ * Scope.startWatching): kept.ts's, for work kept between runs.
+ */
+export interface Recording {
+  /** A name read (or asked about), and what it was: undefined if it wasn't there. */
+  read(name: string, value: unknown): void
+  /** A series' members read, in order (a statistic of them, a slice, a condition is of these). */
+  readSeries(base: string, members: readonly string[]): void
+  /** A name set, in a scope. */
+  set(scope: Scope<unknown>, name: string, value: unknown): void
+  /** A name forgotten, in a scope. */
+  forgot(scope: Scope<unknown>, name: string): void
+  /** Something read that can't be told again (every name there is): the work can't be kept. */
+  readAll(): void
+}
+
+/**
  * Lexical scope: lookups fall through to the enclosing scope, assignments are
  * always local. Assigning a name that exists outside shadows it until the block
  * ends, as with `let` in a nested block. Extends Map so mathjs accepts it as a
@@ -26,6 +43,28 @@ export class Scope<T = unknown> extends Map<string, T> {
     this.parent = parent
     this.views = views ?? parent?.views
     this.changes = parent?.changes ?? new Map()
+    this.watch = parent?.watch ?? {}
+  }
+
+  /**
+   * What's watching the names read and set, if anything is, shared by every
+   * scope inside the outermost: work being kept between runs, which records
+   * what it read and set (see Recording).
+   */
+  private readonly watch: { recording?: Recording }
+
+  /** Watch every name read and set, in this scope and every one around or inside it, until `stopWatching`. */
+  startWatching(recording: Recording): void {
+    this.watch.recording = recording
+  }
+
+  stopWatching(): void {
+    this.watch.recording = undefined
+  }
+
+  /** Whether names are being watched (see startWatching). */
+  get watched(): Recording | undefined {
+    return this.watch.recording
   }
 
   /**
@@ -49,12 +88,18 @@ export class Scope<T = unknown> extends Map<string, T> {
 
   get(key: string): T | undefined {
     const { name, caller } = this.spelling(key)
-    return caller ? caller.getExactly(name, true) as T | undefined : this.getExactly(name)
+    const value = caller ? caller.getExactly(name, true) as T | undefined : this.getExactly(name)
+    this.watch.recording?.read(key, value)
+    return value
   }
 
   has(key: string): boolean {
     const { name, caller } = this.spelling(key)
-    return caller ? caller.hasExactly(name, true) : this.hasExactly(name)
+    const has = caller ? caller.hasExactly(name, true) : this.hasExactly(name)
+    // (What it is, not just whether it's here: what's kept of work reading it is checked by that.)
+    const recording = this.watch.recording
+    if (recording) recording.read(key, has ? (caller ? caller.getExactly(name, true) : this.getExactly(name)) : undefined)
+    return has
   }
 
   /**
@@ -126,12 +171,14 @@ export class Scope<T = unknown> extends Map<string, T> {
     if (this.series && !super.has(key)) this.indexName(key)
     // (Stored again too: what's kept about a member, whether it's a statistic, decides if it's one.)
     this.changed(key)
+    this.watch.recording?.set(this, key, value)
     return super.set(key, value)
   }
 
   delete(key: string): boolean {
     const had = super.delete(key)
     if (had) this.changed(key)
+    if (had) this.watch.recording?.forgot(this, key)
     if (had && this.series) {
       const numbered = nameAs(key, NAME_KIND.row)
       if (numbered) this.series.get(numbered.of)?.delete(key)
@@ -166,6 +213,9 @@ export class Views {
     this.rowsOf = rowsOf
   }
 
+  /** How many times a lookup's series has been set or cleared: work that changes it does more than store (Calculator.keep). */
+  version = 0
+
   /** At each level, the series whose lookups are final (see set), and the scope of the call each was given in. */
   private readonly finals: Map<string, Scope<unknown>>[] = [new Map()]
 
@@ -188,6 +238,7 @@ export class Views {
    * parameter's own name may hide them (x, given x).
    */
   set(base: string, names: (string | undefined)[], caller?: Scope<unknown>): void {
+    this.version++
     if (names.length) {
       this.levels.at(-1)!.set(base, names)
       if (caller) this.finals.at(-1)!.set(base, caller)
@@ -231,6 +282,7 @@ export class Views {
 
   /** Forget the series under namespace `ns` set at this level (a named plot being redone). */
   clear(ns: string): void {
+    this.version++
     const level = this.levels.at(-1)!
     for (const base of [...level.keys()]) if (memberOf(base)?.namespace === ns) level.delete(base)
   }

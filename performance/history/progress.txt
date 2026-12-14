@@ -17,10 +17,12 @@ warm = @import("warm.csv")
     step, alum (ms), functions (ms), series (ms), pendulum (ms), problems (ms), prose (ms), showcase (ms), stoichiometry (ms), titration (ms), uncertainty (ms)
     1, 368.0, 83.0, 2610.6, 76.4, 46.5, 16.1, 138.3, 541.9, 453.6, 121.6
     2, 382.8, 81.8, 940.7, 73.9, 45.1, 15.8, 140.1, 539.7, 382.0, 119.6
+    3, 48.5, 87.3, 959.4, 82.3, 50.1, 17.3, 65.1, 55.1, 294.6, 116.1
 typing = @import("typing.csv")
     step, alum (ms), functions (ms), series (ms), pendulum (ms), problems (ms), prose (ms), showcase (ms), stoichiometry (ms), titration (ms), uncertainty (ms)
     1, 348.8, 77.1, 2615.4, 70.5, 47.0, 16.2, 133.5, 537.4, 430.6, 114.9
     2, 342.8, 74.7, 921.4, 70.7, 43.2, 16.0, 138.3, 533.4, 361.9, 115.8
+    3, 42.3, 74.7, 988.1, 73.3, 47.5, 15.9, 63.1, 52.7, 285.4, 117.9
 
 // The time the app works a sheet out on every key below (EVALUATION.instantBelowMs, src/config.ts).
 instant(step) = 25 ms

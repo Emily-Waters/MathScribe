@@ -52,6 +52,7 @@ import { explainedSyntaxError } from './syntaxErrors.ts'
 import { textOf } from '../../tree/codec.ts'
 import { normalise, sameValue } from './normalise.ts'
 import { Scope, Views, type InScope, type Variables, Values, innerValues } from './scope.ts'
+import { WorkRecording, keepWork, keptCheck, keptWork, membersKey, variableKey, workKey, type KeptWork } from './kept.ts'
 import {
   ARGUMENT_KEY_SEPARATOR, MAX_CALL_DEPTH, MAX_TRACE_DEPTH, RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, givesNothing, tooDeep, type CallFrame, type FunctionBody, type Returned, type UserFunction,
 } from './functions.ts'
@@ -159,6 +160,8 @@ export class Calculator {
   })
   /** Each series' display name, `t:"Time" = [...]`, by its name (see ModuleHost.nameSeries). */
   private readonly seriesNames = new Map<string, DisplayName>()
+  /** How many times a series has been given a display name, or had one taken away: work that does does more than store (see keep). */
+  private seriesNamesChanged = 0
   /** The series' display names as they were outside each block open here, innermost last, put back as it closes (popScope). */
   private readonly seriesNamesOutside: Map<string, DisplayName>[] = []
   /** Display names: a name's own words in place of its symbol, and the templates that make them (displayNames.ts). */
@@ -204,7 +207,11 @@ export class Calculator {
   /** What the modules can do to this Calculator (see ModuleHost). */
   private readonly host: ModuleHost = {
     ...this.inScope,
-    names: () => this.scope.keys(),
+    names: () => {
+      // (Every name there is, which work being kept can't be checked against again.)
+      this.vars.watched?.readAll()
+      return this.scope.keys()
+    },
     forget: (name) => this.forget(name),
     seriesRows: (base) => this.aggregates.rows(base),
     setView: (base, names) => this.views.set(base, names),
@@ -215,6 +222,7 @@ export class Calculator {
     newSource: () => this.nextSource++,
     shown: () => this.whereShown(),
     evaluateLine: (text, shown) => this.evaluateLine(text, shown, false),
+    keep: (key, work) => this.keep(key, work),
     evaluateParsed: (node, line) => this.evaluateParsed(node, line),
     parse: (text) => this.expression(text).expr,
     evaluateNode: (node) => evaluate(node, this.scope) as unknown,
@@ -1130,6 +1138,68 @@ export class Calculator {
   private namesAsSymbols = false
 
   /** Remove a variable, and everything kept about it. */
+  /**
+   * Work kept between runs (ModuleHost.keep, kept.ts): done and recorded the
+   * first time; after that, while it's asked for in the same mode and every
+   * name it read holds the same, what it stored is stored again in place of
+   * doing it. Kept only if storing is all it did that lasts: no uncertainty
+   * source made, no lookup, constant or series' display name set, no line's
+   * failure noted (lastingState).
+   */
+  private keep<T>(key: string, work: () => T): T {
+    // (Inside other work being kept, or a call to a sheet's function, it's simply done: it's part of that.)
+    if (this.vars.watched || this.callStack.length || this.traceDepth) return work()
+    const full = workKey(key, this.modeKey(), ...this.modules.map((m) => m.keptState()))
+    const known = keptWork(full)
+    const holds = known !== undefined && this.stillHolds(known)
+    if (holds && !keptCheck.on) {
+      for (const [name, v] of known.stored) this.vars.set(name, v)
+      return known.answer as T
+    }
+    const before = this.lastingState()
+    const recording = new WorkRecording(this.vars)
+    this.vars.startWatching(recording)
+    let answer: T
+    try {
+      answer = work()
+    } finally {
+      this.vars.stopWatching()
+    }
+    if (!recording.keepable || this.lastingState() !== before) return answer
+    const done: KeptWork = { reads: recording.reads, series: recording.series, stored: recording.stored, answer }
+    if (holds) Calculator.checkKept(key, known, done)
+    keepWork(full, done)
+    return answer
+  }
+
+  /** What a line is worked out in, that work kept for it depends on: the options, and what's set for the line it's in. */
+  private modeKey(): string {
+    return JSON.stringify([
+      this.options, this.lineSteps, this.multiline, this.lineNotation, this.lineModuleSettings, this.namesAsSymbols,
+      this.lhsOverride ?? null, this.unpackDeclaredSf ?? null, [...this.seriesNames].map(([base, name]) => [base, name.tex]),
+    ])
+  }
+
+  /** What, besides its variables, lasts of what's done: kept work mustn't change it (see keep). */
+  private lastingState(): string {
+    return workKey(this.nextSource, this.views.version, this.constants.version, this.seriesNamesChanged, this.unworked.size)
+  }
+
+  /** Whether everything kept work read is as it was. */
+  private stillHolds(known: KeptWork): boolean {
+    for (const [name, was] of known.reads) if (variableKey(this.vars.get(name)) !== was) return false
+    for (const [base, was] of known.series) if (membersKey(this.aggregates.members(base)) !== was) return false
+    return true
+  }
+
+  /** Work done again, checked against what was kept of it (keptCheck): an error if it differs. */
+  private static checkKept(key: string, known: KeptWork, done: KeptWork): void {
+    const stored = (w: KeptWork) => workKey(...[...w.stored].map(([name, v]) => workKey(name, variableKey(v) ?? '')).sort())
+    if (stored(known) !== stored(done) || JSON.stringify(known.answer) !== JSON.stringify(done.answer)) {
+      throw new Error(`Kept work differs from the work done again, for ${key}`)
+    }
+  }
+
   private forget(name: string): void {
     this.vars.delete(name)
   }
@@ -1288,6 +1358,7 @@ export class Calculator {
     const declaration = declarationOf(base, settings.filter(isDisplayNameSetting))
     const named = 'error' in declaration ? declaration : this.displayNameOf(declaration)
     if ('error' in named) return named
+    this.seriesNamesChanged++
     if (named.name) this.seriesNames.set(base, named.name)
     else this.seriesNames.delete(base)
     return { settings: settings.filter((s) => !isDisplayNameSetting(s)) }

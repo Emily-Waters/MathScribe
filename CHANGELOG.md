@@ -45,6 +45,53 @@ Finished steps from `PERFORMANCE.md`, each with its timings before and after.
       the baseline: every output the same; `series` 2611 → 941 ms (−64%),
       `titration` 454 → 382 ms (−16%), the rest within noise. Not under 0.5 s:
       what's left is each row worked out as a whole line (step 10).
+- [x] **3. Work kept between runs, by what it read** (2026-12-13, from
+      `PERFORMANCE.md`): A core hook on `ModuleHost`: a module hands it a piece
+      of work (a reaction's members); the first time, the work runs and the
+      hook records what it read (each name and the record it held, each
+      setting) and what it stored; on a later run, if every read gives the
+      same, what it stored is stored again without working it out. A module's
+      own state it reads (chemistry's species names) is declared to the hook.
+      Used first for reactions and substances, whose work carries no
+      uncertainty. With the check mode (principle 3). Expected: the alum sheet
+      ≈ 375 → 60 ms an edit, unless the edit is to a reaction (≈ 30 ms more).
+      Resolved: `ModuleHost.keep(key, work)` (`engine/core/kept.ts`). While
+      the work runs, the Calculator's scopes are watched (`Scope.startWatching`,
+      a `Recording`): each name read, with its record as a key (`variableKey`:
+      its value by the library's `valueKey`, sig figs, notation, look, label,
+      definition…), each series' members read (`SeriesAggregates`), and each
+      variable stored at the line's level. It's kept under the module's key,
+      how the line is worked out (`modeKey`: options, line steps, settings,
+      series' display names) and every module's `EngineModule.keptState()`
+      (a no-op default; chemistry's is its species names); on a later run,
+      while every read gives the same record, the same variables are stored
+      again and the work's answer given back. Work is done as it was, and not
+      kept, when it has an uncertainty or reads or stores a function, forgets
+      a name, lists every name, or changes anything else that lasts (sources,
+      views, the sheet's constants, series names, lines left unworked), and
+      when it's inside other kept work, a function call or a trace. Up to
+      5,000 kept, least recently used out first. `KEPT_CHECK=1` (the tests'
+      setup, `npm run perf`) works each out again and throws where it differs
+      from what was kept: none, over the suite and every benchmark sheet.
+      Chemistry hands it a reaction's members (`reaction.ts`), a substance's
+      amount and members (`substance.ts`) and a reaction's amounts, excesses
+      and yields (`amounts.ts`), each keyed by what its lines are written
+      from. Anything a future module works out the same way (hidden lines from
+      what's in scope) is kept by handing it to `host.keep`, with nothing in
+      the core to change (principle 8). `npm run perf` against step 2, every
+      output the same: `alum` 383 → 49 ms (−87%), `stoichiometry` 540 → 55 ms
+      (−90%), `showcase` 140 → 65 ms (−54%), `titration` 382 → 295 ms (−23%),
+      the rest within noise (checked again over 9 runs). Cold is unchanged
+      (the first run does the work).
+- [x] **6. Setting an amount without working every member out again**
+      (2026-12-13, from `PERFORMANCE.md`): `r.X.m = …` (`amounts.ts`) works
+      out every member of every species again. Either step 3's hook (its reads
+      include the amount set) or members worked out on first use; decided once
+      step 3 is measured.
+      Resolved: by step 3's hook: a reaction's amounts are kept by its species,
+      what's limiting, what's set (by what, and its held name) and which yields
+      are, and read the amount set, so they're worked out again only when it,
+      or what it follows from, changes (`stoichiometry` −90%, above).
 
 ## Tokens and the tree
 

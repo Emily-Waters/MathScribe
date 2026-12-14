@@ -85,6 +85,20 @@ export interface ModuleHost extends InScope {
   // Working out
   /** Work out a line, as the sheet would (in the scope here). */
   evaluateLine(text: string, shown: ShownSteps): LineResult
+  /**
+   * Work whose only lasting effect is the variables it stores (a reaction's
+   * members, each worked out as a line), kept between runs: `work` is done and
+   * what it read and stored recorded under `key`; on a later run, asked for
+   * with the same key, in the same mode, while every name it read holds the
+   * same, what it stored is stored again and its answer given, without doing
+   * it. `key` says what the work is, all of what it does with what isn't a
+   * variable (the lines it works out, say); what it reads of the sheet's
+   * variables is seen as it's read. Its answer is kept as it is: plain data (a
+   * message, not LaTeX of what's shown). Work that does more (makes an
+   * uncertainty's source, sets a lookup, reads every name) is done each time.
+   * See PERFORMANCE.md, step 3.
+   */
+  keep<T>(key: string, work: () => T): T
   /** Work out a parsed line (an assignment or expression) the core's way: sig figs, uncertainty, working, how it's shown. */
   evaluateParsed(node: Expr, line: ParsedLine): LineResult
   /** Text as a line's expression reads it (unit literals and all), parsed. */
@@ -727,6 +741,17 @@ export abstract class EngineModule {
   /** A line's parts before anything reads them (a species' name as its formula): the same parts if it changes nothing. */
   rewriteLine(parts: readonly Part[]): readonly Part[] {
     return parts
+  }
+
+  /**
+   * What this module holds of a sheet, as it's read so far, that a line's
+   * working out can depend on, as text that's the same exactly when it is
+   * (chemistry's species' names, which say what a formula in a line is): work
+   * kept between runs (ModuleHost.keep) is kept with it, and done again once it
+   * changes. Empty if nothing it holds changes how a line is worked out.
+   */
+  keptState(): string {
+    return ''
   }
 
   // -------------------------------------------------------------------------

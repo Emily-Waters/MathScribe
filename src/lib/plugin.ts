@@ -107,6 +107,8 @@ export * from './maths/library/index.ts'
 // token is shown, the sheet's modules and its line's settings; shownOutside, off any sheet.)
 export { declareUnit, isLabelUnit, labelUnitText, shownOutside, type LabelUnit, type Shown, type UnitDeclaration } from './engine/core/module.ts'
 export { EXACT } from './maths/sigfigs.ts'
+// (workKey: the key for work kept between runs, ModuleHost.keep, from what says what the work is.)
+export { workKey } from './engine/core/kept.ts'
 // (tupleOfValues: a tuple, as @tuple and a vector make one: a 0 among quantities in their unit.)
 export { tupleOfValues } from './engine/core/math.ts'
 export { POLYNOMIAL_KIND, Solver, contains, countOccurrences } from './maths/solve.ts'

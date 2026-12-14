@@ -79,8 +79,17 @@ export class SeriesAggregates {
   members(base: string): readonly string[] {
     // A selection's series: its members are its numbers (each a lookup; see Views).
     const view = this.host.selection(base)
-    if (view) return view.flatMap((name, i) => (name ? [seriesMemberName(base, i + 1)] : []))
-    return this.keptOf(base).members
+    return this.noted(base, view ? view.flatMap((name, i) => (name ? [seriesMemberName(base, i + 1)] : [])) : this.keptOf(base).members)
+  }
+
+  /**
+   * A series' members, noted as read by work being kept between runs (if any is:
+   * Scope.watched), so it's kept only while they're the same: a member added
+   * changes what a statistic of them, a slice or a condition is.
+   */
+  private noted(base: string, members: readonly string[]): readonly string[] {
+    this.host.variables().watched?.readSeries(base, members)
+    return members
   }
 
   /** Series `base`'s members, found from `vars`' levels. */
@@ -102,6 +111,7 @@ export class SeriesAggregates {
     const numbered = (members: readonly string[]) => new Map(members.map((m) => [nameAs(m, NAME_KIND.row)!.n, m]))
     if (this.host.selection(base)) return numbered(this.members(base))
     const kept = this.keptOf(base)
+    this.noted(base, kept.members)
     return kept.rows ??= numbered(kept.members)
   }
 

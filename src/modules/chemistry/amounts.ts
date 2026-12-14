@@ -18,7 +18,7 @@
  */
 import {
   EXACT, KEYWORD, MEMBER_DOT, type LineResult, type ModuleHost, PERCENT, SHOWN_STEPS, UNIT, heldName, isQuantity, magnitudeOf, memberName, quantity,
-  magnitude, sameDimension, symbolTex, unitParts, withSubscriptTex, type Quantity, type ShownSteps, type VariableFields,
+  magnitude, sameDimension, symbolTex, unitParts, withSubscriptTex, workKey, type Quantity, type ShownSteps, type VariableFields,
 } from '../../lib/plugin.ts'
 import { isSpeciesUnit, SPECIES_KIND, type ReactionTerm } from './chemistry.ts'
 import { speciesKey } from './formula.ts'
@@ -278,6 +278,18 @@ export class ReactionAmounts {
   /** Every species' amount, mass, excess or yield, and its elements', worked out from what's set. */
   private recompute(host: ModuleHost): string | undefined {
     const { basis } = this.extent(this.given, this.yields)
+    // Its lines follow from the species, the basis, what's set (by and held) and which yields are: kept by those, and what they read.
+    const key = workKey(
+      this.name, basis ?? '',
+      ...[...this.species.values()].flatMap((s) => [s.member, s.term.coefficient, s.term.formula, String(s.reactant)]),
+      ...[...this.given].flatMap(([member, g]) => [member, g.by, g.held]),
+      ...this.yields.keys(),
+    )
+    return host.keep(key, () => this.worked(basis, host))
+  }
+
+  /** {@link recompute}'s lines, from the basis. */
+  private worked(basis: string | undefined, host: ModuleHost): string | undefined {
     const line = (target: string, expression: string) => host.evaluateLine(`${target} = ${expression}`, SHOWN_STEPS.every).error
     const n = (member: string) => this.at(member, SUBSTANCE_MEMBER.amount)
     const coefficient = (member: string) => this.at(member)

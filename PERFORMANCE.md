@@ -80,15 +80,14 @@ would time something else.
 
 ## Where the time goes
 
-1. **Chemistry works out every member up front** (≈ 84% of the alum sheet).
-   A reaction (`reaction.ts` `define`) stores each species' coefficient, then
-   works out M, m and four members for each element of each species, each as a
-   hidden line through the whole engine (`substance.ts` `definitions`): 50 to
-   72 hidden lines and 25 to 40 ms a reaction, ≈ 315 ms for the alum sheet's,
-   ≈ 45 ms more for its substances. The sheets use a
-   few of them (`r.KAlSO4212H2O / r.Al`, `X.M`). Setting an amount
-   (`r.H2.m = 4.0 g`, `amounts.ts`) works every member out again: 23 hidden
-   lines each, ≈ 25 ms of showcase's.
+1. **Chemistry works out every member up front, the first time.** A reaction
+   (`reaction.ts` `define`) stores each species' coefficient, then works out
+   M, m and four members for each element of each species, each as a hidden
+   line through the whole engine (`substance.ts` `definitions`): 50 to 72
+   hidden lines and 25 to 40 ms a reaction; setting an amount (`amounts.ts`)
+   works every member out again. Since step 3 this is paid once, cold (≈ 800
+   ms for the alum sheet), and again only for a reaction, substance or amount
+   whose text, or what it reads, changed: ≈ 30 ms for an edit to one.
 2. **Each row of a series worked out as a line of its own** (most of what's
    left of `series`, ≈ 0.94 s for ≈ 900 rows, ≈ 1 ms a row). A rule,
    `lnV = [ln(V / 1 V)]`, is written out for each row and worked out as the
@@ -111,7 +110,20 @@ would time something else.
 ## What's cached today
 
 Reading is cached throughout, by text or by node, so an edit reads again only
-the lines it changed. Nothing worked out is kept from one run to the next.
+the lines it changed. What's worked out is kept from one run to the next only
+where a module hands it to the core's `host.keep` (below).
+
+- **Work kept between runs, by what it read** (`engine/core/kept.ts`, up to
+  5,000, least recently used out first): a piece of a module's work whose only
+  lasting effect is the variables it stores (a reaction's members, a
+  substance's, a reaction's amounts), kept by the module's key, how the line is
+  worked out and each module's `keptState`, with each name it read (and the
+  record it held) and each series' members; stored again, without working it
+  out, while every read gives the same. Not kept: work with an uncertainty,
+  one reading or storing a function, forgetting a name, listing every name,
+  or changing anything else that lasts (sources, views, constants, series
+  names). `KEPT_CHECK=1` works it out each time and checks it against what
+  was kept.
 
 - **Kept between runs, by text** (each up to 20,000): a line read into the tree
   (`src/lib/tree/lines.ts`, by its context, what's carried, its ending and
@@ -210,19 +222,10 @@ Each step is behaviour-neutral and measured: `npm run perf` before and after
 (every output the same, the times compared with the `baseline`), the golden
 tests and the whole suite, and we check in between steps.
 
-Steps 1 (one command for the timings: `npm run perf`) and 2 (a series' members
-kept) are done: see `CHANGELOG.md`, "Performance".
+Steps 1 (one command for the timings: `npm run perf`), 2 (a series' members
+kept), 3 (work kept between runs, by what it read) and 6 (setting an amount,
+by step 3) are done: see `CHANGELOG.md`, "Performance".
 
-- [ ] `[high]` **3. Work kept between runs, by what it read.** A core hook on
-      `ModuleHost`: a module hands it a piece of work (a reaction's members);
-      the first time, the work runs and the hook records what it read (each
-      name and the record it held, each setting) and what it stored; on a later
-      run, if every read gives the same, what it stored is stored again
-      without working it out. A module's own state it reads (chemistry's
-      species names) is declared to the hook. Used first for reactions and
-      substances, whose work carries no uncertainty. With the check mode
-      (principle 3). Expected: the alum sheet ≈ 375 → 60 ms an edit, unless
-      the edit is to a reaction (≈ 30 ms more).
 - [ ] `[high]` **4. Resume after the first changed line.** The engine keeps
       snapshots of its state (the Calculator's variables, scopes, views, series
       names, sources and settings; each module's own, through a snapshot hook
@@ -238,10 +241,6 @@ kept) are done: see `CHANGELOG.md`, "Performance".
       out lazily today, through a getter), and the 25 ms / 150 ms timing
       (`EVALUATION`) is rethought for work that no longer blocks. After steps
       2 to 4, so what's shown still catches up quickly.
-- [ ] `[medium]` **6. Setting an amount without working every member out
-      again.** `r.X.m = …` (`amounts.ts`) works out every member of every
-      species again. Either step 3's hook (its reads include the amount set) or
-      members worked out on first use; decided once step 3 is measured.
 - [ ] `[medium]` **7. A formula's derivatives kept.** The partial derivatives
       `delta X =` shows, kept by the formula and the name (a parsed formula
       is the same object for the same text: the adapter keeps it), so each is

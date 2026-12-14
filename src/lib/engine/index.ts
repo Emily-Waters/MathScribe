@@ -7,6 +7,8 @@
  */
 
 export { Calculator } from './core/calculator.ts'
+// (Work kept between runs, checked rather than used: for a run of the tests that proves keeping changes nothing.)
+export { keptCheck } from './core/kept.ts'
 export { RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, type FunctionBody } from './core/functions.ts'
 export {
   AUTO_PRECISION, SHOWN_STEPS, UNCERTAINTY_WORKING, unexpectedError,

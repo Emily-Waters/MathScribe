@@ -23,7 +23,7 @@
 import {
   SHOWN_STEPS, expandDots, type FormLine, builtinName, isBuiltinPart, isToken, lexExpression, LINE_STAGE, LineForm, type LineResult, isQuantity,
   MEMBER_DOT, memberName, memberPath, type ModuleHost, NODE_KIND, NUMBER, SIGIL, UNIT, unitParts, ASSIGN, ROUND_BRACKETS, regex, src,
-  TOKEN_KIND, textOf, type Part, saidParts,
+  TOKEN_KIND, textOf, type Part, saidParts, workKey,
 } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
 import { formulaTex, isSpeciesUnit, molarMassSum } from './chemistry.ts'
@@ -238,7 +238,7 @@ export class SubstanceForm extends LineForm {
     const M = inside(name, SUBSTANCE_MEMBER.molarMass)
     const shown = host.evaluateLine(`${M} = ${defs.get(M)}`, line.shown)
     if (shown.error) return { tex, error: shown.error }
-    const error = this.setAmount(name, `${DEFAULT_AMOUNT} ${UNIT.mole} {${s.formula}}`, host) ?? this.recompute(name, s, host, [M])
+    const error = this.amountAndMembers(name, s, `${DEFAULT_AMOUNT} ${UNIT.mole} {${s.formula}}`, host, [M])
     const elements = [...atoms.keys()]
     return {
       tex: `${formulaTex(s.formula)}:\\quad ${shown.tex}`,
@@ -269,7 +269,7 @@ export class SubstanceForm extends LineForm {
       const elementAmount = member === SUBSTANCE_MEMBER.mass ? `${target} / ${inside(name, element, ELEMENT_MEMBER.molarMass)}` : target
       amount = `(${elementAmount}) / (${ratio(element, s.atoms.get(element)!, s.formula)})`
     }
-    const error = (amount ? this.setAmount(name, amount, host) : undefined) ?? this.recompute(name, s, host, [target, n])
+    const error = this.amountAndMembers(name, s, amount, host, [target, n])
     return { ...shown, error }
   }
 
@@ -282,6 +282,16 @@ export class SubstanceForm extends LineForm {
       return { tex: '', error: this.unknownMember(name, s, path, false) }
     }
     return host.evaluateLine(`${target} = ${definition}`, line.shown)
+  }
+
+  /**
+   * The substance's amount from `amount` (if given), then every other member from
+   * it: lines that follow from its name, formula and these alone, so kept by them
+   * and what they read.
+   */
+  private amountAndMembers(name: string, s: Substance, amount: string | undefined, host: ModuleHost, keep: string[]): string | undefined {
+    return host.keep(workKey(name, s.formula, amount ?? '', ...keep), () =>
+      (amount ? this.setAmount(name, amount, host) : undefined) ?? this.recompute(name, s, host, keep))
   }
 
   /** The substance's amount, worked out from `amount` (an expression of its members, or a value). */

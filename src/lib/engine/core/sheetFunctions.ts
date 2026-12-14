@@ -21,6 +21,7 @@ import { innerValues, type InScope, type Variables } from './scope.ts'
 import type { FunctionBody, UserFunction } from './functions.ts'
 import { toDisplayUnit, declarationOf, isDisplayNameSetting, type Declaration } from './declarations.ts'
 import { parseParam, isValidUnit, castArgument } from './numbers.ts'
+import { keyFunction } from './kept.ts'
 import type { TargetSetting } from '../../tree/shapes.ts'
 import type { Part } from '../../tree/nodes.ts'
 import { lexExpression } from '../../tree/lexer.ts'
@@ -150,6 +151,8 @@ export class SheetFunctions {
     const fail = (error: string): LineResult => ({ tex: signature, error })
 
     let code: CompiledExpr
+    /** What it works out, as compiled: its formula, its @names written out. */
+    let worked = ''
     let tex: string
     // (`delta A` of a parameter: the uncertainty of the argument A is given, set on each call.)
     const { parts: body, deltas } = parameterDeltas(expressionParts, params)
@@ -157,7 +160,8 @@ export class SheetFunctions {
       // Constants resolve where the function is defined, so calls can see them.
       const expanded = this.host.expandConstantParts(body)
       if (expanded.error) throw new Error(expanded.error)
-      const node = this.host.parse(expanded.parts.map(textOf).join(''))
+      worked = expanded.parts.map(textOf).join('')
+      const node = this.host.parse(worked)
       code = compile(node)
       tex = `${signature} = ${byRow?.body ?? this.host.tex(node)}${inUnit}`
     } catch (e) {
@@ -177,7 +181,10 @@ export class SheetFunctions {
       return shownResult(evaluateCompiled(code, local), head, this.host.shown())
     }
     const definition = nestBrackets(tex)
-    this.keep(name, fn, { ...head, head: head.signature, expression, definition, byRow: byRow && expressionParts, definedIn, multiline, steps, ownSteps, deltas })
+    const def = { ...head, head: head.signature, expression, definition, byRow: byRow && expressionParts, definedIn, multiline, steps, ownSteps, deltas }
+    this.keep(name, fn, def)
+    // (Work that calls it is kept by what it is, as for any variable it reads: the same everything but where it was defined, whose names a call reads as it goes.)
+    keyFunction(fn, JSON.stringify({ ...def, definedIn: undefined, worked }))
     return { tex: definition }
   }
 

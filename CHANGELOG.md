@@ -165,6 +165,49 @@ Finished steps from `PERFORMANCE.md`, each with its timings before and after.
       what's limiting, what's set (by what, and its held name) and which yields
       are, and read the amount set, so they're worked out again only when it,
       or what it follows from, changes (`stoichiometry` −90%, above).
+- [x] **7. A formula's derivatives kept** (2026-12-14, from `PERFORMANCE.md`):
+      The partial derivatives `delta X =` shows, kept by the formula and the
+      name (a parsed formula is the same object for the same text: the adapter
+      keeps it), so each is worked out once, not every run. Expected:
+      `uncertainty` ≈ 50 ms less.
+      Resolved: in the maths adapter, for all algebra, not only an
+      uncertainty's: `derivative` and `simplify` (with the library's own
+      rules) keep what they give, or what they threw, by what was asked, the
+      expression's shape (`exprShape`, so the same formula however it was
+      built) and the name, emptied when a function or unit is added (as
+      compiled expressions are). So `@solve`'s and anything later that does
+      algebra gets it too. It's an `Lru` (`src/lib/lru.ts`), the bounded,
+      least recently used cache every lasting cache is to be (principle 7;
+      step 8 moves the rest to it), whose `getOrMake` takes how two values are
+      compared and, under `KEPT_CHECK=1` (`cacheCheck`, the same switch as
+      kept work's), works each out again and checks it. `npm run perf`, every
+      output the same: `uncertainty` 118 → 39 ms warm, 89 → 23 ms after an
+      edit in the middle; `functions` (its solves) 88 → 73 ms.
+- [x] **11. Work that calls the sheet's own functions kept** (2026-12-14,
+      from `PERFORMANCE.md`): Step 3 keeps nothing that reads a function, so a
+      `@graph` of `f(x)` is sampled again on every run: in `graphs`, its three
+      such graphs are 10, 20 and 43 ms of its 83 warm. A function read kept
+      by its definition (its text and the names it reads, as step 3 keeps a
+      variable's record), so everything that calls one is kept alike.
+      Expected: `graphs` warm ≈ 83 → 10 ms.
+      Resolved: a function can have a key (`keyFunction`, kept.ts): text
+      that's the same exactly when what it works out is. A one-line sheet
+      function's is everything kept about it but where it was defined, with
+      its formula as compiled (its `@name`s written out); what a call reads,
+      the names its formula uses, is read through the scopes, so recorded as
+      the work's other reads are. Work that reads a function with a key is
+      kept by it; one without (a function's block, read again by the reader
+      at each call; a module's) rules it out, as before; work that stores a
+      function is never kept (the function is its run's own). Two things
+      made exact for it: a name the work set is its own only in the scope it
+      set it in and those inside it (a function's parameter `a`, set in its
+      call, no longer hides the sheet's `a` read after: `Recording.read` is
+      told the scope), and a name read where the work's scope isn't around
+      it (a call reading where its function was defined) is kept only if the
+      work's scope finds the same there (`Scope.unwatched`). Any module's work
+      handed to `host.keep` gets it. `npm run perf`, every output the same:
+      `graphs` 90 → 6 ms warm, 84 → 3 ms after an edit in the middle;
+      `KEPT_CHECK=1` over the whole suite passes.
 - [x] **Input lag on a long chemistry sheet** (2026-12-13; after the
       tokens refactor, `TOKENS.md`, is done). A lab report of 12 reactions and
       8 substances (the alum synthesis) takes ≈ 385 ms to work out, so once

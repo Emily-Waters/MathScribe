@@ -15,17 +15,21 @@
 }
 
 warm = @import("warm.csv")
-    step, alum (ms), functions (ms), series (ms), pendulum (ms), problems (ms), prose (ms), showcase (ms), stoichiometry (ms), titration (ms), uncertainty (ms)
-    1, 368.0, 83.0, 2610.6, 76.4, 46.5, 16.1, 138.3, 541.9, 453.6, 121.6
-    2, 382.8, 81.8, 940.7, 73.9, 45.1, 15.8, 140.1, 539.7, 382.0, 119.6
-    3, 48.5, 87.3, 959.4, 82.3, 50.1, 17.3, 65.1, 55.1, 294.6, 116.1
-    4, 49.7, 85.1, 968.6, 82.0, 48.4, 16.7, 67.4, 56.1, 320.8, 121.3
+    step, alum (ms), functions (ms), series (ms), pendulum (ms), problems (ms), prose (ms), showcase (ms), stoichiometry (ms), titration (ms), uncertainty (ms), graphs (ms)
+    1, 368.0, 83.0, 2610.6, 76.4, 46.5, 16.1, 138.3, 541.9, 453.6, 121.6, 
+    2, 382.8, 81.8, 940.7, 73.9, 45.1, 15.8, 140.1, 539.7, 382.0, 119.6, 
+    3, 48.5, 87.3, 959.4, 82.3, 50.1, 17.3, 65.1, 55.1, 294.6, 116.1, 
+    4, 49.7, 85.1, 968.6, 82.0, 48.4, 16.7, 67.4, 56.1, 320.8, 121.3, 
+    5, 52.9, 87.8, 974.2, 83.4, 49.2, 15.8, 67.6, 53.7, 318.2, 117.8, 89.5
+    7, 49.3, 72.6, 979.8, 78.0, 47.7, 15.9, 64.9, 53.8, 304.8, 39.4, 5.8
 typing = @import("typing.csv")
-    step, alum (ms), functions (ms), series (ms), pendulum (ms), problems (ms), prose (ms), showcase (ms), stoichiometry (ms), titration (ms), uncertainty (ms)
-    1, 348.8, 77.1, 2615.4, 70.5, 47.0, 16.2, 133.5, 537.4, 430.6, 114.9
-    2, 342.8, 74.7, 921.4, 70.7, 43.2, 16.0, 138.3, 533.4, 361.9, 115.8
-    3, 42.3, 74.7, 988.1, 73.3, 47.5, 15.9, 63.1, 52.7, 285.4, 117.9
-    4, 2.3, 0.7, 3.7, 1.7, 0.8, 1.8, 1.3, 0.5, 2.0, 0.6
+    step, alum (ms), functions (ms), series (ms), pendulum (ms), problems (ms), prose (ms), showcase (ms), stoichiometry (ms), titration (ms), uncertainty (ms), graphs (ms)
+    1, 348.8, 77.1, 2615.4, 70.5, 47.0, 16.2, 133.5, 537.4, 430.6, 114.9, 
+    2, 342.8, 74.7, 921.4, 70.7, 43.2, 16.0, 138.3, 533.4, 361.9, 115.8, 
+    3, 42.3, 74.7, 988.1, 73.3, 47.5, 15.9, 63.1, 52.7, 285.4, 117.9, 
+    4, 2.3, 0.7, 3.7, 1.7, 0.8, 1.8, 1.3, 0.5, 2.0, 0.6, 
+    5, 2.3, 0.6, 3.6, 1.8, 0.8, 1.7, 1.3, 0.6, 2.0, 0.7, 0.7
+    7, 2.6, 0.6, 3.7, 1.8, 0.7, 1.7, 1.3, 0.6, 2.1, 0.6, 0.5
 
 // What feels instant: until step 5, the time the app worked a sheet out on every key below.
 instant(step) = 25 ms

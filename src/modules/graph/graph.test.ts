@@ -162,4 +162,16 @@ describe('@graph', () => {
     boxes[0].set(false)
     expect(saved).toBe('intercepts off, dots off')
   })
+
+  // (Kept between runs, by what it read: a sheet function's definition, and each name it and the graph read.)
+  it('is drawn again when a function it calls, or a name either reads, changes', () => {
+    const yIntercept = (source: string) => labels(source)?.find((l) => l?.startsWith('(0,'))
+    const sheet = (a: number, body: string) => `a = ${a}\nf(x) = ${body}\ng(a) = a + 1\n@graph(f(x) + g(x) + a)`
+    expect(yIntercept(sheet(1, 'x + a'))).toBe('(0, 3)')
+    expect(yIntercept(sheet(1, 'x + a'))).toBe('(0, 3)')
+    // (a read in f, and by the graph after g's parameter of the same name.)
+    expect(yIntercept(sheet(2, 'x + a'))).toBe('(0, 5)')
+    expect(yIntercept(sheet(2, 'x + 2a'))).toBe('(0, 7)')
+    expect(yIntercept(sheet(1, 'x + a'))).toBe('(0, 3)')
+  })
 })

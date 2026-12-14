@@ -17,6 +17,7 @@ import {
   type FunctionNode, type MathNode, type MathType, type Matrix, type OperatorNode, type ParenthesisNode,
   type SymbolNode, type Unit,
 } from 'mathjs'
+import { Lru } from '../../lru.ts'
 import { words } from '../../syntax/patterns.ts'
 import { LOGARITHM } from '../../syntax/lexical.ts'
 import { OPERATOR } from '../../syntax/operators.ts'
@@ -564,12 +565,57 @@ export const exprShape = (expr: Expr): string => JSON.stringify(expr, (_key, val
 // Algebra
 // ---------------------------------------------------------------------------
 
-/** An expression differentiated by one of its names, as an expression: d/dx of x^2 * sin(x). */
-export const derivative = (expr: Expr, name: string): Expr => math.derivative(expr, name)
+/**
+ * How many results of algebra are kept (a derivative, an expression made
+ * simpler): a few for each formula a sheet works with.
+ */
+const ALGEBRA_CACHE_SIZE = 5_000
 
-/** An expression made simpler, as an expression (`2 * x + x` → 3 x); `rules`: the library's own, given back to it as they are. */
+/** Between the parts of an algebra key: a character no name or shape has. */
+const ALGEBRA_JOIN = '\u0000'
+
+/** What algebra gave (an expression), or that it couldn't (what it threw, thrown again). */
+type AlgebraResult = { readonly expr: Expr } | { readonly error: unknown }
+
+/**
+ * Algebra done, by what was asked (`derivative`, `simplify`), of what (the
+ * expression's shape, so the same formula however it was built) and by what
+ * name. Slow in the library (simplifying tries its rules over and over) and the
+ * same each run, so done once, whatever asks: an uncertainty's working, a
+ * solve, anything later. What the library's algebra knows of depends on its
+ * names, so it's emptied as `compiled` is, when a function or unit is added.
+ * What it gives is shared: like every expression, it's never changed in place
+ * (`transform` and `copyExpr` make new ones).
+ */
+const algebra = new Lru<string, AlgebraResult>(ALGEBRA_CACHE_SIZE)
+
+/** Whether algebra gave the same twice (checking what's kept): the same shape, or the same error. */
+const sameAlgebra = (a: AlgebraResult, b: AlgebraResult) => ('expr' in a && 'expr' in b
+  ? exprShape(a.expr) === exprShape(b.expr)
+  : 'error' in a && 'error' in b && String(a.error) === String(b.error))
+
+/** Algebra's result for a key, done with `work` the first time (thrown again if it threw). */
+function algebraOf(key: string, work: () => Expr): Expr {
+  const result = algebra.getOrMake(key, () => {
+    try {
+      return { expr: work() }
+    } catch (error) {
+      return { error }
+    }
+  }, sameAlgebra)
+  if ('error' in result) throw result.error
+  return result.expr
+}
+
+/** An expression differentiated by one of its names, as an expression: d/dx of x^2 * sin(x). */
+export const derivative = (expr: Expr, name: string): Expr =>
+  algebraOf([derivative.name, name, exprShape(expr)].join(ALGEBRA_JOIN), () => math.derivative(expr, name))
+
+/** An expression made simpler, as an expression (`2 * x + x` → 3 x); `rules`: the library's own, given back to it as they are (not kept). */
 export const simplify = (expr: Expr, rules?: unknown): Expr =>
-  (rules === undefined ? math.simplify(expr) : math.simplify(expr, rules as never))
+  (rules === undefined
+    ? algebraOf([simplify.name, exprShape(expr)].join(ALGEBRA_JOIN), () => math.simplify(expr))
+    : math.simplify(expr, rules as never))
 
 /**
  * What the library reads, written by MathScribe (writer.ts): a number with
@@ -794,6 +840,7 @@ export const isLibraryFunction = (name: string): boolean => typeof (math as unkn
 export function defineFunctions(functions: Readonly<Record<string, unknown>>, replace = false): void {
   math.import(functions as never, replace ? { override: true } : {})
   compiled = new WeakMap()
+  algebra.clear()
 }
 
 /**
@@ -805,6 +852,7 @@ export function defineUnit(name: string, definition: string | undefined, prefixe
   if (definition === undefined) math.createUnit(name)
   else math.createUnit(name, { definition, prefixes: prefixes ? 'short' : 'none' })
   compiled = new WeakMap()
+  algebra.clear()
 }
 
 /** Whether a quantity's units cancel, leaving a number (m/mm). */

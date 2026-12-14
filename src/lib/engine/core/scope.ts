@@ -12,8 +12,8 @@ import { NAME_KIND, nameAs, JOIN, isSliceName, memberOf, seriesMemberName, slice
  * Scope.startWatching): kept.ts's, for work kept between runs.
  */
 export interface Recording {
-  /** A name read (or asked about), and what it was: undefined if it wasn't there. */
-  read(name: string, value: unknown): void
+  /** A name read (or asked about), in a scope, and what it was: undefined if it wasn't there. */
+  read(name: string, value: unknown, scope: Scope<unknown>): void
   /** A series' members read, in order (a statistic of them, a slice, a condition is of these). */
   readSeries(base: string, members: readonly string[]): void
   /** A name set, in a scope. */
@@ -87,10 +87,15 @@ export class Scope<T = unknown> extends Map<string, T> {
   }
 
   get(key: string): T | undefined {
-    const { name, caller } = this.spelling(key)
-    const value = caller ? caller.getExactly(name, true) as T | undefined : this.getExactly(name)
-    this.watch.recording?.read(key, value)
+    const value = this.unwatched(key)
+    this.watch.recording?.read(key, value, this)
     return value
+  }
+
+  /** What a name holds here, as `get` finds it, without its being seen as read (what watches reads compares with it). */
+  unwatched(key: string): T | undefined {
+    const { name, caller } = this.spelling(key)
+    return caller ? caller.getExactly(name, true) as T | undefined : this.getExactly(name)
   }
 
   has(key: string): boolean {
@@ -98,7 +103,7 @@ export class Scope<T = unknown> extends Map<string, T> {
     const has = caller ? caller.hasExactly(name, true) : this.hasExactly(name)
     // (What it is, not just whether it's here: what's kept of work reading it is checked by that.)
     const recording = this.watch.recording
-    if (recording) recording.read(key, has ? (caller ? caller.getExactly(name, true) : this.getExactly(name)) : undefined)
+    if (recording) recording.read(key, has ? (caller ? caller.getExactly(name, true) : this.getExactly(name)) : undefined, this)
     return has
   }
 

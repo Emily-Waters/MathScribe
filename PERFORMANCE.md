@@ -102,11 +102,8 @@ would time something else.
    stands out in the profile: it's the whole line's cost, once per row. (A
    series' members were found again for each member looked up, which made a
    long series cost the square of its length: step 2, done.)
-3. **A derivative worked out again for each `delta X =`** (≈ 40% of
-   `uncertainty`). The working of an uncertainty by partial derivatives
-   (`propagation.ts`) asks the library for each derivative, which simplifies
-   it as it goes (`simplify`, ≈ 50 ms a run there), the same formula giving the
-   same derivative every run.
+3. **A derivative worked out again for each `delta X =`** (step 7, done: algebra
+   is kept in the adapter, by the expression's shape).
 4. **Spread throughout:** mathjs reading unit text as it works (`Unit.parse`,
    `_bestPrefix`, ≈ 15% of the alum sheet); hidden lines written as text and
    read again.
@@ -131,14 +128,20 @@ core's `host.keep`.
 - **Work kept between runs, by what it read** (`engine/core/kept.ts`, up to
   5,000, least recently used out first): a piece of a module's work whose only
   lasting effect is the variables it stores (a reaction's members, a
-  substance's, a reaction's amounts), kept by the module's key, how the line is
+  substance's, a reaction's amounts, a graph), kept by the module's key, how the line is
   worked out and each module's `keptState`, with each name it read (and the
   record it held) and each series' members; stored again, without working it
-  out, while every read gives the same. Not kept: work with an uncertainty,
-  one reading or storing a function, forgetting a name, listing every name,
+  out, while every read gives the same (a sheet function read by its key:
+  keyFunction, step 11). Not kept: work with an uncertainty,
+  one reading a function without a key (a function's block) or storing one,
+  forgetting a name, listing every name,
   or changing anything else that lasts (sources, views, constants, series
   names). `KEPT_CHECK=1` works it out each time and checks it against what
   was kept.
+
+- **Algebra kept** (`maths/library/mathjs.ts`, up to 5,000, an `Lru`): a
+  derivative or an expression made simpler, by the expression's shape and
+  the name, emptied when a function or unit is added; checked by `KEPT_CHECK=1`.
 
 - **Kept between runs, by text** (each up to 20,000): a line read into the tree
   (`src/lib/tree/lines.ts`, by its context, what's carried, its ending and
@@ -253,13 +256,10 @@ tests and the whole suite, and we check in between steps.
 
 Steps 1 (one command for the timings: `npm run perf`), 2 (a series' members
 kept), 3 (work kept between runs, by what it read), 4 (worked out from above
-the edit), 5 (worked out in a Web Worker) and 6 (setting an amount, by step 3)
+the edit), 5 (worked out in a Web Worker), 6 (setting an amount, by step 3), 7
+(algebra kept) and 11 (work that calls a sheet function kept)
 are done: see `CHANGELOG.md`, "Performance".
 
-- [ ] `[medium]` **7. A formula's derivatives kept.** The partial derivatives
-      `delta X =` shows, kept by the formula and the name (a parsed formula
-      is the same object for the same text: the adapter keeps it), so each is
-      worked out once, not every run. Expected: `uncertainty` ≈ 50 ms less.
 - [ ] `[low]` **8. Smaller caches, if they measure up.** Units mathjs reads as
       it works (`Unit.parse`, `_bestPrefix`), kept in the adapter; KaTeX kept
       by its LaTeX across components, so blocks that move aren't typeset
@@ -272,14 +272,6 @@ are done: see `CHANGELOG.md`, "Performance".
       row (the expression built once, each row's values put in), with the
       working of the rows that are shown. Measured first: how much of a row's
       millisecond is reading and building, and how much the maths.
-- [ ] `[medium]` **11. Work that calls the sheet's own functions kept.**
-      Step 3 keeps nothing that reads a function, so a `@graph` of `f(x)` is
-      sampled again on every run: in `graphs`, its three such graphs are 10,
-      20 and 43 ms of its 83 warm (each other graph 0 kept, 1 to 46 ms the
-      first time). A function read kept by its definition (its text and the
-      names it reads, as step 3 keeps a variable's record), so everything that
-      calls one is kept alike. Expected: `graphs` warm
-      ≈ 83 → 10 ms.
 - [ ] `[low]` **9. Later, if needed: single lines reused below an edit.** Step
       3's hook for every line, so a change to one value works out only the
       lines that use it. Needs uncertainty sources named in a stable way (by

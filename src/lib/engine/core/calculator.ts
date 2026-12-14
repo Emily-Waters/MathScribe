@@ -1187,7 +1187,7 @@ export class Calculator {
 
   /** Whether everything kept work read is as it was. */
   private stillHolds(known: KeptWork): boolean {
-    for (const [name, was] of known.reads) if (variableKey(this.vars.get(name)) !== was) return false
+    for (const [name, was] of known.reads) if (variableKey(this.vars.get(name), true) !== was) return false
     for (const [base, was] of known.series) if (membersKey(this.aggregates.members(base)) !== was) return false
     return true
   }

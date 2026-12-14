@@ -10,7 +10,7 @@ import {
   texSvg, unitPartsOf, unitSides, labelUnitText, isLabelUnit, unitTex, type Shown, unescapeMathsMarks, unescapeUnderscores, wordPieces,
 } from '../../lib/plugin.ts'
 import {
-  LEGEND_POSITION, PLOT_PART, PLOT_STYLE, partColour, seriesStyle, showsLegend, type PlotColour, type PlotPart, type PlotSettings,
+  LEGEND_POSITION, LINE_DASH, PLOT_PART, PLOT_STYLE, partColour, seriesStyle, showsLegend, type LineDash, type PlotColour, type PlotPart, type PlotSettings,
 } from './plotSettings.ts'
 import { SUBSCRIPT_LIST, SUPERSCRIPTS, SVG_ESCAPES, UNIT_TEXT } from './syntax.ts'
 
@@ -63,7 +63,41 @@ export interface PlotSeries extends PlotName {
    * don't widen the x axis.
    */
   curve?: boolean
+  /**
+   * A curve drawn in pieces, each a line of its own, in place of its points
+   * (a graph's function, broken where it's undefined, jumps or runs off to an asymptote).
+   */
+  pieces?: PlotPoint[][]
+  /** How its line is drawn: solid (as it is by itself), dashed or dotted. */
+  dash?: LineDash
+  /** Its colour of its own, for every part of it (else its settings' choice, or the palette's next). */
+  colour?: PlotColour
 }
+
+/**
+ * A point marked on a plot (where a graph's curve crosses an axis or another
+ * curve, an end of its interval, either side of a jump): a dot, filled or open,
+ * and its coordinates written beside it, either or both.
+ */
+export interface PlotMark {
+  x: number
+  y: number
+  /** Drawn as a dot (filled, or open if `open`). */
+  dot: boolean
+  /** An open dot: a point the curve comes up to but doesn't include. */
+  open?: boolean
+  /** What's written beside it: its coordinates, `(1.414, 0)`. */
+  label?: string
+  /** The series it's on, by its place in the plot's series (its colour); none, in the text's colour (where two cross). */
+  series?: number
+}
+
+/**
+ * An asymptote, drawn dashed across the plot in a colour of its own (grey, so it
+ * isn't taken for a curve): vertical, at x; or a line, y = slope · x + intercept
+ * (horizontal or oblique).
+ */
+export type PlotAsymptote = { x: number } | { slope: number; intercept: number }
 
 export interface PlotAxis extends PlotName {
   /** The unit its values are in (as mathjs writes it), if they have one. */
@@ -87,6 +121,22 @@ export interface PlotData {
   y: PlotAxis
   series: PlotSeries[]
   settings: PlotSettings
+  /** Points marked on it, over its series. */
+  marks?: PlotMark[]
+  /** Its vertical asymptotes. */
+  asymptotes?: PlotAsymptote[]
+  /**
+   * The values its axes are fitted to, in place of its points' (a graph's: its
+   * curves run off towards their asymptotes, so it's fitted to where they're worth seeing).
+   */
+  fitTo?: { x?: number[]; y?: number[] }
+  /** Its axes drawn through 0, darker than the grid (a graph's, as on graph paper). */
+  originAxes?: boolean
+  /**
+   * Its axes at one scale, a unit as long on each, ticked at the same step (a
+   * graph's, unless its settings fix both ends of its y axis): see equalScales.
+   */
+  equalAxes?: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -186,8 +236,8 @@ const LOG_STEPS = [1, 2, 5]
 /** Up to how many decades a log axis has ticks at 1, 2 and 5 of each (beyond, at each power of ten). */
 const LOG_FINE_DECADES = 2
 
-/** An axis's scale from its values, the settings' range (which wins), and whether it's logarithmic. */
-function scaleFor(values: number[], set: { from?: number; to?: number }, log: boolean): Scale {
+/** An axis's scale from its values, the settings' range (which wins), and whether it's logarithmic; ticked every `tickStep`, if given. */
+function scaleFor(values: number[], set: { from?: number; to?: number }, log: boolean, tickStep?: number): Scale {
   // (A log axis can't reach 0 or below: an end set there, `x from 0` kept from a linear axis, is left to the data.)
   const range = log ? { from: set.from !== undefined && set.from > 0 ? set.from : undefined, to: set.to !== undefined && set.to > 0 ? set.to : undefined } : set
   const shown = log ? values.filter((v) => v > 0) : values
@@ -220,7 +270,7 @@ function scaleFor(values: number[], set: { from?: number; to?: number }, log: bo
     if (range.from === undefined) lo = lo >= 0 ? Math.max(0, lo - pad) : lo - pad
     if (range.to === undefined) hi = hi <= 0 ? Math.min(0, hi + pad) : hi + pad
   }
-  const step = niceStep(hi - lo, TICKS)
+  const step = tickStep ?? niceStep(hi - lo, TICKS)
   // Round out to whole steps (unless the settings fix that end).
   const from = range.from ?? Math.floor(lo / step + 1e-9) * step
   const to = range.to ?? Math.ceil(hi / step - 1e-9) * step
@@ -236,8 +286,11 @@ function scaleFor(values: number[], set: { from?: number; to?: number }, log: bo
  * drawing and the LaTeX export both use these, so a plot has the same axes,
  * ticks and fit lines wherever it's shown.
  */
-export function plotScales(plot: PlotData): { x: Scale; y: Scale } {
+export function plotScales(plot: PlotData, aspect = plotArea(plot).height / plotArea(plot).width): { x: Scale; y: Scale } {
   const { settings } = plot
+  if (plot.equalAxes && !settings.x.log && !settings.y.log && (settings.y.from === undefined || settings.y.to === undefined)) {
+    return equalScales(plot, aspect)
+  }
   const bars = settings.uncertainty !== false
   // (The x axis is the data's; a curve is drawn across it. With no data, it's the curves'.)
   const data = plot.series.filter((s) => !s.curve && s.points.length)
@@ -251,7 +304,37 @@ export function plotScales(plot: PlotData): { x: Scale; y: Scale } {
     if (!s.fit) continue
     for (const x of [Math.min(...xs), Math.max(...xs)]) ys.push(s.fit.slope * x + s.fit.intercept)
   }
-  return { x: scaleFor(xs, settings.x, settings.x.log), y: scaleFor(ys, settings.y, settings.y.log) }
+  // (Or the values it says it's fitted to.)
+  return {
+    x: scaleFor(plot.fitTo?.x ?? xs, settings.x, settings.x.log),
+    y: scaleFor(plot.fitTo?.y ?? ys, settings.y, settings.y.log),
+  }
+}
+
+/**
+ * A plot's axes at one scale (equalAxes: a graph's): the x axis as its settings
+ * or values say; the y axis as tall, in its units, as the x axis is wide, for an
+ * area `aspect` as tall as it's wide. Placed with the origin in the middle (a
+ * square graph's x and y both −10 to 10), unless none of the values it's fitted
+ * to is in it: then from the end of them nearer it. One end set in its settings
+ * fixes it. Both are ticked at the same step, so the grid is of squares.
+ */
+function equalScales(plot: PlotData, aspect: number): { x: Scale; y: Scale } {
+  const { settings } = plot
+  const roughX = scaleFor(plot.fitTo?.x ?? [], settings.x, false)
+  const span = (roughX.to - roughX.from) * aspect
+  const values = (plot.fitTo?.y ?? []).filter(Number.isFinite)
+  const lo = values.length ? Math.min(...values) : 0
+  const hi = values.length ? Math.max(...values) : 0
+  const pad = span * EDGE_ROOM
+  const [wantLo, wantHi] = [lo - pad, hi + pad]
+  const centred = -span / 2
+  const from = settings.y.from ?? (settings.y.to !== undefined ? settings.y.to - span
+    : !values.length || (hi >= centred && lo <= centred + span) ? centred
+      : lo > 0 ? wantLo : wantHi - span)
+  const y = { from, to: from + span }
+  const step = Math.min(niceStep(roughX.to - roughX.from, TICKS), niceStep(span, TICKS))
+  return { x: scaleFor([], { from: roughX.from, to: roughX.to }, false, step), y: scaleFor([], y, false, step) }
 }
 
 /**
@@ -460,11 +543,83 @@ export const styleOf = (plot: PlotData, s: PlotSeries) => seriesStyle(plot.setti
 /** What a legend says for each series' fit: `Best fit`, or with several series, `Best fit, x`. */
 export const FIT_LEGEND = 'Best fit'
 
+/** A plot's area, inside its axes, in drawing units, as its margins usually leave it. */
+export const PLOT_AREA = { width: 548, height: 326 } as const
+
+/** A plot's area with its axes at one scale (a graph's): a square, the drawing sized around it (plotFrame). */
+export const EQUAL_AREA = { width: 440, height: 440 } as const
+
+/** A plot's area, inside its axes, in drawing units: the shape its axes at one scale are fitted to (plotScales) and its labels placed in. */
+export const plotArea = (plot: PlotData) => (plot.equalAxes ? EQUAL_AREA : PLOT_AREA)
+
 /** The drawing's size, in its own units (it scales to fit). */
 export const PLOT_SIZE = { width: 640, height: 400 }
 
-/** Points, cap widths and line weights, in drawing units. */
-const MARK = { point: 3.5, cap: 4, line: 1.75, fit: 1.5 }
+/** Points, cap widths and line weights, in drawing units (an open dot's ring, an asymptote, the axes through 0). */
+const MARK = { point: 3.5, cap: 4, line: 1.75, fit: 1.5, ring: 1.5, asymptote: 1.25, axis: 1.25 }
+
+/** How a line's dashes are drawn, as SVG attributes: dotted's are round dots. */
+const DASH_SVG: Record<LineDash, string> = {
+  [LINE_DASH.solid]: '',
+  [LINE_DASH.dashed]: ' stroke-dasharray="8 5"',
+  [LINE_DASH.dotted]: ' stroke-dasharray="0 4.5" stroke-linecap="round"',
+}
+
+/**
+ * A marked point's coordinates beside it, in drawing units: how far from it, their
+ * size, about how wide a character is and how tall a line; and the area they're
+ * placed in (a plot's, as its margins usually leave it).
+ */
+const LABEL = { offset: 6, fontSize: 12, charWidth: 6.2, height: 13 } as const
+
+/** How far below its top a line of text's baseline is, as a fraction of its size (a label below its point hangs from there). */
+const LABEL_BASELINE = 0.8
+
+/** Where a mark's label goes: to its right or left, above or below it. */
+export interface LabelPlace {
+  right: boolean
+  above: boolean
+}
+
+/** The places a label is tried in, in order: above and to the right first. */
+const LABEL_PLACES: readonly LabelPlace[] = [
+  { right: true, above: true }, { right: false, above: true }, { right: true, above: false }, { right: false, above: false },
+]
+
+/**
+ * Where each mark's label goes, so none overlaps another or a dot, or runs off
+ * the plot: the first of LABEL_PLACES that's clear, in the order the marks are
+ * given; none if no place is (its dot is still drawn). Worked out in the plot's
+ * area (as a fraction of it, so the LaTeX export, of much the same shape and
+ * type size, places them alike).
+ */
+export function labelPlaces(plot: PlotData, sx: Scale, sy: Scale): (LabelPlace | undefined)[] {
+  const { width, height } = plotArea(plot)
+  type Box = { left: number; right: number; top: number; bottom: number }
+  const overlaps = (a: Box, b: Box) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+  const at = (m: PlotMark) => ({ x: sx.place(m.x) * width, y: (1 - sy.place(m.y)) * height })
+  const inside = (m: PlotMark) => sx.place(m.x) >= 0 && sx.place(m.x) <= 1 && sy.place(m.y) >= 0 && sy.place(m.y) <= 1
+  const marks = plot.marks ?? []
+  // (Every dot is in the way of every label.)
+  const taken: Box[] = marks.filter((m) => m.dot && inside(m)).map((m) => {
+    const { x, y } = at(m)
+    return { left: x - MARK.point, right: x + MARK.point, top: y - MARK.point, bottom: y + MARK.point }
+  })
+  return marks.map((m) => {
+    if (!m.label || !inside(m)) return undefined
+    const { x, y } = at(m)
+    const w = m.label.length * LABEL.charWidth
+    for (const place of LABEL_PLACES) {
+      const left = place.right ? x + LABEL.offset : x - LABEL.offset - w
+      const top = place.above ? y - LABEL.offset - LABEL.height : y + LABEL.offset
+      const box = { left, right: left + w, top, bottom: top + LABEL.height }
+      if (box.left < 0 || box.right > width || box.top < 0 || box.bottom > height || taken.some((t) => overlaps(t, box))) continue
+      taken.push(box)
+      return place
+    }
+    return undefined
+  })
+}
 
 /** How many plots have been drawn, for each one's own clip-path id. */
 let plotCount = 0
@@ -479,6 +634,8 @@ interface LegendEntry {
   length: number
   point?: string
   line?: string
+  /** How its line is drawn, if not solid. */
+  lineDash?: LineDash
   dashed?: string
 }
 
@@ -496,6 +653,7 @@ function legendEntries(plot: PlotData, colours: { point: string; line: string; f
       label: nameSvg(s), length: plainName(s).length,
       ...(style !== PLOT_STYLE.lines && !s.curve ? { point: c.point } : {}),
       ...(style !== PLOT_STYLE.points || s.curve ? { line: c.line } : {}),
+      ...(s.dash && s.dash !== LINE_DASH.solid ? { lineDash: s.dash } : {}),
     }
     if (!s.fit) return [series]
     const fitLabel = several ? `${FIT_LEGEND}, ` : FIT_LEGEND
@@ -509,6 +667,27 @@ function legendEntries(plot: PlotData, colours: { point: string; line: string; f
 }
 
 /**
+ * A plot's frame: the drawing's size, its margins (room at the top for a title,
+ * at the right for a legend beside it) and the area inside them, and its
+ * legend's size. Its size is PLOT_SIZE; with its axes at one scale, its area is
+ * a square (EQUAL_AREA) and its size what that and its margins make it.
+ * `entries`: its legend's rows (by themselves, its own, in any colours: only their lengths count).
+ */
+export function plotFrame(plot: PlotData, entries = showsLegend(plot.settings, plot.series.length) ? legendEntries(plot, plot.series.map(() => NO_COLOURS)) : []) {
+  const { settings } = plot
+  const legendWidth = LEGEND.padding * 2 + LEGEND.sample + LEGEND.gap + Math.max(0, ...entries.map((e) => e.length)) * LEGEND.charWidth
+  const legendHeight = LEGEND.padding * 2 + entries.length * LEGEND.row - (LEGEND.row - LEGEND.fontSize)
+  const outside = entries.length > 0 && settings.legend === LEGEND_POSITION.outside
+  const margin = { left: 74, right: 18 + (outside ? legendWidth + LEGEND.beside : 0), top: 18 + (settings.title ? 24 : 0), bottom: 56 }
+  const width = plot.equalAxes ? margin.left + EQUAL_AREA.width + margin.right : PLOT_SIZE.width
+  const height = plot.equalAxes ? margin.top + EQUAL_AREA.height + margin.bottom : PLOT_SIZE.height
+  return { width, height, margin, w: width - margin.left - margin.right, h: height - margin.top - margin.bottom, legendWidth, legendHeight, outside }
+}
+
+/** Colours for a legend measured, not drawn. */
+const NO_COLOURS = { point: '', line: '', fit: '' } as const
+
+/**
  * A plot as SVG markup, in `palette`'s colours, with a note of anything left
  * out (points that can't go on a log scale).
  */
@@ -516,25 +695,18 @@ export function plotSvg(plot: PlotData, palette: PlotPalette): string {
   const { settings } = plot
   // (Error bars, and the room the axes make for them, only if the plot's settings show uncertainties.)
   const bars = settings.uncertainty !== false
-  const { x: sx, y: sy } = plotScales(plot)
 
   // Each series' colours: its own (the palette's next), unless its settings choose one for a part.
   const colours = plot.series.map((s, i) => {
     const own = palette.series[i % palette.series.length]
     const chosen = chosenColours(plot, s)
-    const of = (c: PlotColour | undefined) => (c ? palette.named[c] : own)
+    const of = (c: PlotColour | undefined) => (s.colour ? palette.named[s.colour] : c ? palette.named[c] : own)
     return { point: of(chosen.points), line: of(chosen.line), fit: of(chosen.fit) }
   })
   const entries = showsLegend(settings, plot.series.length) ? legendEntries(plot, colours) : []
-  const legendWidth = LEGEND.padding * 2 + LEGEND.sample + LEGEND.gap + Math.max(0, ...entries.map((e) => e.length)) * LEGEND.charWidth
-  const legendHeight = LEGEND.padding * 2 + entries.length * LEGEND.row - (LEGEND.row - LEGEND.fontSize)
-  const outside = entries.length > 0 && settings.legend === LEGEND_POSITION.outside
-
-  const { width, height } = PLOT_SIZE
-  // Room at the top for the title, and at the right for a legend beside the plot.
-  const margin = { left: 74, right: 18 + (outside ? legendWidth + LEGEND.beside : 0), top: 18 + (settings.title ? 24 : 0), bottom: 56 }
-  const w = width - margin.left - margin.right
-  const h = height - margin.top - margin.bottom
+  const { width, height, margin, w, h, legendWidth, legendHeight, outside } = plotFrame(plot, entries)
+  // (Axes at one scale are fitted to this area's shape.)
+  const { x: sx, y: sy } = plotScales(plot, h / w)
   const X = (v: number) => margin.left + sx.place(v) * w
   const Y = (v: number) => margin.top + (1 - sy.place(v)) * h
   const onX = (v: number) => !settings.x.log || v > 0
@@ -562,6 +734,11 @@ export function plotSvg(plot: PlotData, palette: PlotPalette): string {
     out.push(`<line x1="${margin.left}" y1="${y}" x2="${margin.left + w}" y2="${y}" stroke="${palette.grid}" stroke-width="1"/>`)
     out.push(`<text x="${margin.left - 8}" y="${y}" dy="0.35em" text-anchor="end" font-size="12" fill="${palette.muted}">${escapeXml(tickLabelText(yTicks.labels[i]))}</text>`)
   })
+  // The axes through 0, where they're on it (a graph's).
+  if (plot.originAxes) {
+    if (sx.from < 0 && sx.to > 0 && !settings.x.log) out.push(`<line x1="${f(X(0))}" y1="${margin.top}" x2="${f(X(0))}" y2="${margin.top + h}" stroke="${palette.muted}" stroke-width="${MARK.axis}"/>`)
+    if (sy.from < 0 && sy.to > 0 && !settings.y.log) out.push(`<line x1="${margin.left}" y1="${f(Y(0))}" x2="${margin.left + w}" y2="${f(Y(0))}" stroke="${palette.muted}" stroke-width="${MARK.axis}"/>`)
+  }
   out.push(`<rect x="${margin.left}" y="${margin.top}" width="${w}" height="${h}" fill="none" stroke="${palette.muted}" stroke-width="1"/>`)
 
   // Axis labels.
@@ -571,13 +748,26 @@ export function plotSvg(plot: PlotData, palette: PlotPalette): string {
 
   // The series: fit lines, error bars, lines, points.
   out.push(`<g clip-path="url(#${clip})">`)
+  // Asymptotes, dashed across the plot in grey, under the curves.
+  const asymptote = `stroke="${palette.muted}" stroke-width="${MARK.asymptote}"${DASH_SVG[LINE_DASH.dashed]}`
+  for (const a of plot.asymptotes ?? []) {
+    if ('x' in a) {
+      if (a.x > sx.from && a.x < sx.to) out.push(`<line x1="${f(X(a.x))}" y1="${margin.top}" x2="${f(X(a.x))}" y2="${margin.top + h}" ${asymptote}/>`)
+    } else {
+      const at = (x: number) => a.slope * x + a.intercept
+      out.push(`<line x1="${f(X(sx.from))}" y1="${f(Y(at(sx.from)))}" x2="${f(X(sx.to))}" y2="${f(Y(at(sx.to)))}" ${asymptote}/>`)
+    }
+  }
   plot.series.forEach((s, i) => {
     const colour = colours[i]
     const points = s.points.filter((p) => onX(p.x) && onY(p.y)).sort((a, b) => a.x - b.x)
-    // A function's curve: a smooth line through where it was worked out.
+    // A function's curve: a smooth line through where it was worked out (each of its pieces, if it's in pieces).
     if (s.curve) {
-      if (points.length > 1) {
-        out.push(`<polyline points="${points.map((p) => `${f(X(p.x))},${f(Y(p.y))}`).join(' ')}" fill="none" stroke="${colour.line}" stroke-width="${MARK.line}" stroke-linejoin="round"/>`)
+      const dash = s.dash ? DASH_SVG[s.dash] : ''
+      for (const piece of s.pieces ?? [points]) {
+        const shown = s.pieces ? piece.filter((p) => onX(p.x) && onY(p.y)) : piece
+        if (shown.length < 2) continue
+        out.push(`<polyline points="${shown.map((p) => `${f(X(p.x))},${f(Y(p.y))}`).join(' ')}" fill="none" stroke="${colour.line}" stroke-width="${MARK.line}" stroke-linejoin="round"${dash}/>`)
       }
       return
     }
@@ -614,6 +804,26 @@ export function plotSvg(plot: PlotData, palette: PlotPalette): string {
       for (const p of points) out.push(`<circle cx="${f(X(p.x))}" cy="${f(Y(p.y))}" r="${MARK.point}" fill="${colour.point}"/>`)
     }
   })
+  // The points marked, over everything, each with its coordinates beside it.
+  const places = labelPlaces(plot, sx, sy)
+  const marks = plot.marks ?? []
+  marks.forEach((m, k) => {
+    if (!onX(m.x) || !onY(m.y)) return
+    const colour = m.series === undefined ? palette.text : colours[m.series]?.line ?? palette.text
+    const x = X(m.x)
+    const y = Y(m.y)
+    if (m.dot) {
+      out.push(m.open
+        ? `<circle cx="${f(x)}" cy="${f(y)}" r="${MARK.point}" fill="${palette.background === 'transparent' ? palette.legendBackground : palette.background}" stroke="${colour}" stroke-width="${MARK.ring}"/>`
+        : `<circle cx="${f(x)}" cy="${f(y)}" r="${MARK.point}" fill="${colour}"/>`)
+    }
+    // (Where it's clear of the other labels and the dots: labelPlaces.)
+    const place = places[k]
+    if (m.label && place) {
+      const ty = place.above ? y - LABEL.offset : y + LABEL.offset + LABEL.fontSize * LABEL_BASELINE
+      out.push(`<text x="${f(x + (place.right ? LABEL.offset : -LABEL.offset))}" y="${f(ty)}" text-anchor="${place.right ? 'start' : 'end'}" font-size="${LABEL.fontSize}" fill="${palette.text}">${escapeXml(m.label)}</text>`)
+    }
+  })
   out.push('</g>')
 
   // The legend: in a corner of the plot (on a background, over what's under it), or beside it.
@@ -630,7 +840,7 @@ export function plotSvg(plot: PlotData, palette: PlotPalette): string {
       const y = top + LEGEND.padding + LEGEND.fontSize / 2 + k * LEGEND.row
       const x0 = left + LEGEND.padding
       const x1 = x0 + LEGEND.sample
-      if (e.line) out.push(`<line x1="${f(x0)}" y1="${f(y)}" x2="${f(x1)}" y2="${f(y)}" stroke="${e.line}" stroke-width="${MARK.line}"/>`)
+      if (e.line) out.push(`<line x1="${f(x0)}" y1="${f(y)}" x2="${f(x1)}" y2="${f(y)}" stroke="${e.line}" stroke-width="${MARK.line}"${e.lineDash ? DASH_SVG[e.lineDash] : ''}/>`)
       if (e.dashed) out.push(`<line x1="${f(x0)}" y1="${f(y)}" x2="${f(x1)}" y2="${f(y)}" stroke="${e.dashed}" stroke-width="${MARK.fit}" stroke-dasharray="6 4"/>`)
       if (e.point) out.push(`<circle cx="${f((x0 + x1) / 2)}" cy="${f(y)}" r="${MARK.point}" fill="${e.point}"/>`)
       out.push(`<text x="${f(x1 + LEGEND.gap)}" y="${f(y)}" dy="0.35em" font-size="${LEGEND.fontSize}">${e.label}</text>`)

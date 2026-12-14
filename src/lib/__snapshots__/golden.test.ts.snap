@@ -1602,6 +1602,48 @@ exports[`the Reference tab’s examples > Functions: t = [1.0, 2.0, 3.0, 4.0] s 
 4: v = slope(t, d) = \\frac\\sum_i=1^4 (t_i- \\bart) (d_i- \\bard)\\sum_i=1^4 (t_i- \\bart)^2 = \\frac(t_1- \\bart) (d_1- \\bard)+ (t_2- \\bart) (d_2- \\bard)+ (t_3- \\bart) (d_3- \\bard)+ (t_4- \\bart) (d_4- \\bard)(t_1- \\bart)^2+(t_2- \\bart)^2+(t_3- \\bart)^2+(t_4- \\bart)^2 = \\frac(1.0 s- 2.5 s) (2.1 m- 5.0 m)+ (2.0 s- 2.5 s) (3.9 m- 5.0 m)+ (3.0 s- 2.5 s) (6.2 m- 5.0 m)+ (4.0 s- 2.5 s) (7.8 m- 5.0 m)(1.0 s- 2.5 s)^2+(2.0 s- 2.5 s)^2+(3.0 s- 2.5 s)^2+(4.0 s- 2.5 s)^2 = 1.9 m/s"
 `;
 
+exports[`the Reference tab’s examples > Graph settings: @graph(f = x^2 - 4, g = x + 2; colour f red, line f dashed) 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2) f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graph settings: colour f red 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2) f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graph settings: coordinates off 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2) f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graph settings: discontinuities off 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2) f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graph settings: dots off 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2) f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graph settings: intercepts off 1`] = `"1: f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graph settings: intersections off 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2)"`;
+
+exports[`the Reference tab’s examples > Graph settings: legend top right 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2) f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graph settings: line f dashed 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2) f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graph settings: list off 1`] = `"1: "`;
+
+exports[`the Reference tab’s examples > Graph settings: title "…" 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2) f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graph settings: x from -5 to 5 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2) f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graph settings: xlabel "Time" 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2) f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graph settings: y from -5 to 5 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2) f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graph settings: ylabel "Height" 1`] = `"1: f:\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -4) g:\\quad x\\text-intercept\\ (-2, 0) \\quad y\\text-intercept\\ (0, 2) f \\cap g:\\quad (-2, 0),\\ (3, 5)"`;
+
+exports[`the Reference tab’s examples > Graphs: @graph(f = (2x^2 + 1) / (x^2 - 1), g = x + 1 / x) 1`] = `"1: f:\\quad y\\text-intercept\\ (0, -1) \\quad \\textasymptotes\\ x = -1,\\ x = 1 \\quad \\textasymptote\\ y = 2 g:\\quad \\textasymptote\\ x = 0 \\quad \\textasymptote\\ y = x f \\cap g:\\quad (-0.5573, -2.352),\\ (2.277, 2.717)"`;
+
+exports[`the Reference tab’s examples > Graphs: @graph(f = floor(x), g = (x^2 - 1) / (x - 1), h = tan(x); x from -3 to 3, y from -4 to 4, intercepts off) 1`] = `"1: f:\\quad \\textjumps at\\ x = -2,\\ x = -1,\\ x = 0,\\ x = 1,\\ x = 2,\\ x = 3 g:\\quad \\texthole\\ (1, 2) h:\\quad \\textasymptotes\\ x = -1.571,\\ x = 1.571 f \\cap h:\\quad (-1.107, -2),\\ (-0.7854, -1),\\ (0, 0) g \\cap h:\\quad (1.132, 2.132)"`;
+
+exports[`the Reference tab’s examples > Graphs: @graph(f = sqrt(x), 0 <= x <= 4, g = 4 - x, 1 < x < 4) 1`] = `"1: f:\\quad x\\text-intercept\\ (0, 0) \\quad y\\text-intercept\\ (0, 0) \\quad \\textendpoints\\ (0, 0),\\ (4, 2) g:\\quad x\\text-intercept\\ (4, 0) \\quad \\textendpoints\\ (1, 3),\\ (4, 0) f \\cap g:\\quad (2.438, 1.562)"`;
+
+exports[`the Reference tab’s examples > Graphs: a = 0.5 1`] = `
+"1: a = 0.5
+2: f(x) = a x^2- 2
+3: f(x):\\quad x\\text-intercepts\\ (-2, 0),\\ (2, 0) \\quad y\\text-intercept\\ (0, -2) g:\\quad \\textasymptote\\ x = 0 \\quad \\textasymptote\\ y = 0 h:\\quad x\\text-intercepts\\ (-9.425, 0),\\ (-6.283, 0),\\ (-3.142, 0),\\ (0, 0),\\ (3.142, 0),\\ (6.283, 0),\\ \\textand 1 more \\quad y\\text-intercept\\ (0, 0) f(x) \\cap g:\\quad (-1.675, -0.597),\\ (-0.5392, -1.855),\\ (2.214, 0.4516) f(x) \\cap h:\\quad (-1.422, -0.989),\\ (2.334, 0.7229) g \\cap h:\\quad (-9.317, -0.1073),\\ (-6.439, -0.1553),\\ (-2.773, -0.3607),\\ (-1.114, -0.8975),\\ (1.114, 0.8975),\\ (2.773, 0.3607),\\ \\textand 2 more"
+`;
+
 exports[`the Reference tab’s examples > How lines are shown: @hidden { 1`] = `
 "2: m = 2.00 kg
 3: g_0 = 9.81 m/s^2

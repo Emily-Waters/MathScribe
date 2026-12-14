@@ -151,6 +151,9 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
       repeats its colours (alum and showcase both blue in the benchmark's
       history sheet); past the palette, a marker shape or a dash could tell
       them apart.
+- [ ] `[low]` **`colour` or `color` in a plot's settings** (2026-12-14): `@plot`
+      reads both, `@graph` only `colour`; one way to write each thing says to
+      keep one.
 - [ ] `[medium]` **An argmax: the x where y is greatest** (2026-12-09). A
       titration's equivalence point is the midpoint volume where the slope is
       largest: `V_peak = V_mid[D == max(D)][1]` today, which works but reads

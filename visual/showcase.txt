@@ -122,6 +122,10 @@ n:"Trial" = [1:6]
 y:"Count of {CuSO4}" = [n^2]
 delta y.avg
 @plot(n, y; log x, log y, style both)
+k = 0.5
+f(x) = k * x^2 - 2
+@graph(f(x), g = x / 2 + 1 / x, h = sin(x); x from -5 to 5, colour h red, line h dashed)
+@graph(f = floor(x), s = sqrt(x), 0 <= x < 4, r = (x^2 - 1) / (x - 1), -3 < x <= 3; x from -5 to 5, intersections off, title "Breaks and intervals")
 
 # Layouts
 

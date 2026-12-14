@@ -65,6 +65,10 @@ The sheets, each stressing something different:
 | `titration` | a chemistry lab report with long series (a copy of `visual/`'s) | 454 | 420 / 409 / 431 |
 | `uncertainty` | measured values worked through long chains, with their working | 122 | 123 / 117 / 115 |
 
+Added since (not in the `baseline`): `graphs` (2026-12-14, with `@graph`), 17
+graphs of polynomials, rationals, trigonometry, steps, roots and logs, three of
+the sheet's own functions: warm 83, edit 82 / 76 / 0.9, after step 5.
+
 (ms, the median of 5 runs, 2026-12-13, after `TOKENS.md` step 8: the
 `baseline`. Runs on the same machine differ by about ±5%, and by more for the
 first sheet; a profile adds ≈ 15%.)
@@ -268,6 +272,14 @@ are done: see `CHANGELOG.md`, "Performance".
       row (the expression built once, each row's values put in), with the
       working of the rows that are shown. Measured first: how much of a row's
       millisecond is reading and building, and how much the maths.
+- [ ] `[medium]` **11. Work that calls the sheet's own functions kept.**
+      Step 3 keeps nothing that reads a function, so a `@graph` of `f(x)` is
+      sampled again on every run: in `graphs`, its three such graphs are 10,
+      20 and 43 ms of its 83 warm (each other graph 0 kept, 1 to 46 ms the
+      first time). A function read kept by its definition (its text and the
+      names it reads, as step 3 keeps a variable's record), so everything that
+      calls one is kept alike. Expected: `graphs` warm
+      ≈ 83 → 10 ms.
 - [ ] `[low]` **9. Later, if needed: single lines reused below an edit.** Step
       3's hook for every line, so a change to one value works out only the
       lines that use it. Needs uncertainty sources named in a stable way (by

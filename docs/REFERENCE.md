@@ -7,7 +7,7 @@ shows the same, with each example worked out beside it.
 <!-- Made from the language tree (src/lib/language/), as the Reference tab and the AI primer are:
 don't edit it by hand. `npm run docs` writes it again after the tree changes. -->
 
-**Topics:** [Basics](#basics) · [Units](#units) · [Significant figures](#significant-figures) · [Uncertainty](#uncertainty) · [Repeated measurements](#repeated-measurements) · [Table settings](#table-settings) · [Typed table settings](#typed-table-settings) · [Plot settings](#plot-settings) · [Functions](#functions) · [Formulas](#formulas) · [Vectors](#vectors) · [Tuples and coordinates](#tuples-and-coordinates) · [Constants](#constants) · [Chemistry](#chemistry) · [How lines are shown](#how-lines-are-shown) · [Layout](#layout) · [References](#references) · [Solving](#solving) · [What a reference says](#what-a-reference-says) · [Built-in constants](#built-in-constants)
+**Topics:** [Basics](#basics) · [Units](#units) · [Significant figures](#significant-figures) · [Uncertainty](#uncertainty) · [Repeated measurements](#repeated-measurements) · [Table settings](#table-settings) · [Typed table settings](#typed-table-settings) · [Plot settings](#plot-settings) · [Graphs](#graphs) · [Graph settings](#graph-settings) · [Functions](#functions) · [Formulas](#formulas) · [Vectors](#vectors) · [Tuples and coordinates](#tuples-and-coordinates) · [Constants](#constants) · [Chemistry](#chemistry) · [How lines are shown](#how-lines-are-shown) · [Layout](#layout) · [References](#references) · [Solving](#solving) · [What a reference says](#what-a-reference-says) · [Built-in constants](#built-in-constants)
 
 ## Basics
 
@@ -1046,6 +1046,137 @@ x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 t = [0.10, 0.20, 0.30, 0.40, 0.50, 0.60] s
 x = [0.051, 0.098, 0.152, 0.199, 0.248, 0.301] m pm 0.004 m
 @plot(t, x; fit linear, title "…")
+```
+
+## Graphs
+
+@graph(…) draws functions of x, as on graph paper, and marks where each crosses the axes, where it breaks, and where two meet, with their coordinates.
+
+- Each function is an expression in x: x^2, sin(x), a \* x^2 (a is the sheet's). x is the graph's own, whatever the sheet calls x.
+- Name a function to style it or to call it in the legend: g = sin(x), or f(x) = x^2. A function of the sheet's is drawn by its name with x, f(x), and named f.
+- Several functions share the graph, each its own colour, with a legend.
+- Marked: where each crosses the x and y axes, where two meet, and where one breaks: an asymptote as a grey dashed line, a jump's ends and a hole as dots, open where the curve doesn't reach. Each point has its coordinates beside it, and they're listed under the graph.
+- A graph is square, its axes at one scale, a unit as long on each, and both −10 to 10 unless its settings say: x from -5 to 5 sets the x axis, and the y axis is as tall as that makes it, the origin in the middle; where no curve passes through that, it's moved to show them. Setting both ends of the y axis, y from 0 to 100, scales it to them.
+- Values with units aren't drawn: a graph is of plain numbers.
+- In LaTeX a graph is a pgfplots graph; in Word, a picture.
+
+```
+a = 0.5
+f(x) = a * x^2 - 2
+@graph(f(x), g = 1 / x, h = sin(x); colour h red, line h dashed)
+```
+
+A condition on x after a function is its interval: @graph(x^2, -2 \< x \<= 2). With \< its end is left out, an open dot; with \<= it's taken in, a closed one.
+
+- Either end can be left out: x \>= 0, x \< 3. The ends are worked out, so they can be names: 0 \<= x \<= L.
+- If every function has both ends, the x axis spans them.
+
+```
+@graph(f = sqrt(x), 0 <= x <= 4, g = 4 - x, 1 < x < 4)
+```
+
+Where a function breaks is found by looking closely where its values jump: an asymptote, where it grows without bound; a jump, its two sides' values, closed at its value there; a hole, where it comes to one value from both sides but has none.
+
+```
+@graph(f = floor(x), g = (x^2 - 1) / (x - 1), h = tan(x); x from -3 to 3, y from -4 to 4, intercepts off)
+```
+
+The line a function comes to as x runs off either way is an asymptote too: horizontal, (2x^2 + 1) / (x^2 - 1) comes to y = 2; or oblique, x + 1/x comes to y = x. Not at an end its interval closes, nor the line a function is.
+
+```
+@graph(f = (2x^2 + 1) / (x^2 - 1), g = x + 1 / x)
+```
+
+## Graph settings
+
+@graph(…)'s settings go after a semicolon in its brackets, separated by commas: @graph(…; colour f red, line f dashed). Leave out any as it is by itself. Its ⚙ in the editor sets them too.
+
+```
+@graph(f = x^2 - 4, g = x + 2; colour f red, line f dashed)
+```
+
+`x from -5 to 5`: The x axis's range: −10 to 10 by itself, or the functions' intervals if every one has both ends.
+
+```
+@graph(f = x^2 - 4, g = x + 2; x from -5 to 5)
+```
+
+`colour f red`: A function's colour, by its name (each has its own by itself). One of black, grey, blue, red, green, orange, purple, teal, brown.
+
+```
+@graph(f = x^2 - 4, g = x + 2; colour f red)
+```
+
+`line f dashed`: How a function's line is drawn, by its name: solid by itself, dashed or dotted. One of solid, dashed, dotted.
+
+```
+@graph(f = x^2 - 4, g = x + 2; line f dashed)
+```
+
+`y from -5 to 5`: The y axis's range: by itself, as tall as the x axis is wide (at one scale), the origin in the middle (−10 to 10 by itself), or moved to show the curves if none passes through that; with both ends set, as they say.
+
+```
+@graph(f = x^2 - 4, g = x + 2; y from -5 to 5)
+```
+
+`intercepts off`: Where each curve crosses the axes is marked; intercepts off leaves them out.
+
+```
+@graph(f = x^2 - 4, g = x + 2; intercepts off)
+```
+
+`intersections off`: Where two curves meet is marked; intersections off leaves them out.
+
+```
+@graph(f = x^2 - 4, g = x + 2; intersections off)
+```
+
+`discontinuities off`: Where a curve breaks is marked: an asymptote dashed in grey (vertical, horizontal or oblique), a jump's ends and a hole as dots, open where the curve doesn't reach; discontinuities off leaves them out.
+
+```
+@graph(f = x^2 - 4, g = x + 2; discontinuities off)
+```
+
+`dots off`: A dot at each point marked; dots off leaves the dots out (their coordinates stay).
+
+```
+@graph(f = x^2 - 4, g = x + 2; dots off)
+```
+
+`coordinates off`: Each point marked has its coordinates beside it; coordinates off leaves them out (the dots stay).
+
+```
+@graph(f = x^2 - 4, g = x + 2; coordinates off)
+```
+
+`list off`: The points marked are listed under the graph; list off leaves the list out.
+
+```
+@graph(f = x^2 - 4, g = x + 2; list off)
+```
+
+`legend top right`: Where its legend goes, listing each function; without it, top left when there are several. top left: in the top left corner; top right: in the top right corner; bottom left: in the bottom left corner; bottom right: in the bottom right corner; outside: beside the graph; off: none.
+
+```
+@graph(f = x^2 - 4, g = x + 2; legend top right)
+```
+
+`xlabel "Time"`: The x axis's name, in place of x.
+
+```
+@graph(f = x^2 - 4, g = x + 2; xlabel "Time")
+```
+
+`ylabel "Height"`: The y axis's name, in place of y.
+
+```
+@graph(f = x^2 - 4, g = x + 2; ylabel "Height")
+```
+
+`title "…"`: A title over the graph, quoted so it can hold commas: title "Run 1".
+
+```
+@graph(f = x^2 - 4, g = x + 2; title "…")
 ```
 
 ## Functions

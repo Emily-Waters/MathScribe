@@ -2046,6 +2046,37 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
 
 ## Plots and data
 
+- [x] **A `@graph` of functions, as a graphing calculator draws them** (2026-12-14, asked for directly):
+      "a function can be input, such as y = x^2, or even just x^2 and it plots
+      the function in a graph … It can take multiple functions and the
+      functions lines can be styled (such as dotted lines, colours etc.).
+      intervals can be specified, and discontinuities and intercepts are
+      marked"; then a sheet's own `f(x)`, axes at one scale, asymptotes grey
+      and horizontal and oblique ones too, and the graph square, −10 to 10.
+  Resolved (2026-12-14): the graph module (`src/modules/graph/`, requiring
+  series). `@graph(x^2, g = sin(x), f(x), sqrt(x), 0 <= x <= 4; x from -5 to 5,
+  colour g red, line g dotted)`: each function in x (the graph's own; every
+  other name the sheet's), named by `name =` or a sheet function's name, an
+  inequality after one its interval (`<` an open end, `<=` a closed one), its
+  settings after `;` (`graph-settings` in the language tree; dots and
+  coordinates toggled apart). analysis.ts samples each curve and finds where it
+  breaks (vertical asymptotes, jumps, holes, by bisection and following the
+  approach), its zeros and touches, where two meet, and horizontal or oblique
+  asymptotes from far, irrational points checked between. It's drawn as series'
+  plot figure, which gained what it needs: curve pieces, a dash and colour per
+  curve, marks (dots, open or closed, and labels placed so none overlaps:
+  `labelPlaces`, shared by the SVG and LaTeX), asymptotes in grey dashes, axes
+  through the origin, and axes at one scale (`equalAxes`): a square area
+  (`EQUAL_AREA`, `plotFrame` sizing the drawing, Word's picture and the app's
+  view around it, LaTeX's `scale only axis`), x and y both −10 to 10 with the
+  origin in the middle unless no curve passes through it. Under the graph, its
+  points listed by function and kind. Kept between runs unless it reads a
+  sheet function. A ⚙ beside it, as a plot has, opens a panel of its settings:
+  series keeps the calls with a menu (`settingsMenus.ts`, `@plot` its own) and
+  graph adds `@graph` through its public face (`addSettingsMenu`); a function's
+  colour and line stay typed, as one series' are. In `visual/showcase.txt`;
+  timed in `performance/graphs.txt`.
+
 - [x] **A series' shared uncertainty or species was typed on every member** (2026-12-09, from "Rough edges seen in the titration report"):
       A uncertainty or species for a whole series is typed on every member
       (`[2.88 pm 0.02, 3.44 pm 0.02, …]`, `[0.5105 g {KHC8H4O4}, …]`):

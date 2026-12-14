@@ -19,7 +19,8 @@ import {
   NODE_KIND, NOT_NAMES, blockArgument, blockNameIn, blockParts, builtinName, isBuiltinPart, tokensOf, closingIndex, outsideMaths, sheetStatements, sheetTokens, statementNodeOf, lexExpression, matchesDelimiter, piecesOf, splitFirst, textOf, type Part, type SheetToken, type SyntaxNode,
 } from '../../lib/plugin.ts'
 import { SERIES_NODE } from './grammar.ts'
-import { CALLS_WITH_SETTINGS, SERIES_CALL, type CallWithSettings as CallKind } from './syntax.ts'
+import { CALLS_WITH_SETTINGS, SERIES_CALL } from './syntax.ts'
+import { settingsMenuOf } from './settingsMenus.ts'
 import { SETTINGS_START } from './syntax.ts'
 import { TABLE_NAME, rowCells } from './typedTable.ts'
 
@@ -27,9 +28,10 @@ import { TABLE_NAME, rowCells } from './typedTable.ts'
 // Where the tables (and plots) are
 // ---------------------------------------------------------------------------
 
-/** A table's or plot's call: which, where it starts (its `@`), and where what's between its brackets is (offsets in the sheet's text). */
+/** A table's or plot's call (or another with a ⚙ menu: settingsMenus.ts): which, where it starts (its `@`), and where what's between its brackets is (offsets in the sheet's text). */
 export interface SettingsCall {
-  readonly kind: CallKind
+  /** Series' own (CallWithSettings), or another's with a menu (`graph`). */
+  readonly kind: string
   readonly start: number
   readonly from: number
   readonly to: number
@@ -38,8 +40,11 @@ export interface SettingsCall {
 /** A token of a statement, and where it starts in the sheet's text. */
 type Placed = SheetToken
 
-/** The calls with a ⚙, as written (`@table`), and which each is. */
-const CALLED: ReadonlyMap<string, CallKind> = new Map(CALLS_WITH_SETTINGS.map((kind) => [`${SIGIL}${kind}`, kind]))
+/** Which call with a ⚙ a call is, from its name as written (`@table`): series' own, or one with a settings menu. */
+const calledKind = (name: string): string | undefined => {
+  const call = name.startsWith(SIGIL) ? name.slice(SIGIL.length) : undefined
+  return call !== undefined && ((CALLS_WITH_SETTINGS as readonly string[]).includes(call) || settingsMenuOf(call)) ? call : undefined
+}
 
 const isDelimiter = (p: Placed | undefined, text: string) => p?.t === TOKEN_KIND.delimiter && p.text === text
 const isSpace = (p: Placed | undefined) => p?.t === TOKEN_KIND.space
@@ -74,7 +79,7 @@ export function settingsCalls(text: string): SettingsCall[] {
     tokens.forEach((token, i) => {
       // (An `@` name starts at its `@`; its node is the name, whole.)
       const name = token.t === TOKEN_KIND.sigil && isBuiltinPart(token.parent) ? token.parent : undefined
-      const kind = name ? CALLED.get(builtinName(name)) : undefined
+      const kind = name ? calledKind(builtinName(name)) : undefined
       if (!name || !kind || !startsLine(tokens, i)) return
       let open = i + tokensOf(name.parts).length
       while (isSpace(tokens[open])) open++

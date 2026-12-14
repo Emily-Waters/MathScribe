@@ -39,6 +39,11 @@ export const PLOT_COLOUR = {
 export type PlotColour = (typeof PLOT_COLOUR)[keyof typeof PLOT_COLOUR]
 export const PLOT_COLOURS: readonly PlotColour[] = Object.values(PLOT_COLOUR)
 
+/** How a line is drawn: solid, dashed or dotted (a graph's function's: `line h dotted`). */
+export const LINE_DASH = { solid: 'solid', dashed: 'dashed', dotted: 'dotted' } as const
+export type LineDash = (typeof LINE_DASH)[keyof typeof LINE_DASH]
+export const LINE_DASHES: readonly LineDash[] = Object.values(LINE_DASH)
+
 /** The parts of a series that can each have a colour: its points (and error bars), the line joining them, its fit. */
 export const PLOT_PART = { points: 'points', line: 'line', fit: 'fit' } as const
 export type PlotPart = (typeof PLOT_PART)[keyof typeof PLOT_PART]

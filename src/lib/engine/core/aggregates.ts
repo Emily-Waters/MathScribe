@@ -9,7 +9,8 @@ import {
   add, convert, divide, isLibraryFunction, isQuantity, sameDimension, unitText, withBaseMagnitude, type Expr, type Value,
 } from '../../maths/library/index.ts'
 import { EXACT, uncertaintySigFigs, lastPlace, sigFigsFromPlace } from '../../maths/sigfigs.ts'
-import { AGGREGATE_KIND, type Aggregate, type Contributions } from '../../sheet/values.ts'
+import { AGGREGATE_KIND, type Aggregate, type Contributions, type SourceId } from '../../sheet/values.ts'
+import { MEAN_SOURCE } from './kept.ts'
 import { NAME_KIND, nameAs, isUncertaintyName, seriesMemberName, seriesStatName, typedName } from '../../sheet/names.ts'
 import { SERIES_STAT_SUFFIX, STEP_KIND, SUBSCRIPT } from '../../syntax.ts'
 import { stepOf, type Step } from './results.ts'
@@ -34,8 +35,6 @@ export interface AggregatesHost extends InScope, ValuesInWorking {
   isSheetFunction(name: string): boolean
   /** The variables a selection's series picks, if `base` is one. */
   selection(base: string): readonly (string | undefined)[] | undefined
-  /** A new uncertainty source. */
-  newSource(): number
   /** Combined (quadrature) uncertainty from contributions, in the same quantity as `like`. */
   totalUncertainty(contributions: Contributions, like: unknown): unknown
   /** The sig figs a value has when shown with its uncertainty, if it can be. */
@@ -48,8 +47,6 @@ export interface AggregatesHost extends InScope, ValuesInWorking {
 
 export class SeriesAggregates {
   private readonly host: AggregatesHost
-  /** Uncertainty source for each series mean, so repeated uses stay correlated. */
-  private readonly sources = new Map<string, number>()
 
   constructor(host: AggregatesHost) {
     this.host = host
@@ -226,14 +223,9 @@ export class SeriesAggregates {
     return Number.isFinite(sf) ? Math.max(1, sf) : EXACT
   }
 
-  /** The uncertainty source a series' mean has, the same for every use of it. */
-  private source(base: string): number {
-    let id = this.sources.get(base)
-    if (id === undefined) {
-      id = this.host.newSource()
-      this.sources.set(base, id)
-    }
-    return id
+  /** The uncertainty source a series' mean has, the same for every use of it, in every run (a SourceId of its own). */
+  private source(base: string): SourceId {
+    return `${MEAN_SOURCE}${base}`
   }
 
   /** Working for a line that is just an aggregate: Σ notation, members, values. */

@@ -40,6 +40,8 @@ const holds = (value: unknown) => (typeof value === 'boolean' ? value : typeof v
 const isWhole = (value: unknown): value is number => typeof value === 'number' && Number.isInteger(value) && value > 0
 
 export class WhereStep extends LineStep {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   readonly stage = LINE_STAGE.names
 
   /**

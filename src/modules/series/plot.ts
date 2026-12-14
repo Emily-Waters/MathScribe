@@ -229,6 +229,8 @@ export class PlotFunction extends LineFormMember {
 }
 
 export class PlotForm extends LineForm {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   override readonly assignsNamespace = true
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
     const call = readCall(line.parts, PLOT_CALLEE, true)

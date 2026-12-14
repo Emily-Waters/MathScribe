@@ -125,6 +125,11 @@ export class ReactionForm extends LineForm {
     this.names = names
   }
 
+  /** The reactions made, as text, for the module's keptState: each name, as written, and the member it's known by. */
+  keptState(): string {
+    return JSON.stringify([...this.reactions].map(([name, r]) => [name, r.written, r.member]))
+  }
+
   /** A reaction by name, if it's one here (made, and its members in scope). */
   private known(name: string, host: ModuleHost) {
     const known = this.reactions.get(name)

@@ -90,6 +90,8 @@ function seriesCallOf(call: SyntaxNode, host: ModuleHost) {
 }
 
 export class ExtremeStep extends LineStep {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   readonly stage = LINE_STAGE.settings
 
   /** Each `max(t)` or `min(t)` of a series on its own, at any depth, as the call standing for the member it picks; or what's wrong. Read from the line's parts. */

@@ -24,6 +24,8 @@ interface Equation {
 }
 
 export class SolveSystemForm extends LineForm {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
     // `@tuple(v_1, v_2) = @solve(…)`: names to unpack into, and a call to @solve and nothing else (tree/shapes.ts).
     const shape = lineShape(line.text)

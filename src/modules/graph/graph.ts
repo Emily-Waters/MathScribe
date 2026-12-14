@@ -239,6 +239,8 @@ const settingFor = <T extends { name: string }>(list: readonly T[], name: string
 const quantile = (sorted: readonly number[], q: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.round(q * (sorted.length - 1))))]
 
 export class GraphForm extends LineForm {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
     const call = readCall(line.parts, GRAPH_CALLEE, true)
     if (!call) return undefined

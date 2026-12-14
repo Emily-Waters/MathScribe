@@ -16,6 +16,8 @@ const hasBracket = (parts: readonly Part[]): boolean =>
   parts.some((p) => (isToken(p) ? p.t === TOKEN_KIND.delimiter && p.text === MEMBER_INDEX.open : hasBracket(p.parts)))
 
 export class StrayBracketsStep extends LineStep {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   readonly stage = LINE_STAGE.check
 
   run(line: LineInProgress): LineResult | undefined {

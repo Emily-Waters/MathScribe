@@ -208,6 +208,38 @@ Finished steps from `PERFORMANCE.md`, each with its timings before and after.
       handed to `host.keep` gets it. `npm run perf`, every output the same:
       `graphs` 90 → 6 ms warm, 84 → 3 ms after an edit in the middle;
       `KEPT_CHECK=1` over the whole suite passes.
+- [x] **9. Later, if needed: single lines reused below an edit** (2026-12-14,
+      from `PERFORMANCE.md`): Step 3's hook for every line, so a change to one
+      value works out only the lines that use it. Needs uncertainty sources
+      named in a stable way (by the line that makes them), not numbered in
+      order.
+      Resolved: every line of the sheet is worked out through `keep`, keyed
+      by its text and how it's shown, and kept by what it read as a module's
+      work is. Sources of uncertainty are named by the work that made them
+      (`newSource`: a hash of its key, `sourceName`, and a count within it; a
+      series' mean by the series), so a line kept gives the sources it gave.
+      What a line does that lasts besides storing is either recorded and
+      done again (the names it forgot; the host's effects, `Calculator.apply`:
+      a series' view, its views cleared, its name) or rules it out: a line is
+      kept only if every step that worked it out says it can be
+      (`LineStep.keepable`, false unless said: the core's, series', graph's
+      and solve's say so; chemistry's, which change its registries as they
+      read, don't yet). What else lasts is compared before a line is kept:
+      the sheet's constants and names' templates (`keptState`, by version)
+      and each module's `keptState` (chemistry's now its substances and
+      reactions). Work inside work is recorded for both (a module's `keep`
+      inside a line), so a line kept whole holds the reads of what it kept
+      inside. Each record's key is made once (`variableKey`, a WeakMap), so
+      recording costs little. `src/lib/sheet/kept.test.ts` edits every
+      benchmark and visual sheet and the corpus in four places (a digit, a
+      line put in, taken out, put back and changed) and checks each against
+      `KEPT_CHECK`. `npm run perf` against step 7, every output the same
+      (warm / after an edit in the middle, ms): series 980 → 31 / 242 → 17,
+      titration 305 → 25 / 280 → 19, pendulum 78 → 15 / 45 → 10, uncertainty
+      39 → 3 / 23 → 1.6, problems 48 → 3.5 / 24 → 1.8, functions 73 → 36 /
+      27 → 4.6, showcase 65 → 30 / 18 → 4.5, prose 16 → 7 / 9.5 → 4.9, alum
+      49 → 37 / 16 → 12, stoichiometry 54 → 48 / 38 → 37; cold ≈ 5 to 12%
+      slower (recording every line), which the first load can bear.
 - [x] **Input lag on a long chemistry sheet** (2026-12-13; after the
       tokens refactor, `TOKENS.md`, is done). A lab report of 12 reactions and
       8 substances (the alum synthesis) takes ≈ 385 ms to work out, so once

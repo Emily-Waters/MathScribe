@@ -18,6 +18,8 @@ import { namespaceCallsExpanded } from './builtinCalls.ts'
 import { rewriteParts, type PartChange } from '../../tree/rewrite.ts'
 import type { CustomConstant } from './functions.ts'
 import type { InScope } from './scope.ts'
+import { variableKey } from './kept.ts'
+import type { Variable } from '../../sheet/values.ts'
 
 /** What the constants need of the Calculator they're the sheet's of. */
 export type ConstantsHost = Pick<InScope, 'store'>
@@ -49,6 +51,20 @@ export class SheetConstants {
 
   /** How many times a constant has been declared or defined: work that does it does more than store (Calculator.keep). */
   version = 0
+
+  /** The constants as text, for what work kept between runs is kept with (Calculator.modeKey): a line reads them as it writes them out, not through its scope. */
+  keptState(): string {
+    if (this.kept.version !== this.version) {
+      this.kept = {
+        version: this.version,
+        text: JSON.stringify([[...this.custom].map(([name, c]) => [name, variableKey(c as unknown as Variable, true)]), [...this.precision], [...this.unit]]),
+      }
+    }
+    return this.kept.text
+  }
+
+  /** keptState, as it was last worked out. */
+  private kept = { version: -1, text: '' }
 
   /** Use `digits` sig figs for every `@name` in the sheet that doesn't give its own. */
   declarePrecision(name: string, digits: Precision): void {

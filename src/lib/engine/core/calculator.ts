@@ -4,7 +4,7 @@
  * and produces LaTeX for each line (symbolic = substituted = result).
  */
 import { EXACT, countSigFigs } from '../../maths/sigfigs.ts'
-import { AGGREGATE_KIND, Variable, type Contributions, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
+import { AGGREGATE_KIND, Variable, type Contributions, type SourceId, type VariableFields, type VariableSummary } from '../../sheet/values.ts'
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
 import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, UNCERTAINTY_SHOWN, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, CALL, OPERATOR, PLUS_MINUS_SIGN, type Precision } from '../../syntax.ts'
 import { TEX_LIST } from '../../latex/syntax.ts'
@@ -52,7 +52,7 @@ import { explainedSyntaxError } from './syntaxErrors.ts'
 import { textOf } from '../../tree/codec.ts'
 import { normalise, sameValue } from './normalise.ts'
 import { Scope, Views, type InScope, type Variables, Values, innerValues } from './scope.ts'
-import { WorkRecording, keepWork, keptCheck, keptWork, membersKey, variableKey, workKey, type KeptWork } from './kept.ts'
+import { SOURCE_JOIN, WorkRecording, keepWork, keptCheck, keptWork, membersKey, sourceName, variableKey, workKey, type KeptWork } from './kept.ts'
 import {
   ARGUMENT_KEY_SEPARATOR, MAX_CALL_DEPTH, MAX_TRACE_DEPTH, RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, givesNothing, tooDeep, type CallFrame, type FunctionBody, type Returned, type UserFunction,
 } from './functions.ts'
@@ -77,9 +77,23 @@ interface CoreLine extends LineInProgress {
   asPercent?: boolean
 }
 
+/** What a sheet's line is kept under, between runs (Calculator.keep), before its text and how it's shown. */
+const SHEET_LINE = 'line'
+
+/** The kinds of thing done that lasts besides storing and forgetting names (Calculator.apply). */
+const EFFECT = { view: 'view', clearViews: 'clearViews', seriesName: 'seriesName' } as const
+
+/** Something done that lasts besides storing and forgetting names, as data, so work kept between runs can do it again (Calculator.apply). */
+type SheetEffect =
+  | { readonly kind: typeof EFFECT.view; readonly base: string; readonly names: readonly (string | undefined)[] }
+  | { readonly kind: typeof EFFECT.clearViews; readonly namespace: string }
+  | { readonly kind: typeof EFFECT.seriesName; readonly base: string; readonly name: DisplayName | undefined }
+
 /** One of the core's steps of a line's pipeline: what it does, at its stage. */
 class CoreStep extends LineStep {
   readonly stage: LineStage
+  /** (What the core does lasts only in what lastingState sees: a line it works out can be kept.) */
+  override readonly keepable = true
   private readonly does: (line: CoreLine) => LineResult | undefined
 
   constructor(stage: LineStage, does: (line: CoreLine) => LineResult | undefined) {
@@ -146,7 +160,6 @@ export class Calculator {
   })
   /** Nesting depth while replaying function bodies to show their working. */
   private traceDepth = 0
-  private nextSource = 0
   /** The sheet's constants: its own, the precision and unit it gives any, and writing `@name`s out (sheetConstants.ts). */
   private readonly constants = new SheetConstants(this.inScope)
   /** Counting a result's significant figures (sigFigs.ts). */
@@ -160,8 +173,6 @@ export class Calculator {
   })
   /** Each series' display name, `t:"Time" = [...]`, by its name (see ModuleHost.nameSeries). */
   private readonly seriesNames = new Map<string, DisplayName>()
-  /** How many times a series has been given a display name, or had one taken away: work that does does more than store (see keep). */
-  private seriesNamesChanged = 0
   /** The series' display names as they were outside each block open here, innermost last, put back as it closes (popScope). */
   private readonly seriesNamesOutside: Map<string, DisplayName>[] = []
   /** Display names: a name's own words in place of its symbol, and the templates that make them (displayNames.ts). */
@@ -194,7 +205,6 @@ export class Calculator {
     variables: () => this.vars,
     isSheetFunction: (name) => this.functions.has(name),
     selection: (base) => this.views.get(base),
-    newSource: () => this.nextSource++,
     totalUncertainty: (contributions, like) => this.uncertainty.total(contributions, like),
     uncertainSigFigs: (value, unc) => this.display.uncertainParts(value, unc)?.sf,
     tex: (node) => this.working.tex(node),
@@ -214,12 +224,12 @@ export class Calculator {
     },
     forget: (name) => this.forget(name),
     seriesRows: (base) => this.aggregates.rows(base),
-    setView: (base, names) => this.views.set(base, names),
+    setView: (base, names) => this.apply({ kind: EFFECT.view, base, names }),
     lookedUp: (member) => this.views.resolveFully(member),
-    clearViews: (namespace) => this.views.clear(namespace),
+    clearViews: (namespace) => this.apply({ kind: EFFECT.clearViews, namespace }),
     nameSeries: (base, settings) => this.nameSeries(base, settings),
     seriesName: (base) => this.seriesNames.get(base),
-    newSource: () => this.nextSource++,
+    newSource: () => this.newSource(),
     shown: () => this.whereShown(),
     evaluateLine: (text, shown) => this.evaluateLine(text, shown, false),
     keep: (key, work) => this.keep(key, work),
@@ -417,7 +427,7 @@ export class Calculator {
       const values = columnValues({ ...c, name: named(c.name) })
       for (const v of values) {
         // Each value's uncertainty is a source of its own, as each `pm` is.
-        if (v.unc !== undefined) this.store(v.name, { ...v, contributions: new Map([[this.nextSource++, v.unc]]) })
+        if (v.unc !== undefined) this.store(v.name, { ...v, contributions: new Map([[this.newSource(), v.unc]]) })
         else this.store(v.name, v)
       }
       const { lowest, highest } = values.range
@@ -867,7 +877,9 @@ export class Calculator {
         this.noteWorked(written, false)
         return { tex: '', error: stale }
       }
-      const worked = this.evaluateLine(this.rewriteLine(input), shown, explicit)
+      // (Each of the sheet's lines kept between runs by what it reads, as a module's work is: PERFORMANCE.md, step 9.)
+      const work = () => this.evaluateLine(this.rewriteLine(input), shown, explicit)
+      const worked = nested ? work() : this.keep(workKey(SHEET_LINE, input, String(explicit), ...shown), work)
       const { tex, warning, info, trace, calls, shownByCall, figure, block, defines, parts } = worked
       // (A line the library couldn't read: what's wrong, from the line as typed.)
       const error = explainedSyntaxError(worked.error, input)
@@ -1139,50 +1151,97 @@ export class Calculator {
 
   /** Remove a variable, and everything kept about it. */
   /**
-   * Work kept between runs (ModuleHost.keep, kept.ts): done and recorded the
-   * first time; after that, while it's asked for in the same mode and every
-   * name it read holds the same, what it stored is stored again in place of
-   * doing it. Kept only if storing is all it did that lasts: no uncertainty
-   * source made, no lookup, constant or series' display name set, no line's
-   * failure noted (lastingState).
+   * Work kept between runs (ModuleHost.keep, and each of the sheet's lines:
+   * kept.ts): done and recorded the first time; after that, while it's asked
+   * for in the same mode and every name it read holds the same, what it stored
+   * is stored again in place of doing it. Kept only if storing is all it did
+   * that lasts: no lookup, constant, display name or series' display name set,
+   * no line's failure noted, nothing a module holds changed (lastingState), and
+   * nothing done by a step that doesn't say it can be (LineStep.keepable).
+   * Each piece of work is its own source of uncertainties, named by its key and
+   * how many times it's been asked for before in this run (withSources), so
+   * what it makes is the same whether it's done or kept.
    */
   private keep<T>(key: string, work: () => T): T {
-    // (Inside other work being kept, or a call to a sheet's function, it's simply done: it's part of that.)
-    if (this.vars.watched || this.callStack.length || this.traceDepth) return work()
+    const nth = this.asked.get(key) ?? 0
+    this.asked.set(key, nth + 1)
+    return this.withSources(workKey(key, nth), () => this.keptOr(workKey(key, nth), work))
+  }
+
+  /** Work kept (see keep), as the `nth` time its key's asked for in this run: `key`. */
+  private keptOr<T>(key: string, work: () => T): T {
+    // (Inside a call to a sheet's function, it's simply done: it's part of that.)
+    if (this.callStack.length || this.traceDepth) return work()
+    // (Inside other work being kept, a line's: kept as well, and what it reads read by that too.)
+    const outer = this.vars.watched as WorkRecording | undefined
     const full = workKey(key, this.modeKey(), ...this.modules.map((m) => m.keptState()))
     const known = keptWork(full)
     const holds = known !== undefined && this.stillHolds(known)
     if (holds && !keptCheck.on) {
+      outer?.readKept(known)
+      for (const name of known.forgotten) this.forget(name)
+      for (const effect of known.effects) this.apply(effect as SheetEffect)
       for (const [name, v] of known.stored) this.vars.set(name, v)
       return known.answer as T
     }
     const before = this.lastingState()
-    const recording = new WorkRecording(this.vars)
+    const recording = new WorkRecording(this.vars, outer)
     this.vars.startWatching(recording)
     let answer: T
     try {
       answer = work()
     } finally {
-      this.vars.stopWatching()
+      if (outer) this.vars.startWatching(outer)
+      else this.vars.stopWatching()
     }
     if (!recording.keepable || this.lastingState() !== before) return answer
-    const done: KeptWork = { reads: recording.reads, series: recording.series, stored: recording.stored, answer }
+    const { reads, series, forgotten, stored, effects } = recording
+    const done: KeptWork = { reads, series, forgotten, stored, effects, answer }
     if (holds) Calculator.checkKept(key, known, done)
     keepWork(full, done)
     return answer
   }
 
-  /** What a line is worked out in, that work kept for it depends on: the options, and what's set for the line it's in. */
+  /** How many times each piece of work has been asked for in this run (keep): the same work twice is two. */
+  private readonly asked = new Map<string, number>()
+
+  /** The work whose sources of uncertainty are being made, innermost last: each its name, and how many it's made. */
+  private readonly sourceFrames: { name: string; made: number }[] = []
+
+  /** Do `work` as its own source of uncertainties, `of`: each it makes is named by `of` (hashed) and its count. */
+  private withSources<T>(of: string, work: () => T): T {
+    this.sourceFrames.push({ name: sourceName(of), made: 0 })
+    try {
+      return work()
+    } finally {
+      this.sourceFrames.pop()
+    }
+  }
+
+  /** A new source of uncertainty, the work's being done's next (see keep); outside any, the sheet's next. */
+  private newSource(): SourceId {
+    const frame = this.sourceFrames.at(-1) ?? this.sheetSources
+    return `${frame.name}${SOURCE_JOIN}${frame.made++}`
+  }
+
+  /** The sources made outside any work kept: numbered in the order they're met (an imported column's values). */
+  private readonly sheetSources = { name: '', made: 0 }
+
+  /** What a line is worked out in, that work kept for it depends on: the options, and what's set for the line it's in, and what it reads besides its names: the sheet's constants and display-name templates. */
   private modeKey(): string {
     return JSON.stringify([
       this.options, this.lineSteps, this.multiline, this.lineNotation, this.lineModuleSettings, this.namesAsSymbols,
       this.lhsOverride ?? null, this.unpackDeclaredSf ?? null, [...this.seriesNames].map(([base, name]) => [base, name.tex]),
+      this.constants.keptState(), this.displayNames.keptState(),
     ])
   }
 
-  /** What, besides its variables, lasts of what's done: kept work mustn't change it (see keep). */
+  /** What, besides its variables, lasts of what's done: kept work mustn't change it (see keep). And what each module holds. */
   private lastingState(): string {
-    return workKey(this.nextSource, this.views.version, this.constants.version, this.seriesNamesChanged, this.unworked.size)
+    return workKey(
+      this.sheetSources.made, this.constants.version, this.unworked.size,
+      this.displayNames.version, ...this.modules.map((m) => m.keptState()),
+    )
   }
 
   /** Whether everything kept work read is as it was. */
@@ -1195,9 +1254,24 @@ export class Calculator {
   /** Work done again, checked against what was kept of it (keptCheck): an error if it differs. */
   private static checkKept(key: string, known: KeptWork, done: KeptWork): void {
     const stored = (w: KeptWork) => workKey(...[...w.stored].map(([name, v]) => workKey(name, variableKey(v) ?? '')).sort())
-    if (stored(known) !== stored(done) || JSON.stringify(known.answer) !== JSON.stringify(done.answer)) {
+    const rest = (w: KeptWork) => JSON.stringify([[...w.forgotten].sort(), w.effects, w.answer])
+    if (stored(known) !== stored(done) || rest(known) !== rest(done)) {
       throw new Error(`Kept work differs from the work done again, for ${key}`)
     }
+  }
+
+  /**
+   * Something done that lasts besides storing and forgetting names, done (and
+   * done again for work kept: keep): a lookup's series set, those of a
+   * namespace cleared, a series' display name set or taken away. Work being kept
+   * is told of it.
+   */
+  private apply(effect: SheetEffect): void {
+    if (effect.kind === EFFECT.view) this.views.set(effect.base, [...effect.names])
+    else if (effect.kind === EFFECT.clearViews) this.views.clear(effect.namespace)
+    else if (effect.name) this.seriesNames.set(effect.base, effect.name)
+    else this.seriesNames.delete(effect.base)
+    this.vars.watched?.effect(effect)
   }
 
   private forget(name: string): void {
@@ -1242,7 +1316,10 @@ export class Calculator {
     const line = lineInProgress(input, shown, explicit)
     for (const step of this.steps) {
       const result = step.run(line, this.host)
-      if (result) return result
+      if (!result) continue
+      // (Worked out by a step that can't say what lasts of it: the work it's part of isn't kept.)
+      if (!step.keepable) this.vars.watched?.notKeepable()
+      return result
     }
     throw new Error('A line went through every step of its pipeline without being worked out.')
   }
@@ -1358,9 +1435,7 @@ export class Calculator {
     const declaration = declarationOf(base, settings.filter(isDisplayNameSetting))
     const named = 'error' in declaration ? declaration : this.displayNameOf(declaration)
     if ('error' in named) return named
-    this.seriesNamesChanged++
-    if (named.name) this.seriesNames.set(base, named.name)
-    else this.seriesNames.delete(base)
+    this.apply({ kind: EFFECT.seriesName, base, name: named.name })
     return { settings: settings.filter((s) => !isDisplayNameSetting(s)) }
   }
 
@@ -1697,7 +1772,7 @@ export class Calculator {
         value = mapValues(value, (v) => (isQuantity(v) ? withFixedPrefix(v) : v))
       }
       contributions = this.uncertainty.propagate(worked)
-      if (uncNode) contributions.set(this.nextSource++, this.declaredUncertainty(uncNode, value, percent))
+      if (uncNode) contributions.set(this.newSource(), this.declaredUncertainty(uncNode, value, percent))
     } catch (e) {
       const message = mathsError(e).kind === MATHS_ERROR.tooDeep
         ? 'A function here calls itself without end, so it never finishes.'

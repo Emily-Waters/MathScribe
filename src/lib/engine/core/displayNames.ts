@@ -29,8 +29,14 @@ interface Template {
 
 export class DisplayNames {
   private readonly host: DisplayNamesHost
-  /** The sheet's templates, by name. */
+  /** The sheet's templates, by name, and how many times one's been defined (work that defines one isn't kept: Calculator.keep). */
   private readonly templates = new Map<string, Template>()
+  version = 0
+
+  /** The templates as text, for what work kept between runs is kept with (Calculator.modeKey): a name's settings fill one in, not through its scope. */
+  keptState(): string {
+    return this.version ? JSON.stringify([...this.templates]) : ''
+  }
 
   constructor(host: DisplayNamesHost) {
     this.host = host
@@ -70,6 +76,7 @@ export class DisplayNames {
     const bad = params.find((p) => !IS_NAME.test(p))
     if (bad !== undefined) return { tex: '', error: `"${bad}" isn't a parameter name: write ${name}(x, y) = "…{{x}}…".` }
     this.templates.set(name, { params: [...params], words })
+    this.version++
     const shown = this.tex(this.fillWords(words, params, params))
     return { tex: `${symbolTex(name)}\\left(${params.map((p) => symbolTex(p)).join(', ')}\\right) = ${shown.tex}`, error: shown.error }
   }

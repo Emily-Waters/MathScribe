@@ -31,6 +31,8 @@ const SOLVER = {
 type Finish = (expr: Expr, value: unknown, info?: string) => LineResult
 
 export class SolveForm extends LineForm {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   /** (Once the line's constants are written out and its numbers read as typed: the equation's `=` needs reading as one.) */
   override readonly stage = LINE_STAGE.expression
 

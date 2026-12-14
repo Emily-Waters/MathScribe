@@ -22,6 +22,10 @@ export interface Recording {
   forgot(scope: Scope<unknown>, name: string): void
   /** Something read that can't be told again (every name there is): the work can't be kept. */
   readAll(): void
+  /** Something done that can't be kept (a line worked out by a step that can't say what lasts of it: LineStep.keepable). */
+  notKeepable(): void
+  /** Something else done that lasts, as the Calculator says it (its effects), to do again when the work is kept. */
+  effect(effect: unknown): void
 }
 
 /**

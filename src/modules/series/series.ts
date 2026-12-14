@@ -381,6 +381,8 @@ function rangeValues(parts: string[]): { values: string[]; figures: (number | un
 
 /** A series' name on a line of its own, `t` (or a slice, `t[2:4]`): the series, its values listed. */
 export class SeriesShownForm extends LineForm {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
     if (!IS_NAME.test(line.text) || host.has(line.text)) return undefined
     const rows = host.seriesRows(line.text)
@@ -390,6 +392,8 @@ export class SeriesShownForm extends LineForm {
 }
 
 export class SeriesForm extends LineForm {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
     const shape = lineShape(line.text)
     const target = shape.target
@@ -575,6 +579,8 @@ export class SeriesForm extends LineForm {
  * rest, if there is one, comes last; without one, x must have just as many values.
  */
 export class UnpackedSeriesForm extends LineForm {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
     // (As the lexer reads it: its names' brackets tokens, not a list.)
     const sides = piecesOf(unreadExpression(line.parts), ASSIGN)

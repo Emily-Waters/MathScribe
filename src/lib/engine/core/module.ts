@@ -23,7 +23,7 @@ import type { Part, SyntaxNode, Token } from '../../tree/nodes.ts'
 import type { PartChange } from '../../tree/rewrite.ts'
 import type { TargetSetting } from '../../tree/shapes.ts'
 import { fillTokens } from '../../tree/text.ts'
-import type { Contributions } from '../../sheet/values.ts'
+import type { Contributions, SourceId } from '../../sheet/values.ts'
 import type { PlacedTopic } from '../../language/tree.ts'
 import type { Notation, Precision } from '../../syntax.ts'
 import type { formatWithUncertainty } from '../../maths/sigfigs.ts'
@@ -78,7 +78,7 @@ export interface ModuleHost extends InScope {
   /** Series `base`'s display name, if it was given one: shown for it in place of its name. */
   seriesName(base: string): DisplayName | undefined
   /** A new source of uncertainty, uncorrelated with every other. */
-  newSource(): number
+  newSource(): SourceId
 
   // Working out
   /** Work out a line, as the sheet would (in the scope here). */
@@ -210,6 +210,16 @@ export interface LineInProgress {
 export abstract class LineStep {
   /** When it runs. */
   abstract readonly stage: LineStage
+
+  /**
+   * Whether a line it works out can be kept between runs (PERFORMANCE.md,
+   * step 9): true if storing variables (and a module's work kept by
+   * ModuleHost.keep, and what keptState says) is all it does that lasts, and
+   * what it reads it reads through the host. A line it works out is otherwise
+   * worked out every run. (A step that only changes the line on its way must
+   * change nothing else either way.)
+   */
+  readonly keepable: boolean = false
 
   /** Run on the line: its result, if this step works it out, else undefined (the line, changed or not, goes on). */
   abstract run(line: LineInProgress, host: ModuleHost): LineResult | undefined

@@ -51,7 +51,15 @@ export const hasUnit = (value: unknown) => isQuantity(value)
  * Keeping sources separate means correlated quantities combine correctly,
  * e.g. F = m * a, then F / m doesn't count m's uncertainty twice.
  */
-export type Contributions = Map<number, unknown>
+export type Contributions = Map<SourceId, unknown>
+
+/**
+ * A source of uncertainty: named by the work that made it (the line, or a
+ * module's kept work, and which of its sources it is), not numbered in the
+ * order they're met, so the same line makes the same sources every run, and
+ * work kept between runs can be kept with its uncertainties (kept.ts).
+ */
+export type SourceId = string
 
 /** What a series name works out: the sum (a name on its own), or one of the suffixed names' statistics. */
 export const AGGREGATE_KIND = { sum: 'sum', ...SERIES_STAT } as const

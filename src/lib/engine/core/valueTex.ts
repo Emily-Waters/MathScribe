@@ -27,6 +27,9 @@ export interface ValueTexHost {
   shown(): Shown
 }
 
+/** Each typed tuple's values' sig figs, by the value (see ValueTex.typedSfs). */
+const TYPED_SFS = new WeakMap<object, number[]>()
+
 export class ValueTex {
   private readonly host: ValueTexHost
   /** Notation numbers are being formatted in right now (see inNotation). */
@@ -37,8 +40,9 @@ export class ValueTex {
    * The sig figs of each value of a typed tuple, as typed (a vector, `<0.50, -9.81>` → 2, 3),
    * keyed by the value itself: a copy (`b = a`) shows the same, while anything
    * worked out from it is a new value, at the fewest sig figs of its inputs.
+   * The same for every run (a value is never changed: one kept between runs, step 9, has them still).
    */
-  readonly typedSfs = new WeakMap<object, number[]>()
+  readonly typedSfs = TYPED_SFS
 
   constructor(host: ValueTexHost) {
     this.host = host

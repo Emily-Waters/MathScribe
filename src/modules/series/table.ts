@@ -78,6 +78,8 @@ function labelText(host: ModuleHost, name: string | undefined): string {
 const TABLE_CALLEE = `${SIGIL}${SERIES_CALL.table}`
 
 export class TableForm extends LineForm {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   evaluate(line: FormLine, host: ModuleHost): LineResult | undefined {
     const table = readCall(line.parts, TABLE_CALLEE, false)
     if (!table) return undefined

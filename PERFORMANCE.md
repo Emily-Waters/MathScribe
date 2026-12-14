@@ -126,18 +126,23 @@ core's `host.keep`.
   (`SheetReader.continuesWith`). One at a time, made again after each edit.
 
 - **Work kept between runs, by what it read** (`engine/core/kept.ts`, up to
-  5,000, least recently used out first): a piece of a module's work whose only
-  lasting effect is the variables it stores (a reaction's members, a
-  substance's, a reaction's amounts, a graph), kept by the module's key, how the line is
-  worked out and each module's `keptState`, with each name it read (and the
-  record it held) and each series' members; stored again, without working it
-  out, while every read gives the same (a sheet function read by its key:
-  keyFunction, step 11). Not kept: work with an uncertainty,
-  one reading a function without a key (a function's block) or storing one,
-  forgetting a name, listing every name,
-  or changing anything else that lasts (sources, views, constants, series
-  names). `KEPT_CHECK=1` works it out each time and checks it against what
-  was kept.
+  5,000, least recently used out first): every line of the sheet (step 9),
+  and a piece of a module's work inside one (a reaction's members, a
+  substance's, a reaction's amounts), kept by its key (a line's text and how
+  it's shown), its place among work with that key, how the line is worked out,
+  what else lasts (constants, names' templates, each module's `keptState`),
+  with each name it read (and the record it held), each series' members, the
+  names it forgot, what it stored and the host's effects it had (a series'
+  view, its name); all done again, without working it out, while every read
+  gives the same (a sheet function read by its key: keyFunction, step 11).
+  Work inside work is recorded for both. A value with an uncertainty is kept
+  too: its sources are named by the work that made them (`sourceName`), the
+  same every run. Not kept: a line worked out by a step that hasn't said it
+  can be (`LineStep.keepable`; chemistry's, whose registries change as it
+  reads), one reading a function without a key (a function's block) or
+  storing one, or listing every name. `KEPT_CHECK=1` works it out each time
+  and checks it against what was kept; `src/lib/sheet/kept.test.ts` edits
+  every benchmark and visual sheet in four places and checks each.
 
 - **Algebra kept** (`maths/library/mathjs.ts`, up to 5,000, an `Lru`): a
   derivative or an expression made simpler, by the expression's shape and
@@ -243,6 +248,20 @@ core's `host.keep`.
   their values the same by construction, and changes nothing about how names
   are listed or looked up; working them out on first use would.
 
+- **Every line kept, and what a line may do declared** (2026-12-14, step 9).
+  A line is kept whole by what it read, as a module's work is, so an edit
+  works out only the lines whose reads changed, below it too. What it does
+  besides storing goes through the host (`Calculator.apply`: a series' view,
+  its name), which records it to do again; a step says it can be kept
+  (`LineStep.keepable`, false unless it says so) once all it does that lasts
+  goes that way, so a new step is never kept by mistake. State a module keeps
+  between lines (chemistry's substances and reactions) is in its `keptState`,
+  so work that read it is done again when it changes. Sources of uncertainty
+  are named by the work that made them, not counted from the top, so a line
+  kept gives the same sources it gave before. Chosen over keeping only lines
+  with no uncertainty, which left the lab reports (every value measured)
+  worked out whole.
+
 ## Open questions
 
 - **The browser's side.** How long React and KaTeX take after an edit, measured
@@ -257,8 +276,8 @@ tests and the whole suite, and we check in between steps.
 Steps 1 (one command for the timings: `npm run perf`), 2 (a series' members
 kept), 3 (work kept between runs, by what it read), 4 (worked out from above
 the edit), 5 (worked out in a Web Worker), 6 (setting an amount, by step 3), 7
-(algebra kept) and 11 (work that calls a sheet function kept)
-are done: see `CHANGELOG.md`, "Performance".
+(algebra kept), 9 (every line kept, below an edit too) and 11 (work that
+calls a sheet function kept) are done: see `CHANGELOG.md`, "Performance".
 
 - [ ] `[low]` **8. Smaller caches, if they measure up.** Units mathjs reads as
       it works (`Unit.parse`, `_bestPrefix`), kept in the adapter; KaTeX kept
@@ -272,7 +291,3 @@ are done: see `CHANGELOG.md`, "Performance".
       row (the expression built once, each row's values put in), with the
       working of the rows that are shown. Measured first: how much of a row's
       millisecond is reading and building, and how much the maths.
-- [ ] `[low]` **9. Later, if needed: single lines reused below an edit.** Step
-      3's hook for every line, so a change to one value works out only the
-      lines that use it. Needs uncertainty sources named in a stable way (by
-      the line that makes them), not numbered in order.

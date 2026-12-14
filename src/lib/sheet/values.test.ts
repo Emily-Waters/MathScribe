@@ -22,6 +22,6 @@ describe('values', () => {
     const v = new Variable({ value: 2, sf: 1 })
     expect(Object.keys(v).sort()).toEqual(['sf', 'value'])
     expect(v.uncertain).toBe(false)
-    expect(new Variable({ value: 2, sf: 1, contributions: new Map([[1, 0.1]]) }).uncertain).toBe(true)
+    expect(new Variable({ value: 2, sf: 1, contributions: new Map([['a#0', 0.1]]) }).uncertain).toBe(true)
   })
 })

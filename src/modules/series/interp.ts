@@ -90,6 +90,8 @@ function interpolation(call: SyntaxNode, host: ModuleHost): { parts: readonly Pa
 }
 
 export class InterpStep extends LineStep {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   readonly stage = LINE_STAGE.settings
 
   /** Each `@interp(x, y, x_0)`, at any depth, as the straight line between the readings either side of x_0; or what's wrong. Read from the line's parts. */

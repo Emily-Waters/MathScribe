@@ -212,6 +212,8 @@ function rowsOf(value: readonly Part[], host: ModuleHost, params: ReadonlySet<st
  * are written at `members`, just before.
  */
 export class ListStatStep extends LineStep {
+  /** (What it does that lasts goes through the host: a line it works out can be kept between runs.) */
+  override readonly keepable = true
   readonly stage: typeof LINE_STAGE.members | typeof LINE_STAGE.settings
   constructor(stage: typeof LINE_STAGE.members | typeof LINE_STAGE.settings) {
     super()

@@ -81,9 +81,14 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
     keepSpeciesNames(this, this.names)
   }
 
-  /** The species' names: a formula in a line is read by them (see EngineModule.keptState). */
+  /**
+   * What it holds of the sheet so far that says how a line is read and worked
+   * out (see EngineModule.keptState): the species' names (a formula in a line is
+   * read by them), and the substances and reactions made (a line setting or
+   * showing one's member is theirs).
+   */
   override keptState(): string {
-    return JSON.stringify(this.names.all)
+    return JSON.stringify([this.names.all, this.substances.keptState(), this.reactions.keptState()])
   }
 
   /** A named reaction, `r = @chem.reaction({2 H2 + O2 -> 2 H2O})`. */

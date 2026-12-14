@@ -118,6 +118,11 @@ export interface Substance {
 export class Substances {
   private readonly byName = new Map<string, Substance>()
 
+  /** The substances made, as text, for the module's keptState: each name and formula. */
+  keptState(): string {
+    return JSON.stringify([...this.byName].map(([name, s]) => [name, s.formula]))
+  }
+
   define(name: string, s: Substance): void {
     this.byName.set(name, s)
   }

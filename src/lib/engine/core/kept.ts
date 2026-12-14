@@ -1,32 +1,44 @@
 /**
- * Work kept between runs, by what it read (PERFORMANCE.md, step 3).
+ * Work kept between runs, by what it read (PERFORMANCE.md, steps 3 and 9).
  *
- * A sheet is worked out whole after every edit, and much of what a module works
- * out behind the scenes (a reaction's members, each as a line of its own) comes
- * out the same each time. Work handed to ModuleHost.keep is done once and
- * recorded: every name it read and what that name held, and every variable it
- * stored. On a later run, the same work (the same key, in the same mode) whose
- * every read gives the same again is not done: what it stored is stored again,
- * the same records, and its answer given. Anything it read that's changed, and
- * it's done again.
+ * A sheet is worked out whole after every edit, and most of it comes out the
+ * same each time. Work handed to ModuleHost.keep, and every line of the sheet
+ * (Calculator.evaluate), is done once and recorded: every name it read and what
+ * that name held, every series whose members it read, the names it forgot,
+ * every variable it stored and what else it did that lasts (its effects). On a
+ * later run, the same work (the same key, in the same mode, with what else
+ * lasts the same) whose every read gives the same again is not done: what it
+ * forgot is forgotten, its effects done and what it stored stored again, the
+ * same records, and its answer given. Anything it read that's changed, and it's
+ * done again. Work inside work is recorded for both, so a line kept whole holds
+ * what the work inside it read.
  *
  * Nothing here knows whose work it is: what's read is seen as every feature
- * reads, through the scopes (Scope.startWatching), and what's stored as every
- * feature stores. Work is kept only if storing was all it did that lasts (see
- * Calculator.keep), and nothing it read or stored carries an uncertainty (whose
- * sources are numbered afresh each run) or is a function (whose definition
- * can't be told from it, unless it has a key: keyFunction).
+ * reads, through the scopes (Scope.startWatching), what's stored as every
+ * feature stores, and what else lasts as the host's effects (Calculator.apply).
+ * Work isn't kept if a line in it is worked out by a step that hasn't said it
+ * can be (LineStep.keepable), or if it read or stored a function with no key
+ * (whose definition can't be told from it: keyFunction). Sources of uncertainty
+ * are named by the work they come from (sourceName), so a value with an
+ * uncertainty is the same, sources and all, every run.
  */
 import { exprText, valueKey } from '../../maths/library/index.ts'
 import { cacheCheck } from '../../lru.ts'
 import type { Variable } from '../../sheet/values.ts'
 import type { Recording, Scope } from './scope.ts'
 
-/** What's kept of a piece of work: what it read, as text (see variableKey), the series whose members it read, what it stored, and its answer. */
+/**
+ * What's kept of a piece of work: what it read, as text (see variableKey), the
+ * series whose members it read, the names it forgot and what it stored, what
+ * else it did that lasts (its effects, the Calculator's to say and do again: a
+ * lookup's series set, say), and its answer.
+ */
 export interface KeptWork {
   readonly reads: ReadonlyMap<string, string>
   readonly series: ReadonlyMap<string, string>
+  readonly forgotten: ReadonlySet<string>
   readonly stored: ReadonlyMap<string, Variable>
+  readonly effects: readonly unknown[]
   readonly answer: unknown
 }
 
@@ -35,6 +47,33 @@ const KEY_JOIN = '\u0000'
 
 /** A key for work kept between runs (ModuleHost.keep), from what says what it is: the lines it works out, say. */
 export const workKey = (...parts: readonly (string | number)[]): string => parts.join(KEY_JOIN)
+
+/** Between a source of uncertainty's work and its count (Calculator.newSource). */
+export const SOURCE_JOIN = '\u0002'
+
+/** A series' mean's source of uncertainty, before the series' name: one for every use of the mean (SeriesAggregates). */
+export const MEAN_SOURCE = `mean${SOURCE_JOIN}`
+
+/** Two 32-bit hashes' seeds and multipliers (cyrb53's), and the base a hash is written in. */
+const HASH = { seeds: [0xdeadbeef, 0x41c6ce57], mix: [2654435761, 1597334677, 2246822507, 3266489909], base: 36 } as const
+
+/**
+ * A short name for the work a source of uncertainty comes from: its key
+ * hashed (53 bits: two pieces of work a sheet has named alike about once in
+ * 10¹⁵ times), so every value with an uncertainty doesn't carry its line's
+ * text. The same key, the same name, every run.
+ */
+export function sourceName(key: string): string {
+  let [h1, h2] = HASH.seeds as readonly number[]
+  for (let i = 0; i < key.length; i++) {
+    const c = key.charCodeAt(i)
+    h1 = Math.imul(h1 ^ c, HASH.mix[0])
+    h2 = Math.imul(h2 ^ c, HASH.mix[1])
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), HASH.mix[2]) ^ Math.imul(h2 ^ (h2 >>> 13), HASH.mix[3])
+  h2 = Math.imul(h2 ^ (h2 >>> 16), HASH.mix[2]) ^ Math.imul(h1 ^ (h1 >>> 13), HASH.mix[3])
+  return (2097152 * (h2 >>> 0) + (h1 >>> 0)).toString(HASH.base)
+}
 
 /** A series' members as text, to compare. */
 export const membersKey = (members: readonly string[]) => members.join(FIELD_JOIN)
@@ -61,19 +100,33 @@ export function keyFunction(fn: object, key: string): void {
 
 /**
  * A variable as text that's the same exactly when everything kept about it is,
- * or undefined if it can't be kept (an uncertainty: its sources are numbered
- * afresh each run; a function, unless `read` and it has a key: a function
- * stored is the run's own, its calls reading that run's names). Undefined in,
- * ABSENT out.
+ * or undefined if it can't be kept (a function, unless `read` and it has a key:
+ * a function stored is the run's own, its calls reading that run's names; a
+ * value the library can't write as text). Undefined in, ABSENT out. Its
+ * uncertainty is by its sources, each named by the work that made it, so the
+ * same every run. Worked out once for each record (a record is never changed).
  */
 export function variableKey(v: Variable | undefined, read = false): string | undefined {
   if (v === undefined) return ABSENT
-  if (v.contributions?.size) return undefined
-  const value = typeof v.value === 'function' ? (read ? functionKeys.get(v.value) : undefined) : valueKey(v.value)
+  if (typeof v.value === 'function') return read ? keyOf(v, functionKeys.get(v.value)) : undefined
+  if (keys.has(v)) return keys.get(v)
+  const key = keyOf(v, valueKey(v.value))
+  keys.set(v, key)
+  return key
+}
+
+/** Each record's key, worked out (see variableKey). */
+const keys = new WeakMap<Variable, string | undefined>()
+
+/** A record's key, its value's text given. */
+function keyOf(v: Variable, value: string | undefined): string | undefined {
   if (value === undefined) return undefined
+  // (Its uncertainty by its sources, each named by the work that made it: the same every run.)
+  const sources = v.contributions?.size ? [...v.contributions].map(([source, c]) => [source, valueKey(c)]) : undefined
+  if (sources?.some(([, c]) => c === undefined)) return undefined
   return [
     value, v.sf, v.uncSf, v.declared, v.notation, v.look, v.shown, v.label, v.symbol, v.percent,
-    v.def === undefined ? '' : exprText(v.def), v.agg === undefined ? '' : JSON.stringify(v.agg),
+    v.def === undefined ? '' : exprText(v.def), v.agg === undefined ? '' : JSON.stringify(v.agg), sources ? JSON.stringify(sources) : '',
   ].join(FIELD_JOIN)
 }
 
@@ -89,14 +142,26 @@ export class WorkRecording implements Recording {
   private readonly base: Scope<unknown>
   readonly reads = new Map<string, string>()
   readonly series = new Map<string, string>()
+  readonly forgotten = new Set<string>()
   readonly stored = new Map<string, Variable>()
+  readonly effects: unknown[] = []
   /** The names the work set (or forgot), by the scope it set them in. */
   private readonly own = new Map<Scope<unknown>, Set<string>>()
   /** Whether it can be kept: nothing it read or stored rules it out. */
   keepable = true
+  /** The work it's part of, if any (a line's, around a module's): told of everything it is, so what this depends on, that does. */
+  private readonly outer: WorkRecording | undefined
 
-  constructor(base: Scope<unknown>) {
+  constructor(base: Scope<unknown>, outer?: WorkRecording) {
     this.base = base
+    this.outer = outer
+  }
+
+  /** Work kept, stored again in place of doing it, inside this: what it read is read here. (What it stores, this sees stored.) */
+  readKept(work: KeptWork): void {
+    for (const [name, key] of work.reads) if (!this.reads.has(name) && !this.isOwn(name, this.base)) this.reads.set(name, key)
+    for (const [base, members] of work.series) if (!this.series.has(base)) this.series.set(base, members)
+    this.outer?.readKept(work)
   }
 
   /** Whether a name read in `scope` is one the work set, there or in a scope around it. */
@@ -118,6 +183,7 @@ export class WorkRecording implements Recording {
     // checked next run is the name as the work's scope finds it, so it's kept only if that's what was read.)
     if (key === undefined || (!this.isInside(scope) && variableKey(this.base.unwatched(name) as Variable | undefined, true) !== key)) this.keepable = false
     else this.reads.set(name, key)
+    this.outer?.read(name, value, scope)
   }
 
   /** Whether a scope is the work's or one inside it. */
@@ -128,23 +194,41 @@ export class WorkRecording implements Recording {
 
   readSeries(base: string, members: readonly string[]): void {
     if (!this.series.has(base)) this.series.set(base, membersKey(members))
+    this.outer?.readSeries(base, members)
   }
 
   set(scope: Scope<unknown>, name: string, value: unknown): void {
     this.setOwn(scope, name)
+    this.outer?.set(scope, name, value)
     if (scope !== this.base) return
     if (variableKey(value as Variable) === undefined) this.keepable = false
+    this.forgotten.delete(name)
     this.stored.set(name, value as Variable)
+  }
+
+  notKeepable(): void {
+    this.keepable = false
+    this.outer?.notKeepable()
   }
 
   readAll(): void {
     this.keepable = false
+    this.outer?.readAll()
   }
 
   forgot(scope: Scope<unknown>, name: string): void {
     this.setOwn(scope, name)
-    // (Forgetting something that lasts isn't storing it: what kept work does again is only storing.)
-    if (scope === this.base) this.keepable = false
+    this.outer?.forgot(scope, name)
+    // (Forgotten where it lasts: forgotten again when the work is kept, before what it stores is stored.)
+    if (scope !== this.base) return
+    this.stored.delete(name)
+    this.forgotten.add(name)
+  }
+
+  /** Something else done that lasts (one of the Calculator's effects), done again when the work is kept. */
+  effect(effect: unknown): void {
+    this.effects.push(effect)
+    this.outer?.effect(effect)
   }
 }
 

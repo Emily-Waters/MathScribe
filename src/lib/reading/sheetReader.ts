@@ -23,12 +23,27 @@ export interface Sheet {
 /** A block that holds the lines after it until it's closed: a `{ }` group, a layout block, or a sub-list. */
 export type OpenBlock = GroupBlock | LayoutBlock
 
-export class SheetReader {
-  /** The sheet's lines, as written (without what ends each). */
+/** Between the parts of what's read ahead's key: a character a line can't have. */
+const AHEAD_JOIN = '\n'
+
+/** A sheet's text read into its tree: its lines, as written (without what ends each), and its items at the top. */
+export interface SheetTree {
   readonly lines: readonly string[]
-  /** The sheet's tree, as items: where each node is (its lines), at the top. */
   readonly items: readonly TreeItem[]
+}
+
+/** A sheet's text read into its tree (the tree's reading of each line is kept, so a sheet read again is quick). */
+export const sheetTree = (source: string): SheetTree => ({
+  lines: splitLines(source).map((l) => l.text),
+  items: itemsOf(encode(source).body, { at: 0 }),
+})
+
+export class SheetReader {
+  /** The sheet's tree: as it's read, or, once a paused reading is continued, the text it's continued with (continueWith). */
+  private tree: SheetTree
   readonly calc: Calculator
+  /** How it's worked out (a reading continued is continued with the same). */
+  readonly options: CalcOptions
   /** The sheet's blocks at the top. */
   readonly root: Block[] = []
   /** Blocks currently open, innermost last: `{ }` groups, `@list { }` layout blocks, and the sub-lists indented inside lists. */
@@ -52,14 +67,21 @@ export class SheetReader {
   private readonly modules: readonly EngineModule[]
   /** The reader of each kind of node. */
   private readonly readerOf = new Map<string, NodeReader>()
+  /** How many of the items at the top are read; undefined until what's read ahead is (begin). */
+  private readTop: number | undefined
+  /** What's read ahead of the lines, as it was (aheadKey), for a reading continued with other text. */
+  private ahead = ''
 
-  /** `modules`: what the sheet is worked out with, every module installed unless given (a test's own, say). */
-  constructor(source: string, options: CalcOptions, modules: EngineModule[] = sheetModules()) {
+  /**
+   * `source`: the sheet's text, or its tree already read. `modules`: what the
+   * sheet is worked out with, every module installed unless given (a test's own, say).
+   */
+  constructor(source: string | SheetTree, options: CalcOptions, modules: EngineModule[] = sheetModules()) {
     // (The modules first: installing one declares its kinds of line, which reading the tree needs.)
     this.calc = new Calculator(options, modules)
+    this.options = options
     this.modules = modules
-    this.lines = splitLines(source).map((l) => l.text)
-    this.items = itemsOf(encode(source).body, { at: 0 })
+    this.tree = typeof source === 'string' ? sheetTree(source) : source
     this.readers = [...modules.filter(readsLines).flatMap((m) => m.lineReaders()), ...lineReaders()]
     for (const reader of this.readers) {
       for (const kind of reader.kinds) {
@@ -69,11 +91,45 @@ export class SheetReader {
     }
   }
 
+  /** The sheet's lines, as written (without what ends each). */
+  get lines(): readonly string[] {
+    return this.tree.lines
+  }
+
+  /** The sheet's tree, as items: where each node is (its lines), at the top. */
+  get items(): readonly TreeItem[] {
+    return this.tree.items
+  }
+
   /** Read and evaluate the whole sheet, node by node, into blocks. */
   read(): Sheet {
-    // What applies to the whole sheet, above where it's written too, first.
-    for (const r of this.readers) r.prepare(this)
-    this.readItems(this.items)
+    this.readUpTo(this.items.length)
+    return this.end()
+  }
+
+  /**
+   * Read the items at the top up to `index` (before it), or until `stop` says to
+   * (asked after each): what applies to the whole sheet first, the first time.
+   * Whether it got there.
+   */
+  readUpTo(index: number, stop?: () => boolean): boolean {
+    if (this.readTop === undefined) {
+      // What applies to the whole sheet, above where it's written too, first.
+      for (const r of this.readers) r.prepare(this)
+      this.ahead = this.aheadKey(this.tree)
+      this.readTop = 0
+    }
+    const end = Math.min(index, this.items.length)
+    while (this.readTop < end) {
+      this.readItem(this.items[this.readTop++])
+      if (stop?.()) break
+    }
+    return this.readTop >= end
+  }
+
+  /** The rest of the items read, what's open closed, and what goes after the rest added: the sheet. */
+  end(): Sheet {
+    this.readUpTo(this.items.length)
     this.closeAll()
     // What goes after the rest, wherever it's written, last.
     for (const r of this.readers) r.finish(this)
@@ -84,6 +140,46 @@ export class SheetReader {
     return Object.defineProperty({ blocks: this.root }, 'variables', {
       get: () => (variables ??= this.calc.variables()), enumerable: false,
     }) as Sheet
+  }
+
+  /** How many items at the top are read so far. */
+  get itemsRead(): number {
+    return this.readTop ?? 0
+  }
+
+  /**
+   * Whether a reading paused here can be continued with `next` in place of the
+   * text it's reading: something is read, nothing is open, every item read is
+   * in `next` as it is here (the same lines, at the same place), and what's read
+   * ahead of the lines (`@constants { }`, `@c:4`, species: NodeReader.readsAhead)
+   * is as it was, so all that's been worked out holds for it.
+   */
+  continuesWith(next: SheetTree): boolean {
+    const read = this.itemsRead
+    if (!read || this.open.length || this.functionCall || read > next.items.length) return false
+    for (let i = 0; i < read; i++) {
+      const was = this.items[i]
+      const is = next.items[i]
+      if (was.line.index !== is.line.index || was.last !== is.last) return false
+    }
+    const lines = this.items[read - 1].last + 1
+    for (let i = 0; i < lines; i++) if (this.lines[i] !== next.lines[i]) return false
+    return this.aheadKey(next) === this.ahead
+  }
+
+  /** The rest read from `next` (which continuesWith said this can be). */
+  continueWith(next: SheetTree): void {
+    this.tree = next
+  }
+
+  /** What's read ahead of the lines in `tree` (each such item's place and lines), as a key. */
+  private aheadKey(tree: SheetTree): string {
+    const parts: string[] = []
+    for (const item of this.allItems(tree.items)) {
+      if (!this.readers.some((r) => r.readsAhead(item))) continue
+      parts.push(String(item.line.index), ...tree.lines.slice(item.line.index, item.last + 1))
+    }
+    return parts.join(AHEAD_JOIN)
   }
 
   /** How the item being read is shown, from the blocks it's read in (see LineContext). */

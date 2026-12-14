@@ -54,7 +54,7 @@ export class SpeciesReader extends SheetWideReader<CardBlock> {
         const single = SPECIES_LINE.exec(opener.body)!
         defines = []
         const entry = name(line.number, opener.body, line.note, single[1], single[2], single[3])
-        this.prepared.set(item, {
+        this.prepared.set(line.index, {
           kind: BLOCK_KIND.card, title: SPECIES_TITLE, line: line.number, endLine: line.number, entries: [entry], defines, single: true,
         })
         continue
@@ -68,7 +68,7 @@ export class SpeciesReader extends SheetWideReader<CardBlock> {
           ? name(number, parts.body, note, m[1], m[2], m[3])
           : { line: number, source: parts.body, tex: '', note, error: `Inside ${SIGIL}${CHEM_NAMESPACE}.${SPECIES_BLOCK}, each line names a species: dietzeite = {7Ca(IO3)2*8CaCrO4}.` }
       })
-      this.prepared.set(item, {
+      this.prepared.set(line.index, {
         kind: BLOCK_KIND.card, title: SPECIES_TITLE, line: line.number, endLine: item.last + 1, note: line.note, entries, defines,
         error: item.closer ? undefined : `The ${SIGIL}${CHEM_NAMESPACE}.${SPECIES_BLOCK} block on line ${line.number} is missing its closing ${BLOCK_CLOSE}.`,
       })

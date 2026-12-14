@@ -83,6 +83,41 @@ Finished steps from `PERFORMANCE.md`, each with its timings before and after.
       (−90%), `showcase` 140 → 65 ms (−54%), `titration` 382 → 295 ms (−23%),
       the rest within noise (checked again over 9 runs). Cold is unchanged
       (the first run does the work).
+- [x] **4. Resume after the first changed line** (2026-12-13, from
+      `PERFORMANCE.md`): The engine keeps snapshots of its state (the
+      Calculator's variables, scopes, views, series names, sources and
+      settings; each module's own, through a snapshot hook with a no-op
+      default) as it works down the sheet; after an edit, the lines are
+      compared with the last run's, and work resumes from the snapshot above
+      the first that changed, with the results above it kept. Answers the open
+      questions on looking ahead and how often to snapshot first. Expected:
+      typing near the end of any sheet costs only the lines below it.
+      Resolved: a reading paused rather than a snapshot copied (PERFORMANCE.md,
+      Decisions). `SheetSession` (`src/lib/sheet/document.ts`) evaluates the
+      app's sheet: after each evaluation, while the page is idle
+      (`useWhileIdle`, a slice at a time: `EVALUATION.idleMarginMs`,
+      `idleSliceMs`), it reads the sheet again down to the item at the top the
+      edit was in and pauses (`SheetReader.readUpTo`); the next evaluation
+      continues that reading with the new text (`continueWith`, `end`) if
+      nothing is open there, every item read is in it as it was, and what's
+      read ahead of the lines is too (`NodeReader.readsAhead`, a no-op
+      default: `@constants { }`, `@c:4`, species, the references list;
+      sheet-wide blocks kept by the line they start on, not by item).
+      Otherwise, as before, from the top. So all that's worked out above the
+      edit, the core's, each module's and the reader's, is kept with nothing
+      copied, and a future module or reader takes part with nothing to add
+      (principle 8), unless it reads ahead. With `keptCheck` on, a continued
+      reading is checked against the sheet read from the top;
+      `session.test.ts` types into every sheet of the corpus (a line put in,
+      changed, a line of the sheet changed, taken out; paused partway too) and
+      compares each with the sheet read from the top; `npm run perf` does its
+      edits through a session and checks the last against it. Against step 3,
+      every output the same: an edit near the end 0.5 to 3.7 ms on every sheet
+      (`alum` 42.3 → 2.3, `titration` 285 → 2.0, `series` 988 → 3.7);
+      near the middle 24 to 75% less (`series` 959 → 244, `showcase` 62 →
+      18); near the top, and warm, unchanged. What's done while idle after an
+      edit near the end is about a whole reading (`idle`: `alum` 40 ms,
+      `series` 990 ms), a slice at a time; step 5 takes it off the page.
 - [x] **6. Setting an amount without working every member out again**
       (2026-12-13, from `PERFORMANCE.md`): `r.X.m = …` (`amounts.ts`) works
       out every member of every species again. Either step 3's hook (its reads

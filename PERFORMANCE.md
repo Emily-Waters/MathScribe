@@ -32,7 +32,9 @@ The benchmark is `npm run perf` (`performance/bench.check.ts`, which says how
 to use it): every sheet in `performance/` worked out as the app works it out,
 timed cold (every cache empty), warm (the same text again) and after an edit
 near the top, the middle and the end (a line put there, its value changed each
-run, as typing would), with its problems counted and its whole output (LaTeX,
+run, as typing would, through a `SheetSession` as the app does, its output
+checked against the sheet read from the top), with what's done while idle
+between edits at the end (`idle`), its problems counted and its whole output (LaTeX,
 Word, each line's result) kept and fingerprinted. A run is saved by name
 (`PERF_SAVE`) in `performance/out/` (not checked in) and compared with another
 (`PERF_COMPARE`, by default `baseline`): each time as a change, and each
@@ -67,8 +69,9 @@ The sheets, each stressing something different:
 `baseline`. Runs on the same machine differ by about ±5%, and by more for the
 first sheet; a profile adds ≈ 15%.)
 
-Every sheet but `prose` is over 25 ms, so each freezes the editor once
-typing pauses, and an edit costs as much as the whole sheet wherever it is. The
+Every sheet but `prose` was over 25 ms, so each froze the editor once typing
+paused, and an edit cost as much as the whole sheet wherever it was (since step
+4, an edit costs what's below it: under 4 ms near the end of each sheet). The
 browser's side (React rendering the Rendered tab, KaTeX) isn't in these
 numbers: KaTeX for every equation of the alum sheet was ≈ 28 ms when timed
 alone.
@@ -110,8 +113,16 @@ would time something else.
 ## What's cached today
 
 Reading is cached throughout, by text or by node, so an edit reads again only
-the lines it changed. What's worked out is kept from one run to the next only
-where a module hands it to the core's `host.keep` (below).
+the lines it changed. What's worked out above an edit is kept whole, in a
+reading paused there (below); below it, only where a module hands it to the
+core's `host.keep`.
+
+- **A reading paused above the last edit** (`SheetSession`,
+  `src/lib/sheet/document.ts`, the app's): after each evaluation, while the
+  page is idle (`useWhileIdle`), the sheet is read again down to the item at
+  the top the edit was in, and paused; the next evaluation continues it if
+  every item read is as it was and so is what's read ahead
+  (`SheetReader.continuesWith`). One at a time, made again after each edit.
 
 - **Work kept between runs, by what it read** (`engine/core/kept.ts`, up to
   5,000, least recently used out first): a piece of a module's work whose only
@@ -199,6 +210,18 @@ where a module hands it to the core's `host.keep` (below).
   above it numbered as they were. Reusing single lines below an edit (by what
   they read) is left until it's needed: sources are numbered in the order
   they're met, so it needs them named in a stable way first.
+- **A reading paused, not a snapshot copied** (2026-12-13, step 4). Rather
+  than copying the engine's state as it works down the sheet (a hook on every
+  module, every part of the Calculator, the reader), a second reading of the
+  sheet is taken while the page is idle, down to the line above the last edit,
+  and paused there; the next edit continues it. Nothing is copied, so nothing
+  can be left out of a copy, and a module needs nothing to take part. The cost
+  is a reading of what's above the edit while idle after each edit (`idle`),
+  done a little at a time, which step 5 (a worker) takes off the page. Lines
+  that look ahead are read in `prepare`, before the rest; each reader says
+  which items it reads there (`NodeReader.readsAhead`), and a reading is only
+  continued if they're as they were. Captions and references are numbered
+  after the sheet is read, so need nothing.
 - **Results kept between runs, before members worked out on first use**
   (2026-12-13). Keeping a reaction's members as they were worked out leaves
   their values the same by construction, and changes nothing about how names
@@ -206,13 +229,6 @@ where a module hands it to the core's `host.keep` (below).
 
 ## Open questions
 
-- **Lines that look ahead.** Resuming from a snapshot needs nothing above an
-  edit to depend on anything below it. Captions and references are numbered
-  after the sheet is worked out; each module is still to be checked.
-- **How often to snapshot.** Copying the Calculator's state after every line
-  costs time and memory on a long sheet. Every N lines, or only at the line
-  being edited (the editor knows where the cursor is), or state that's cheap
-  to copy (persistent maps)?
 - **The browser's side.** How long React and KaTeX take after an edit, measured
   in the browser (its Performance panel) on the benchmark's sheets.
 
@@ -223,18 +239,9 @@ Each step is behaviour-neutral and measured: `npm run perf` before and after
 tests and the whole suite, and we check in between steps.
 
 Steps 1 (one command for the timings: `npm run perf`), 2 (a series' members
-kept), 3 (work kept between runs, by what it read) and 6 (setting an amount,
-by step 3) are done: see `CHANGELOG.md`, "Performance".
+kept), 3 (work kept between runs, by what it read), 4 (worked out from above
+the edit) and 6 (setting an amount, by step 3) are done: see `CHANGELOG.md`, "Performance".
 
-- [ ] `[high]` **4. Resume after the first changed line.** The engine keeps
-      snapshots of its state (the Calculator's variables, scopes, views, series
-      names, sources and settings; each module's own, through a snapshot hook
-      with a no-op default) as it works down the sheet; after an edit, the
-      lines are compared with the last run's, and work resumes from the
-      snapshot above the first that changed, with the results above it kept.
-      Answers the open questions on looking ahead and how often to snapshot
-      first. Expected: typing near the end of any sheet costs only the lines
-      below it.
 - [ ] `[medium]` **5. Worked out in a Web Worker.** The engine and its modules
       run in a worker, so typing never waits, however long a sheet takes.
       Results cross to the page as plain data (a variable's LaTeX is worked

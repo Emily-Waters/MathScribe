@@ -7,7 +7,7 @@ import { EditorPane } from './components/EditorPane.tsx'
 import { PreviewPane } from './components/PreviewPane.tsx'
 import { showOutputPanel, useOutputPanel } from './components/outputPanel.ts'
 import { SplitPane } from './components/SplitPane.tsx'
-import { evaluateSheetTimed } from './lib/sheet/document.ts'
+import { SheetSession, evaluateSheetTimed } from './lib/sheet/document.ts'
 import { collectDefinitions, collectDiagnostics, collectResults, collectSymbols } from './lib/sheet/sheetIndex.ts'
 import { loadInlineResultsShown, saveInlineResultsShown } from './editor/inlineResults.ts'
 import type { LineValue } from './lib/engine/index.ts'
@@ -32,6 +32,7 @@ import { EVALUATION, OUTPUT_VIEW, PANE, loadCalcOptions, saveCalcOptions, type O
 import { useNarrow } from './useNarrow.ts'
 import { Icon, IconLabel } from './components/icons.tsx'
 import { useSettled } from './useSettled.ts'
+import { useWhileIdle } from './useWhileIdle.ts'
 import { copyText, useFlash } from './useFlash.ts'
 import { MAX_SHARE_LINK, shareLink, sharedSheet } from './lib/data/share.ts'
 import './App.css'
@@ -155,7 +156,11 @@ export default function App() {
   // (A sheet switched to is worked out at once: useSettled's key.)
   const [slow, setSlow] = useState(false)
   const evaluated = useSettled(source, slow ? EVALUATION.pauseMs : 0, file.active.id)
-  const evaluation = useMemo(() => evaluateSheetTimed(evaluated, options), [evaluated, options])
+  // (Worked out from above where it was last edited, where it can be: the session keeps a reading of
+  // the sheet paused there, taken down to it while the page is idle.)
+  const session = useMemo(() => new SheetSession(), [])
+  const evaluation = useMemo(() => evaluateSheetTimed(evaluated, options, session), [evaluated, options, session])
+  useWhileIdle((stop) => session.prepare(stop), [session, evaluation])
   // (Kept from the last evaluation: React re-renders straight away when it changes.)
   const nowSlow = evaluation.ms >= EVALUATION.instantBelowMs
   if (nowSlow !== slow) setSlow(nowSlow)

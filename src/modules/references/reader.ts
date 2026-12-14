@@ -85,9 +85,14 @@ export class ReferencesReader extends NodeReader {
     }
   }
 
+  /** The sheet's list, and how many it has, are read ahead. */
+  override readsAhead(item: TreeItem): boolean {
+    return item.node.kind === REFERENCES_NODE.block
+  }
+
   /** The sheet's list is placed at the end (finish); another is one too many, said where it's written. */
   read(item: TreeItem, sheet: SheetReader): void {
-    if (item === this.list?.item) return
+    if (item.line.index === this.list?.item.line.index) return
     const { line } = item
     sheet.add({
       kind: BLOCK_KIND.custom, type: REFERENCES_TYPE, line: line.number, endLine: item.last + 1, data: { heading: '', entries: [] } satisfies ReferencesData,

@@ -125,6 +125,15 @@ export abstract class NodeReader {
   prepare(_sheet: SheetReader): void {}
 
   /**
+   * Whether `prepare` reads this item, wherever it is: a sheet whose reading is
+   * continued from partway down, with other text below (an edit), is only
+   * continued if each such item is as it was.
+   */
+  readsAhead(_item: TreeItem): boolean {
+    return false
+  }
+
+  /**
    * After every line is read (and every block closed): anything that goes after
    * the rest of the sheet, wherever it's written (a list of references, at the
    * end of the document).
@@ -149,12 +158,17 @@ export const readsLines = <T extends object>(x: T): x is T & ReadsLines => typeo
  * (`@constants { }`): read in `prepare`, before any line, then placed where it's written.
  */
 export abstract class SheetWideReader<B extends Block> extends NodeReader {
-  /** The blocks read, by the item each is. */
-  protected readonly prepared = new Map<TreeItem, B>()
+  /** The blocks read, by the line each starts on (its place, which a reading continued with other text keeps: readsAhead). */
+  protected readonly prepared = new Map<number, B>()
 
   /** Already read: just placed. */
   read(item: TreeItem, sheet: SheetReader): void {
-    const block = this.prepared.get(item)
+    const block = this.prepared.get(item.line.index)
     if (block) sheet.add(block)
+  }
+
+  /** Its own kinds of node are read ahead. */
+  override readsAhead(item: TreeItem): boolean {
+    return this.kinds.includes(item.node.kind)
   }
 }

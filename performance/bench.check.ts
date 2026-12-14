@@ -11,6 +11,9 @@
  *   top, middle, end
  *            a run after an edit near the top, the middle or the end: a line
  *            `bench_edit = …` put there, its value changed for each run, as typing would
+ *            (as the app works it out, a SheetSession continuing a reading paused above it)
+ *   idle     what's done between edits, while the app is idle: the reading paused above
+ *            the edit (SheetSession.prepare), at the end (the median of PERF_RUNS)
  *   problems the lines with an error or a warning (a benchmark sheet should have none)
  * and saves to out/<name>.json, with each sheet's whole output (LaTeX, Word,
  * each line's result) in out/<name>/, compared with out/<compare>.json if there is one.
@@ -30,7 +33,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join, resolve } from 'node:path'
 import { Session } from 'node:inspector/promises'
 import { DEFAULT_CALC_OPTIONS } from '../src/config.ts'
-import { evaluateSheetTimed } from '../src/lib/sheet/document.ts'
+import { SheetSession, evaluateSheet, evaluateSheetTimed } from '../src/lib/sheet/document.ts'
 import { collectDiagnostics } from '../src/lib/sheet/sheetIndex.ts'
 import { DEFAULT_LATEX_OPTIONS, toLatexDocument } from '../src/lib/output/latex.ts'
 import { docxParts } from '../src/lib/output/docx.ts'
@@ -86,6 +89,8 @@ interface SheetResult {
   cold: number
   warm: number
   edits: Record<EditAt, number>
+  /** What's done between edits at the end, while the app is idle (none in runs before step 4). */
+  idle?: number
   problems: number
   /** The whole output's fingerprint: the same output gives the same one. */
   output: string
@@ -94,10 +99,15 @@ type Results = Record<string, SheetResult>
 
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]
 
-/** Time `run` RUNS times, its argument the run's number: the median, in ms. */
-function timed(run: (i: number) => void): number {
+/** Time `run` RUNS times, its argument the run's number: the median, in ms. (`between`, before each, timed apart: its times.) */
+function timed(run: (i: number) => void, between?: () => void, betweenTimes: number[] = []): number {
   const times: number[] = []
   for (let i = 0; i < RUNS; i++) {
+    if (between) {
+      const before = performance.now()
+      between()
+      betweenTimes.push(performance.now() - before)
+    }
     const started = performance.now()
     run(i)
     times.push(performance.now() - started)
@@ -147,6 +157,10 @@ function wholeOutput(source: string, blocks: Block[]): string {
     ...sheetLines(source, DEFAULT_CALC_OPTIONS).map((l) => `${l.line}: ${l.tex} | ${l.error ?? ''} | ${l.warning ?? ''} | ${l.info ?? ''}`),
   ].join('\n')
 }
+
+/** The blocks' LaTeX and Word documents. */
+const blocksOutput = (blocks: Block[]) =>
+  [toLatexDocument(blocks, DEFAULT_LATEX_OPTIONS), docxParts(blocks, DEFAULT_LATEX_OPTIONS, OUTPUT_DATE)['word/document.xml']].join('\n')
 
 /** A short fingerprint of text (FNV-1a, 32 bits, as hex). */
 function fingerprint(text: string): string {
@@ -213,15 +227,26 @@ it.skipIf(FROM !== undefined)('times each sheet', async () => {
     }
 
     const edits = {} as Record<EditAt, number>
+    let idle = 0
     for (const [at, fraction] of Object.entries(EDITS) as [EditAt, number][]) {
       const edited = editedAt(lines, fraction)
+      // As the app works it out: a session, given the sheet, then each edit, prepared between them while idle.
+      const sheetSession = new SheetSession()
+      sheetSession.evaluate(source, DEFAULT_CALC_OPTIONS)
+      const editRun = (text: string) => evaluateSheetTimed(text, DEFAULT_CALC_OPTIONS, sheetSession)
       // (Once first, so the line's own reading is cached, as it would be after its first key; and to
       // check the edit went where it can: a sheet with more problems for it would time something else.)
-      const first = collectDiagnostics(run(edited(RUNS)).sheet.blocks).size
+      const first = collectDiagnostics(editRun(edited(RUNS)).sheet.blocks).size
       expect(first, `${name}: the edit at the ${at} gives problems the sheet doesn't have`).toBe(problems)
-      edits[at] = timed((i) => run(edited(i)))
+      const idleTimes: number[] = []
+      let last: Block[] = []
+      edits[at] = timed((i) => (last = editRun(edited(i)).sheet.blocks), () => sheetSession.prepare(), idleTimes)
+      if (at === 'end') idle = median(idleTimes)
+      // (What the session gave for the last edit is what reading it from the top gives.)
+      const whole = evaluateSheet(edited(RUNS - 1), DEFAULT_CALC_OPTIONS).blocks
+      expect(blocksOutput(last), `${name}: the edit at the ${at}, as the session works it out`).toBe(blocksOutput(whole))
     }
-    results[name] = { lines: lines.length, cold, warm, edits, problems, output: fingerprint(output) }
+    results[name] = { lines: lines.length, cold, warm, edits, idle, problems, output: fingerprint(output) }
   }
   if (PROFILE) session.disconnect()
   writeFileSync(join(OUT, `${SAVE}.json`), JSON.stringify(results, null, 2) + '\n')
@@ -230,13 +255,14 @@ it.skipIf(FROM !== undefined)('times each sheet', async () => {
   // The table, compared with an earlier run if there is one.
   const comparePath = join(OUT, `${COMPARE}.json`)
   const before: Results | undefined = COMPARE !== SAVE && existsSync(comparePath) ? JSON.parse(readFileSync(comparePath, 'utf8')) : undefined
-  const header = ['sheet', 'lines', 'cold', 'warm', 'top', 'middle', 'end', 'problems', 'output']
+  const header = ['sheet', 'lines', 'cold', 'warm', 'top', 'middle', 'end', 'idle', 'problems', 'output']
   const rows = Object.entries(results).map(([name, r]) => {
     const was = before?.[name]
     const ms = (now: number, then?: number) => (then === undefined ? now.toFixed(1) : change(then, now))
     return [
       name, String(r.lines), r.cold.toFixed(0), ms(r.warm, was?.warm),
       ms(r.edits.top, was?.edits.top), ms(r.edits.middle, was?.edits.middle), ms(r.edits.end, was?.edits.end),
+      r.idle === undefined ? '' : ms(r.idle, was?.idle),
       String(r.problems), !was ? r.output : was.output === r.output ? 'same' : `CHANGED (${was.output} → ${r.output})`,
     ]
   })

@@ -53,6 +53,10 @@ class DeclarationsReader extends NodeReader {
     }
   }
 
+  override readsAhead(item: TreeItem): boolean {
+    return constantDeclarationOf(item.node) !== null
+  }
+
   read(): void {}
 }
 
@@ -95,7 +99,7 @@ class ConstantsReader extends SheetWideReader<CardBlock> {
         const { target } = lineShape(e.source)
         return target?.kind === NODE_KIND.assigned ? [{ name: `${SIGIL}${target.name}`, kind: SYMBOL_KIND.constant, line: e.line, tex: e.tex }] : []
       })
-      this.prepared.set(item, {
+      this.prepared.set(item.line.index, {
         kind: BLOCK_KIND.card, title: CONSTANTS_TITLE, line, endLine: item.last + 1, note: noteOf(opener), entries, defines,
         error: item.closer ? undefined : `The ${SIGIL}${CONSTANTS_BLOCK} block on line ${line} is missing its closing ${BLOCK_CLOSE}.`,
       })

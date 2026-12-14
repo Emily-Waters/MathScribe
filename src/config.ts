@@ -77,6 +77,14 @@ export const EVALUATION = {
   instantBelowMs: 25,
   /** Otherwise, worked out once typing has paused this long (ms). */
   pauseMs: 150,
+  /**
+   * Between evaluations, while the page is idle, the sheet is read down to above
+   * the last edit (SheetSession.prepare), so the next is worked out from there:
+   * stopping with this much of an idle moment left (ms), so a key pressed isn't kept waiting.
+   */
+  idleMarginMs: 2,
+  /** Where the browser can't say when it's idle, that reading is done this long at a time (ms). */
+  idleSliceMs: 8,
 } as const
 
 /**

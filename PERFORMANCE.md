@@ -142,9 +142,9 @@ core's `host.keep`.
   function was defined) is kept as read so many scopes up, and a function's
   read says how far up it was defined. Not kept: a line worked out by a step
   that hasn't said it can be (`LineStep.keepable`), one that changes what a
-  module holds (a substance or reaction defined, an amount set: its
-  `keptState`), one storing a function, or listing every name (a named
-  `@plot`). `KEPT_CHECK=1` works it out each time
+  module holds other than through `ModuleHost.change` (which the module's
+  `redo` makes again when the line is kept: a substance defined, an amount
+  set), one storing a function, or listing every name (a named `@plot`). `KEPT_CHECK=1` works it out each time
   and checks it against what was kept; `src/lib/sheet/kept.test.ts` edits
   every benchmark and visual sheet in four places and checks each.
 
@@ -260,9 +260,12 @@ core's `host.keep`.
   (`LineStep.keepable`, false unless it says so) once all it does that lasts
   goes that way, so a new step is never kept by mistake. State a module keeps
   between lines (chemistry's substances and reactions) is in its `keptState`,
-  so work that read it is done again when it changes. Sources of uncertainty
-  are named by the work that made them, not counted from the top, so a line
-  kept gives the same sources it gave before. Chosen over keeping only lines
+  so work that read it is done again when it changes, and it changes only
+  through the host (`ModuleHost.change`, made again by the module's `redo`),
+  so a line that changes it is kept as well. Anything a line names as it
+  goes (a source of uncertainty, something a call makes) is named by the
+  work that made it, not counted from the top, so a line kept gives the same
+  names it gave before. Chosen over keeping only lines
   with no uncertainty, which left the lab reports (every value measured)
   worked out whole.
 

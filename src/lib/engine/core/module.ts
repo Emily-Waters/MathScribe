@@ -97,6 +97,14 @@ export interface ModuleHost extends InScope {
    * See PERFORMANCE.md, step 3.
    */
   keep<T>(key: string, work: () => T): T
+  /**
+   * Change what module `module` (its id) holds of the sheet, its keptState
+   * (a substance defined): the module's `redo` is given `change` now, and again
+   * when work that made it is kept between runs, in place of doing the work.
+   * Every change to what keptState says goes this way, or a line making it
+   * can't be kept. `change` is plain data, never changed after.
+   */
+  change(module: string, change: unknown): void
   /** Work out a parsed line (an assignment or expression) the core's way: sig figs, uncertainty, working, how it's shown. */
   evaluateParsed(node: Expr, line: ParsedLine): LineResult
   /** Text as a line's expression reads it (unit literals and all), parsed. */
@@ -742,6 +750,13 @@ export abstract class EngineModule {
   keptState(): string {
     return ''
   }
+
+  /**
+   * Make a change to what it holds (see keptState), given to ModuleHost.change:
+   * once when it's made, and again when work that made it is kept between runs
+   * (on another run's module, so made from `change` alone). Nothing by default.
+   */
+  redo(_change: unknown): void {}
 
   // -------------------------------------------------------------------------
   // Values: counted, given, checked and written

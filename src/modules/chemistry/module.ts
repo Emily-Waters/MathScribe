@@ -19,6 +19,7 @@ import { CHEM_ID } from './grammar.ts'
 import { CHEM_PARTS } from './kinds.ts'
 import { ReactionForm } from './reaction.ts'
 import { SpeciesAdoption } from './adopt.ts'
+import { CHEM_CHANGE, type ChemChange } from './changes.ts'
 import { SubstanceForm, Substances } from './substance.ts'
 import { ReactionLineReader, SpeciesReader } from './readers.ts'
 import { ANY_SPECIES_FUNCTION, SPECIES_DISPLAY, SPECIES_FUNCTION, YIELD_TEX, type SpeciesDisplay } from './syntax.ts'
@@ -91,11 +92,17 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
     return JSON.stringify([this.names.all, this.substances.keptState(), this.reactions.keptState()])
   }
 
-  /** A named reaction, `r = @chem.reaction({2 H2 + O2 -> 2 H2O})`. */
   /** The sheet's substances, `H2SO4 = @chem.substance({H2SO4})`. */
   readonly substances = new Substances()
   /** The sheet's reactions, `r = @chem.reaction({2 H2 + O2 -> 2 H2O})`. */
   private readonly reactions = new ReactionForm(this.names)
+
+  /** A change to its substances or reactions (changes.ts), made through the host so a line making it can be kept. */
+  override redo(change: unknown): void {
+    const c = change as ChemChange
+    if (c.kind === CHEM_CHANGE.substance) this.substances.define(c.name, c.substance)
+    else this.reactions.redo(c)
+  }
 
   /** Its lines of a sheet: species' names, and a reaction on a line of its own (see ReadsLines). */
   lineReaders(): NodeReader[] {

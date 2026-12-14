@@ -257,6 +257,18 @@ Finished steps from `PERFORMANCE.md`, each with its timings before and after.
       against the run before, every output the same (warm): functions 36 →
       8 ms, series 31 → 19, titration 25 → 18, showcase 30 → 24 (the machine
       ran ≈ 20% slower this time, cold).
+      Then, a module's changes to what it holds redone: a module changes what
+      its `keptState` says only through the host (`ModuleHost.change`), which
+      gives the change to its `redo` now and again when work that made it is
+      kept, so a line that defines a substance or reaction, or sets an amount,
+      is kept too (chemistry's changes: `changes.ts`); a line changing what a
+      module holds another way isn't, and `KEPT_CHECK` compares what every
+      module holds after. Something a call makes for a member read straight
+      off it (`@chem.substance({H2O}).M`) is named by the work it's made in, as
+      a source of uncertainty is (`madeName`), not counted from the top, so a
+      line after a kept one names it the same. `npm run perf`, every output
+      the same (warm): stoichiometry 63 → 6 ms, alum 42 → 20, showcase 24 →
+      12, titration 19 → 12.
 - [x] **Input lag on a long chemistry sheet** (2026-12-13; after the
       tokens refactor, `TOKENS.md`, is done). A lab report of 12 reactions and
       8 substances (the alum synthesis) takes ≈ 385 ms to work out, so once

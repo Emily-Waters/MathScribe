@@ -25,7 +25,8 @@ import {
   MEMBER_DOT, memberName, memberPath, type ModuleHost, NODE_KIND, NUMBER, SIGIL, UNIT, unitParts, ASSIGN, ROUND_BRACKETS, regex, src,
   TOKEN_KIND, textOf, type Part, saidParts, workKey,
 } from '../../lib/plugin.ts'
-import { CHEM_TOKEN } from './grammar.ts'
+import { CHEM_ID, CHEM_TOKEN } from './grammar.ts'
+import { CHEM_CHANGE, type ChemChange } from './changes.ts'
 import { formulaTex, isSpeciesUnit, molarMassSum } from './chemistry.ts'
 import { readTerm, type AtomCounts } from './formula.ts'
 import { CHEM_FUNCTION, CHEM_NAMESPACE, SPECIES_BRACES, SPECIES_FUNCTION } from './syntax.ts'
@@ -241,7 +242,7 @@ export class SubstanceForm extends LineForm {
     const { atoms } = formula
     if ('error' in atoms) return { tex, error: atoms.error }
     const s: Substance = { formula: formula.key, atoms }
-    this.substances.define(name, s)
+    host.change(CHEM_ID, { kind: CHEM_CHANGE.substance, name, substance: s } satisfies ChemChange)
     const defs = definitions(name, s)
     const M = inside(name, SUBSTANCE_MEMBER.molarMass)
     const shown = host.evaluateLine(`${M} = ${defs.get(M)}`, line.shown)

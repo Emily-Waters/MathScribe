@@ -32,7 +32,8 @@ import type { Recording, Scope } from './scope.ts'
  * What's kept of a piece of work: what it read, as text (see variableKey), the
  * series whose members it read, the names it forgot and what it stored, what
  * else it did that lasts (its effects, the Calculator's to say and do again: a
- * lookup's series set, say), and its answer.
+ * lookup's series set, a module's change to what it holds), its answer, and what
+ * modules held after it.
  */
 export interface KeptWork {
   readonly reads: ReadonlyMap<string, string>
@@ -43,6 +44,8 @@ export interface KeptWork {
   readonly stored: ReadonlyMap<string, Variable>
   readonly effects: readonly unknown[]
   readonly answer: unknown
+  /** What every module held after it (Calculator.modulesHeld): the same once it's kept, its changes done again. */
+  readonly held: string
 }
 
 /** Between the parts of a key (workKey): a character a line can't have. */

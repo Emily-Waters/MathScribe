@@ -154,8 +154,16 @@ export const argumentUncertaintyName = (id: number) => `${HIDDEN_PREFIX.argument
 /** What the `id`th call on a line to a sheet's function given a series comes to: called__1. */
 export const calledName = (id: number) => `${HIDDEN_PREFIX.called}${JOIN}${id}`
 
-/** The `id`th thing a call makes, read for a member straight off the call (FunctionMember.made): made__1. */
-export const madeName = (id: number) => `${HIDDEN_PREFIX.made}${JOIN}${id}`
+/** Between a made thing's count and the work it was made in, in its name (madeName). */
+const MADE_IN = 'w'
+
+/**
+ * The `count`th thing a call makes in a piece of work, `work` (its name: a
+ * hash, letters and digits), read for a member straight off the call
+ * (FunctionMember.made): made__1w3k9f. Named by the work, so the same whether
+ * the work is done or kept between runs (Calculator.keep).
+ */
+export const madeName = (count: number, work: string) => `${HIDDEN_PREFIX.made}${JOIN}${count}${MADE_IN}${work}`
 
 /** A value in text while it's worked out (there's only ever one at a time). */
 export const INLINE_VALUE_NAME = `${HIDDEN_PREFIX.inline}${JOIN}value`

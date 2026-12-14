@@ -8,7 +8,7 @@ import { AGGREGATE_KIND, Variable, type Contributions, type SourceId, type Varia
 import { BUILTINS, isReservedConstantName } from '../../builtins.ts'
 import { ASSIGN, KEYWORD, RELATIVE_MARK, SETTING_MARK, EXACT_SETTING, IS_NAME, PERCENT, STEP_KIND, STEPS_SYNTAX, type StepsChain, UNCERTAINTY_SHOWN, CONSTANTS_BLOCK, LABEL_WORDS, SIGIL, SUBSCRIPT, UNCERTAINTY_WORDS, CALL, OPERATOR, PLUS_MINUS_SIGN, type Precision } from '../../syntax.ts'
 import { TEX_LIST } from '../../latex/syntax.ts'
-import { NAME_KIND, nameAs, INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, memberOf, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
+import { NAME_KIND, nameAs, INLINE_VALUE_NAME, RETURNED_NAME, JOIN, TUPLE_FUNCTION, madeName, RESERVED_NAMESPACES, calledName, isHiddenName, memberName, memberOf, readableMembers, unpackedName, uncertaintyName } from '../../sheet/names.ts'
 import { dotsExpanded, expandDots, expandLineDots } from './memberAccess.ts'
 import { rewriteParts, type PartChange } from '../../tree/rewrite.ts'
 import { hasErrorNode } from '../../tree/problems.ts'
@@ -81,13 +81,14 @@ interface CoreLine extends LineInProgress {
 const SHEET_LINE = 'line'
 
 /** The kinds of thing done that lasts besides storing and forgetting names (Calculator.apply). */
-const EFFECT = { view: 'view', clearViews: 'clearViews', seriesName: 'seriesName' } as const
+const EFFECT = { view: 'view', clearViews: 'clearViews', seriesName: 'seriesName', module: 'module' } as const
 
 /** Something done that lasts besides storing and forgetting names, as data, so work kept between runs can do it again (Calculator.apply). */
 type SheetEffect =
   | { readonly kind: typeof EFFECT.view; readonly base: string; readonly names: readonly (string | undefined)[] }
   | { readonly kind: typeof EFFECT.clearViews; readonly namespace: string }
   | { readonly kind: typeof EFFECT.seriesName; readonly base: string; readonly name: DisplayName | undefined }
+  | { readonly kind: typeof EFFECT.module; readonly module: string; readonly change: unknown }
 
 /** One of the core's steps of a line's pipeline: what it does, at its stage. */
 class CoreStep extends LineStep {
@@ -228,6 +229,7 @@ export class Calculator {
     setView: (base, names) => this.apply({ kind: EFFECT.view, base, names }),
     lookedUp: (member) => this.views.resolveFully(member),
     clearViews: (namespace) => this.apply({ kind: EFFECT.clearViews, namespace }),
+    change: (module, change) => this.apply({ kind: EFFECT.module, module, change }),
     nameSeries: (base, settings) => this.nameSeries(base, settings),
     seriesName: (base) => this.seriesNames.get(base),
     newSource: () => this.newSource(),
@@ -1160,9 +1162,9 @@ export class Calculator {
    * for in the same mode and every name it read holds the same, what it forgot
    * is forgotten, its effects done (apply) and what it stored stored again, in
    * place of doing it. Kept only if that's all it did that lasts: no constant
-   * or display name set, no line's failure noted, nothing a module holds
-   * changed (lastingState), and nothing done by a step that doesn't say it can
-   * be (LineStep.keepable).
+   * or display name set, no line's failure noted (lastingState), nothing a
+   * module holds changed but through ModuleHost.change, and nothing done by a
+   * step that doesn't say it can be (LineStep.keepable).
    * Each piece of work is its own source of uncertainties, named by its key and
    * how many times it's been asked for before in this run (withSources), so
    * what it makes is the same whether it's done or kept.
@@ -1179,7 +1181,8 @@ export class Calculator {
     if (this.callStack.length || this.traceDepth) return work()
     // (Inside other work being kept, a line's: kept as well, and what it reads read by that too.)
     const outer = this.vars.watched as WorkRecording | undefined
-    const full = workKey(key, this.modeKey(), ...this.modules.map((m) => m.keptState()))
+    const held = this.modulesHeld()
+    const full = workKey(key, this.modeKey(), held)
     const known = keptWork(full)
     const holds = known !== undefined && this.stillHolds(known)
     if (holds && !keptCheck.on) {
@@ -1190,6 +1193,7 @@ export class Calculator {
       return known.answer as T
     }
     const before = this.lastingState()
+    const changes = this.moduleChanges
     const recording = new WorkRecording(this.vars, outer)
     this.vars.startWatching(recording)
     let answer: T
@@ -1200,8 +1204,11 @@ export class Calculator {
       else this.vars.stopWatching()
     }
     if (!recording.keepable || this.lastingState() !== before) return answer
+    // (What a module holds changed only through its changes, done again when the work is kept: ModuleHost.change.)
+    const heldAfter = this.modulesHeld()
+    if (heldAfter !== held && this.moduleChanges === changes) return answer
     const { reads, above, series, forgotten, stored, effects } = recording
-    const done: KeptWork = { reads, above, series, forgotten, stored, effects, answer }
+    const done: KeptWork = { reads, above, series, forgotten, stored, effects, answer, held: heldAfter }
     if (holds) Calculator.checkKept(key, known, done)
     keepWork(full, done)
     return answer
@@ -1229,6 +1236,12 @@ export class Calculator {
     return `${frame.name}${SOURCE_JOIN}${frame.made++}`
   }
 
+  /** A name for something a call makes (MadeMembers): the work's being done's next, named as its sources are (newSource). */
+  private newMadeName(): string {
+    const frame = this.sourceFrames.at(-1) ?? this.sheetSources
+    return madeName(frame.made++, frame.name)
+  }
+
   /** The sources made outside any work kept: numbered in the order they're met (an imported column's values). */
   private readonly sheetSources = { name: '', made: 0 }
 
@@ -1241,13 +1254,18 @@ export class Calculator {
     ])
   }
 
-  /** What, besides its variables, lasts of what's done: kept work mustn't change it (see keep). And what each module holds. */
+  /** What, besides its variables and what modules hold, lasts of what's done: kept work mustn't change it (see keep). */
   private lastingState(): string {
-    return workKey(
-      this.sheetSources.made, this.constants.version, this.unworked.size,
-      this.displayNames.version, ...this.modules.map((m) => m.keptState()),
-    )
+    return workKey(this.sheetSources.made, this.constants.version, this.unworked.size, this.displayNames.version)
   }
+
+  /** What every module holds (EngineModule.keptState): work is kept with it, and may change it only through its changes (ModuleHost.change). */
+  private modulesHeld(): string {
+    return workKey(...this.modules.map((m) => m.keptState()))
+  }
+
+  /** How many changes modules have made to what they hold (ModuleHost.change), in this run. */
+  private moduleChanges = 0
 
   /** Whether everything kept work read is as it was. */
   private stillHolds(known: KeptWork): boolean {
@@ -1259,7 +1277,7 @@ export class Calculator {
   /** Work done again, checked against what was kept of it (keptCheck): an error if it differs. */
   private static checkKept(key: string, known: KeptWork, done: KeptWork): void {
     const stored = (w: KeptWork) => workKey(...[...w.stored].map(([name, v]) => workKey(name, variableKey(v) ?? '')).sort())
-    const rest = (w: KeptWork) => JSON.stringify([[...w.forgotten].sort(), w.effects, w.answer])
+    const rest = (w: KeptWork) => JSON.stringify([[...w.forgotten].sort(), w.effects, w.answer, w.held])
     if (stored(known) !== stored(done) || rest(known) !== rest(done)) {
       throw new Error(`Kept work differs from the work done again, for ${key}`)
     }
@@ -1268,12 +1286,17 @@ export class Calculator {
   /**
    * Something done that lasts besides storing and forgetting names, done (and
    * done again for work kept: keep): a lookup's series set, those of a
-   * namespace cleared, a series' display name set or taken away. Work being kept
+   * namespace cleared, a series' display name set or taken away, a module's
+   * change to what it holds (EngineModule.redo). Work being kept
    * is told of it.
    */
   private apply(effect: SheetEffect): void {
     if (effect.kind === EFFECT.view) this.views.set(effect.base, [...effect.names])
     else if (effect.kind === EFFECT.clearViews) this.views.clear(effect.namespace)
+    else if (effect.kind === EFFECT.module) {
+      this.modules.find((m) => m.id === effect.module)?.redo(effect.change)
+      this.moduleChanges++
+    }
     else if (effect.name) this.seriesNames.set(effect.base, effect.name)
     else this.seriesNames.delete(effect.base)
     this.vars.watched?.effect(effect, effect.kind === EFFECT.view ? [effect.base] : undefined)
@@ -1346,7 +1369,7 @@ export class Calculator {
   /** The core's steps of a line's pipeline, each at its stage. */
   private coreSteps(): LineStep[] {
     const step = (stage: LineStage, run: (line: CoreLine) => LineResult | undefined) => new CoreStep(stage, run)
-    const made = new MadeMembers()
+    const made = new MadeMembers(() => this.newMadeName())
     return [
       // A member read off a call that makes something with members, `@chem.substance({H2O}).M`: of what it made.
       step(LINE_STAGE.raw, (line) => made.run(line, this.host)),

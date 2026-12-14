@@ -4,9 +4,9 @@
  * `@plot(t, x; fit linear).slope`, as `p.slope` is read off `p = @plot(…)`.
  *
  * What the call makes is made first, as if on a line of its own, under a name
- * the sheet can't write (`made__1 = @chem.substance({H2O})`, madeName), by the
+ * the sheet can't write (`made__1w3k9f = @chem.substance({H2O})`, madeName), by the
  * module's line form as usual; the member is then read under that name
- * (made__1__M). Each name is described (describeName): written in what's said
+ * (made__1w3k9f.M). Each name is described (describeName): written in what's said
  * as it's typed, and typeset with the call's own namespace LaTeX (M with H₂O
  * below), so the working reads `M_water = M_{H₂O} = 18.015 g/mol`.
  *
@@ -20,7 +20,7 @@ import { token } from '../../tree/lexer.ts'
 import { rewriteParts } from '../../tree/rewrite.ts'
 import { textOf } from '../../tree/codec.ts'
 import { ASSIGN, MEMBER_DOT, ROUND_BRACKETS, SIGIL } from '../../syntax.ts'
-import { describeName, madeName, memberPath, pathWithin } from '../../sheet/names.ts'
+import { describeName, memberPath, pathWithin } from '../../sheet/names.ts'
 import type { LineInProgress, ModuleHost } from './module.ts'
 import { SHOWN_STEPS, type LineResult } from './results.ts'
 import { memberTex } from './tex.ts'
@@ -51,8 +51,12 @@ function builtinCallOf(part: Part) {
 }
 
 export class MadeMembers {
-  /** How many things calls have made so far: each gets a name of its own (one can be made inside another's call). */
-  private made = 0
+  /** A name of its own for the next thing a call makes (one can be made inside another's call): by the work it's made in, and how many that's made. */
+  private readonly newName: () => string
+
+  constructor(newName: () => string) {
+    this.newName = newName
+  }
 
   /** The line with each member read off a call written as the member of what the call made; what's wrong if one can't be. */
   run(line: LineInProgress, host: ModuleHost): LineResult | undefined {
@@ -80,7 +84,7 @@ export class MadeMembers {
     const made = call?.fn.made(call.call)
     if (!chain || !call || !made) return undefined
     const typed = textOf(chain.of).trim()
-    const name = madeName(++this.made)
+    const name = this.newName()
     describeName(name, typed, made.tex)
     const result = host.evaluateLine(`${name} ${ASSIGN} ${typed}`, SHOWN_STEPS.every)
     if (result.error) return { error: result.error }

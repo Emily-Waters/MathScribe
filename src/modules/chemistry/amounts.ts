@@ -22,6 +22,8 @@ import {
 } from '../../lib/plugin.ts'
 import { isSpeciesUnit, SPECIES_KIND, type ReactionTerm } from './chemistry.ts'
 import { speciesKey } from './formula.ts'
+import { CHEM_CHANGE, type ChemChange } from './changes.ts'
+import { CHEM_ID } from './grammar.ts'
 import { speciesUnitName } from './species.ts'
 import { SUBSTANCE_MEMBER, definitions, setValue } from './substance.ts'
 
@@ -48,7 +50,7 @@ export interface ReactionSpecies {
 }
 
 /** An amount or mass as set: what it's set by, its held name, its value and sig figs, its amount (SI), and how far its last figure lets it be out (relative). */
-interface Given {
+export interface Given {
   readonly by: SetBy
   readonly held: string
   readonly value: Quantity
@@ -67,7 +69,7 @@ function asPercent(target: string, host: ModuleHost): undefined {
 }
 
 /** A yield as set: its value, and how far its last figure lets it be out (relative). */
-interface Yield {
+export interface Yield {
   readonly value: number
   readonly spread: number
 }
@@ -102,12 +104,18 @@ function saidTimes(g: Given, times: number): string {
 export class ReactionAmounts {
   private readonly name: string
   private readonly species: ReadonlyMap<string, ReactionSpecies>
-  private given = new Map<string, Given>()
-  private yields = new Map<string, Yield>()
+  private given: ReadonlyMap<string, Given> = new Map()
+  private yields: ReadonlyMap<string, Yield> = new Map()
 
   constructor(name: string, species: ReadonlyMap<string, ReactionSpecies>) {
     this.name = name
     this.species = species
+  }
+
+  /** What's set, as a change made it (ChemChange: set through the host, so a line setting one can be kept). */
+  replace(given: ReadonlyMap<string, Given>, yields: ReadonlyMap<string, Yield>): void {
+    this.given = given
+    this.yields = yields
   }
 
   /** What's set, as text, for the module's keptState: each species' amount or mass as set, and each yield. */
@@ -198,7 +206,7 @@ export class ReactionAmounts {
     const problem = this.problem(given, this.yields)
     if (problem) return this.undo(target, previous, host, { ...result, error: problem })
     host.store(held, { ...set, symbol: withSubscriptTex(symbolTex(target), AS_SET) })
-    this.given = given
+    host.change(CHEM_ID, { kind: CHEM_CHANGE.amounts, name: this.name, given, yields: this.yields } satisfies ChemChange)
     return this.workedOut(result, host)
   }
 
@@ -220,7 +228,7 @@ export class ReactionAmounts {
     const yields = new Map(this.yields).set(member, { value: set.value, spread })
     const problem = this.problem(this.given, yields)
     if (problem) return this.undo(target, previous, host, { ...result, error: problem })
-    this.yields = yields
+    host.change(CHEM_ID, { kind: CHEM_CHANGE.amounts, name: this.name, given: this.given, yields } satisfies ChemChange)
     return this.workedOut(result, host)
   }
 

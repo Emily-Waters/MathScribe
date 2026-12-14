@@ -20,7 +20,8 @@ import { SUBSTANCE_MEMBER, definitions, memberLineOf } from './substance.ts'
 import { ReactionAmounts, type ReactionSpecies } from './amounts.ts'
 import { readFormula, speciesKey } from './formula.ts'
 import { CHEM_FUNCTION, CHEM_NAMESPACE, FORMULA_SPACE } from './syntax.ts'
-import { CHEM_TOKEN } from './grammar.ts'
+import { CHEM_ID, CHEM_TOKEN } from './grammar.ts'
+import { CHEM_CHANGE, type ChemChange } from './changes.ts'
 
 /** The call that makes a reaction, as typed: `@chem.reaction`. */
 const REACTION_CALL = `${SIGIL}${CHEM_NAMESPACE}${MEMBER_DOT}${CHEM_FUNCTION.reaction}`
@@ -133,6 +134,14 @@ export class ReactionForm extends LineForm {
   /** (What it holds is in the module's keptState: a line it works out can be kept between runs.) */
   override readonly keepable = true
 
+  /** A change to the reactions made, or what's set of their amounts (ChemistryModule.redo). */
+  redo(change: ChemChange): void {
+    if (change.kind === CHEM_CHANGE.reaction) {
+      const { name, reaction, written, member, species } = change
+      this.reactions.set(name, { reaction, written, member, amounts: new ReactionAmounts(name, species) })
+    } else if (change.kind === CHEM_CHANGE.amounts) this.reactions.get(change.name)?.amounts.replace(change.given, change.yields)
+  }
+
   /** A reaction by name, if it's one here (made, and its members in scope). */
   private known(name: string, host: ModuleHost) {
     const known = this.reactions.get(name)
@@ -241,7 +250,7 @@ export class ReactionForm extends LineForm {
     const amounts = new ReactionAmounts(name, species)
     defined.push(...amounts.defaults(host))
     const keys = [...members.keys()]
-    this.reactions.set(name, { reaction, written, member: keys[0], amounts })
+    host.change(CHEM_ID, { kind: CHEM_CHANGE.reaction, name, reaction, written, member: keys[0], species } satisfies ChemChange)
     const listed = [...members].map(([member, t]) => `${name}.${member} = ${t.coefficient} mol ${t.formula}`).join(', ')
     return {
       tex,

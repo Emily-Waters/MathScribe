@@ -1,0 +1,178 @@
+// Benchmark: a long problem set. Many plain calculations, one after another, with
+// units, conversions, sig figs and notes, and little else.
+
+# Kinematics
+
+## 1. A car braking
+v_0 = 27.0 m/s                     // speed before braking
+a_b = -6.50 m/s^2                  // deceleration
+t_stop = -v_0 / a_b
+d_stop = v_0 * t_stop + 1/2 * a_b * t_stop^2
+d_stop to ft
+v_0 to km/h
+t_react = 0.75 s
+d_react = v_0 * t_react
+d_total = d_react + d_stop
+
+## 2. A ball thrown upwards
+u = 14.2 m/s
+g_0 = 9.81 m/s^2
+t_top = u / g_0
+h_max = u^2 / (2 * g_0)
+t_air = 2 * t_top
+v_half = sqrt(u^2 - 2 * g_0 * h_max / 2)
+
+## 3. A projectile
+v_p = 22.5 m/s
+angle = 38.0 deg
+v_x = v_p * cos(angle)
+v_y = v_p * sin(angle)
+t_p = 2 * v_y / g_0
+x_range = v_x * t_p
+y_peak = v_y^2 / (2 * g_0)
+angle_45 = 45.0 deg
+x_best = v_p^2 * sin(2 * angle_45) / g_0
+loss = (x_best - x_range) / x_best to percent
+
+# Forces and energy
+
+## 4. A block on a slope
+m_b = 4.25 kg
+slope = 25.0 deg
+mu = 0.320
+W_b = m_b * g_0
+N_b = W_b * cos(slope)
+F_down = W_b * sin(slope)
+F_fric = mu * N_b
+F_net = F_down - F_fric
+a_slope = F_net / m_b
+L_slope = 3.60 m
+v_end = sqrt(2 * a_slope * L_slope)
+E_heat = F_fric * L_slope
+E_drop = W_b * L_slope * sin(slope)
+E_kin = 1/2 * m_b * v_end^2
+share = E_heat / E_drop to percent
+
+## 5. A spring launcher
+k_s = 850. N/m
+x_c = 0.120 m
+m_s = 0.0500 kg
+E_s = 1/2 * k_s * x_c^2
+v_s = sqrt(2 * E_s / m_s)
+h_s = E_s / (m_s * g_0)
+P_s = E_s / 0.0150 s
+P_s to hp
+
+## 6. A lift
+m_lift = 1250. kg
+a_lift = 1.20 m/s^2
+T_up = m_lift * (g_0 + a_lift)
+T_down = m_lift * (g_0 - a_lift)
+h_lift = 42.0 m
+v_lift = 3.00 m/s
+P_lift = m_lift * g_0 * v_lift
+P_lift to kW
+E_lift = m_lift * g_0 * h_lift
+E_lift to kWh
+
+# Electricity
+
+## 7. A circuit
+V_s = 12.0 V
+R_1 = 220. ohm
+R_2 = 330. ohm
+R_3 = 470. ohm
+R_23 = 1 / (1 / R_2 + 1 / R_3)
+R_eq = R_1 + R_23
+I_total = V_s / R_eq
+V_1 = I_total * R_1
+V_23 = V_s - V_1
+I_2 = V_23 / R_2
+I_3 = V_23 / R_3
+P_1 = I_total^2 * R_1
+P_total = V_s * I_total
+I_total to mA
+
+## 8. A capacitor charging
+C_c = 220. uF
+R_c = 10.0 kohm
+tau_c = R_c * C_c
+t_c = 3.00 s
+V_c = V_s * (1 - exp(-t_c / tau_c))
+Q_c = C_c * V_c
+E_c = 1/2 * C_c * V_c^2
+t_90 = -tau_c * ln(1 - 0.900)
+
+## 9. A wire's resistance
+rho_cu = 1.68e-8 ohm m
+L_w = 25.0 m
+d_w = 0.812 mm
+A_w = pi * (d_w / 2)^2
+R_w = rho_cu * L_w / A_w
+I_w = 15.0 A
+V_drop = I_w * R_w
+P_w = I_w^2 * R_w
+
+# Heat and gases
+
+## 10. Heating water
+m_w = 0.750 kg
+c_w = 4186 J/(kg K)
+T_1 = 18.5 degC
+T_2 = 95.0 degC
+dT = T_2 - T_1
+Q_w = m_w * c_w * dT
+P_k = 2.20 kW
+t_heat = Q_w / P_k
+t_heat to min
+
+## 11. An ideal gas
+n_g = 2.50 mol
+T_g = 300. K
+V_g = 0.0400 m^3
+R_g = 8.314 J/(mol K)
+p_g = n_g * R_g * T_g / V_g
+p_g to kPa
+p_g to atm
+T_g2 = 450. K
+p_g2 = p_g * T_g2 / T_g
+W_iso = n_g * R_g * T_g * ln(2.00)
+
+## 12. A heat engine
+T_hot = 650. K
+T_cold = 295. K
+eff_max = 1 - T_cold / T_hot
+Q_in = 5.00 kJ
+W_out = eff_max * Q_in
+Q_out = Q_in - W_out
+eff_max to percent
+
+# Waves and light
+
+## 13. Sound
+f_s = 440. Hz
+c_air = 343 m/s
+lambda_s = c_air / f_s
+L_pipe = lambda_s / 4
+f_beat = 446 Hz - f_s
+v_src = 25.0 m/s
+f_heard = f_s * c_air / (c_air - v_src)
+
+## 14. Light
+lambda_l = 589 nm
+f_l = @c / lambda_l
+E_l = @h * f_l
+E_l to eV
+n_glass = 1.52
+v_glass = @c / n_glass
+theta_i = 35.0 deg
+theta_r = asin(sin(theta_i) / n_glass)
+theta_c = asin(1 / n_glass)
+
+## 15. A lens
+f_lens = 15.0 cm
+d_o = 40.0 cm
+d_i = 1 / (1 / f_lens - 1 / d_o)
+mag = -d_i / d_o
+h_o = 2.50 cm
+h_i = mag * h_o

@@ -1,0 +1,115 @@
+// Benchmark: the sheet's own functions, block functions, solving and vectors,
+// in scopes, called many times over.
+
+# Functions
+
+KE(m, v) = 1/2 * m * v^2
+PE(m, h) = m * @g * h
+speed(E, m) = sqrt(2 * E / m)
+drop(h) = sqrt(2 * h / @g)
+period(L) = 2 * pi * sqrt(L / @g)
+orbit(r) = sqrt(@G * 5.972e24 kg / r)
+heat(m, c, dT) = m * c * dT
+
+E_1 = KE(2.00 kg, 3.00 m/s)
+E_2 = KE(0.150 kg, 40.0 m/s)
+E_3 = KE(1200. kg, 27.0 m/s)
+E_4 = PE(2.00 kg, 1.50 m)
+E_5 = PE(70.0 kg, 8848 m)
+v_1 = speed(E_4, 2.00 kg)
+v_2 = speed(E_5, 70.0 kg)
+t_1 = drop(1.50 m)
+t_2 = drop(45.0 m)
+T_1 = period(0.250 m)
+T_2 = period(1.00 m)
+T_3 = period(9.81 m)
+v_leo = orbit(6771 km)
+v_geo = orbit(42164 km)
+Q_1 = heat(0.500 kg, 4186 J/(kg K), 25.0 K)
+Q_2 = heat(2.00 kg, 897 J/(kg K), 150. K)
+
+# Block functions
+
+trip(d, v, rest) = {
+    t_moving = d / v
+    t_total = t_moving + rest
+    return d / t_total
+}
+v_trip1 = trip(120. km, 90.0 km/h, 0.50 h)
+v_trip2 = trip(450. km, 110. km/h, 1.25 h)
+v_trip3 = trip(12.0 km, 18.0 km/h, 0.10 h)
+
+throw(v, angle) = {
+    v_x = v * cos(angle)
+    v_y = v * sin(angle)
+    t_air = 2 * v_y / @g
+    return v_x * t_air
+}
+x_15 = throw(20.0 m/s, 15.0 deg)
+x_30 = throw(20.0 m/s, 30.0 deg)
+x_45 = throw(20.0 m/s, 45.0 deg)
+x_60 = throw(20.0 m/s, 60.0 deg)
+x_75 = throw(20.0 m/s, 75.0 deg)
+
+lens(f, d_o) = {
+    d_i = 1 / (1 / f - 1 / d_o)
+    return -d_i / d_o
+}
+M_1 = lens(10.0 cm, 30.0 cm)
+M_2 = lens(10.0 cm, 15.0 cm)
+M_3 = lens(10.0 cm, 50.0 cm)
+
+# Solving
+
+t_fall = @solve(20.0 m = 1/2 * @g * t_fall^2, t_fall)
+L_sec = @solve(2.00 s = 2 * pi * sqrt(L_sec / @g), L_sec)
+v_esc = @solve(1/2 * v_esc^2 = @G * 5.972e24 kg / 6371 km, v_esc)
+r_eq = @solve(1.50 = 1 + r_eq / (2.00 kohm), r_eq)
+T_mix = @solve(0.200 kg * 4186 J/(kg K) * (T_mix - 293 K) = 0.100 kg * 897 J/(kg K) * (373 K - T_mix), T_mix)
+x_root = @solve(x_root^2 - 5 * x_root + 6 = 0, x_root)
+
+# Vectors
+
+F_a = <3.0, 4.0> N
+F_b = <-1.0, 2.5> N
+F_c = <0.5, -3.0> N
+F_sum = F_a + F_b + F_c
+norm(F_sum)
+F_diff = F_a - F_b
+dot(F_a, F_b)
+r_1 = <1.0, 2.0, 0.5> m
+r_2 = <-0.5, 1.5, 2.0> m
+F_3 = <2.0, 0.0, -1.0> N
+tau_1 = cross(r_1, F_3)
+tau_2 = cross(r_2, F_3)
+norm(tau_1)
+norm(tau_2)
+d_12 = norm(r_1 - r_2)
+v_a = <12.0, 5.0> m/s
+v_b = <-3.0, 8.0> m/s
+v_rel = v_a - v_b
+p_a = 2.0 kg * v_a
+p_b = 3.0 kg * v_b
+v_cm = (p_a + p_b) / 5.0 kg
+E_cm = 1/2 * 5.0 kg * norm(v_cm)^2
+unit_a = v_a / norm(v_a)
+
+# Scopes
+
+@scope(On the Moon) {
+    g_moon = 1.62 m/s^2
+    t_moon = sqrt(2 * 20.0 m / g_moon)
+    T_moon = 2 * pi * sqrt(1.00 m / g_moon)
+}
+
+@scope(On Mars) {
+    g_mars = 3.72 m/s^2
+    t_mars = sqrt(2 * 20.0 m / g_mars)
+    T_mars = 2 * pi * sqrt(1.00 m / g_mars)
+}
+
+@scope(On Jupiter) {
+    g_jup = 24.8 m/s^2
+    t_jup = sqrt(2 * 20.0 m / g_jup)
+    T_jup = 2 * pi * sqrt(1.00 m / g_jup)
+}

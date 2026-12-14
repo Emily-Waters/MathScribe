@@ -1,0 +1,353 @@
+@titlepage {
+    Recycling Aluminum: The Synthesis and Characterization of Potassium Alum from Aluminum
+    Author: A. Student
+    Lab Partner: B. Student
+    Instructor: Dr. C. Instructor
+    Course: Chemistry 1
+    Experiment Date: 1 and 8 January 2026
+    Due Date: 15 January 2026
+    
+}
+
+
+
+
+@hidden {
+    // --- Synthesis Reactions (Part A) ---
+    r1 = @chem.reaction({2 Al + 2 KOH + 2 H2O -> 2 KAlO2 + 3 H2})
+    r2 = @chem.reaction({2 KAlO2 + H2SO4 + 2 H2O -> 2 Al(OH)3 + K2SO4})
+    r3 = @chem.reaction({2 Al(OH)3 + 3 H2SO4 -> Al2(SO4)3 + 6 H2O})
+    r4 = @chem.reaction({Al2(SO4)3 + K2SO4 + 24 H2O -> 2 KAl(SO4)2*12H2O})
+
+    r = @chem.reaction(r1 + r2 + r3 + r4)
+
+    // --- Characterization & Additional Reactions ---
+    r_bacl2 = @chem.reaction({KAl(SO4)2*12H2O + 2 BaCl2 -> 2 BaSO4 + KAlCl4 + 12 H2O})
+    r_bacl2_net = @chem.reaction({Ba^2+ + SO4^2- -> BaSO4})
+    r_amphoteric_base = @chem.reaction({Al(OH)3 + OH^- -> Al(OH)4^-})
+    r_amphoteric_acid = @chem.reaction({Al(OH)3 + 3 H^+ -> Al^3+ + 3 H2O})
+
+    // --- Flame Test Thermal Decomposition Reactions ---
+    flamer_1 = @chem.reaction({KAl(SO4)2*12H2O -> KAl(SO4)2 + 12 H2O})
+    flamer_2 = @chem.reaction({2 KAl(SO4)2 -> K2SO4 + Al2O3 + 3 SO3})
+
+    // --- Chemical Substances ---
+    KOH = @chem.substance({KOH})
+    V_KOH = 5 mL
+    M_KOH = 1.4 M
+
+    H2SO4 = @chem.substance({H2SO4})
+    V_H2SO4 = 2 mL
+    M_H2SO4 = 9 M
+
+    Al = @chem.substance({Al})
+    K = @chem.substance({K})
+    alum = @chem.substance({KAl(SO4)2*12H2O})
+    carb = @chem.substance({Na2CO3})
+    bacl = @chem.substance({BaCl2})
+
+    // --- Experimental Mass Data (Part 1) ---
+    paper.m = 1.1593 g
+    Al.m = 0.1229 g
+    combined.m = 3.3324 g
+
+    experimental.alum.m = (combined.m - paper.m) {KAl(SO4)2*12H2O}
+    theoretical.alum.m = Al.m * @inv(Al.M) * (r.KAlSO4212H2O / r.Al) * alum.M 
+
+    plain_mass_alum = (experimental.alum.m / 1 g {KAl(SO4)2*12H2O}) g
+    plain_mass_alum_theoretical = (theoretical.alum.m / 1 g {KAl(SO4)2*12H2O}) g
+    yield_percent_alum:percent = (experimental.alum.m / theoretical.alum.m) 
+
+    // --- Melting Point Data (Part 2) ---
+    literature.mp = 92.5 celsius
+    experimental.sample.alum.mp = [91.2, 91.6] celsius 
+    experimental.pure.alum.mp = [92.2, 93.0] celsius
+
+    mp_range = experimental.sample.alum.mp[2] - experimental.sample.alum.mp[1]
+    mp_compare = abs(experimental.pure.alum.mp.avg - experimental.sample.alum.mp.avg) 
+
+    // --- Additional Question #6 & #7 Data ---
+    K.m = 1.00 g
+    q6.theoretical.alum.m = K.m * @inv(K.M) * @inv(alum.K.n / alum.n) * alum.M
+    q7.actual.alum.m = 4.5 g
+
+    // --- Helper Functions ---
+    PercentYield(expr, thry):"% yield" = (expr / thry)
+    PercentDifference(A, B):"% difference" = abs(A - B) / B
+
+    MeltingPointComparison(A) = {
+        @hidden {
+            start = A[1]
+            end = A[2]
+            range = end - start
+        }
+        @text {
+            The melting point of the synthesized alum was found to have a range of {{start}} to {{end}}, representing a range of {{range}}, and an average value of {{A.avg}} with uncertainty.
+        }
+    }
+
+    Center(A) = {
+        @center{
+            A
+        }
+    }
+
+    ShowRangeAndAvg(A) = {
+        @steps.only.name.val.unc {
+            Range = A
+            A.avg
+        }
+    }
+}
+
+# Introduction
+@text {
+    The purpose of this two-part experiment was to synthesize aluminum potassium sulfate dodecahydrate (alum, {{alum}}) by recycling scrap aluminum foil ({{Al}}), and to analyze the yield and purity of the synthesized crystals using melting point determination, a flame test, and a barium chloride sulfate test against a pure reference sample and literature values.
+
+    The synthesis of alum is a multi-step process. Beginning with solid aluminum foil ({{Al}}), the first step is to add aqueous potassium hydroxide ({{KOH}}) to dissolve the foil, releasing hydrogen gas and forming soluble potassium aluminate:
+
+    @center {
+        {{r1}}
+    }
+
+    Next, sulfuric acid ({{H2SO4}}) is added in two sequential exothermic steps. Initial addition of acid neutralizes the aluminate ion and precipitates gelatinous aluminum hydroxide:
+
+    @center {
+        {{r2}}
+    }
+
+    Further addition of sulfuric acid lowers the pH and dissolves the aluminum hydroxide precipitate into aqueous aluminum sulfate:
+
+    @center {
+        {{r3}}
+    }
+
+    Finally, cooling the concentrated solution reduces the solubility of the alum, crystallizing hydrated potassium alum out of solution:
+
+    @center {
+        {{r4}}
+    }
+
+    The overall reaction is:
+
+    @center {
+        {{r}}
+    }
+
+    ---
+
+    In Part B, the purity of the synthesized alum is evaluated by testing the melting point and comparing it to a pure sample and the literature value. Then, a flame test is performed using cobalt glass to isolate the violet potassium emission from yellow sodium interference, and a barium chloride precipitation test confirms the presence of sulfate ions:
+
+    @center {
+        **Overall Reaction**
+
+        {{r_bacl2}}
+
+        **Net Ionic Reaction**
+
+        {{r_bacl2_net}}
+    }
+}
+
+# Experimental Method
+## Part A: Synthesis of Potassium Alum
+@list(1) {
+    > A sample of aluminum foil was weighed ({{Al.m}}), torn into small pieces, and placed in a test tube.
+    > A hot water bath was prepared using a 250 mL beaker and water on a hot plate.
+    > {{V_KOH}} of {{M_KOH}} {{KOH}} was dispensed into the test tube containing the aluminum foil.
+    > The test tube was placed in the hot water bath until the foil dissolved, using a glass stir rod to push the foil into the mixture.
+    > After the foil dissolved, the test tube was placed in an empty 150 mL beaker to cool slightly.
+    > {{V_H2SO4}} of {{M_H2SO4}} {{H2SO4}} was added to the test tube, forming a gelatinous white precipitate.
+    > The test tube was returned to the hot water bath until all solid precipitate dissolved.
+    > An ice bath was prepared with ice and water in a 250 mL beaker.
+    > The contents of the test tube were transferred to a clean 50 mL beaker and placed in the ice bath.
+    > A glass stir rod was used to scratch the bottom of the beaker to induce crystallization, and the mixture cooled for 10–15 minutes.
+    > The mass of the three filter papers was recorded ({{paper.m}}), and the small filter circle was placed in a Buchner funnel.
+    > A sidearm Erlenmeyer flask fitted with the Buchner funnel was set up for vacuum filtration.
+    > The crystals and solution were transferred to the Buchner funnel and washed with a 50/50 (v/v) ethanol–water mixture.
+    > After filtration, the filter paper with crystals was placed between two large filter papers to blot excess moisture and left to dry.
+}
+
+## Part B: Determination of Yield and Purity
+### Yield and Melting Point Test
+@list(1) {
+    > The dried alum and filter paper were weighed together ({{combined.m}}), and the mass of the product was found by difference ({{combined.m - paper.m}}).
+    > The product was separated from the filter paper and transferred to a clean 50 mL beaker.
+    > A small amount of product was ground into a fine powder on a watch glass and packed into a melting point capillary tube (2–3 mm).
+    > A second capillary tube was prepared with a pure reference sample of alum, and both capillaries were heated simultaneously in a melting point apparatus to record their melting ranges.
+}
+
+### Flame Test
+@list(1) {
+    > A paperclip was straightened to form a wire loop and heated in the hottest part of a Bunsen burner flame until no colouration was emitted.
+    > The wire was dipped into a sample of product, moved to the cooler edge of the flame to drive off water of hydration, and then placed in the hottest part of the flame.
+    > Flame colours were observed and recorded both with and without cobalt blue glass. The burned residue was rinsed into a clean beaker with deionized water and saved for testing.
+    > The flame test was repeated using sodium carbonate ({{carb}}) with and without cobalt glass.
+    > Finally, the flame test was performed on a mixture of the product and sodium carbonate with and without cobalt glass.
+}
+
+### Barium Chloride ({{bacl}}) Test for Sulfates
+@list(1) {
+    > A rice-grain-sized sample of product was dissolved in deionized water in a clean beaker.
+    > Approximately 2 mL of 0.1 M {{bacl}} was added to the solution, and observations were recorded.
+    > The addition of 0.1 M {{bacl}} was repeated on the saved burned product solution from the flame test.
+    > Finally, a small amount of the product was added to the beaker containing the burned product solution and {{bacl}} mixture, stirred, and observed.
+}
+
+# Results and Worksheet Questions
+
+## Part A: Synthesis of Alum
+
+@scope(### Table 1: Masses of Reactants and Products) {
+
+    @hidden {
+        names:"" = ["Aluminum Foil", "Filter Paper", "Paper + Alum", "Synthesized Alum"]
+        masses:"Mass (g)" = [Al.m / 1 g {Al}, paper.m / 1.0000 g, combined.m / 1.0000 g, experimental.alum.m / 1 g {KAl(SO4)2*12H2O}]
+    }
+
+    @table(names, masses; numbers off, title "Masses of Reactants and Products")
+}
+
+@center {
+    > **Reaction Steps**
+    > {{r1}}
+    > {{r2}}
+    > {{r3}}
+    > {{r4}}
+    >
+    > **Overall**
+    > {{r}}
+}
+
+
+### Theoretical Yield
+@show.only.name.val{
+    theoretical.alum.m
+}
+
+## Part B: Evaluating the Purity of Synthesized Alum
+
+### Melting Point
+@table(title "Melting Point Range and Average Temperatures of Alum") {
+                     | Range ($^\circ\text{C}$)                                                                                    | Average ($^\circ\text{C}$)
+    Synthesized Alum | {{experimental.sample.alum.mp[1] / 1.00 celsius}} – {{experimental.sample.alum.mp[2] / 1.00 celsius}} | {{experimental.sample.alum.mp.avg / 1 celsius}}
+    Pure Alum        | {{experimental.pure.alum.mp[1] / 1.00 celsius}} – {{experimental.pure.alum.mp[2] / 1.00 celsius}}     | {{experimental.pure.alum.mp.avg / 1 celsius}}
+    Literature Value | 92.5                                                                                                      | 92.5
+}
+
+@text {
+    The narrow temperature range ({{mp_range}}) in the melting point of the product indicates that it is fairly pure. 
+    Because impurities lower the melting point and widen the melting range of a crystalline solid, the small melting point depression of {{mp_compare}} relative to the pure reference sample, combined with a percent yield slightly above 100%, indicates that trace impurities exist, either the result of the sample not being fully dried, or unreacted starting materials. (Lab Manual, 2026).
+}
+
+### Flame Test
+@table(title "Flame Test Observations") {
+    Substance               | Without Cobalt Glass | With Cobalt Glass
+    Synthesized Alum        | light purple/pinkish | reddish purple
+    Sodium Carbonate        | yellow/orange        | not visible
+    Alum + Sodium Carbonate | orange/yellow        | violet
+}
+
+@text {
+    **Purpose of Cobalt Glass:**
+    Sodium ions are common trace contaminants that emit a bright yellow-orange flame capable of masking the fainter violet emission of potassium. Cobalt blue glass acts as an optical filter that absorbs the yellow wavelengths emitted by sodium while transmitting the violet/reddish-purple wavelengths of potassium, allowing potassium to be positively identified even in the presence of sodium (Lab Manual, 2026).
+
+    **Interpretation of Flame Test Results:**
+    Observing a reddish-purple/violet flame through the cobalt glass for both the synthesized alum and the alum–sodium carbonate mixture confirms the presence of potassium ions ($\text{K}^+$) in the synthesized product (Lab Manual, 2026).
+}
+
+### Barium Chloride Test for Sulfates
+@table(title "Barium Chloride Test of Alum and Burnt Alum Solutions") {
+    Procedure / Solution | Observations    | Net Ionic Equation | Explanation
+    Alum solution        | white/milky ppt | {{r_bacl2_net}}    | Aqueous $\text{Ba}^{2+}$ reacts with $\text{SO}_4^{2-}$ from dissolved alum to form insoluble white $\text{BaSO}_4(s)$ precipitate.
+    Burnt alum solution  | faint white ppt | {{r_bacl2_net}}    | Intense flame heating decomposed nearly all sulfate into gaseous sulfur oxides, leaving only trace $\text{SO}_4^{2-}$ behind.
+    Combined (+ alum)    | white/milky ppt | {{r_bacl2_net}}    | Adding fresh alum reintroduced $\text{SO}_4^{2-}$ ions, reacting with excess $\text{Ba}^{2+}$ to form a heavy white $\text{BaSO}_4(s)$ precipitate.
+}
+
+@text {
+    **What the results indicate about the product:**
+    The immediate formation of a white/milky precipitate upon adding $\text{BaCl}_2$ confirms the presence of sulfate ions ($\text{SO}_4^{2-}$) in the synthesized product.
+
+    **What the results indicate about "the sample after burning":**
+    The very faint white precipitate formed in the burned alum solution indicates that the high temperature of the Bunsen burner flame thermally decomposed and drove off nearly all of the sulfate groups as gaseous sulfur oxides ($\text{SO}_3$ and $\text{SO}_2$), leaving primarily aluminum oxide and trace residual sulfate (Lab Manual, 2026).
+}
+
+# Conclusion
+@text {
+    The results of the melting point test, barium chloride test, and flame test all indicate that potassium alum was successfully synthesized with high purity.
+
+    The experimental yield of alum was determined to be {{plain_mass_alum}} compared to a theoretical yield of {{plain_mass_alum_theoretical}}, giving a percent yield of {{yield_percent_alum to percent}}. 
+    Because mass cannot be created, a yield slightly over 100% indicates that the product contained impurities, either unreacted starting materials, or that the product was not fully dried.
+
+    When comparing the melting point of the synthesized sample to the pure reference sample and literature value ($92.5\,^\circ\text{C}$), the narrow melting range ({{mp_range}}) indicates high purity. 
+    The average melting point differed from the pure reference sample by {{mp_compare}}. Because both samples were heated simultaneously in the same apparatus, uneven heating does not account for the lower melting temperature; rather, this slight depression aligns with residual moisture or ethanol remaining in the crystal sample.
+
+    The flame test confirmed the presence of potassium ($\text{K}^+$) in the synthesized product via the characteristic reddish-purple/violet emission visible through the cobalt filter glass, even when mixed with sodium carbonate. 
+    Upon heating in the flame, the alum first puffed up as its water of hydration vaporized, followed by potassium emission and thermal decomposition of the sulfate groups:
+
+    @center {
+        {{flamer_1}}
+
+        {{flamer_2}}
+    }
+
+    Finally, the barium chloride test confirmed the presence of sulfate ions ($\text{SO}_4^{2-}$) in the synthesized alum through the formation of a white/milky $\text{BaSO}_4$ precipitate, whereas the burnt alum solution produced only a faint precipitate due to most of the sulfate being driven off as gaseous sulfur oxides during heating.
+}
+
+# Additional Discussion Questions
+@text {
+    1. **What is alum?**
+        XAl(SO4)2·12H2O, such that X is a monovalent cation such as potassium or ammonium. By itself, alum often refers to potassium alum, with the formula KAl(SO4)2·12H2O(Wikipedia 2026)
+
+    2. **What is a hydrated crystal?**
+       Water(s) of crystallization or water(s) of hydration are water molecules incorporated inside a crystal lattice—often during crystallization from aqueous solution—typically in a fixed stoichiometric ratio relative to the salt formula unit (Victor Valley College, 2025; Lab Manual, 2026; Wikipedia, 2026).
+
+    3. **What is meant by the term amphoteric?**
+       An amphoteric species is one that has the potential to act as both an acid and a base—such as by donating or accepting protons ($\text{H}^+$) according to the Brønsted–Lowry concept or reacting with both acids and bases (Chemistry LibreTexts, 2023, 2025).
+
+    4. **Balanced net ionic equation for aluminum hydroxide dissolving in excess hydroxide ion:**
+
+    @center {
+        {{r_amphoteric_base}}
+    }
+
+    5. **Balanced net ionic equation for aluminum hydroxide dissolving in an acid solution:**
+
+    @center {
+        {{r_amphoteric_acid}}
+    }
+
+    6. **Maximum grams of alum formed from $1.00\text{ g}$ of potassium metal (limiting reactant):**
+       With a $1:1$ molar ratio between $\text{K}$ and $\text{KAl}(\text{SO}_4)_2 \cdot 12\text{H}_2\text{O}$:
+}
+
+@multiline {
+    @show.full.not.sym {
+        q6.m = (1.00 g {K} /K.M)  * (1 mol {KOH} / 1 mol {K}) * (r.KAlSO4212H2O / r.KOH) * alum.M
+    }
+}
+
+@text {
+    7. **Percent yield if $4.5\text{ g}$ of alum is actually obtained:**
+}
+
+@hidden {
+    q7.m = 4.5 g {KAl(SO4)2*12H2O}
+}
+
+@show.full.not.sym {
+    q7.yield:"% yield" = PercentYield(q7.m, q6.m) to percent
+}
+
+# References
+@text {
+    Chemistry LibreTexts (2023) *7.2: Brønsted-Lowry Acids and Bases*. Available at: https://chem.libretexts.org/Courses/Smith_College/CHM_118%3A_Advanced_General_Chemistry_(Strom)/07%3A_Acid-Base_Equilibria/7.02%3A_Brnsted-Lowry_Acids_and_Bases (Accessed: 1 December 2026).
+    
+    Chemistry LibreTexts (2025) *21.6: Brønsted-Lowry Acid-Base Reactions*. Available at: https://chem.libretexts.org/Bookshelves/Introductory_Chemistry/Introductory_Chemistry_(CK-12)/21%3A_Acids_and_Bases/21.06%3A_Brnsted-Lowry_Acid-Base_Reactions (Accessed: 1 December 2026).
+
+    Lab Manual (2026) *Recycling Aluminum: The Synthesis and Characterization of Potassium Alum from Aluminum*, pp. 78–86.
+    
+    Victor Valley College (2025) *12.14: Lab 14 - Properties of Hydrates*. Chemistry LibreTexts. Available at: https://chem.libretexts.org/Courses/Victor_Valley_College/Victor_Valley_College_General_Chemistry_201_Textbook/12%3A_Lab_Manual/12.14%3A_Lab_14_-_Properties_of_Hydrates (Accessed: 1 December 2026).
+    
+    Wikipedia (2026) *Potassium alum*. Available at: https://en.wikipedia.org/wiki/Potassium_alum (Accessed: 1 December 2026).
+}

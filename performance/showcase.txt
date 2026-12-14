@@ -1,0 +1,228 @@
+@titlepage {
+    MathScribe output check
+    Every kind of block, for the exports
+    A sheet for looking at, not a test that runs on its own
+}
+
+# Calculations
+> Values, units, sig figs and uncertainty, with notes at the right.
+
+@formula {
+    F = m * a                    // Newton's second law
+    E_k = 1/2 m v^2
+    p V = n R T
+}
+
+m = 2.00 kg                      // mass
+g = 9.81 m/s^2                   // gravitational acceleration
+theta = 30.0 deg pm 0.5 deg      // incline angle, measured
+d = 3.50 m pm 0.02 m             // ramp length, measured
+T_room = 21.5 degC               // room temperature
+F_par = m * g * sin(theta)       // along the ramp
+a = F_par / m
+v_f = sqrt(2 * a * d)            // speed at the bottom
+v_f to km/h
+delta v_f =                      // how its uncertainty is worked out
+N:sci = 6.022e23 * 2.00
+ratio = 0.125 to percent
+E = 1/2 * m * v_f^2 + m * g * d * sin(theta) - 1/2 * m * (0.50 m/s)^2 + m * g * 0.10 m  // a long one
+
+## How lines are shown
+@show.only.name.sym {
+    F = m * g
+}
+@show.only.name.val.unc {
+    G = m * g
+}
+@multiline {
+    H = m * g * cos(theta)
+    F_net = F_par - 0.20 * H
+}
+> In text, a value stays right: the speed was {{v_f}}, and $\alpha = \frac{a}{g}$ is maths.
+> A value goes into maths as its LaTeX too: $v_f^2 = {{v_f^2}}$.
+> Friction on a ramp is well studied @cite[1], measured often @cite[2, 3], and tabulated @cite[4].
+
+// Written here, listed at the end on a page of its own.
+@references {
+    author "Halliday, David", author "Resnick, Robert", author "Walker, Jearl", year 2018, title "Fundamentals of Physics", publisher "Wiley", place "Hoboken", edition 11
+    type article, author "Lee, Ann", year 2019, title "On sliding friction", publication "American Journal of Physics", volume 87, issue 3, pages 201-209, doi 10.1119/1.5088870
+    type article, author "Okafor, Chidi", author "Brandt, Lena", author "Sato, Ken", author "Ruiz, Ana", year 2021, title "Ramps, revisited: why?", publication "Physics Education", volume 56, pages 045012
+    type website, author "NIST", year 2018, title "Fundamental physical constants", publication "NIST", url "https://physics.nist.gov/cuu/Constants/index.html", accessed "4 March 2026"
+}
+
+## Functions, constants and solving
+KE(mass, speed) = 1/2 * mass * speed^2
+E_k = KE(m, v_f)
+range(speed, theta) = {  // on level ground
+    v_y = speed * sin(theta)
+    t_flight = 2 * v_y / @g
+    return speed * cos(theta) * t_flight
+}
+R = range(v_f, 30 deg)
+@constants {
+    rho_w = 998 kg/m^3  // water at 20 °C
+}
+P = @rho_w * @g * 0.250 m to kPa
+E_photon = @h * @c / 532 nm to eV
+t_fall = @solve(2.00 m = 1/2 * @g * t_fall^2, t_fall)
+
+## Vectors and chemistry
+F_1 = <3.0, 4.0> N
+F_2 = 2 * F_1 + <1.0, -1.0> N
+norm(F_2)
+vel:ijk:xyz = <2.0, -1.5, 4.0> m/s
+omega = <0, 0, 2.0> rad/s
+H2SO4 = @chem.substance({H2SO4})
+H2SO4.M
+r = @chem.reaction({2 H2 + O2 -> 2 H2O})
+r.H2.m = 4.0 g
+r.O2.m = 40.0 g
+r.O2.excess
+r.H2O.m = 30.0 g
+r.H2O.py
+w_Ca = @chem.substance({Ca(OH)2}).Ca.w
+n_water = 0.50 mol {H2} * @chem.reaction({2 H2 + O2 -> 2 H2O}).H2O / @chem.reaction({2 H2 + O2 -> 2 H2O}).H2
+
+# Series, tables and plots
+
+t = [0.10, 0.20, 0.30, 0.40, 0.50] s
+x = [0.051, 0.098, 0.152, 0.199, 0.248] m pm 0.004 m
+t.avg
+L_sum = [1.52 m, 1.48 m, 1.55 m].sum
+L_avg = 2 * [1.52 m, x[1]].avg
+slope(a, b) = [(a - a.avg)(b - b.avg)].sum / [(a - a.avg)^2].sum
+v_fit = slope(t, x)
+x[2:4]
+v:"Speed v_x" = [x / t]
+salts = ["{KCl}", "{KBr}", "{KI}", "{NaCl}", "{NaBr}"]
+@table(t, x, v; title "Runs, timed", labels salts)
+@table(x[t > 0.2 s]; lines header) // the later points
+@hidden {
+    salt:"" = salts
+}
+@table(salt, t; numbers off) // a column shown without a name: its header empty
+@table(title "Observations (by eye)", lines header) {  // typed, cell by cell
+    Salt     | Mass $m$  | Colour      | Note
+    {KCl}    | {{x[2]}}  | white       |
+    {CuSO4}  | 2.5 g     | *deep* blue | $|\Delta m| < 0.1$ g
+}
+@table(title "Mass of each salt") {
+    Salt  | Mass (g) |      |
+          | 1        | 2    | 3
+    {KCl} | 2.51     | 2.49 | 2.50
+    {KBr} | 3.02     |      | 3.01
+}
+p = @plot(t, x; fit linear, legend top left, title "Distance against time")
+x_model(t) = 0.5 m/s * t
+@plot(t, x, x_model; colour x_model line green, xlabel "Time", ylabel "Distance")
+t2 = [0.15, 0.25, 0.35, 0.45] s
+x2 = [0.08, 0.13, 0.17, 0.22] m pm 0.004 m
+@plot((t, x), (t2, x2); fit linear, legend outside)
+n:"Trial" = [1:6]
+y:"Count of {CuSO4}" = [n^2]
+delta y.avg
+@plot(n, y; log x, log y, style both)
+
+# Layouts
+
+@scope(Assumptions) {
+    @list {
+        > The ramp is frictionless
+        > Air resistance is negligible
+            > the block is small and slow
+    }
+}
+
+@list(1) {
+    m_2 = 1.50 kg
+    W = m_2 * g
+        > its weight
+            > pulling down
+}
+
+@scope(### Parts) {
+    @list(A) {
+        > Find the mass
+        > Find the weight
+            > in newtons
+    }
+}
+
+@list(I) {
+    > Why is it slower?
+}
+
+@list(a) {
+    F_W = m_2 * g
+}
+
+@center {
+    v_bottom = sqrt(2 * g * 1.20 m)
+}
+
+@center { h_top = v_bottom^2 / (2 * g) }  // a block on one line
+
+@align {
+    F_W = m_2 * g   // lined up at =
+    a_W = F_W / m_2
+    > Text between starts again.
+    t_W = sqrt(2 * 1.20 m / a_W)
+}
+
+@align.multiline {
+    E_p = m_2 * g * 1.20 m
+    E_k = E_p / 2
+}
+
+@align.only.name.sym.val {
+    W_2 = m_2 * g   // lined up, name, sym and val only
+    p_2 = m_2 * v_bottom
+}
+
+@columns {
+    > Left column
+    a_1 = 2.0 m/s^2
+
+    > Right column
+    a_2 = 3.0 m/s^2
+}
+
+@scope(Steeper ramp) {  // a block of its own
+    theta = 45 deg
+    a = g * sin(theta)
+}
+
+@text(Discussion) {
+    The measured acceleration is lower than $g \sin\theta$, because the ramp
+    isn't frictionless: $\mu_k \approx 0.05$ would explain it.
+
+    A blank line starts a new paragraph.
+
+    Emphasis: **bold**, *italic*, ***both***, **bold with $v_f$ and v_0 inside**,
+    and 2 * 3 and \*stars\* left as typed; a plain dollar is \$5, beside $x$.
+}
+
+@text(## Markdown) {
+    # A heading of its own
+    Not numbered, and smaller than a section. The final speed was {{v_f}}.
+
+    ## A smaller one
+    1. Measure the ramp,
+       then the angle.
+    2. Release the block:
+        - from rest
+        - **twice**, to check
+    - A bulleted list after it.
+
+    ### The smallest
+    $$v_f = \sqrt{2 a d}$$
+    $$a = \frac{v_f^2}{2 d}
+        = g \sin\theta$$
+
+    > A quote, set in with a bar: *friction matters*.
+
+    ---
+    Data from [the lab manual](https://example.com/lab3#ramp).
+}
+
+@latex { \int_0^\infty e^{-x}\,dx = 1 }

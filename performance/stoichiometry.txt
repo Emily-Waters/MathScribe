@@ -1,0 +1,106 @@
+// Benchmark: chemistry worked through. Reactions with amounts set, limiting
+// reagents, excesses and yields, and substances with their members.
+
+# Combustion of propane
+
+r_1 = @chem.reaction({C3H8 + 5 O2 -> 3 CO2 + 4 H2O})
+r_1.C3H8.m = 44.0 g
+r_1.O2.m = 128 g
+r_1.C3H8.excess
+r_1.O2.excess
+r_1.CO2.m
+r_1.H2O.m
+r_1.CO2.m = 81.0 g
+r_1.CO2.py
+
+# Making ammonia
+
+r_2 = @chem.reaction({N2 + 3 H2 -> 2 NH3})
+r_2.N2.m = 140. g
+r_2.H2.m = 24.0 g
+r_2.N2.excess
+r_2.H2.excess
+r_2.NH3.m
+r_2.NH3.m = 102 g
+r_2.NH3.py
+
+# Precipitating silver chloride
+
+r_3 = @chem.reaction({AgNO3 + NaCl -> AgCl + NaNO3})
+r_3.AgNO3.m = 1.70 g
+r_3.NaCl.m = 0.585 g
+r_3.AgCl.m
+r_3.NaNO3.m
+r_3.AgCl.m = 1.32 g
+r_3.AgCl.py
+
+# Thermite
+
+r_4 = @chem.reaction({Fe2O3 + 2 Al -> Al2O3 + 2 Fe})
+r_4.Fe2O3.m = 80.0 g
+r_4.Al.m = 30.0 g
+r_4.Fe2O3.excess
+r_4.Al.excess
+r_4.Fe.m
+r_4.Fe.m = 52.1 g
+r_4.Fe.py
+
+# Neutralisation
+
+r_5 = @chem.reaction({H2SO4 + 2 NaOH -> Na2SO4 + 2 H2O})
+r_5.H2SO4.m = 9.81 g
+r_5.NaOH.m = 6.00 g
+r_5.Na2SO4.m
+r_5.Na2SO4.m = 9.95 g
+r_5.Na2SO4.py
+
+# Photosynthesis
+
+r_6 = @chem.reaction({6 CO2 + 6 H2O -> C6H12O6 + 6 O2})
+r_6.CO2.m = 264 g
+r_6.H2O.m = 90.0 g
+r_6.C6H12O6.m
+r_6.O2.m
+
+# Decomposing calcium carbonate
+
+r_7 = @chem.reaction({CaCO3 -> CaO + CO2})
+r_7.CaCO3.m = 25.0 g
+r_7.CaO.m
+r_7.CO2.m
+r_7.CaO.m = 13.2 g
+r_7.CaO.py
+
+# Substances
+
+water = @chem.substance({H2O})
+water.M
+water.H.w
+glucose = @chem.substance({C6H12O6})
+glucose.M
+glucose.C.w
+glucose.O.w
+gypsum = @chem.substance({CaSO4*2H2O})
+gypsum.M
+gypsum.Ca.w
+gypsum.S.w
+copper_sulfate = @chem.substance({CuSO4*5H2O})
+copper_sulfate.M
+copper_sulfate.Cu.w
+haem = @chem.substance({C34H32FeN4O4})
+haem.M
+haem.Fe.w
+chlorophyll = @chem.substance({C55H72MgN4O5})
+chlorophyll.M
+chlorophyll.Mg.w
+
+# Mole ratios
+
+n_glucose = 0.250 mol {C6H12O6}
+n_o2 = n_glucose * r_6.O2 / r_6.C6H12O6
+m_o2 = n_o2 * @chem.substance({O2}).M
+n_nh3 = 3.00 mol {NH3}
+n_h2 = n_nh3 * r_2.H2 / r_2.NH3
+m_h2 = n_h2 * @chem.substance({H2}).M
+n_fe = 0.400 mol {Fe}
+m_al = n_fe * r_4.Al / r_4.Fe * @chem.substance({Al}).M

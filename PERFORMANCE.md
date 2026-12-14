@@ -28,27 +28,45 @@ editor while it's worked out.
 
 ## Measuring
 
-Four sheets, timed warm (each run after the first) in Node with the engine
-alone, and with a CPU profile for where the time goes:
+The benchmark is `npm run perf` (`performance/bench.check.ts`, which says how
+to use it): every sheet in `performance/` worked out as the app works it out,
+timed cold (every cache empty), warm (the same text again) and after an edit
+near the top, the middle and the end (a line put there, its value changed each
+run, as typing would), with its problems counted and its whole output (LaTeX,
+Word, each line's result) kept and fingerprinted. A run is saved by name
+(`PERF_SAVE`) in `performance/out/` (not checked in) and compared with another
+(`PERF_COMPARE`, by default `baseline`): each time as a change, and each
+output as the same or changed. `PERF_PROFILE=1` adds a CPU profile of each.
 
-| Sheet | Per run | Hidden lines a run | First run |
+The sheets, each stressing something different:
+
+| Sheet | What it is | Warm | Edit (top / middle / end) |
 |---|---|---|---|
-| alum synthesis (12 reactions, 8 substances) | ≈ 375 ms | 695 | ≈ 760 ms |
-| `visual/titration.txt` | ≈ 247 ms | 536 | ≈ 377 ms |
-| `visual/showcase.txt` | ≈ 152 ms | 212 | ≈ 273 ms |
-| `visual/pendulum.txt` | ≈ 69 ms | 128 | ≈ 124 ms |
+| `alum` | a long chemistry lab report: 11 reactions, 8 substances | 368 | 354 / 345 / 349 |
+| `functions-vectors` | the sheet's own functions, block functions, `@solve`, vectors, scopes | 83 | 79 / 80 / 77 |
+| `large-data` | series of 240, 180 and 60 rows: statistics, slices, conditions, fits, tables, plots | 2611 | 2625 / 2724 / 2615 |
+| `pendulum` | a physics lab report (a copy of `visual/`'s) | 76 | 74 / 72 / 71 |
+| `problem-set` | 150 plain calculations with units and conversions | 47 | 44 / 44 / 47 |
+| `prose-report` | a report that's mostly writing, with a few calculations | 16 | 16 / 16 / 16 |
+| `showcase` | every kind of block (a copy of `visual/`'s) | 138 | 139 / 134 / 134 |
+| `stoichiometry` | reactions with amounts set, excesses and yields | 542 | 538 / 531 / 537 |
+| `titration` | a chemistry lab report with long series (a copy of `visual/`'s) | 454 | 420 / 409 / 431 |
+| `uncertainty` | measured values worked through long chains, with their working | 122 | 123 / 117 / 115 |
 
-(2026-12-13, after `TOKENS.md` step 8. A hidden line is one a module writes and
-has the engine work out, as a reaction's members are. The first run is slower
-because every cache starts empty.)
+(ms, the median of 5 runs, 2026-12-13, after `TOKENS.md` step 8: the
+`baseline`. Runs on the same machine differ by about ±5%, and by more for the
+first sheet; a profile adds ≈ 15%.)
 
-All four are over 25 ms, so each freezes the editor once typing pauses. The
+Every sheet but `prose-report` is over 25 ms, so each freezes the editor once
+typing pauses, and an edit costs as much as the whole sheet wherever it is. The
 browser's side (React rendering the Rendered tab, KaTeX) isn't in these
 numbers: KaTeX for every equation of the alum sheet was ≈ 28 ms when timed
 alone.
 
-Each step reports its timings on these sheets before and after, and for an edit
-at the top, the middle and the end of each (step 1 makes that one command).
+The copies of `visual/`'s sheets are kept as they were, so a change to the
+visual check doesn't move the benchmark. The sheets here have no errors (the
+benchmark counts them, and checks an edit adds none): a sheet with errors
+would time something else.
 
 ## Where the time goes
 
@@ -57,19 +75,29 @@ at the top, the middle and the end of each (step 1 makes that one command).
    works out M, m and four members for each element of each species, each as a
    hidden line through the whole engine (`substance.ts` `definitions`): 50 to
    72 hidden lines and 25 to 40 ms a reaction, ≈ 315 ms for the alum sheet's,
-   ≈ 45 ms more for its substances, ≈ 80 ms of titration's. The sheets use a
+   ≈ 45 ms more for its substances. The sheets use a
    few of them (`r.KAlSO4212H2O / r.Al`, `X.M`). Setting an amount
    (`r.H2.m = 4.0 g`, `amounts.ts`) works every member out again: 23 hidden
    lines each, ≈ 25 ms of showcase's.
-2. **A slice's rows are made again on every lookup.** `dV = [V_b[2:] - V_b[:-2]]`
-   takes 22 to 28 ms for 31 rows, ≈ 3× an ordinary series' rows, because
-   `Views.get` (`src/lib/engine/core/scope.ts`) copies and sorts the series'
-   rows for each member it looks up: ≈ 45 ms of titration's.
-3. **Spread throughout:** mathjs reading unit text as it works (`Unit.parse`,
+2. **A series' members are listed again on every lookup** (≈ 85% of
+   `large-data`, 2.6 s). `SeriesAggregates.members`
+   (`src/lib/engine/core/aggregates.ts`) finds a series' members by going
+   through every level's names, reading each one's number (`nameAs`) and
+   sorting them; and it's asked again for each member looked up: a slice's
+   (`Views.get`, `src/lib/engine/core/scope.ts`, makes and sorts its series'
+   rows each time), a condition's, a statistic's. So a series of n rows costs
+   n² and more: 240 rows take seconds. On titration's 31 rows, `dV =
+   [V_b[2:] - V_b[:-2]]` takes 22 to 28 ms, ≈ 3× an ordinary series.
+3. **A derivative worked out again for each `delta X =`** (≈ 40% of
+   `uncertainty`). The working of an uncertainty by partial derivatives
+   (`propagation.ts`) asks the library for each derivative, which simplifies
+   it as it goes (`simplify`, ≈ 50 ms a run there), the same formula giving the
+   same derivative every run.
+4. **Spread throughout:** mathjs reading unit text as it works (`Unit.parse`,
    `_bestPrefix`, ≈ 15% of the alum sheet); hidden lines written as text and
    read again; each row of a series worked out as a whole line (≈ 0.3 ms a row,
    fine).
-4. **Drawing.** Each `Tex` keeps its own KaTeX (`src/components/blocks/shared.tsx`),
+5. **Drawing.** Each `Tex` keeps its own KaTeX (`src/components/blocks/shared.tsx`),
    so blocks that move (a line added above) are typeset again. Not yet
    measured in the browser.
 
@@ -124,6 +152,15 @@ the lines it changed. Nothing worked out is kept from one run to the next.
    comparison of references. New state is kept the same way.
 7. **One rule for a cache's size.** Bounded, least recently used out first,
    its limit named beside it.
+8. **General, and ready for what comes next** (2026-12-13). A step fixes the
+   kind of cost, not the sheet it was found on: it's made in the core, for a
+   kind of thing (a variable, a series, a line, a piece of work), so a feature
+   or module added later gets it without asking. What's kept is kept by what
+   it depends on, seen through the ways every feature already goes (stored
+   through a scope, read through the host), never by knowing which feature
+   made it; a module's own state it depends on is declared through a hook with
+   a no-op default. Each step says what later work inherits, and what a new
+   feature must do (if anything) to keep it.
 
 ## Decisions
 
@@ -158,23 +195,22 @@ the lines it changed. Nothing worked out is kept from one run to the next.
   being edited (the editor knows where the cursor is), or state that's cheap
   to copy (persistent maps)?
 - **The browser's side.** How long React and KaTeX take after an edit, measured
-  in the browser (its Performance panel) on the four sheets.
-- **Where the alum sheet lives.** It's the best test of a long chemistry sheet;
-  a copy beside the others (`visual/alum.txt`, or a `perf/` folder) would let
-  the timings be run by anyone.
+  in the browser (its Performance panel) on the benchmark's sheets.
 
 ## Steps
 
-Each step is behaviour-neutral and measured: whole outputs compared before and
-after, timings on the four sheets, and we check in between steps.
+Each step is behaviour-neutral and measured: `npm run perf` before and after
+(every output the same, the times compared with the `baseline`), the golden
+tests and the whole suite, and we check in between steps.
 
-- [ ] `[high]` **1. One command for the timings.** The four sheets timed warm
-      and cold, with hidden lines counted and an edit at the top, the middle
-      and the end of each, written as a table (`npm run perf`), with a CPU
-      profile on request. From the scratch harness used for the numbers above.
-- [ ] `[high]` **2. A slice's rows kept.** `Views` keeps each slice's rows,
-      sorted, until its series changes, instead of making them for each member
-      looked up. Expected: titration ≈ 45 ms less.
+Step 1 (one command for the timings: `npm run perf`) is done: see
+`CHANGELOG.md`, "Performance".
+
+- [ ] `[high]` **2. A series' members kept.** A series' members, in order, kept
+      until a member of it is stored or forgotten (or a level it's in ends),
+      instead of found and sorted for each member looked up; a slice's rows
+      from them, kept the same way. Expected: `large-data` from ≈ 2.6 s to
+      well under 0.5 s, titration ≈ 45 ms less.
 - [ ] `[high]` **3. Work kept between runs, by what it read.** A core hook on
       `ModuleHost`: a module hands it a piece of work (a reaction's members);
       the first time, the work runs and the hook records what it read (each
@@ -204,13 +240,17 @@ after, timings on the four sheets, and we check in between steps.
       again.** `r.X.m = …` (`amounts.ts`) works out every member of every
       species again. Either step 3's hook (its reads include the amount set) or
       members worked out on first use; decided once step 3 is measured.
-- [ ] `[low]` **7. Smaller caches, if they measure up.** Units mathjs reads as
+- [ ] `[medium]` **7. A formula's derivatives kept.** The partial derivatives
+      `delta X =` shows, kept by the formula and the name (a parsed formula
+      is the same object for the same text: the adapter keeps it), so each is
+      worked out once, not every run. Expected: `uncertainty` ≈ 50 ms less.
+- [ ] `[low]` **8. Smaller caches, if they measure up.** Units mathjs reads as
       it works (`Unit.parse`, `_bestPrefix`), kept in the adapter; KaTeX kept
       by its LaTeX across components, so blocks that move aren't typeset
       again. Each measured first. The four caches that take their oldest out
       first (lexer, scan, builder, parse) made least recently used, as
       principle 7 says.
-- [ ] `[low]` **8. Later, if needed: single lines reused below an edit.** Step
+- [ ] `[low]` **9. Later, if needed: single lines reused below an edit.** Step
       3's hook for every line, so a change to one value works out only the
       lines that use it. Needs uncertainty sources named in a stable way (by
       the line that makes them), not numbered in order.

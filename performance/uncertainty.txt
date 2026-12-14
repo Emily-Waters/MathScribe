@@ -1,0 +1,106 @@
+// Benchmark: uncertainty throughout. Measured values with their uncertainties,
+// worked through long chains, with correlated inputs and the working of each.
+
+# Density of a cylinder
+
+d_1 = 25.40 mm pm 0.02 mm
+h_1 = 50.12 mm pm 0.02 mm
+m_1 = 198.62 g pm 0.05 g
+V_1 = pi * (d_1 / 2)^2 * h_1
+rho_1 = m_1 / V_1
+rho_1 to kg/m^3
+delta rho_1 =
+rho_ref = 7874 kg/m^3
+z_1 = abs(rho_1 - rho_ref) / delta rho_1
+
+# A simple pendulum
+
+L_p = 0.8125 m pm 0.0010 m
+t_p = 36.21 s pm 0.20 s
+n_p = 20
+T_p = t_p / n_p
+g_p = 4 * pi^2 * L_p / T_p^2
+delta g_p =
+g_err = (g_p - 9.81 m/s^2) / (9.81 m/s^2) to percent
+
+# Ohm's law, several ways
+
+V_r = 5.02 V pm 0.01 V
+I_r = 0.1123 A pm 0.0005 A
+R_r = V_r / I_r
+delta R_r =
+P_r = V_r * I_r
+delta P_r =
+P_r2 = I_r^2 * R_r
+P_r3 = V_r^2 / R_r
+G_r = 1 / R_r
+
+# A projectile from a table
+
+h_t = 0.915 m pm 0.002 m
+x_t = 1.482 m pm 0.010 m
+t_t = sqrt(2 * h_t / @g)
+v_t = x_t / t_t
+delta v_t =
+E_t = 1/2 * 0.0280 kg * v_t^2
+delta E_t =
+
+# Specific heat by mixing
+
+m_h = 0.1520 kg pm 0.0002 kg
+m_c = 0.2085 kg pm 0.0002 kg
+T_h = 98.6 degC pm 0.2 K
+T_c = 19.4 degC pm 0.2 K
+T_f = 24.9 degC pm 0.2 K
+c_w = 4186 J/(kg K)
+c_m = m_c * c_w * (T_f - T_c) / (m_h * (T_h - T_f))
+delta c_m =
+c_al = 897 J/(kg K)
+diff_c = (c_m - c_al) / c_al to percent
+
+# Gas constant from a syringe
+
+p_s = 101.2 kPa pm 0.1 kPa
+V_s = 60.0 mL pm 0.5 mL
+T_s = 22.4 degC pm 0.2 K
+m_mg = 0.0612 g pm 0.0002 g
+n_s = m_mg / (24.305 g/mol)
+R_s = p_s * V_s / (n_s * T_s)
+R_s to J/(mol K)
+delta R_s =
+z_s = abs(R_s - 8.314 J/(mol K)) / delta R_s
+
+# Speed of sound by resonance
+
+f_r = 512 Hz pm 1 Hz
+L_1 = 15.8 cm pm 0.3 cm
+L_2 = 49.6 cm pm 0.3 cm
+lambda_r = 2 * (L_2 - L_1)
+c_r = f_r * lambda_r
+delta c_r =
+e_r = (L_2 - 3 * L_1) / 2
+
+# Young's modulus of a wire
+
+F_y = 49.05 N pm 0.05 N
+L_y = 1.502 m pm 0.002 m
+d_y = 0.46 mm pm 0.01 mm
+e_y = 0.92 mm pm 0.02 mm
+A_y = pi * d_y^2 / 4
+stress = F_y / A_y
+strain = e_y / L_y
+E_y = stress / strain
+E_y to GPa
+delta E_y =
+
+# Averages of repeated readings
+
+t_runs = [2.41, 2.38, 2.45, 2.40, 2.43, 2.39, 2.44, 2.42] s
+t_runs.avg
+delta t_runs.avg
+d_runs = [1.203, 1.198, 1.207, 1.201, 1.205] m pm 0.002 m
+d_runs.avg
+v_runs = d_runs.avg / t_runs.avg
+delta v_runs =
+a_runs = 2 * d_runs.avg / t_runs.avg^2
+delta a_runs =

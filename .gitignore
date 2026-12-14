@@ -26,3 +26,6 @@ latex-sample
 
 # The visual check's exports and pictures (npm run visual)
 visual/out
+
+# The benchmark's timings and outputs (npm run perf)
+performance/out

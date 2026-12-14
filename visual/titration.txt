@@ -1,4 +1,4 @@
-@layout.titlepage {
+@titlepage {
     Determination of a weak-acid titration curve
     Potentiometric titration of acetic acid with standardised sodium hydroxide
 
@@ -64,7 +64,7 @@
 
 ## Standardisation of the sodium hydroxide
 
-@layout.hidden {
+@hidden {
     trial:"Trial" = ["1", "2", "3"]
 }
 m_KHP = [0.5105, 0.5231, 0.4987] g {KHC8H4O4}
@@ -114,7 +114,7 @@ V_eq = V_peak pm 0.10 mL       // half the 0.20 mL step either side
 
 ## Equivalence point from a Gran plot
 
-@layout.hidden {
+@hidden {
     in_gran = [16.00 mL <= V_b <= 24.00 mL]    // the points just before equivalence
 }
 V_g = V_b[in_gran]
@@ -141,7 +141,7 @@ pKa_half = @interp(V_b, pH, V_half)
 
 ## $\mathrm{p}K_a$ from a Henderson–Hasselbalch plot
 
-@layout.hidden {
+@hidden {
     in_buffer = [4.00 mL <= V_b <= 20.00 mL]
 }
 V_h = V_b[in_buffer]
@@ -161,7 +161,7 @@ K = 10^(-pKa)
 K_w = 1.00e-14
 pH_m = [2.70:12.50:0.10]
 V_m = [V_a * (a * K / (K + 10^(-pH_m)) - 10^(-pH_m) + K_w / 10^(-pH_m)) / (b + 10^(-pH_m) - K_w / 10^(-pH_m))]
-@layout.hidden {
+@hidden {
     in_plot = [0 mL <= V_m <= 40 mL]
 }
 V_t = V_m[in_plot]

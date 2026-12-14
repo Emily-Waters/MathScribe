@@ -1,4 +1,4 @@
-@layout.titlepage {
+@titlepage {
     The simple pendulum
     Measuring g, the large-amplitude correction and the damping of a pendulum
 
@@ -73,7 +73,7 @@ r = d.avg / 2
 
 ## Period against length
 
-@layout.hidden {
+@hidden {
     n_osc = 20
 }
 L_s:"String length" = [20.0 cm pm 0.1 cm, 30.0 cm pm 0.1 cm, 40.0 cm pm 0.1 cm, 50.0 cm pm 0.1 cm, 60.0 cm pm 0.1 cm, 70.0 cm pm 0.1 cm, 80.0 cm pm 0.1 cm, 90.0 cm pm 0.1 cm]

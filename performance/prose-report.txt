@@ -1,0 +1,172 @@
+@titlepage {
+    The specific heat capacity of metals
+    A report written mostly in words
+    A. Student
+    Physics 1, Experiment 6
+}
+
+// Benchmark: a report that's mostly writing. Long paragraphs, lists, headings,
+// inline maths and values, references, and a few calculations among them.
+
+# Introduction
+
+@text {
+    The specific heat capacity of a material is the energy needed to raise the temperature of one
+    kilogram of it by one kelvin. It differs widely between materials: water's is among the highest
+    of any common substance, which is why the oceans moderate the climate, while the metals' are
+    low, which is why a metal spoon in hot tea soon becomes too hot to hold @cite[1].
+
+    For a solid well above its Debye temperature, the law of Dulong and Petit predicts that the
+    *molar* heat capacity is close to $3R \approx 25\ \mathrm{J\,mol^{-1}\,K^{-1}}$ for every element,
+    so that the specific heat capacity is inversely proportional to the molar mass @cite[2]. This
+    experiment tests that prediction for four metals, by the method of mixtures.
+
+    In the method of mixtures, a sample heated to a known temperature is dropped into a known mass
+    of water in an insulated cup, and the final temperature of the mixture is recorded. If no heat
+    is lost to the surroundings, the heat given up by the sample equals the heat taken in by the
+    water and the cup:
+
+    $$m_s c_s (T_s - T_f) = (m_w c_w + C_\mathrm{cup}) (T_f - T_w)$$
+
+    from which $c_s$ follows, since everything else is measured or known.
+}
+
+# Method
+
+@text(## Apparatus) {
+    - A polystyrene cup with a lid, nested in a second cup for insulation.
+    - A digital thermometer reading to 0.1 °C, and a second one for the boiling water.
+    - A balance reading to 0.01 g.
+    - Samples of aluminium, copper, iron and lead, each of about 100 g, with a thread attached.
+    - A beaker of water kept boiling on a hot plate.
+}
+
+@text(## Procedure) {
+    1. Weigh the empty inner cup, then weigh it again with about 150 g of cold water in it.
+    2. Weigh the sample, then suspend it in the boiling water for at least five minutes so that it
+       reaches the water's temperature throughout.
+    3. Record the temperature of the cold water just before the transfer.
+    4. Lift the sample out, shake off the clinging drops quickly, and lower it into the cup:
+        - put the lid on at once,
+        - stir gently with the thermometer,
+        - record the highest temperature reached.
+    5. Repeat for each metal, with fresh cold water each time.
+}
+
+@text(## Sources of error) {
+    The largest source of error is heat lost while the sample is moved from the boiling water to
+    the cup, and water carried over on its surface. Both make the measured value of $c_s$ too high
+    or too low in ways that are hard to predict: carried water adds heat, while cooling in the air
+    removes it. Doing the transfer in under two seconds keeps both small.
+
+    Heat lost from the cup during mixing is smaller, since the mixture is close to room temperature
+    and the cup is well insulated; it would make every value slightly too low. The cup's own heat
+    capacity, found from the manufacturer's figure for polystyrene, is a few per cent of the water's.
+}
+
+# Results
+
+c_w = 4186 J/(kg K)
+C_cup = 12.0 J/K
+T_s = 99.6 degC
+
+## Aluminium
+m_al = 101.42 g
+m_w1 = 151.30 g
+T_w1 = 19.2 degC
+T_f1 = 29.4 degC
+c_al = (m_w1 * c_w + C_cup) * (T_f1 - T_w1) / (m_al * (T_s - T_f1))
+> The value found for aluminium is {{c_al}}, against a tabulated value of 897 J/(kg K).
+
+## Copper
+m_cu = 100.85 g
+m_w2 = 150.64 g
+T_w2 = 19.4 degC
+T_f2 = 23.9 degC
+c_cu = (m_w2 * c_w + C_cup) * (T_f2 - T_w2) / (m_cu * (T_s - T_f2))
+> The value found for copper is {{c_cu}}, against a tabulated value of 385 J/(kg K).
+
+## Iron
+m_fe = 99.87 g
+m_w3 = 149.92 g
+T_w3 = 19.1 degC
+T_f3 = 24.6 degC
+c_fe = (m_w3 * c_w + C_cup) * (T_f3 - T_w3) / (m_fe * (T_s - T_f3))
+> The value found for iron is {{c_fe}}, against a tabulated value of 449 J/(kg K).
+
+## Lead
+m_pb = 102.11 g
+m_w4 = 150.88 g
+T_w4 = 19.3 degC
+T_f4 = 20.9 degC
+c_pb = (m_w4 * c_w + C_cup) * (T_f4 - T_w4) / (m_pb * (T_s - T_f4))
+> The value found for lead is {{c_pb}}, against a tabulated value of 129 J/(kg K).
+
+## Molar heat capacities
+C_al = c_al * 26.98 g/mol
+C_cu = c_cu * 63.55 g/mol
+C_fe = c_fe * 55.85 g/mol
+C_pb = c_pb * 207.2 g/mol
+C_avg = (C_al + C_cu + C_fe + C_pb) / 4
+DP = 3 * 8.314 J/(mol K)
+
+# Discussion
+
+@text {
+    The four specific heat capacities span a factor of about seven, from {{c_pb}} for lead to
+    {{c_al}} for aluminium, in the order that the law of Dulong and Petit predicts from their molar
+    masses. Multiplying each by its molar mass gives molar heat capacities of {{C_al}},
+    {{C_cu}}, {{C_fe}} and {{C_pb}}, whose mean of {{C_avg}} is close to $3R$ = {{DP}}.
+
+    The agreement is best for copper and lead, whose Debye temperatures (343 K and 105 K) are at or
+    below room temperature, so that the classical limit applies. Aluminium's Debye temperature is
+    higher, 428 K, and its molar heat capacity is expected to fall a little short of $3R$; within the
+    uncertainty of this method that shortfall cannot be seen.
+
+    Iron is a special case: near room temperature part of its heat capacity comes from its magnetic
+    order, and its value is a little above the classical limit for that reason @cite[3]. The value
+    found here, {{c_fe}}, is consistent with the tabulated one.
+
+    The main improvement would be to reduce the transfer losses. A sample heated electrically
+    inside the calorimeter, with the energy supplied measured directly, avoids the transfer
+    altogether, and is the basis of the more accurate methods used to make the tabulated values
+    @cite[4].
+}
+
+@text(## Answers to the questions) {
+    1. **Why must the sample stay in the boiling water for several minutes?** A metal conducts heat
+       well, but a sample of 100 g still takes a minute or more to come to a uniform temperature;
+       taken out too soon, its centre would be cooler than the water, and $T_s$ would be too high.
+
+    2. **Why is the cold water's temperature taken just before the transfer, not at the start?**
+       The water slowly warms towards room temperature while the sample heats; the reading that
+       matters is the one at the moment of mixing.
+
+    3. **What would happen with a larger mass of water?** The temperature rise would be smaller,
+       and its relative uncertainty larger, since the thermometer's resolution is fixed. A smaller
+       mass of water gives a larger rise but loses more heat to the surroundings: about 150 g is a
+       reasonable balance for samples of 100 g.
+
+    4. **Is the law of Dulong and Petit confirmed?** Within the accuracy of this method, yes: every
+       molar heat capacity found lies within about ten per cent of $3R$, though the specific heat
+       capacities themselves differ by a factor of seven.
+}
+
+# Conclusion
+
+@text {
+    The method of mixtures gave specific heat capacities for aluminium, copper, iron and lead that
+    agree with the tabulated values to within about ten per cent, the accuracy expected of a cup
+    calorimeter. Their molar heat capacities cluster around $3R$, confirming the law of Dulong and
+    Petit for these metals at room temperature.
+
+    ---
+    Data and method from the department's laboratory notes.
+}
+
+@references {
+    author "Young, Hugh D.", author "Freedman, Roger A.", year 2019, title "University Physics with Modern Physics", publisher "Pearson", place "Harlow", edition 15
+    author "Kittel, Charles", year 2005, title "Introduction to Solid State Physics", publisher "Wiley", place "Hoboken", edition 8
+    type article, author "Shacklette, Lawrence W.", year 1974, title "Specific heat and resistivity of iron near its Curie point", publication "Physical Review B", volume 9, issue 9, pages 3789-3792, doi 10.1103/PhysRevB.9.3789
+    author "Rumble, John R.", year 2019, title "CRC Handbook of Chemistry and Physics", publisher "CRC Press", place "Boca Raton", edition 100
+}

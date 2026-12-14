@@ -3,6 +3,33 @@
 Archived completed items and their resolution notes from `TODO.md` so the
 active task list stays lean while preserving the full paper trail.
 
+## Performance
+
+Finished steps from `PERFORMANCE.md`, each with its timings before and after.
+
+- [x] **1. One command for the timings** (2026-12-13, from `PERFORMANCE.md`):
+      The four sheets timed warm and cold, with hidden lines counted and an
+      edit at the top, the middle and the end of each, written as a table
+      (`npm run perf`), with a CPU profile on request. From the scratch
+      harness used for the numbers above.
+      Resolved: `performance/` holds ten benchmark sheets, each stressing
+      something different (a long chemistry report with its author's details
+      taken out, long series, plain calculations, uncertainty, prose,
+      functions and vectors, stoichiometry, and frozen copies of `visual/`'s
+      three), and `npm run perf` (`performance/bench.check.ts`, its own vitest
+      config and `tsconfig.performance.json`) times each cold, warm and after an
+      edit near its top, middle and end, counts its problems (and checks an
+      edit adds none), fingerprints its whole output, saves a run by name in
+      `performance/out/` and compares it with another, and profiles on request.
+      Hidden lines aren't counted (the engine has no way to say, short of
+      instrumenting it). The `baseline` is in `PERFORMANCE.md`; making it found
+      that `visual/titration.txt` and `visual/pendulum.txt` still used
+      `@layout.titlepage` and `@layout.hidden`, read no more, so they were full
+      of errors and the timings taken of them before were of something else
+      (fixed there too), and two costs not seen before: a series' members
+      listed again on every lookup (`large-data`, 2.6 s) and derivatives
+      worked out again each run (`uncertainty`), now steps 2 and 7.
+
 ## Tokens and the tree
 
 Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.

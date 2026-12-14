@@ -40,6 +40,7 @@ Every change serves these, together with the principles below; when a choice is 
 - **Read lean:** Grep, then Read with `offset`/`limit`; never read whole `calculator.ts` (~63 KB), `CHANGELOG.md`, `README.md`, `topics.ts`, `docs/REFERENCE.md` or the golden snapshot (generated: Grep it). Don't re-read a file just edited, and use a subagent only when asked.
 - **`TODO.md` holds open to-dos only,** each tagged `[high]`, `[medium]` or `[low]`. A finished one moves to `CHANGELOG.md` with its original text, ticked, and a "Resolved:" note of how. Read only the part of either you need.
 - **`TOKENS.md` is the living plan for tokens and the tree:** its principles, decisions and open steps, managed as `TODO.md` is (a finished step moves to `CHANGELOG.md`, under "Tokens and the tree"). New syntax follows its principles.
+- **`PERFORMANCE.md` is the living plan for performance:** what's measured, where the time goes, what's cached, its principles, decisions and open steps, managed the same way (a finished step moves to `CHANGELOG.md`, under "Performance", with its timings before and after).
 - **Git and edits:** commit and push only when asked; end commit messages with the co-author line. Edit with the editor tools (shell scripts mangle backslashes and backticks); after a batch of edits, touch the changed files so a running dev server reloads them.
 
 ## Checking work

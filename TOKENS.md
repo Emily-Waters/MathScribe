@@ -518,10 +518,10 @@ side by side over the whole suite first, and we check in between steps.
 
 Steps 1 (token properties, one traversal, owners' prefixes), 2 (one
 scanner for quotes, comments and brackets), 3 (the lexer split into
-scanner and parser) and 6 (a module's parts as classes, answering by kind,
-in its parts 6a to 6d-iv) are done: see `CHANGELOG.md`, "Tokens and the
-tree". The module hooks still asked with text move in steps 7a, 7c and 8,
-each as it says.
+scanner and parser), 4 (line kinds, prose markup and values from tokens),
+5 (settings and targets as nodes), 6 (a module's parts as classes, answering by kind, in its parts 6a to
+6d-iv), 7 (the tree in, the tree out) and 8 (one reader per small
+language) are done: see `CHANGELOG.md`, "Tokens and the tree".
 
 - [ ] `[low]` **Decide after step 3: one walker over nodes and tokens.** Seven
       walkers over the tree carry something down or count positions their own
@@ -533,98 +533,14 @@ each as it says.
       all, with one way of counting positions; a short recursion is often
       clearer, though, and step 3 changes the nodes they walk. A context on
       `tokensOf` alone would serve two, too few to earn it.
-- [ ] `[high]` **4. Line kinds, prose markup and values from tokens.**
-      - (4b, prose markup as tokens and nodes, is done, in its parts 4b-i to
-        4b-iv-d: see `CHANGELOG.md`; blocks carrying segments moved to 4c.)
-      - 4c. Values by context (principle 7), in parts (4c-i, filling values
-        in text from the tree's value nodes, 4c-ii, values in inline maths
-        and in labels in quotes, 4c-iii, the editor's value being typed
-        from the tree, 4c-iv-a, blocks carrying their text and titles as
-        segments, 4c-iv-b, the segments made from the text's nodes, 4c-iv-c,
-        notes carried as segments, and 4c-iv-d, one way for a module to fill
-        its tokens in text, are done: see `CHANGELOG.md`).
-      - (4e, builtins written bare, is done, in its parts 4e-i to 4e-iv: see
-        `CHANGELOG.md`.)
-      - (4d, the editor's hovers and suggestions from the tree, is done: see
-        `CHANGELOG.md`. A braced name being typed, `{dietz` (`BRACED_SO_FAR`),
-        is chemistry's syntax, in prose too, so its suggestions are its kind's
-        to give: step 6.)
-- [ ] `[high]` **7. The tree in, the tree out** (taking in what was left of
-      "The syntax tree and semantic layer" and "The text-splitting helpers on
-      nodes", from `TODO.md`), in parts:
-      - 7a. Done (7a-i to 7a-x, see `CHANGELOG.md`): a rewrite API, and the
-        engine's steps pass parts, not `line.text`. What it left, text the
-        engine is still given, goes with 7b.
-      - 7b. Done (7b-i to 7b-iii, see `CHANGELOG.md`): text read again is
-        given parts instead. A line is lexed once; its steps, a series'
-        values, its rule, a table's and a plot's columns pass parts. What
-        stays text, decided: the lines the engine makes to be read, the one
-        way a line comes in, and what's handed to the maths library to work
-        out, till 7c; a line the tree reads with an error in it keeps its
-        text's dots (`expandLineDots`); a range's numbers, `0:2.0:0.1 s`,
-        are read by `RANGE_PART` till step 8.
-      - 7c. The working, sig figs, uncertainty and LaTeX walk our nodes; the
-        maths adapter builds the library's nodes directly, so each traces back
-        to one of ours. The library may change: what's built is said by what
-        it means (`buildExpr` in the adapter's interface, the sheet's own
-        operators), the walk over our nodes is the core's, and only the
-        adapter knows the library's nodes. In steps:
-        - 7c-i. Done (see `CHANGELOG.md`): expressions are built from their
-          parts (core/builder.ts), each kind's builder, a module's for its
-          kinds (a vector, a species); `1 to ${conversion}` in solve.ts is
-          gone (`ModuleHost.conversionUnit`). What the tree can't build is
-          still read by the library from the writers' text: an error the tree
-          read (`missing`, `error` nodes), an open range (`t[2:]`), an object
-          (`{}`) and a member left (`A. Student`). MathScribe's own `pm` and
-          `delta` where they'd reach the library (which misread them silently:
-          `pm` as picometres, `<(1 pm 0.1), 2> m` was ⟨0.1 µm², 2 m⟩) now each
-          give a message of their own, saying where they can be written
-          (decided with Emily: an error, for now).
-        - 7c-ii. Done (see `CHANGELOG.md`): a number the builder makes
-          carries its typed form (the adapter's `typedNumber`, kept through
-          `transform` and `copyExpr`); sig figs, the working, `@solve` and
-          chemistry's exact counts read it from the node, and the value-keyed
-          `Map<number, string>` (`typedNumbers`, the `literals` parameters)
-          is gone. Left for the closing paragraph: a species' exact count
-          asked of its part's kind, not of the library's unit.
-        - 7c-iii. Merged into 7c-iv (decided with Emily): by the time the
-          working sees `r.H2O.m` or `t[3]` they're inside names, many reach
-          it with no part at all (substitutions, function bodies, lines the
-          engine makes), and what a name is depends on what declared it
-          (`t.avg` is a statistic because t is a series), so names are
-          typeset by what made them, not by their parts.
-        - 7c-iv. Hidden names stop carrying meaning: what's asked of one
-          (scope, aggregates, the editor's suggestions, the sheet index) is
-          asked of what declared it, and the nine `parse…Name` functions go.
-          - 7c-iv-i. Done (see `CHANGELOG.md`): every inside name is kept
-            with what it is as it's made (names.ts's `MADE`, `NAME_KIND`),
-            and the `parse…Name` functions, `whereOf`, `mayBeSlice` and
-            `typedName`'s built-ins answer from that, their regexes gone; a
-            member's member made member by member (`memberPath`), a named
-            import's rows a member's rows; the editor and the sheet index ask
-            a member's path (`pathWithin`), a plot what's in it (`isWithin`).
-          - 7c-iv-ii. Done (see `CHANGELOG.md`): a member is kept with its
-            path, each member picked in turn (`[H2O, m]`, not `H2O__m`), and
-            `memberTex` (core/tex.ts), the modules' `memberTex` hook and
-            `MadeByCall.memberTex` are given it; madeMembers' message, a
-            plot's clashing series (`run1.x` → `run1_x`, `flatName`) and its
-            graph's names, a series' row by row name and `unworkedKey` ask the
-            record. Left as they are: the `@` tree's keys (builtins.ts,
-            builtinCalls.ts), its own vocabulary of paths joined; and a plain
-            name's row subscript (`T_i`, calculator.ts, workingTex.ts), which
-            only checks a `_` isn't half of `__`.
-          - 7c-iv-iii. Done (see `CHANGELOG.md`): the `parse…Name`
-            functions are gone; what a name is, is asked of its record
-            (`nameMade`, `nameAs(name, NAME_KIND.row)`), with what's worked
-            out from it named for what it is (`statisticOf`, `memberOf`,
-            `pathWithin`, `isWithin`, `isSliceName`), and `symbolTex`
-            typesets a made name in one switch on its kind.
-        - 7c-v. Done (see `CHANGELOG.md`): a quantity of a species,
-          `2 mol {H2O}`, says it's an exact count by its part's kind: the
-          unit chemistry builds for it carries a mark (`SPECIES_UNIT`, one of
-          the adapter's `exprMark`s, kept as `typedNumber` is), and
-          `isExactCount` asks the mark, not the library's unit's text. 7c is
-          done.
+- [ ] `[low]` **A range's numbers from the tree** (left from 7b, which said
+      "a range's numbers, `0:2.0:0.1 s`, are read by `RANGE_PART` till step
+      8"; step 8 gave numbers one reader, `readNumber`, but not this): a
+      range's start, end and step are still split from their text by
+      series.ts's `RANGE_PART` (a number, then its unit), after `piecesAt`
+      turns the range's parts into text. Read each from its parts instead
+      (its number token, read by `readNumber`, and its unit's), so the
+      pattern goes.
 - [ ] `[low]` **Later: the exports' LaTeX as a tree.** The exports build LaTeX
       as strings and inspect it by regex (`products.ts`'s edges, `brackets.ts`);
       the same principles, applied to output.

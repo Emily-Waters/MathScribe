@@ -391,16 +391,10 @@ tests, or the Create prompt:
       `definitions`, `amounts.ts` defaults: 576 of the sheet's 695 hidden
       lines from its reactions, 22 for each appearance of alum), when the
       sheet uses a few (`r.KAlSO4212H2O`, `r.Al`). Showing no working for
-      them barely helps (≈ 340 ms): it's working them out. In order:
-      - Members worked out when first used: a reaction or substance lists its
-        members (for suggestions and hover), each worked out the first time a
-        line refers to it (a core hook for a variable worked out on first
-        use). Expected ≈ 100 ms for that sheet.
-      - The sheet worked out in a Web Worker, so typing never waits, however
-        long a sheet takes (the engine and its modules run in the worker).
-      - Unchanged blocks reused: only what's after an edit worked out again.
-      (Done already: the adapter reads each unit's text once, `unitPartsOf`,
-      which had cost ≈ 20 ms a run.)
+      them barely helps (≈ 340 ms): it's working them out. The plan, with
+      what's measured and cached, is `PERFORMANCE.md` (its steps 2 to 4 for
+      this sheet). (Done already: the adapter reads each unit's text once,
+      `unitPartsOf`, which had cost ≈ 20 ms a run.)
 
 - [ ] `[medium]` **Rough edges seen in the titration report** (2026-12-09,
       `visual/titration.txt`, `VISUAL_SHEET=titration npm run visual`):
@@ -491,8 +485,6 @@ tests, or the Create prompt:
       the ⚙, parameter hints, argument errors and the Reference come, each
       declared on the function's class (`TOKENS.md`, step 6c). New syntax
       (literal tables) follows `TOKENS.md`'s "Adding syntax".
-- [ ] `[medium]` **Evaluate in a web worker**, if very long sheets still lag once
-      typing pauses.
 - [ ] `[low]` **MathScribe in someone else's app** (2026-11-17):
       1. Registration as the public way in: `<MathScribe
          modules={[...defaultModules, MyPlugin]} />` and `registerModules`,

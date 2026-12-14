@@ -139,7 +139,18 @@ Completed items with their resolution notes live in `CHANGELOG.md`.
 - [ ] `[medium]` **Spreadsheet data**: paste from Excel or Google Sheets, and
       import `.xlsx`.
 - [ ] `[medium]` **Text columns** in imported data (labels, categories), to
-      group and filter by.
+      group and filter by. (Seen 2026-12-13, making the benchmark's history
+      sheet: today a column of text, `step, label, a (ms)` with `baseline` in
+      it, makes the whole import give nothing, with no error on its line: every
+      column is then an undefined name. Until text columns are read, at least
+      an error naming the column.)
+- [ ] `[low]` **Whole-number ticks for whole-number data** (2026-12-13): a plot
+      against steps 1 and 2 ticks at 0.8, 1.0, 1.2, … 2.2; an axis whose values
+      are all whole numbers could tick at whole numbers only.
+- [ ] `[low]` **More series than colours** (2026-12-13): a plot of ten series
+      repeats its colours (alum and showcase both blue in the benchmark's
+      history sheet); past the palette, a marker shape or a dash could tell
+      them apart.
 - [ ] `[medium]` **An argmax: the x where y is greatest** (2026-12-09). A
       titration's equivalence point is the midpoint volume where the slope is
       largest: `V_peak = V_mid[D == max(D)][1]` today, which works but reads

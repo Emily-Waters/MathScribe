@@ -5,7 +5,9 @@
  * doesn't run it): run it with `npm run visual` when what the exports look like
  * may have changed, then look at visual/out/latex-*.png and word-*.png.
  * Another sheet beside it, such as titration.txt (a sample lab report), goes
- * the same way with VISUAL_SHEET=titration, into visual/out/titration/.
+ * the same way with VISUAL_SHEET=titration, into visual/out/titration/; a sheet
+ * elsewhere by its path, VISUAL_SHEET=performance/history/progress.txt, into
+ * visual/out/progress/.
  *
  * It uses what's on this computer, and says what it couldn't do without:
  *   pdflatex (TeX Live or MiKTeX)   the LaTeX to a PDF (run twice, for references)
@@ -16,7 +18,7 @@
 import { expect, it } from 'vitest'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
-import { join, resolve } from 'node:path'
+import { basename, join, resolve } from 'node:path'
 import { EXAMPLE_CALC_OPTIONS } from '../src/config.ts'
 import { evaluateSheetSafely } from '../src/lib/sheet/document.ts'
 import { collectDiagnostics } from '../src/lib/sheet/sheetIndex.ts'
@@ -24,14 +26,17 @@ import { DEFAULT_LATEX_OPTIONS, toLatexDocument } from '../src/lib/output/latex.
 import { toDocx, type FigureImages } from '../src/lib/output/docx.ts'
 import { PICTURE_SCALE, figurePicture, figuresOf } from '../src/lib/output/figures.ts'
 
-/** The sheet exported: showcase.txt, or another beside it named by VISUAL_SHEET (without .txt). */
+/** The sheet exported: showcase.txt, or another beside it named by VISUAL_SHEET (without .txt), or one elsewhere by its path (with .txt). */
 const SHOWCASE = 'showcase'
-const STEM = process.env.VISUAL_SHEET || SHOWCASE
+const GIVEN = process.env.VISUAL_SHEET || SHOWCASE
+const SHEET_EXTENSION = '.txt'
+const BY_PATH = GIVEN.endsWith(SHEET_EXTENSION)
+const STEM = BY_PATH ? basename(GIVEN, SHEET_EXTENSION) : GIVEN
 
 /** Where it all is: the sheet beside this file, what's made in out/ (another sheet's in a folder of its own there). */
 const HERE = resolve(import.meta.dirname)
 const OUT = STEM === SHOWCASE ? join(HERE, 'out') : join(HERE, 'out', STEM)
-const SHEET = join(HERE, `${STEM}.txt`)
+const SHEET = BY_PATH ? resolve(GIVEN) : join(HERE, STEM + SHEET_EXTENSION)
 
 /** What the files are called: showcase.tex, showcase.pdf, showcase.docx, word.pdf, and their pages. */
 const NAME = { tex: `${STEM}.tex`, latexPdf: `${STEM}.pdf`, log: `${STEM}.log`, docx: `${STEM}.docx`, wordPdf: 'word.pdf', latexPages: 'latex', wordPages: 'word' } as const

@@ -1,0 +1,53 @@
+@titlepage {
+    MathScribe's speed, step by step
+    The benchmark's timings at each step of PERFORMANCE.md
+}
+
+@text {
+    Each row is a step of the plan in PERFORMANCE.md, timed by the benchmark (npm run perf) over the
+    sheets in the performance folder, and recorded there with the step's number. A time is the median
+    of five runs, in milliseconds, on one machine: what matters is how it moves from step to step.
+
+    *Warm* is a sheet worked out again as it is; *typing* is a sheet worked out after an edit near its
+    end, as each pause in typing there would. Below 25 ms the app works a sheet out on every key;
+    above it, it waits for a pause in typing and the editor stops while it works.
+}
+
+warm = @import("warm.csv")
+    step, alum (ms), functions (ms), series (ms), pendulum (ms), problems (ms), prose (ms), showcase (ms), stoichiometry (ms), titration (ms), uncertainty (ms)
+    1, 368.0, 83.0, 2610.6, 76.4, 46.5, 16.1, 138.3, 541.9, 453.6, 121.6
+    2, 382.8, 81.8, 940.7, 73.9, 45.1, 15.8, 140.1, 539.7, 382.0, 119.6
+typing = @import("typing.csv")
+    step, alum (ms), functions (ms), series (ms), pendulum (ms), problems (ms), prose (ms), showcase (ms), stoichiometry (ms), titration (ms), uncertainty (ms)
+    1, 348.8, 77.1, 2615.4, 70.5, 47.0, 16.2, 133.5, 537.4, 430.6, 114.9
+    2, 342.8, 74.7, 921.4, 70.7, 43.2, 16.0, 138.3, 533.4, 361.9, 115.8
+
+// The time the app works a sheet out on every key below (EVALUATION.instantBelowMs, src/config.ts).
+instant(step) = 25 ms
+step = warm.step
+last = step.count
+
+# Each sheet, worked out again
+
+@plot(step, warm.alum, warm.functions, warm.pendulum, warm.problems, warm.prose, warm.series, warm.showcase, warm.stoichiometry, warm.titration, warm.uncertainty, instant; log y, style both, style instant lines, legend outside, xlabel "Step", ylabel "Time", title "Each sheet worked out again, at each step")
+
+# Each sheet, after typing near its end
+
+@plot(step, typing.alum, typing.functions, typing.pendulum, typing.problems, typing.prose, typing.series, typing.showcase, typing.stoichiometry, typing.titration, typing.uncertainty, instant; log y, style both, style instant lines, legend outside, xlabel "Step", ylabel "Time", title "Each sheet after an edit near its end, at each step")
+
+# All of them together
+
+total:"All ten sheets" = [warm.alum + warm.functions + warm.pendulum + warm.problems + warm.prose + warm.series + warm.showcase + warm.stoichiometry + warm.titration + warm.uncertainty]
+faster:"Times faster" = [total[1] / total]
+@table(step, total, faster; lines header, numbers off, title "All ten sheets worked out again")
+@plot(step, total; style both, legend off, y from 0, xlabel "Step", ylabel "Time", title "All ten sheets worked out again, at each step")
+
+# Since the first step
+
+@hidden {
+    sheet:"Sheet" = ["alum", "functions", "pendulum", "problems", "prose", "series", "showcase", "stoichiometry", "titration", "uncertainty"]
+}
+now:"Now" = [warm.alum[last], warm.functions[last], warm.pendulum[last], warm.problems[last], warm.prose[last], warm.series[last], warm.showcase[last], warm.stoichiometry[last], warm.titration[last], warm.uncertainty[last]]
+first:"First" = [warm.alum[1], warm.functions[1], warm.pendulum[1], warm.problems[1], warm.prose[1], warm.series[1], warm.showcase[1], warm.stoichiometry[1], warm.titration[1], warm.uncertainty[1]]
+share:"Now, of first" = [now / first]
+@table(first, now, share; labels sheet, numbers off, lines header, title "Each sheet worked out again: the first step and now")

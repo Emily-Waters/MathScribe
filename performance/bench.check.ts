@@ -21,6 +21,9 @@
  *   PERF_RUNS      runs timed for each figure (default: 5)
  *   PERF_ONLY      sheets to run, by name, separated by commas (default: every one)
  *   PERF_PROFILE   1: a CPU profile of the warm runs too, summed up in out/<name>/<sheet>.profile.txt
+ *   PERF_RECORD    a step's number in PERFORMANCE.md: its times kept in the history sheet,
+ *                  history/progress.txt (history.ts), replacing the step's if it has them
+ *   PERF_FROM      with PERF_RECORD: record a run saved before, by its name, without timing again
  */
 import { expect, it } from 'vitest'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
@@ -33,6 +36,7 @@ import { DEFAULT_LATEX_OPTIONS, toLatexDocument } from '../src/lib/output/latex.
 import { docxParts } from '../src/lib/output/docx.ts'
 import type { Block } from '../src/lib/sheet/blocks.ts'
 import { lines as sheetLines } from '../src/test/helpers.ts'
+import { HISTORY_SHEET, recorded } from './history.ts'
 
 const HERE = resolve(import.meta.dirname)
 const OUT = join(HERE, 'out')
@@ -43,6 +47,24 @@ const COMPARE = process.env.PERF_COMPARE || 'baseline'
 const RUNS = Number(process.env.PERF_RUNS || 5)
 const ONLY = (process.env.PERF_ONLY ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 const PROFILE = process.env.PERF_PROFILE === '1'
+const RECORD = process.env.PERF_RECORD ? Number(process.env.PERF_RECORD) : undefined
+const FROM = process.env.PERF_FROM
+
+/** Keep a step's times in the history sheet, if PERF_RECORD names one. */
+function recordStep(results: Results): void {
+  if (RECORD === undefined) return
+  if (!Number.isFinite(RECORD)) throw new Error(`PERF_RECORD is a step's number, not ${process.env.PERF_RECORD}`)
+  writeFileSync(HISTORY_SHEET, recorded(readFileSync(HISTORY_SHEET, 'utf8'), RECORD, results))
+  console.log(`Recorded as step ${RECORD} in ${HISTORY_SHEET}.`)
+}
+
+// (Recording a run saved before: nothing timed.)
+if (FROM !== undefined) {
+  it('records a saved run', () => {
+    if (RECORD === undefined) throw new Error('PERF_FROM records a saved run: give PERF_RECORD its step too')
+    recordStep(JSON.parse(readFileSync(join(OUT, `${FROM}.json`), 'utf8')))
+  })
+}
 
 /** Where an edit is put, as a fraction of the way down the sheet. */
 const EDITS = { top: 0, middle: 0.5, end: 1 } as const
@@ -158,7 +180,7 @@ function change(before: number, after: number): string {
   return `${after.toFixed(1)} (${pct >= 0 ? '+' : ''}${pct.toFixed(0)}%)`
 }
 
-it('times each sheet', async () => {
+it.skipIf(FROM !== undefined)('times each sheet', async () => {
   const sheets = readdirSync(HERE).filter((f) => f.endsWith(SHEET_EXTENSION)).map((f) => f.slice(0, -SHEET_EXTENSION.length))
     .filter((name) => !ONLY.length || ONLY.includes(name)).sort()
   const saveDir = join(OUT, SAVE)
@@ -203,6 +225,7 @@ it('times each sheet', async () => {
   }
   if (PROFILE) session.disconnect()
   writeFileSync(join(OUT, `${SAVE}.json`), JSON.stringify(results, null, 2) + '\n')
+  recordStep(results)
 
   // The table, compared with an earlier run if there is one.
   const comparePath = join(OUT, `${COMPARE}.json`)

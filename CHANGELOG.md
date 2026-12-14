@@ -27,13 +27,13 @@ Finished steps from `PERFORMANCE.md`, each with its timings before and after.
       `@layout.titlepage` and `@layout.hidden`, read no more, so they were full
       of errors and the timings taken of them before were of something else
       (fixed there too), and two costs not seen before: a series' members
-      listed again on every lookup (`large-data`, 2.6 s) and derivatives
+      listed again on every lookup (`series`, 2.6 s) and derivatives
       worked out again each run (`uncertainty`), now steps 2 and 7.
 - [x] **2. A series' members kept** (2026-12-13, from `PERFORMANCE.md`): A
       series' members, in order, kept until a member of it is stored or
       forgotten (or a level it's in ends), instead of found and sorted for each
       member looked up; a slice's rows from them, kept the same way. Expected:
-      `large-data` from ≈ 2.6 s to well under 0.5 s, titration ≈ 45 ms less.
+      `series` from ≈ 2.6 s to well under 0.5 s, titration ≈ 45 ms less.
       Resolved: every scope of a Calculator shares a count of each series'
       changes (`Scope.seriesChanges`: a member stored, again too, or forgotten,
       or the series hidden by a function's parameter), and
@@ -42,7 +42,7 @@ Finished steps from `PERFORMANCE.md`, each with its timings before and after.
       slice's members are kept with the rows they were taken from
       (`Views.slices`). The rows a module is given are read-only
       (`ModuleHost.seriesRows`, `Aggregate.members`). `npm run perf` against
-      the baseline: every output the same; `large-data` 2611 → 941 ms (−64%),
+      the baseline: every output the same; `series` 2611 → 941 ms (−64%),
       `titration` 454 → 382 ms (−16%), the rest within noise. Not under 0.5 s:
       what's left is each row worked out as a whole line (step 10).
 

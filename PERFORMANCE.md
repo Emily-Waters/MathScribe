@@ -38,16 +38,26 @@ Word, each line's result) kept and fingerprinted. A run is saved by name
 (`PERF_COMPARE`, by default `baseline`): each time as a change, and each
 output as the same or changed. `PERF_PROFILE=1` adds a CPU profile of each.
 
+**The history.** Each finished step's times are kept in a MathScribe sheet,
+`performance/history/progress.txt`, which plots them: each sheet's time,
+worked out again and after typing near its end, at each step, against the 25 ms
+the app works a sheet out on every key below; all ten together; and each sheet
+now against the first step. `PERF_RECORD=<step>` with a run keeps its times
+as that step's row (`PERF_FROM=<saved run>` records one saved before, without
+timing again); `VISUAL_SHEET=performance/history/progress.txt npm run visual`
+draws it. A step's row is recorded when it's done, as the last thing before
+its commit.
+
 The sheets, each stressing something different:
 
 | Sheet | What it is | Warm | Edit (top / middle / end) |
 |---|---|---|---|
 | `alum` | a long chemistry lab report: 11 reactions, 8 substances | 368 | 354 / 345 / 349 |
-| `functions-vectors` | the sheet's own functions, block functions, `@solve`, vectors, scopes | 83 | 79 / 80 / 77 |
-| `large-data` | series of 240, 180 and 60 rows: statistics, slices, conditions, fits, tables, plots | 2611 | 2625 / 2724 / 2615 |
+| `functions` | the sheet's own functions, block functions, `@solve`, vectors, scopes | 83 | 79 / 80 / 77 |
+| `series` | series of 240, 180 and 60 rows: statistics, slices, conditions, fits, tables, plots | 2611 | 2625 / 2724 / 2615 |
 | `pendulum` | a physics lab report (a copy of `visual/`'s) | 76 | 74 / 72 / 71 |
-| `problem-set` | 150 plain calculations with units and conversions | 47 | 44 / 44 / 47 |
-| `prose-report` | a report that's mostly writing, with a few calculations | 16 | 16 / 16 / 16 |
+| `problems` | 150 plain calculations with units and conversions | 47 | 44 / 44 / 47 |
+| `prose` | a report that's mostly writing, with a few calculations | 16 | 16 / 16 / 16 |
 | `showcase` | every kind of block (a copy of `visual/`'s) | 138 | 139 / 134 / 134 |
 | `stoichiometry` | reactions with amounts set, excesses and yields | 542 | 538 / 531 / 537 |
 | `titration` | a chemistry lab report with long series (a copy of `visual/`'s) | 454 | 420 / 409 / 431 |
@@ -57,7 +67,7 @@ The sheets, each stressing something different:
 `baseline`. Runs on the same machine differ by about ±5%, and by more for the
 first sheet; a profile adds ≈ 15%.)
 
-Every sheet but `prose-report` is over 25 ms, so each freezes the editor once
+Every sheet but `prose` is over 25 ms, so each freezes the editor once
 typing pauses, and an edit costs as much as the whole sheet wherever it is. The
 browser's side (React rendering the Rendered tab, KaTeX) isn't in these
 numbers: KaTeX for every equation of the alum sheet was ≈ 28 ms when timed
@@ -80,7 +90,7 @@ would time something else.
    (`r.H2.m = 4.0 g`, `amounts.ts`) works every member out again: 23 hidden
    lines each, ≈ 25 ms of showcase's.
 2. **Each row of a series worked out as a line of its own** (most of what's
-   left of `large-data`, ≈ 0.94 s for ≈ 900 rows, ≈ 1 ms a row). A rule,
+   left of `series`, ≈ 0.94 s for ≈ 900 rows, ≈ 1 ms a row). A rule,
    `lnV = [ln(V / 1 V)]`, is written out for each row and worked out as the
    sheet's lines are: read, built, its sig figs, uncertainty and working. Nothing
    stands out in the profile: it's the whole line's cost, once per row. (A

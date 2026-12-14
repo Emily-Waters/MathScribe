@@ -19,7 +19,7 @@ import {
   SEPARATOR, TOKEN_KIND, closingIndex, isToken, isTokenOf, piecesOf, textOf, type Part, type SyntaxNode,
   LineFormMember, type MadeByCall, type MadeMember,
 } from '../../lib/plugin.ts'
-import { linearFit, plotScales, type LinearFit, type PlotData, type PlotName, type PlotPoint, type PlotSeries } from './plotGraph.ts'
+import { axisUnit, linearFit, plotScales, type LinearFit, type PlotData, type PlotName, type PlotPoint, type PlotSeries } from './plotGraph.ts'
 import { SERIES_FIGURE } from './tableData.ts'
 import { readCall } from './tableSettings.ts'
 import { PLOT_FIT, parsePlotSettings } from './plotSettings.ts'
@@ -460,13 +460,16 @@ export class PlotForm extends LineForm {
     }
 
     const points = series.reduce((sum, s) => sum + s.points.length, 0)
+    // (Each axis's unit as it's labelled, here: a species by the sheet's name for it.)
+    const xAxis = { unit: xUnit, unitShown: xUnit === undefined ? undefined : axisUnit(xUnit, host.shown()) }
+    const yAxis = { unit: yUnit, unitShown: yUnit === undefined ? undefined : axisUnit(yUnit, host.shown()) }
     const plot: PlotData = {
       // The x axis is named for its x, if every dataset has the same one; otherwise just its unit.
       x: xColumns.every((c) => c.name === xColumns[0].name && c.expr === xColumns[0].expr)
-        ? { name: xColumns[0].name, expr: xColumns[0].expr, label: xColumns[0].label, unit: xUnit }
-        : { unit: xUnit },
+        ? { name: xColumns[0].name, expr: xColumns[0].expr, label: xColumns[0].label, ...xAxis }
+        : xAxis,
       // One series names the y axis; several share it, named in the legend.
-      y: series.length === 1 ? { name: series[0].name, expr: series[0].expr, label: series[0].label, unit: yUnit } : { unit: yUnit },
+      y: series.length === 1 ? { name: series[0].name, expr: series[0].expr, label: series[0].label, ...yAxis } : yAxis,
       series,
       settings,
     }

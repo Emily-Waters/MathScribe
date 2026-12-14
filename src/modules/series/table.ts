@@ -69,9 +69,9 @@ export function sharedUnitCells(host: ModuleHost, names: readonly string[], unce
 function labelText(host: ModuleHost, name: string | undefined): string {
   if (name === undefined) return ''
   const value = host.value(name)
-  if (typeof value === 'string') return withModuleTokens(value)
+  if (typeof value === 'string') return withModuleTokens(value, host.shown())
   const { num, unit } = cellParts(host, name)
-  return `$${unit ? attachUnit(num, unitTex(unit)) : num}$`
+  return `$${unit ? attachUnit(num, unitTex(unit, host.shown())) : num}$`
 }
 
 /** `@table`, as a table's line calls it. */
@@ -107,8 +107,8 @@ export class TableForm extends LineForm {
       const units = new Set(cells.filter((p) => p).map((p) => p!.unit))
       const shared = units.size === 1 ? [...units][0] : undefined
       return {
-        header: shared ? `${c.header}\\,\\left[${unitTex(shared)}\\right]` : c.header,
-        cells: cells.map((p) => (!p ? TABLE_CELL.empty : shared || !p.unit ? p.num : attachUnit(p.num, unitTex(p.unit)))),
+        header: shared ? `${c.header}\\,\\left[${unitTex(shared, host.shown())}\\right]` : c.header,
+        cells: cells.map((p) => (!p ? TABLE_CELL.empty : shared || !p.unit ? p.num : attachUnit(p.num, unitTex(p.unit, host.shown())))),
       }
     })
     for (const name of hidden) host.forget(name)

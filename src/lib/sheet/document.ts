@@ -1,4 +1,4 @@
-import { type CalcOptions, type EngineModule, unexpectedError } from '../engine/index.ts'
+import { type CalcOptions, type EngineModule, shownOutside, unexpectedError } from '../engine/index.ts'
 import { BLOCK_KIND } from './blocks.ts'
 import { SheetReader, type Sheet } from '../reading/sheetReader.ts'
 
@@ -50,7 +50,7 @@ export function evaluateSheetSafely(source: string, options: CalcOptions): Sheet
   try {
     return evaluateSheet(source, options)
   } catch (e) {
-    return { blocks: [{ kind: BLOCK_KIND.calc, line: 1, source: '', tex: '', error: unexpectedError(e) }], variables: [] }
+    return { blocks: [{ kind: BLOCK_KIND.calc, line: 1, source: '', tex: '', error: unexpectedError(e, shownOutside()) }], variables: [] }
   }
 }
 

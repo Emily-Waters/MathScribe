@@ -25,11 +25,11 @@
  */
 import { type ElementSymbol } from './elements.ts'
 import { addAtoms, readFormula, readTerm, speciesKey, type AtomCounts } from './formula.ts'
-import { ExplainedError, MEMBER_DOT, isTokenOf, oneOf, regex, rewriteParts, SIGIL, src, TEX_GROUP, token, type Part } from '../../lib/plugin.ts'
+import { ExplainedError, MEMBER_DOT, isTokenOf, oneOf, regex, rewriteParts, SIGIL, src, TEX_GROUP, token, type Part, type Shown } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
 import {
   AFTER_A_NAME, BETWEEN_SPECIES, CE_COMMAND, CHEM_FUNCTION, CHEM_NAMESPACE, COUNT, ELECTRON, FORMULA_MARK, FORMULA_SPACE,
-  FORMULA_SUBSCRIPT, REACTION_ARROW, SPECIES_BRACES, SUM_ARROW, SPECIES_DISPLAY, SPECIES_FUNCTION, type SpeciesDisplay,
+  FORMULA_SUBSCRIPT, REACTION_ARROW, SPECIES_BRACES, SUM_ARROW, SPECIES_DISPLAY, SPECIES_DISPLAYS, SPECIES_FUNCTION, type SpeciesDisplay,
 } from './syntax.ts'
 
 /** A formula as LaTeX, drawn by mhchem: `Ca^2+` → \ce{Ca^2+}. */
@@ -56,12 +56,13 @@ export function isNameFormula(subscript: string): boolean {
  * formula: LaTeX won't take one straight after the subscript a formula can end
  * in.)
  */
-export function formulaText(typed: string): string {
+export function formulaText(typed: string, shown: Shown): string {
   const inside = typed.slice(SPECIES_BRACES.open.length, -SPECIES_BRACES.close.length)
   // A species' name on its own is shown as its declaration (or the line) says: as the word, or its formula.
-  const named = activeSpeciesNames?.named(inside.trim())
-  if (named && (lineSpeciesDisplay ?? named.display) === SPECIES_DISPLAY.name) return named.name
-  return `$${TEX_GROUP.open}${formulaTex(activeSpeciesNames?.expandFormula(inside) ?? inside)}${TEX_GROUP.close}$`
+  const names = speciesNamesWhere(shown)
+  const named = names?.named(inside.trim())
+  if (named && displayWhere(shown, named) === SPECIES_DISPLAY.name) return named.name
+  return `$${TEX_GROUP.open}${formulaTex(names?.expandFormula(inside) ?? inside)}${TEX_GROUP.close}$`
 }
 
 /** Whether LaTeX uses a formula (so a LaTeX document needs mhchem). */
@@ -384,32 +385,33 @@ export class SpeciesNames {
   }
 }
 
-/** The sheet's species names while it's worked out and drawn: units and messages show a named species by its name. */
-let activeSpeciesNames: SpeciesNames | undefined
+/** Each sheet's species names, by the chemistry module that keeps them (the sheet's own: see keepSpeciesNames). */
+const SHEET_NAMES = new WeakMap<object, SpeciesNames>()
 
-/** How named species are shown on the line being worked out, if it says (`m:formula = …`). */
-let lineSpeciesDisplay: SpeciesDisplay | undefined
-
-/** Use a sheet's species names, for showing units and messages. */
-export const setSpeciesNames = (names: SpeciesNames | undefined) => {
-  activeSpeciesNames = names
+/** Keep a sheet's species names with its chemistry module, so what's shown on the sheet finds them (speciesNamesWhere). */
+export const keepSpeciesNames = (module: object, names: SpeciesNames) => {
+  SHEET_NAMES.set(module, names)
 }
 
-/** Show the line being worked out's species as it says (or, with none, as each name's declaration says). */
-export const showSpeciesOnLine = (display: SpeciesDisplay | undefined) => {
-  lineSpeciesDisplay = display
+/** The species names of the sheet something is shown on: its chemistry module's, if it has one. */
+const speciesNamesWhere = (shown: Shown): SpeciesNames | undefined =>
+  shown.modules.map((m) => SHEET_NAMES.get(m)).find((names) => names !== undefined)
+
+/** Whether a setting on an assigned name says how its line's named species are shown (`m:formula`). */
+export const isSpeciesDisplay = (setting: string): setting is SpeciesDisplay => (SPECIES_DISPLAYS as readonly string[]).includes(setting)
+
+/** How a named species is shown where it's shown: as its line says (`m:formula = …`), else as its declaration says. */
+const displayWhere = (shown: Shown, named: SpeciesName | undefined): SpeciesDisplay | undefined =>
+  shown.settings.find(isSpeciesDisplay) ?? named?.display
+
+/** A species as it's shown, as LaTeX: its name, upright, if it has one and is shown by it there; else its formula. */
+export function speciesTex(formula: string, shown: Shown): string {
+  const named = speciesNamesWhere(shown)?.nameOf(formula)
+  return named && displayWhere(shown, named) === SPECIES_DISPLAY.name ? `\\mathrm{${named.name}}` : formulaTex(formula)
 }
 
-/** A species as it's shown, as LaTeX: its name, upright, if it has one and is shown by it; else its formula. */
-export function speciesTex(formula: string): string {
-  const named = activeSpeciesNames?.nameOf(formula)
-  const display = lineSpeciesDisplay ?? named?.display
-  return named && display === SPECIES_DISPLAY.name ? `\\mathrm{${named.name}}` : formulaTex(formula)
-}
-
-/** A species as it's written in a message: its name, if it has one and is shown by it; else its formula. */
-export function speciesText(formula: string): string {
-  const named = activeSpeciesNames?.nameOf(formula)
-  const display = lineSpeciesDisplay ?? named?.display
-  return named && display === SPECIES_DISPLAY.name ? named.name : formula
+/** A species as it's written in a message: its name, if it has one and is shown by it there; else its formula. */
+export function speciesText(formula: string, shown: Shown): string {
+  const named = speciesNamesWhere(shown)?.nameOf(formula)
+  return named && displayWhere(shown, named) === SPECIES_DISPLAY.name ? named.name : formula
 }

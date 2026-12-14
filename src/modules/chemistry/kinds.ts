@@ -5,7 +5,7 @@
  * text how it's typeset.
  */
 import {
-  CONTENT, KindExtension, type ModulePart, NODE_KIND, NodeKind, TOKEN_CATEGORY, TOKEN_ROLE, TokenKind, type Typeset, type WriteAt, type Written, type BuildAt, type Built,
+  CONTENT, KindExtension, type ModulePart, NODE_KIND, NodeKind, TOKEN_CATEGORY, TOKEN_ROLE, TokenKind, type Typeset, type WriteAt, type Written, type BuildAt, type Built, type Shown,
 } from '../../lib/plugin.ts'
 import {
   CHEM_NODE, CHEM_TOKEN, FORMULA_RULE, REACTION_TOLD, SPECIES_AFTER_UNIT, SPECIES_CONTEXT, SPECIES_LINE_TOLD, SPECIES_OPENER_TOLD, SPECIES_RULE,
@@ -61,8 +61,8 @@ class FormulaToken extends TokenKind {
     })
   }
 
-  override typeset(typed: string): Typeset {
-    return { text: formulaText(typed) }
+  override typeset(typed: string, _base: () => Typeset | undefined, shown: Shown): Typeset {
+    return { text: formulaText(typed, shown) }
   }
 }
 

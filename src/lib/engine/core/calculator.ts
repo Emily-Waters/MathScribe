@@ -34,12 +34,12 @@ import type { CsvColumn } from '../../data/csv.ts'
 import { isTuple } from './math.ts'
 import {
   EngineModule, LINE_STAGE, LINE_STAGES, LineStep, firstAnswer, moduleLineSteps, inDependencyOrder, installModule, moduleExplainedMessage, moduleInlineTex, moduleNamedWorking, tupleLooksOf, derivedVariables, withModuleTokens,
-  type DerivedVariable, type DisplayName, type LineInProgress, type LineStage, type LookSetting, type ModuleHost, type TupleLook,
+  type DerivedVariable, type DisplayName, type LineInProgress, type LineStage, type LookSetting, type ModuleHost, type Shown, type TupleLook,
 } from './module.ts'
 import { strayLineFormCall } from './builtinCalls.ts'
 import { formulaSides, preprocess } from './writer.ts'
 import { NotBuilt, buildConversionUnit, buildExpression, buildFormulaSides } from './builder.ts'
-import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, SHOWN_STEPS, showsWorking, stepsOf, type ShownSteps, stepOf, type Step, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError } from './results.ts'
+import { UNCERTAINTY_WORKING, ExplainedError, builtinCallHint, type CalcOptions, type EquationParts, layoutEquation, SHOWN_STEPS, showsWorking, stepsOf, type ShownSteps, stepOf, type Step, type TraceLine, type CalcResult, unexpectedError, type DataColumn, type LineNotation, type LineResult, type ParsedLine, readableUnitError, messageOf } from './results.ts'
 import { NAME_THEN_SETTINGS, parenPmWritten, pmSides } from './uncertainty.ts'
 import { subscriptPart, symbolTex, unitCallText, isLitCall, withSubscriptTex } from './tex.ts'
 import { unwrap, isLiteral, isTupleLiteral, isConversion } from './nodes.ts'
@@ -110,13 +110,14 @@ export class Calculator {
     store: (name, fields) => this.store(name, fields),
   }
   /** Values shown: to their sig figs, in a notation, with their uncertainty, as LaTeX (valueTex.ts). */
-  private readonly display = new ValueTex({ options: () => this.options, modules: () => this.modules })
+  private readonly display = new ValueTex({ options: () => this.options, modules: () => this.modules, shown: () => this.whereShown() })
   /** Expressions as the working shows them, and each variable's value in the substitution step (workingTex.ts). */
   private readonly working = new WorkingTex({
     ...this.inScope,
     shownName: (name) => this.shownName(name),
     options: () => this.options,
     modules: () => this.modules,
+    shown: () => this.whereShown(),
     moduleHost: () => this.host,
     display: () => this.display,
   })
@@ -130,6 +131,7 @@ export class Calculator {
     expandConstantParts: (parts) => this.constants.expandParts(parts),
     parse: (text) => this.expression(text).expr,
     tex: (node) => this.working.tex(node),
+    shown: () => this.whereShown(),
     lookSetting: (settings) => this.lookSettingOf(settings)?.look,
     lookOfWritten: (expression) => firstAnswer(tupleLooksOf(this.modules), (l) => l.ofWritten(expression)),
     functionBody: (body, params) => firstAnswer(this.modules, (m) => m.functionBody(body, params, this.host)),
@@ -162,7 +164,7 @@ export class Calculator {
   /** Display names: a name's own words in place of its symbol, and the templates that make them (displayNames.ts). */
   private readonly displayNames = new DisplayNames({
     inlineValue: (source) => this.inlineValue(source),
-    withModuleTokens: (text) => withModuleTokens(text, this.modules),
+    withModuleTokens: (text) => withModuleTokens(text, this.whereShown()),
   })
   /** Uncertainties: combining, propagating, `delta F`, and its working (propagation.ts). */
   /** How values go into the working of uncertainties and aggregates, as both need it (before them: each takes these as it's made). */
@@ -180,6 +182,7 @@ export class Calculator {
     inlined: (node) => this.functions.inlined(node),
     nameTex: (name) => this.working.nameTex(name),
     uncertaintyWorking: () => this.options.uncertaintyWorking ?? UNCERTAINTY_WORKING.derivatives,
+    shown: () => this.whereShown(),
   })
   /** Series aggregates: a series' members, and the sum, mean and spread a line names (aggregates.ts). */
   private readonly aggregates: SeriesAggregates = new SeriesAggregates({
@@ -210,6 +213,7 @@ export class Calculator {
     nameSeries: (base, settings) => this.nameSeries(base, settings),
     seriesName: (base) => this.seriesNames.get(base),
     newSource: () => this.nextSource++,
+    shown: () => this.whereShown(),
     evaluateLine: (text, shown) => this.evaluateLine(text, shown, false),
     evaluateParsed: (node, line) => this.evaluateParsed(node, line),
     parse: (text) => this.expression(text).expr,
@@ -579,7 +583,7 @@ export class Calculator {
       if (result.error || !returned) frame.failed = result.error ?? RETURN_WITHOUT_VALUE
       else {
         const { returnUnit } = frame.def
-        frame.returned = { value: returnUnit ? toDisplayUnit(returned.value, returnUnit) : returned.value, sf: returned.sf, contributions: returned.contributions }
+        frame.returned = { value: returnUnit ? toDisplayUnit(returned.value, returnUnit, this.whereShown()) : returned.value, sf: returned.sf, contributions: returned.contributions }
       }
       return { ...result, assigned: undefined }
     } finally {
@@ -639,7 +643,7 @@ export class Calculator {
     // (Nothing inside it shows its working: calls in it are worked out quietly too.)
     this.traceDepth = MAX_TRACE_DEPTH
     try {
-      def.params.forEach((p, i) => this.store(p, { value: castArgument(p, def.casts[i], args[i]), sf: EXACT }))
+      def.params.forEach((p, i) => this.store(p, { value: castArgument(p, def.casts[i], args[i], this.whereShown()), sf: EXACT }))
       const { returned, failed } = this.runBody(name, def, '')
       if (failed) throw new ExplainedError(failed)
       if (!returned) throw new ExplainedError(givesNothing(name))
@@ -682,7 +686,7 @@ export class Calculator {
     try {
       args = call.args.map((a, i) => (series[i] ? undefined : {
         // A cast parameter shows its argument converted (0.100 nm → 1.00e-10 m).
-        value: castArgument(def.params[i], def.casts[i], this.typedValue(a)),
+        value: castArgument(def.params[i], def.casts[i], this.typedValue(a), this.whereShown()),
         sf: this.sigFigs.of(a, false),
         contributions: this.uncertainty.propagate(a),
         // f(pi) shows π inside the function's working, not 3.14159, and a variable
@@ -842,7 +846,7 @@ export class Calculator {
     if (!nested) {
       // (What a call worked out to on another line may not be what it works out to on this one.)
       this.quietCalls.clear()
-      for (const m of this.modules) m.beginLine()
+      this.lineModuleSettings = []
     }
     try {
       // (A module's own member, typed: what to write instead. What a module writes for the engine can use it.)
@@ -876,18 +880,26 @@ export class Calculator {
     } catch (e) {
       // Anything a line's own handling didn't catch stays that line's error, not the whole sheet's.
       // (A problem that's explained already, such as a species', is shown as it is.)
-      return { tex: '', error: readableMembers(e instanceof ExplainedError ? e.message : unexpectedError(e)) }
+      return { tex: '', error: readableMembers(e instanceof ExplainedError ? e.message : unexpectedError(e, this.whereShown())) }
     } finally {
       this.multiline = outer.multiline
       this.lineNotation = outer.notation
       this.lineSteps = outer.steps
-      if (!nested) for (const m of this.modules) m.endLine()
+      if (!nested) this.lineModuleSettings = []
       this.evaluating--
     }
   }
 
   /** How many lines are being worked out, one inside another (see evaluate). */
   private evaluating = 0
+
+  /** The settings of the line being worked out that are a module's (`m:formula = …`): see whereShown. */
+  private lineModuleSettings: readonly string[] = []
+
+  /** Where what's being worked out is shown: the sheet's modules, and the settings of its line that are theirs. */
+  private whereShown(): Shown {
+    return { modules: this.modules, settings: this.lineModuleSettings }
+  }
 
   /**
    * A warning for `sin(30)`, if a line has one: sin, cos or tan given a number
@@ -1061,9 +1073,9 @@ export class Calculator {
     // Each name's own settings: `@tuple(r:3, theta:deg) = …`.
     let converted: unknown[]
     try {
-      converted = values.map((v, i) => (targets[i].unit ? toDisplayUnit(v, targets[i].unit!) : v))
+      converted = values.map((v, i) => (targets[i].unit ? toDisplayUnit(v, targets[i].unit!, this.whereShown()) : v))
     } catch (e) {
-      return { ...result, error: (e as Error).message }
+      return { ...result, error: messageOf(e, this.whereShown()) }
     }
     const shown = targets.map((t) => (t.sf === undefined
       ? { sf, forced: false, notation: t.notation }
@@ -1248,7 +1260,7 @@ export class Calculator {
     const declaration = target?.kind === NODE_KIND.assigned && target.settings.length ? declarationOf(target.name, target.settings) : null
     if (declaration && 'error' in declaration) return { tex: '', error: declaration.error }
     // Settings that are a module's: `m:formula = …`, how the named species on this line are shown.
-    for (const m of this.modules) m.useLineSettings(declaration?.moduleSettings ?? [])
+    this.lineModuleSettings = declaration?.moduleSettings ?? []
     const label = declaration ? this.displayNameOf(declaration) : undefined
     if (label && 'error' in label) return { tex: '', error: label.error }
     line.declaration = declaration ?? undefined
@@ -1356,7 +1368,7 @@ export class Calculator {
       node = expr
       if (pm) uncNode = this.expression(percent ? pm[1].slice(0, -1) : pm[1]).expr
     } catch (e) {
-      return { tex: '', error: (e as Error).message }
+      return { tex: '', error: messageOf(e, this.whereShown()) }
     }
 
     if (isFunctionAssign(node)) {
@@ -1366,7 +1378,7 @@ export class Calculator {
       try {
         evaluate(node, this.scope)
       } catch (e) {
-        return { tex, error: (e as Error).message, warning }
+        return { tex, error: messageOf(e, this.whereShown()), warning }
       }
       return { tex, warning }
     }
@@ -1389,7 +1401,7 @@ export class Calculator {
     try {
       derived = this.derivedVariables(name, this.scope.get(name), settings)
     } catch (e) {
-      return { ...result, error: (e as Error).message }
+      return { ...result, error: messageOf(e, this.whereShown()) }
     }
     if (!derived.length) return result
     const sf = this.vars.get(name)?.sf ?? EXACT
@@ -1618,7 +1630,7 @@ export class Calculator {
     } catch (e) {
       const message = mathsError(e).kind === MATHS_ERROR.tooDeep
         ? 'A function here calls itself without end, so it never finishes.'
-        : readableUnitError(e)
+        : readableUnitError(e, this.whereShown())
       return { tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), error: message, warning, trace, info: ctx.info }
     }
     if (ctx.asPercent && isQuantity(value)) {
@@ -1626,7 +1638,7 @@ export class Calculator {
       if (!sameDimension(u, quantity('m/m'))) {
         return {
           tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), warning, trace, info: ctx.info,
-          error: `This has units of ${quantityUnitWords(u)}, so it can't be a percent: only a unitless `
+          error: `This has units of ${quantityUnitWords(u, this.whereShown())}, so it can't be a percent: only a unitless `
             + 'fraction can. (A density like 4πr²ψ² needs multiplying by a Δr first.)',
         }
       }
@@ -1639,13 +1651,13 @@ export class Calculator {
     if (ctx.displayUnit && value !== undefined) {
       try {
         const angle = !isQuantity(value) && !isValueMatrix(value) && isAngleUnit(ctx.displayUnit)
-        keptValue = toDisplayUnit(value, ctx.displayUnit)
+        keptValue = toDisplayUnit(value, ctx.displayUnit, this.whereShown())
         if (!isConversion(expr)) value = keptValue
         if (angle) {
           contributions = new Map([...contributions].map(([k, c]) => [k, quantity(c as number, UNIT.radian)]))
         }
       } catch (e) {
-        return { tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), warning, trace, info: ctx.info, error: (e as Error).message }
+        return { tex: layoutEquation(SHOWN_STEPS.every, fullParts(), multiline), warning, trace, info: ctx.info, error: messageOf(e, this.whereShown()) }
       }
     }
     const unc = this.uncertainty.total(contributions, value)

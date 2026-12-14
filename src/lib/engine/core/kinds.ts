@@ -12,6 +12,7 @@ import {
 } from '../../tree/kinds.ts'
 import type { WriteAt, Written } from './writer.ts'
 import type { BuildAt, Built } from './builder.ts'
+import type { Shown } from './module.ts'
 
 /** A token in a sheet's text as it's drawn in its place, and what's wrong if it can't be (the text then the token as typed). */
 export interface Typeset {
@@ -29,10 +30,11 @@ export interface KindAnswers {
    * A token of the kind in a sheet's text (prose, a heading, a title, a
    * table's cell), as the sheet has it, read as the sheet's text is: a
    * citation, `@cite[1]`, as `(Smith, 2020)`, from the sheet's references
-   * wherever they're written; a formula, `{Na^+}`, as inline maths.
+   * wherever they're written; a formula, `{Na^+}`, as inline maths (a
+   * species the sheet names by its name, as the line `shown` on says).
    * Undefined: as typed.
    */
-  typeset(typed: string, base: () => Typeset | undefined): Typeset | undefined
+  typeset(typed: string, base: () => Typeset | undefined, shown: Shown): Typeset | undefined
 }
 
 /** A module's kind of token: `chem.species`, read from `{H2O}`, and written as the species a value is of. */
@@ -45,7 +47,7 @@ export class TokenKind extends TreeTokenKind implements KindAnswers {
     return base()
   }
 
-  typeset(_typed: string, base: () => Typeset | undefined): Typeset | undefined {
+  typeset(_typed: string, base: () => Typeset | undefined, _shown: Shown): Typeset | undefined {
     return base()
   }
 }
@@ -60,7 +62,7 @@ export class NodeKind extends TreeNodeKind implements KindAnswers {
     return base()
   }
 
-  typeset(_typed: string, base: () => Typeset | undefined): Typeset | undefined {
+  typeset(_typed: string, base: () => Typeset | undefined, _shown: Shown): Typeset | undefined {
     return base()
   }
 }
@@ -79,7 +81,7 @@ export class KindExtension extends TreeKindExtension implements KindAnswers {
     return base()
   }
 
-  typeset(_typed: string, base: () => Typeset | undefined): Typeset | undefined {
+  typeset(_typed: string, base: () => Typeset | undefined, _shown: Shown): Typeset | undefined {
     return base()
   }
 }

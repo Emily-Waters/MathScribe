@@ -5,7 +5,7 @@ import { seriesMemberName } from '../../sheet/names.ts'
 import { FunctionMember, builtinAt } from '../../builtins.ts'
 import type { VariableSummary } from '../../sheet/values.ts'
 import { MATHS_ERROR, mathsError, symbol, type Expr } from '../../maths/library/index.ts'
-import { unitMismatchNotes, type LookSetting } from './module.ts'
+import { shownOutside, unitMismatchNotes, type LookSetting, type Shown } from './module.ts'
 import { unitTextWords } from './unitWords.ts'
 
 /**
@@ -236,9 +236,28 @@ export function builtinCallHint(message: string): string {
 /** A problem with a line, explained as it should be shown (not an unexpected error's message). */
 export class ExplainedError extends Error {}
 
-/** An error nothing expected, as a message for its line. */
-export const unexpectedError = (e: unknown): string =>
-  `This couldn't be worked out: ${e instanceof Error ? e.message : String(e)}`
+/**
+ * An error whose message names units (a species by the sheet's name for it),
+ * thrown where its line isn't known (the maths library's `to`): worded where
+ * the line is shown when it's caught (messageOf), and as outside any sheet
+ * if it's read as any error is.
+ */
+export class WordedError extends Error {
+  readonly worded: (shown: Shown) => string
+
+  constructor(worded: (shown: Shown) => string) {
+    super(worded(shownOutside()))
+    this.worded = worded
+  }
+}
+
+/** An error's message, where its line is shown (a WordedError's, worded there). */
+export const messageOf = (e: unknown, shown: Shown): string =>
+  e instanceof WordedError ? e.worded(shown) : e instanceof Error ? e.message : String(e)
+
+/** An error nothing expected, as a message for its line (where it's shown). */
+export const unexpectedError = (e: unknown, shown: Shown): string =>
+  `This couldn't be worked out: ${messageOf(e, shown)}`
 
 /** A series' first and last members as Definitions (just the one, if that's all it has). */
 export const seriesDefinitions = (base: string, count: number): Definition[] => (count > 1
@@ -328,10 +347,10 @@ export const STEP = 1e-4
  * converted to J."), values in different units added or compared, or a value
  * with a unit given to a function of a plain number (`log(5.0 m)`).
  */
-export function readableUnitError(problem: unknown): string {
+export function readableUnitError(problem: unknown, shown: Shown): string {
   const error = mathsError(problem)
   if (error.kind === MATHS_ERROR.cannotConvert) {
-    return `This is in ${error.from ? unitTextWords(error.from) : 'no unit'}, which can't be converted to ${unitTextWords(error.to)}. Check the units of the values it uses.`
+    return `This is in ${error.from ? unitTextWords(error.from, shown) : 'no unit'}, which can't be converted to ${unitTextWords(error.to, shown)}. Check the units of the values it uses.`
   }
   if (error.kind === MATHS_ERROR.unitsDiffer) {
     return ['The units don\'t match: values in different units (or one with a unit and one without) can\'t be added, subtracted or compared.', ...unitMismatchNotes()].join(' ')
@@ -339,5 +358,5 @@ export function readableUnitError(problem: unknown): string {
   if (error.kind === MATHS_ERROR.needsNumber) {
     return 'This function takes a plain number, and it’s given a value with a unit: divide the value by its unit first, as in log(c / 1.000 M) or exp(t / 1 s).'
   }
-  return problem instanceof Error ? problem.message : String(problem)
+  return messageOf(problem, shown)
 }

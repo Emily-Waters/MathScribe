@@ -115,6 +115,8 @@ export interface ModuleHost extends InScope {
   total(contributions: Contributions | undefined, like: unknown): unknown
 
   // Showing values
+  /** Where what's being worked out is shown: the sheet's modules, and the settings of its line that are theirs (a unit's labels are shown by them). */
+  shown(): Shown
   /** A value as LaTeX, to `sf` sig figs, with its uncertainty; `forced`: its sig figs were declared. */
   valueTex(value: unknown, sf?: number, unc?: unknown, uncSf?: number, forced?: boolean): string
   /** A value's number and unit, to `sf` sig figs (null if it isn't a number or quantity); `forced`: its sig figs were declared. */
@@ -727,15 +729,6 @@ export abstract class EngineModule {
     return parts
   }
 
-  /** Before a line is worked out. (These three go when the line's settings reach chemistry's typesetting: TOKENS.md, step 8.) */
-  beginLine(): void {}
-
-  /** The line's settings that are this module's (its LineSettings), once its declaration is read. */
-  useLineSettings(_settings: readonly string[]): void {}
-
-  /** After a line is worked out, whatever happened. */
-  endLine(): void {}
-
   // -------------------------------------------------------------------------
   // Values: counted, given, checked and written
   // -------------------------------------------------------------------------
@@ -877,11 +870,30 @@ export interface UnitDeclaration {
  * tidied.
  */
 export interface LabelUnit {
-  /** As LaTeX; `alone`: the unit has nothing else, so it's a ratio of them (mol X / mol EDTA). */
-  tex(alone: boolean): string
-  /** In words, for a message or plain text: a species by its formula, H2O. */
-  text(): string
+  /** As LaTeX, where it's shown; `alone`: the unit has nothing else, so it's a ratio of them (mol X / mol EDTA). */
+  tex(alone: boolean, shown: Shown): string
+  /** In words, for a message or plain text, where it's shown: a species by its formula, H2O, or the sheet's name for it. */
+  text(shown: Shown): string
 }
+
+/**
+ * Where a unit or a module's token is shown: the sheet's modules (which keep
+ * its state: its species' names, its references), and the settings on the
+ * line it's shown on that are a module's (`m:formula = …`, how the line's
+ * species are shown). Handed to what typesets itself (a LabelUnit, a kind's
+ * typeset) by whatever typesets the line.
+ */
+export interface Shown {
+  readonly modules: readonly EngineModule[]
+  /** The line's settings that are a module's (its LineSettings); none off a line. */
+  readonly settings: readonly string[]
+}
+
+/** Shown outside any sheet (the editor's tooltips, a message made before its line is known): the installed modules, no line. */
+export const shownOutside = (): Shown => ({ modules: shared(), settings: [] })
+
+/** Shown on a sheet, `modules` its modules, off any line (its text, a figure). */
+export const shownOn = (modules: readonly EngineModule[]): Shown => ({ modules, settings: [] })
 
 /** Each label unit declared so far, by its name. */
 const labelUnits = new Map<string, LabelUnit>()
@@ -905,11 +917,11 @@ export function declareUnit(unit: UnitDeclaration): void {
 /** Whether a unit, by its name, labels a quantity (see LabelUnit). */
 export const isLabelUnit = (unitName: string) => labelUnits.has(unitName)
 
-/** A label unit as LaTeX (LabelUnit.tex); undefined if it isn't one. */
-export const labelUnitTex = (unitName: string, alone: boolean) => labelUnits.get(unitName)?.tex(alone)
+/** A label unit as LaTeX, where it's shown (LabelUnit.tex); undefined if it isn't one. */
+export const labelUnitTex = (unitName: string, alone: boolean, shown: Shown) => labelUnits.get(unitName)?.tex(alone, shown)
 
-/** A label unit in words (LabelUnit.text); undefined if it isn't one. */
-export const labelUnitText = (unitName: string) => labelUnits.get(unitName)?.text()
+/** A label unit in words, where it's shown (LabelUnit.text); undefined if it isn't one. */
+export const labelUnitText = (unitName: string, shown: Shown) => labelUnits.get(unitName)?.text(shown)
 
 /** A module's parts, by what they are: its kinds and their extensions, by kind; its kinds of block and figure, by type; the rest in order. */
 interface PartIndex {
@@ -1052,15 +1064,15 @@ export const moduleNameSubscriptTex = (subscript: string, inPath = false) =>
  * Text not from a sheet's line (a display name, a text value, a table's label)
  * with each module's token in it as its kind typesets it (KindAnswers.typeset), as a
  * sheet's text has them: a formula, `{KCl}`, as inline maths, a citation as the
- * sheet's style cites it; one a module can't draw stays as typed. `modules`: the
- * sheet's (which keep its state), else the installed ones.
+ * sheet's style cites it; one a module can't draw stays as typed, where it's
+ * shown (`shown`: the sheet's modules, which keep its state, and its line's settings).
  */
-export const withModuleTokens = (text: string, modules: readonly EngineModule[] = shared()) =>
-  fillTokens(text, (t) => typesetToken(t, modules)?.text)
+export const withModuleTokens = (text: string, shown: Shown) =>
+  fillTokens(text, (t) => typesetToken(t, shown)?.text)
 
-/** A module's token in a sheet's text as its kind typesets it, by `modules`' parts; undefined: as typed. */
-export const typesetToken = (token: Token, modules: readonly EngineModule[] = shared()): Typeset | undefined =>
-  kindAnswer<Typeset | undefined>(token.t, (part, base) => part.typeset(token.text, base), () => undefined, modules)
+/** A module's token in a sheet's text as its kind typesets it, by the parts of the modules where it's shown; undefined: as typed. */
+export const typesetToken = (token: Token, shown: Shown): Typeset | undefined =>
+  kindAnswer<Typeset | undefined>(token.t, (part, base) => part.typeset(token.text, base, shown), () => undefined, shown.modules)
 
 /** What a LaTeX document's body needs in its preamble for the modules' notation. */
 export const modulePreamble = (tex: string) => shared().flatMap((m) => m.latexPreamble(tex))

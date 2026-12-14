@@ -241,6 +241,105 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **8. One reader per small language** (2026-12-13, from `TOKENS.md`):
+      Names (base, subscript, Greek), numbers (digits, decimals, exponent, for sig figs), units, and
+      chemistry's formula node. A name's subscript and member, and a label
+      unit, are then asked of their node's kind, not as text (from 6d:
+      `subscriptTex`, `nameSubscriptTex`, `memberTex`, `isLabelUnit`,
+      `labelUnitTex`, which the engine asks with text till then; with
+      `readableMessage` and `unitMismatchNote`, which write species' units).
+      The line's settings and the sheet's species names are then handed to
+      chemistry's typesetting where it's asked, the unit's node carrying the
+      sheet, so `beginLine`, `useLineSettings` and `endLine` go, with the
+      globals they set (`setSpeciesNames`, `showSpeciesOnLine` in
+      chemistry/chemistry.ts): what was 6d-iii. The unit regexes in `tex.ts` and chemistry's
+      formula regexes go. Units are read from parts, never from the maths
+      library's text (`kg*m/s^2`, `(J)/(mol K)`, `mol*molEDTA`), so a change of
+      library touches only the adapter:
+      - where there's a quantity, its `unitParts` (name, prefix, power);
+      - where there's only text (a unit as typed, `to km/h`), its unit node,
+        or the library reading it into parts (an interface function such as
+        `unitPartsOf(text)`), with what's missing added to the interface (a
+        part's place above or below the line, a label unit);
+      - typeset from parts: `unitTex` and `splitUnit` (core/tex.ts), the
+        plot's unit as plain text (series/plotGraph.ts), a unit's names split
+        out for species (chemistry/species.ts), how `readUnit` joins a unit's
+        pieces (core/literals.ts), and counting a unit's names
+        (core/normalise.ts). These are the 39 cases left in
+        `src/lib/literals.test.ts`'s `KNOWN`; each file comes off it as it's
+        done, the golden tests and the visual check proving it.
+      In steps:
+      - 8a. Done (see `CHANGELOG.md`): units typeset from their parts. The
+        adapter reads a unit's text into parts (`unitPartsOf`, leaving the
+        library's remembered units as they were); `unitTex`, `splitUnit`
+        (`unitSides`, `unitPartsTex`), the plot's plain-text unit, species'
+        `withoutSpeciesUnits` and normalise's count of a unit's names work on
+        them, so `KNOWN` is empty.
+      - 8b. Done (see `CHANGELOG.md`): a unit as typed is read into its parts
+        (`readUnit`: each unit's name and power, a group's power on each unit
+        in it), which the adapter writes for itself (`unitWritten`); a unit or
+        value in a message is written from its parts (core/unitWords.ts), a
+        label unit as its module names it (`EngineModule.labelUnitText`), so
+        the `readableMessage` hook and chemistry's regex for its inside names
+        are gone; a plot's axis names a species by its formula.
+      - 8c. Done (see `CHANGELOG.md`): a name is read by one reader
+        (`syntax/nameParts.ts`: `readName` for its base and subscripts,
+        `namePieces` for its typed Greek letters), which equations and plots
+        typeset from.
+      - 8d. Done (see `CHANGELOG.md`): a number is read by one reader
+        (`syntax/numberParts.ts`: `readNumber` for its sign, whole digits,
+        fraction and power of ten), which counting its figures, its last
+        place and its decimals asks.
+      - 8e. Done (see `CHANGELOG.md`): a formula is read by one reader
+        (chemistry/formula.ts: `readFormula` for the species it is, its
+        charge, atoms and member name; `readTerm` for a coefficient before
+        it), which substances, reactions and species' names ask.
+      - 8f. Done (see `CHANGELOG.md`): a label unit is declared with what it
+        labels (`UnitDeclaration.label`, a `LabelUnit` that typesets and
+        names itself: chemistry's `SpeciesLabel`), so the `isLabelUnit`,
+        `labelUnitTex` and `labelUnitText` hooks go; a name's subscript is a
+        formula if it reads as one (`isNameFormula` on `readFormula`).
+      - 8g. Done (see `CHANGELOG.md`): where a unit or token is shown
+        (`Shown`: the sheet's modules, and the line's settings that are
+        theirs) is handed down to what typesets it, a `LabelUnit` and a
+        kind's `typeset`, so `beginLine`, `useLineSettings`, `endLine` and
+        chemistry's globals (`setSpeciesNames`, `showSpeciesOnLine`) are
+        gone. Step 8 is done.
+      Resolved: in its parts 8a to 8g, each below. Units are read into parts
+      and typeset and worded from them (8a, 8b); a name, a number and a
+      formula each have one reader (8c `readName`, 8d `readNumber`, 8e
+      `readFormula`); a label unit is declared with what it labels, and a
+      name's subscript is a formula if it reads as one (8f); where a unit or
+      token is shown is handed down to what shows it, so the line hooks and
+      chemistry's globals are gone (8g). Left as they are: `subscriptTex` and
+      `nameSubscriptTex`, given a subscript's text read by the one name
+      reader, which the module judges; and formatting a number, which is
+      writing, not reading.
+
+- [x] **8g. Where a unit is shown, handed to what shows it** (2026-12-13,
+      from `TOKENS.md`, step 8, and decided with Emily: the line passed down,
+      not kept in the core): "The line's settings and the sheet's species
+      names are then handed to chemistry's typesetting where it's asked … so
+      `beginLine`, `useLineSettings` and `endLine` go, with the globals they
+      set (`setSpeciesNames`, `showSpeciesOnLine`)". Resolved: `Shown` (the
+      sheet's modules, which keep its state, and the line's settings that
+      are theirs) is given to a `LabelUnit`'s `tex` and `text` and a kind's
+      `typeset`, and taken by everything that typesets or words a unit
+      (`unitTex`, `unitPartsTex`, `unitWords`, `valueWords`, `withModuleTokens`,
+      `typesetToken`, messages of casts and display units); the Calculator
+      keeps its line's module settings and hands them on (`whereShown`, and
+      `ModuleHost.shown` for modules), off a sheet `shownOutside`. A message
+      thrown inside the maths library's `to`, where no line is known, is a
+      `WordedError`, worded where it's caught (`messageOf`). Chemistry keeps
+      a sheet's species names with its module (`keepSpeciesNames`) and finds
+      them where something is shown; a plot works its axes' units out as
+      they're labelled where its line is shown (`AxisUnit`). The three hooks
+      and chemistry's globals are gone. Whole outputs compared before and
+      after (the old code run over the same sheets, with sheets of named
+      species shown by name and formula on lines, in messages of `to`, casts
+      and display units, in tables, plots and functions' blocks): unchanged.
+      Step 8 is done.
+
 - [x] **8f. A label unit declared with what it labels** (2026-12-13, from
       `TOKENS.md`, step 8): "a label unit … asked of their node's kind, not
       as text (`isLabelUnit`, `labelUnitTex`, which the engine asks with

@@ -11,7 +11,7 @@ import {
 import { REACTION_MEMBER } from './amounts.ts'
 
 
-import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, setSpeciesNames, showSpeciesOnLine, usesFormulas } from './chemistry.ts'
+import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, keepSpeciesNames, usesFormulas } from './chemistry.ts'
 import { isOneMole, isSpeciesCount, speciesProblem, withSpecies, withoutSpecies, withoutSpeciesUnits } from './species.ts'
 import { chemNamespace } from './namespace.ts'
 import { isElement } from './elements.ts'
@@ -21,15 +21,12 @@ import { ReactionForm } from './reaction.ts'
 import { SpeciesAdoption } from './adopt.ts'
 import { SubstanceForm, Substances } from './substance.ts'
 import { ReactionLineReader, SpeciesReader } from './readers.ts'
-import { ANY_SPECIES_FUNCTION, SPECIES_DISPLAY, SPECIES_DISPLAYS, SPECIES_FUNCTION, YIELD_TEX, type SpeciesDisplay } from './syntax.ts'
+import { ANY_SPECIES_FUNCTION, SPECIES_DISPLAY, SPECIES_FUNCTION, YIELD_TEX, type SpeciesDisplay } from './syntax.ts'
 import { CHEMISTRY_TOPICS } from './language.ts'
 import { CallTex, LineSetting, mathsFunctions, topicParts } from '../../lib/plugin.ts'
 
 /** A number and its unit, as a value is shown in the working: `0.002500 mol`. */
 const isNumberWithUnit = (n: Expr) => isOp(n, OP.multiply) && isUnitCall(n.args[1]) && (isConstant(n.args[0]) || isSymbol(n.args[0]))
-
-/** Whether a setting on an assigned name says how its line's named species are shown (`m:formula`). */
-const isSpeciesDisplay = (setting: string): setting is SpeciesDisplay => (SPECIES_DISPLAYS as readonly string[]).includes(setting)
 
 /** A value given its species, `(18.02 g / 1 mol) {H2O}`, as LaTeX: the value, then the formula. */
 function speciesShownTex(n: CallExpr, tex: (n: Expr) => string): string | undefined {
@@ -72,8 +69,17 @@ const PARTS: readonly ModulePart[] = [
 export class ChemistryModule extends EngineModule implements ReadsLines {
   readonly id = CHEM_ID
 
-  /** The species the sheet names (`@chem.species { dietzeite = {…} }`), named before anything else is worked out. */
+  /**
+   * The species the sheet names (`@chem.species { dietzeite = {…} }`), named
+   * before anything else is worked out; kept with this module, so units and
+   * text shown on the sheet show a named species by its name (speciesTex).
+   */
   readonly names = new SpeciesNames()
+
+  constructor() {
+    super()
+    keepSpeciesNames(this, this.names)
+  }
 
   /** A named reaction, `r = @chem.reaction({2 H2 + O2 -> 2 H2O})`. */
   /** The sheet's substances, `H2SO4 = @chem.substance({H2SO4})`. */
@@ -139,20 +145,6 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   /** A species' name in braces is its formula: `{dietzeite}` is `{7Ca(IO3)2*8CaCrO4}`. */
   override rewriteLine(parts: readonly Part[]): readonly Part[] {
     return this.names.expandParts(parts)
-  }
-
-  /** Units and messages show a named species by its name (see speciesTex). */
-  override beginLine(): void {
-    setSpeciesNames(this.names)
-  }
-
-  /** `m:formula = …` / `m:name = …`: how the named species on this line are shown. */
-  override useLineSettings(settings: readonly string[]): void {
-    showSpeciesOnLine(settings.find(isSpeciesDisplay))
-  }
-
-  override endLine(): void {
-    showSpeciesOnLine(undefined)
   }
 
   /** `1 mol` (per one mole, as in a molar mass), and a whole number of a species (`2 mol {H2O}`, a coefficient) are exact. */

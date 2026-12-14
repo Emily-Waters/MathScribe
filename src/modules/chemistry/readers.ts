@@ -7,7 +7,7 @@ import {
   BLOCK_CLOSE, BLOCK_KIND, bodyLines, type CardBlock, type CardEntry, type DefinedName, NodeReader,
   type Segments, type SheetReader, SheetWideReader, SIGIL, SYMBOL_KIND, type TreeItem,
 } from '../../lib/plugin.ts'
-import { formulaTex, setSpeciesNames, type SpeciesNames } from './chemistry.ts'
+import { formulaTex, type SpeciesNames } from './chemistry.ts'
 import { CHEM_NODE } from './grammar.ts'
 import { CHEM_NAMESPACE, REACTION_LINE, SPECIES_BLOCK, SPECIES_DISPLAY, SPECIES_ENTRY, SPECIES_LINE, type SpeciesDisplay } from './syntax.ts'
 
@@ -33,7 +33,6 @@ export class SpeciesReader extends SheetWideReader<CardBlock> {
 
   override prepare(sheet: SheetReader): void {
     const names = this.names
-    setSpeciesNames(names)
     /** The names the block defines: each species' that's defined, usable anywhere in braces, `{dietzeite}`. */
     let defines: DefinedName[] = []
     /** A species named: its line on the card, `dietzeite = 7Ca(IO₃)₂·8CaCrO₄`. */

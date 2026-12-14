@@ -10,7 +10,7 @@ import {
 } from '../../lib/sheet/blocks.ts'
 import { DIAGNOSTIC_KIND } from '../../lib/sheet/sheetIndex.ts'
 import { DISPLAY } from '../../lib/syntax.ts'
-import { moduleBlockKind, symbolTex, unitTex } from '../../lib/engine/index.ts'
+import { moduleBlockKind, shownOutside, symbolTex, unitTex } from '../../lib/engine/index.ts'
 import { BlockMessages, LineMessage, Segments, Tex } from './shared.tsx'
 import { titleSegments, type Segments as SegmentList } from '../../lib/sheet/segments.ts'
 import { ImportFile, useLineLink } from './context.ts'
@@ -114,7 +114,7 @@ export function ImportView({ block }: { block: ImportBlock }) {
             {block.columns.map((c) => (
               <tr key={c.name}>
                 <td>
-                  <Tex latex={symbolTex(c.name)} />{c.unit && <> <Tex latex={`\\left[${unitTex(c.unit)}\\right]`} /></>}
+                  <Tex latex={symbolTex(c.name)} />{c.unit && <> <Tex latex={`\\left[${unitTex(c.unit, shownOutside())}\\right]`} /></>}
                   {c.uncertainty && <span className="import__unc" title={`Each value's uncertainty is in column ${c.uncertainty}`}> ± {c.uncertainty}</span>}
                 </td>
                 <td>{c.count

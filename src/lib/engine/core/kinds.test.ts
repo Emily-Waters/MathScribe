@@ -1,6 +1,6 @@
 /** A kind's answers, asked of the modules' parts: its extensions first, then its owner, given its base's (kindAnswer). */
 import { describe, expect, it } from 'vitest'
-import { EngineModule, kindAnswer, typesetToken, type ModulePart } from './module.ts'
+import { EngineModule, kindAnswer, shownOn, typesetToken, type ModulePart } from './module.ts'
 import { KindExtension, NodeKind, TokenKind, type Typeset } from './kinds.ts'
 import { NODE_KIND } from '../../tree/nodes.ts'
 import { TOKEN_CATEGORY } from '../../tree/registry.ts'
@@ -60,7 +60,7 @@ class Other extends EngineModule {
 }
 
 const modules = [new Owner(), new Other()]
-const typeset = (kind: string, typed: string) => typesetToken(token(kind, typed), modules)?.text
+const typeset = (kind: string, typed: string) => typesetToken(token(kind, typed), shownOn(modules))?.text
 
 describe('a kind’s answers', () => {
   it('are its own part’s', () => {
@@ -77,7 +77,7 @@ describe('a kind’s answers', () => {
   })
 
   it('are none’s for a kind that says nothing of its own, or no module’s', () => {
-    expect(kindAnswer<Typeset | undefined>('owner.quiet', (part, base) => part.typeset('x', base), () => ({ text: 'none' }), modules)).toEqual({ text: 'none' })
+    expect(kindAnswer<Typeset | undefined>('owner.quiet', (part, base) => part.typeset('x', base, shownOn(modules)), () => ({ text: 'none' }), modules)).toEqual({ text: 'none' })
     expect(typeset(NODE_KIND.quantity, '2 m')).toBeUndefined()
   })
 
@@ -85,6 +85,6 @@ describe('a kind’s answers', () => {
     const [owner] = modules as [Owner, Other]
     owner.told.told = 'this sheet’s'
     expect(typeset('owner.told', '')).toBe('this sheet’s')
-    expect(typesetToken(token('owner.told', ''), [new Owner()])?.text).toBe('')
+    expect(typesetToken(token('owner.told', ''), shownOn([new Owner()]))?.text).toBe('')
   })
 })

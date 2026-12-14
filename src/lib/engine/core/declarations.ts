@@ -6,7 +6,7 @@ import {
   UNIT, convert, isQuantity, isValueMatrix, mapValues, quantity, sameDimension, type Value,
 } from '../../maths/library/index.ts'
 import { valueWords } from './unitWords.ts'
-import { SETTING_PLACE, isModuleLineSetting, moduleSettingProblem } from './module.ts'
+import { SETTING_PLACE, isModuleLineSetting, moduleSettingProblem, type Shown } from './module.ts'
 import { BRIEF_DIGITS, isValidUnit } from './numbers.ts'
 
 /**
@@ -38,26 +38,26 @@ export const isAngleUnit = (unit: string) => {
   }
 }
 
-/** A value in brief, for an error message. */
-export const formatted = (v: unknown) => valueWords(v, { precision: BRIEF_DIGITS })
+/** A value in brief, for an error message, where its line is shown. */
+export const formatted = (v: unknown, shown: Shown) => valueWords(v, { precision: BRIEF_DIGITS }, shown)
 
 /**
  * `value` in `unit`, for `phi:deg = …`. A unitless value can only be shown in an
  * angle unit, as radians (atan, asin and acos give plain numbers in radians).
- * Tuples are converted element by element.
+ * Tuples are converted element by element. (`shown`: where its line is shown, for a message.)
  */
-export function toDisplayUnit(value: unknown, unit: string): unknown {
-  if (isValueMatrix(value)) return mapValues(value, (v) => toDisplayUnit(v, unit) as Value)
+export function toDisplayUnit(value: unknown, unit: string, shown: Shown): unknown {
+  if (isValueMatrix(value)) return mapValues(value, (v) => toDisplayUnit(v, unit, shown) as Value)
   if (isQuantity(value)) {
     try {
       return convert(value, unit)
     } catch {
-      throw new Error(`${formatted(value)} can't be shown in ${unit}: the units don't match.`)
+      throw new Error(`${formatted(value, shown)} can't be shown in ${unit}: the units don't match.`)
     }
   }
   if (typeof value === 'number') {
     if (isAngleUnit(unit)) return convert(quantity(value, UNIT.radian), unit)
-    throw new Error(`${formatted(value)} has no unit, so it can't be shown in ${unit} `
+    throw new Error(`${formatted(value, shown)} has no unit, so it can't be shown in ${unit} `
       + '(only an angle in radians, from atan or asin for example, can be given a unit this way).')
   }
   throw new Error(`This value can't be shown in ${unit}.`)

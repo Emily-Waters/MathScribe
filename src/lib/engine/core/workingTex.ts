@@ -19,7 +19,7 @@ import {
   typedNumber,
 } from '../../maths/library/index.ts'
 import { isTuple } from './math.ts'
-import { moduleCallTex, type EngineModule, type ModuleHost } from './module.ts'
+import { moduleCallTex, type EngineModule, type ModuleHost, type Shown } from './module.ts'
 import { RAW, rawNode, type CalcOptions } from './results.ts'
 import { CASE_WORDS, attachUnit, caseTex, isLitCall, isUnitCall, numberTex, splitUnit, symbolTex, unitCallText, unitPartsTex, unitTex } from './tex.ts'
 import { isLiteral, unwrap } from './nodes.ts'
@@ -55,6 +55,8 @@ export interface WorkingTexHost extends Pick<InScope, 'variable' | 'value' | 'ha
   shownName(name: string): string | undefined
   options(): CalcOptions
   modules(): readonly EngineModule[]
+  /** Where the working is shown (a unit's labels are shown by it). */
+  shown(): Shown
   /** What the modules are given, for writing their own functions (CallTex). */
   moduleHost(): ModuleHost
   display(): ValueTex
@@ -185,7 +187,7 @@ export class WorkingTex {
     // A negative value is bracketed, so its sign doesn't read as an operator:
     // ½ · (−9.81 m/s²) · t², not ½ · −9.81 m/s² · t².
     if (parts.num.startsWith(SIGN.minus)) {
-      return rawNode(`\\left(${parts.unit ? attachUnit(numTex, unitTex(parts.unit)) : numTex}\\right)`)
+      return rawNode(`\\left(${parts.unit ? attachUnit(numTex, unitTex(parts.unit, this.host.shown())) : numTex}\\right)`)
     }
     if (!parts.unit) return rawNode(numTex)
     const unit = callExpr(FN.unit, [constant(parts.unit)])
@@ -211,10 +213,10 @@ export class WorkingTex {
       }
       // Words written in the expression, as a result shows them: “AGREE”, not "AGREE" in typewriter type.
       if (isConstant(n) && typeof n.value === 'string') return ` ${this.host.display().valueTex(n.value, EXACT)}`
-      if (isUnitCall(n)) return ` ${unitTex(unitCallText(n))}`
+      if (isUnitCall(n)) return ` ${unitTex(unitCallText(n), this.host.shown())}`
       if (isLitCall(n)) return ` ${numberTex(unitCallText(n))}`
       if (isOp(n, OP.multiply) && isUnitCall(n.args[1])) {
-        return attachUnit(exprTex(n.args[0], options), unitTex(unitCallText(n.args[1])))
+        return attachUnit(exprTex(n.args[0], options), unitTex(unitCallText(n.args[1]), this.host.shown()))
       }
       // -2.0 m, not -(2.0 m)
       if (isOp(n, OP.unaryMinus) && (isNumberWithUnit(unwrap(n.args[0])) || isLiteral(n.args[0]))) {
@@ -272,7 +274,7 @@ export class WorkingTex {
         if (isOp(arg, OP.divide)) return `\\frac{${tex(arg.args[1])}}{${tex(arg.args[0])}}`
         if (isNumberWithUnit(arg)) {
           const unit = splitUnit(unitCallText(arg.args[1] as CallExpr))
-          if (unit) return `\\frac{${attachUnit('1', unitPartsTex(unit.below))}}{${attachUnit(tex(arg.args[0]), unitPartsTex(unit.above))}}`
+          if (unit) return `\\frac{${attachUnit('1', unitPartsTex(unit.below, this.host.shown()))}}{${attachUnit(tex(arg.args[0]), unitPartsTex(unit.above, this.host.shown()))}}`
         }
         return `\\frac{1}{${tex(n.args[0])}}`
       }

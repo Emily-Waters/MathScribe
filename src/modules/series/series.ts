@@ -126,10 +126,10 @@ function valuesTex(host: ModuleHost, members: string[]): string {
   const cells = sharedUnitCells(host, shown)
   const units = new Set(cells.map((c) => c.unit))
   const shared = units.size === 1 ? [...units][0] : undefined
-  const texts = cells.map((c) => (shared || !c.unit ? c.num : attachUnit(c.num, unitTex(c.unit))))
+  const texts = cells.map((c) => (shared || !c.unit ? c.num : attachUnit(c.num, unitTex(c.unit, host.shown()))))
   if (long) texts.splice(SERIES_SHOWN.first, 0, SERIES_TEX.gap)
   const list = `\\left(${texts.join(SERIES_TEX.separator)}\\right)`
-  return shared ? attachUnit(list, unitTex(shared)) : list
+  return shared ? attachUnit(list, unitTex(shared, host.shown())) : list
 }
 
 /** A series' name as shown: its display name if it has one (`t:"Time" = …`), else its symbol. */

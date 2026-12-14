@@ -4,7 +4,7 @@
  * it's read: the Calculator, the blocks open around the line, the blank lines
  * before it, and the section numbers so far.
  */
-import { Calculator, filledValueTex, sheetModules, typesetToken, type CalcOptions, type EngineModule } from '../engine/index.ts'
+import { Calculator, filledValueTex, sheetModules, shownOn, typesetToken, type CalcOptions, type EngineModule } from '../engine/index.ts'
 import type { VariableSummary } from '../sheet/values.ts'
 import { titleOrNone, titleSegments, type Segments } from '../sheet/segments.ts'
 import { BLOCK_CLOSE, EXACT_SETTING, LAYOUT_STYLE, LAYOUT_SYNTAX, DISPLAY, SIGIL, SUB_LIST_MARKER, closesBlock } from '../syntax.ts'
@@ -217,7 +217,7 @@ export class SheetReader {
 
   /** What's drawn in place of a module's token in the sheet's text, as its kind typesets it with the sheet's modules (typesetToken); none: as typed. */
   private tokenText(token: Token, wrong: TextErrors): string | undefined {
-    const own = typesetToken(token, this.modules)
+    const own = typesetToken(token, shownOn(this.modules))
     if (own?.error) wrong.token(own.error)
     return own?.text
   }

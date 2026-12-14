@@ -25,6 +25,7 @@ import { magnitudeOf } from './normalise.ts'
 import { isNumberWithUnit, signBeforeTex } from './products.ts'
 import type { ValuesInWorking } from './workingTex.ts'
 import type { InScope } from './scope.ts'
+import type { Shown } from './module.ts'
 
 /** `delta F`, as read (a delta node of the word and one name, tree/expressions.ts): the word, and the name; undefined for anything else (`delta (x)`). */
 function deltaRefOf(node: SyntaxNode): { letter: UncertaintyWord; name: string } | undefined {
@@ -105,6 +106,8 @@ export interface PropagationHost extends InScope, ValuesInWorking {
   nameTex(name: string): string
   /** How `delta F`'s working is written: by partial derivatives, or relatively (CalcOptions.uncertaintyWorking). */
   uncertaintyWorking(): UncertaintyWorking
+  /** Where the working is shown (a unit's labels are shown by it). */
+  shown(): Shown
 }
 
 export class Propagation {
@@ -202,7 +205,7 @@ export class Propagation {
     const b = unwrap(unc)
     if (!percent && isNumberWithUnit(a) && (isConstant(b) || (isNumberWithUnit(b)
       && unitCallText(b.args[1] as CallExpr) === unitCallText(a.args[1] as CallExpr)))) {
-      const unit = unitTex(unitCallText(a.args[1] as CallExpr))
+      const unit = unitTex(unitCallText(a.args[1] as CallExpr), this.host.shown())
       const bNum = isNumberWithUnit(b) ? b.args[0] : b
       return attachUnit(`\\left(${this.host.tex(a.args[0])} \\pm ${this.host.tex(bNum)}\\right)`, unit)
     }

@@ -2,9 +2,9 @@
  * A plot as LaTeX: a pgfplots graph, with the axes, ticks, colours and legend
  * the drawing has (plotGraph.ts), so the export matches the Rendered tab.
  */
-import { TEX_LIST, TEX_THIN_SPACE, latexKit, symbolTex, unitTex } from '../../lib/plugin.ts'
+import { TEX_LIST, TEX_THIN_SPACE, latexKit, symbolTex } from '../../lib/plugin.ts'
 import {
-  FIT_LEGEND, NAMED_COLOURS, axisTicks, chosenColours, styleOf, labelledAxes, plotScales, tickLabelTex, type PlotData, type PlotName, type Scale,
+  FIT_LEGEND, NAMED_COLOURS, axisTicks, chosenColours, styleOf, labelledAxes, plotScales, tickLabelTex, type AxisUnit, type PlotData, type PlotName, type Scale,
 } from './plotGraph.ts'
 import { LEGEND_POSITION, PLOT_STYLE, showsLegend, type LegendPosition, type PlotColour } from './plotSettings.ts'
 
@@ -37,10 +37,10 @@ const plotNumber = (v: number) => String(Number(v.toPrecision(10)))
  * An axis's or series' name and unit as LaTeX: `$t\,[\mathrm{s}]$`; with the
  * power of ten an axis's ticks share, if they do (axisTicks): `$d\,[10^{-3}\,\mathrm{m}]$`.
  */
-function plotLabel(p: PlotName & { unit?: string }, power?: number): string {
+function plotLabel(p: PlotName & { unit?: string; unitShown?: AxisUnit }, power?: number): string {
   const name = p.label?.tex ?? (p.name ? symbolTex(p.name) : p.expr ? `\\text{${latexKit.escapeTex(p.expr)}}` : '')
   const scale = power === undefined ? '' : `${p.unit ? '' : '\\times '}10^{${power}}`
-  const inside = [scale, p.unit ? unitTex(p.unit) : ''].filter(Boolean).join(TEX_THIN_SPACE)
+  const inside = [scale, p.unitShown?.tex ?? ''].filter(Boolean).join(TEX_THIN_SPACE)
   const unit = inside ? `\\left[${inside}\\right]` : ''
   const label = [name, unit].filter(Boolean).join(TEX_THIN_SPACE)
   // (None at all: several unitless series sharing the axis, named in the legend. An empty `$$` would be display maths.)

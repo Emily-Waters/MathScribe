@@ -1,6 +1,6 @@
 /** Species in units: giving a value its species, taking them off, and the strict rules. */
 import {
-  BASE_DIMENSION, declareUnit, type Expr, type LabelUnit, isConstant, isQuantity,
+  BASE_DIMENSION, declareUnit, type Expr, type LabelUnit, type Shown, isConstant, isQuantity,
   isUnitCall, magnitude, mapValues, multiply, parse, quantity, type Quantity, sameDimension, source, transform,
   UNIT, type UnitPart, unitCallText, unitParts, unitPartsOf, unitText, type Value, valuesOf, dimensionPower, isValueMatrix, typedNumber, readNumber, hasPointOrPower, exprMark,
 } from '../../lib/plugin.ts'
@@ -31,13 +31,13 @@ class SpeciesLabel implements LabelUnit {
   }
 
   /** A ratio of species alone: mol X / mol EDTA, or g Cl / g AgCl. */
-  tex(alone: boolean): string {
-    const species = speciesTex(this.formula)
+  tex(alone: boolean, shown: Shown): string {
+    const species = speciesTex(this.formula, shown)
     return alone ? `\\mathrm{${SPECIES_RATIO_UNIT[this.kind]}}\\,${species}` : species
   }
 
-  text(): string {
-    return speciesText(this.formula)
+  text(shown: Shown): string {
+    return speciesText(this.formula, shown)
   }
 }
 

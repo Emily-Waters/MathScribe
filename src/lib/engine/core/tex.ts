@@ -12,7 +12,7 @@ import { NAME_KIND, nameMade, statisticOf, typedSlice, describedName } from '../
 import {
   FN, UNIT_LOOKS, UNIT_PREFIX, isCall, isConstant, unitPartsOf, type CallExpr, type ConstantExpr, type Expr, type UnitPart,
 } from '../../maths/library/index.ts'
-import { isLabelUnit, labelUnitTex, moduleMemberTex, moduleNameSubscriptTex } from './module.ts'
+import { isLabelUnit, labelUnitTex, moduleMemberTex, moduleNameSubscriptTex, type Shown } from './module.ts'
 
 // ---------------------------------------------------------------------------
 // LaTeX helpers
@@ -180,9 +180,9 @@ const isLabel = (p: UnitPart) => isLabelUnit(p.prefix + p.name)
  * in a unit of labels alone), a unit with a look of its own as it (°C), the
  * micro prefix as µ (um → µm), any other upright; with its power, if not 1.
  */
-function unitPartTex(p: UnitPart, alone: boolean): string {
+function unitPartTex(p: UnitPart, alone: boolean, shown: Shown): string {
   const name = p.prefix + p.name
-  const tex = labelUnitTex(name, alone) ?? UNIT_LOOKS[name]?.tex
+  const tex = labelUnitTex(name, alone, shown) ?? UNIT_LOOKS[name]?.tex
     ?? (p.prefix === UNIT_PREFIX.micro ? `\\mu\\mathrm{${p.name}}` : `\\mathrm{${name}}`)
   return p.power === 1 ? tex : `${tex}^{${p.power}}`
 }
@@ -191,37 +191,37 @@ function unitPartTex(p: UnitPart, alone: boolean): string {
  * A unit's parts on one side of its line, as LaTeX: joined by a dot, but a label
  * unit (a species) goes after its unit with a space: mol EDTA, M NaOH.
  */
-function unitSideTex(parts: readonly UnitPart[], alone: boolean): string {
-  return parts.map((p, i) => `${i === 0 ? '' : isLabel(p) ? TEX_THIN_SPACE : TEX_UNIT_DOT}${unitPartTex(p, alone)}`).join('')
+function unitSideTex(parts: readonly UnitPart[], alone: boolean, shown: Shown): string {
+  return parts.map((p, i) => `${i === 0 ? '' : isLabel(p) ? TEX_THIN_SPACE : TEX_UNIT_DOT}${unitPartTex(p, alone, shown)}`).join('')
 }
 
 /** Whether a side of a unit has a label after a unit: g H2O, mol H2O. */
 const hasLabelled = (parts: readonly UnitPart[]) => parts.slice(1).some(isLabel)
 
-/** A unit, from its parts (unitParts, unitPartsOf): `kg m/s^2` → \mathrm{kg}\cdot\mathrm{m}/\mathrm{s}^{2}. */
-export function unitPartsTex(parts: readonly UnitPart[]): string {
+/** A unit, from its parts (unitParts, unitPartsOf), where it's shown: `kg m/s^2` → \mathrm{kg}\cdot\mathrm{m}/\mathrm{s}^{2}. */
+export function unitPartsTex(parts: readonly UnitPart[], shown: Shown): string {
   // A unit of labels alone is a ratio of them (mol X / mol EDTA): its module shows it as one.
   const alone = parts.length > 0 && parts.every(isLabel)
   const { above, below } = unitSides(parts)
-  if (!below.length) return unitSideTex(above, alone)
+  if (!below.length) return unitSideTex(above, alone, shown)
   // With a label above the line and below it (g H2O/mol H2O, grams of water per mole of it), it's stacked,
   // so it reads as said; any other unit keeps its slash.
-  if (hasLabelled(above) && hasLabelled(below)) return `\\frac{${unitSideTex(above, alone)}}{${unitSideTex(below, alone)}}`
+  if (hasLabelled(above) && hasLabelled(below)) return `\\frac{${unitSideTex(above, alone, shown)}}{${unitSideTex(below, alone, shown)}}`
   // Brackets matter in a denominator of more than one unit (J/(mol·K)), but not one unit and its label (g/mol H2O).
   const bracketed = below.length > 1 && !(below.length === 2 && isLabel(below[1]) && below.every((p) => p.power === 1))
-  const under = unitSideTex(below, alone)
-  return `${unitSideTex(above, alone)}${OPERATOR.divide}${bracketed ? `${ROUND_BRACKETS.open}${under}${ROUND_BRACKETS.close}` : under}`
+  const under = unitSideTex(below, alone, shown)
+  return `${unitSideTex(above, alone, shown)}${OPERATOR.divide}${bracketed ? `${ROUND_BRACKETS.open}${under}${ROUND_BRACKETS.close}` : under}`
 }
 
 /**
  * A unit written as text, as typed (`m/s^2`, `J/g*celsius`: read left to
  * right, each `/` dividing by the one unit after it, so J·°C/g) or as the
  * library writes one (`(kg m) / s^2`), as LaTeX: read into its parts by the
- * library (unitPartsOf), then as unitPartsTex. Text that isn't a unit is upright as it is.
+ * library (unitPartsOf), then as unitPartsTex, where it's shown. Text that isn't a unit is upright as it is.
  */
-export function unitTex(text: string): string {
+export function unitTex(text: string, shown: Shown): string {
   const parts = unitPartsOf(text.trim())
-  return parts ? unitPartsTex(parts) : `\\mathrm{${text}}`
+  return parts ? unitPartsTex(parts, shown) : `\\mathrm{${text}}`
 }
 
 /** A unit written as text, its parts above and below its line, if it has both (`kg / m^3`, `g H2O / mol H2O`); undefined if not. */

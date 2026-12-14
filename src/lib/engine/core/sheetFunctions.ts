@@ -13,9 +13,9 @@ import { argumentUncertaintyName } from '../../sheet/names.ts'
 import { EXACT } from '../../maths/sigfigs.ts'
 import { EXACT_SETTING, PERCENT, STEPS_SYNTAX, type StepsChain } from '../../syntax.ts'
 import { nestBrackets } from '../../maths/brackets.ts'
-import { SETTING_PLACE, moduleSettingProblem, type FunctionBodyRewrite, type TupleLook } from './module.ts'
+import { SETTING_PLACE, moduleSettingProblem, type FunctionBodyRewrite, type Shown, type TupleLook } from './module.ts'
 import { TEX_IMPLIES } from '../../latex/syntax.ts'
-import type { LineResult } from './results.ts'
+import { messageOf, type LineResult } from './results.ts'
 import { symbolTex, unitTex, resultUnitTex, withSubscriptTex } from './tex.ts'
 import { innerValues, type InScope, type Variables } from './scope.ts'
 import type { FunctionBody, UserFunction } from './functions.ts'
@@ -38,6 +38,8 @@ export interface SheetFunctionsHost extends Pick<InScope, 'value' | 'store'> {
   parse(text: string): Expr
   /** An expression as LaTeX, its numbers as typed. */
   tex(node: Expr): string
+  /** Where a function's head and calls are shown (a unit's labels are shown by it; a message words them so). */
+  shown(): Shown
   /** The look a function's result settings give the tuples it returns (`f(x):ijk`), if a module's does. */
   lookSetting(settings: readonly string[] | undefined): TupleLook | undefined
   /** The look a module reads from how a function's body is written (a vector typed in it), if any. */
@@ -159,7 +161,7 @@ export class SheetFunctions {
       code = compile(node)
       tex = `${signature} = ${byRow?.body ?? this.host.tex(node)}${inUnit}`
     } catch (e) {
-      return fail((e as Error).message)
+      return fail(messageOf(e, this.host.shown()))
     }
 
     const definedIn = this.host.variables()
@@ -172,7 +174,7 @@ export class SheetFunctions {
       deltas.forEach((d, k) => local.set(d.hidden, withUncertainties
         ? given[params.length + k]
         : multiply(args[d.param] as Value, 0)))
-      return shownResult(evaluateCompiled(code, local), head)
+      return shownResult(evaluateCompiled(code, local), head, this.host.shown())
     }
     const definition = nestBrackets(tex)
     this.keep(name, fn, { ...head, head: head.signature, expression, definition, byRow: byRow && expressionParts, definedIn, multiline, steps, ownSteps, deltas })
@@ -206,7 +208,7 @@ export class SheetFunctions {
     const { params, casts } = head
     if (args.length !== params.length) throw new Error(wrongArguments(name, params, args))
     const local = innerValues(definedIn)
-    params.forEach((p, i) => local.set(p, castArgument(p, casts[i], args[i])))
+    params.forEach((p, i) => local.set(p, castArgument(p, casts[i], args[i], this.host.shown())))
     return local
   }
 
@@ -261,10 +263,10 @@ export class SheetFunctions {
     const named = settings ? this.host.displayName(settings) : {}
     const label = 'tex' in named ? named.tex : undefined
     const signature = label ?? `${symbolTex(name)}\\left(${parsed.map((p, i) => (p
-      ? `${symbolTex(p.name)}${p.unit ? `\\,[${unitTex(p.unit)}]` : ''}`
+      ? `${symbolTex(p.name)}${p.unit ? `\\,[${unitTex(p.unit, this.host.shown())}]` : ''}`
       : paramSpecs[i])).join(', ')}\\right)`
     // (The unit its results are shown in is said after the equation: `… = tan⁻¹(y/x)   in °`.)
-    const inUnit = shownUnit ? resultUnitTex(unitTex(shownUnit)) : ''
+    const inUnit = shownUnit ? resultUnitTex(unitTex(shownUnit, this.host.shown())) : ''
     const fail = (error: string) => ({ failed: { tex: signature, error } })
     if (ret && 'error' in ret) return fail(ret.error)
     if ('error' in named) return fail(named.error)
@@ -299,8 +301,8 @@ type FunctionHead = Pick<UserFunction, 'params' | 'casts' | 'returnUnit' | 'retu
   label?: string
 }
 
-/** A call's result, in the unit its function declares for it, if any. */
-const shownResult = (value: unknown, { returnUnit }: FunctionHead) => (returnUnit ? toDisplayUnit(value, returnUnit) : value)
+/** A call's result, in the unit its function declares for it, if any (`shown`: where it's shown, for a message). */
+const shownResult = (value: unknown, { returnUnit }: FunctionHead, shown: Shown) => (returnUnit ? toDisplayUnit(value, returnUnit, shown) : value)
 
 /** What's said of a call given the wrong number of arguments. */
 const wrongArguments = (name: string, params: readonly string[], given: readonly unknown[]) =>

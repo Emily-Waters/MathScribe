@@ -33,7 +33,7 @@ import {
   BUILTINS, BlockMember, ConstantMember, FunctionMember, Namespace as BuiltinNamespace, type Member, builtinFunction,
 } from '../lib/builtins.ts'
 import { SYMBOL_KIND, type SheetSymbol } from '../lib/sheet/sheetIndex.ts'
-import { describeUnit, isUnitName, numberTex, symbolTex, unitNames, unitTex } from '../lib/engine/index.ts'
+import { describeUnit, isUnitName, numberTex, shownOutside, symbolTex, unitNames, unitTex } from '../lib/engine/index.ts'
 import { STORAGE_KEYS } from '../config.ts'
 import { readStored, writeStored } from '../lib/data/storage.ts'
 import {
@@ -106,7 +106,7 @@ function infoNode(tex: string | undefined, ...lines: (string | undefined)[]): HT
 /** A built-in constant's value, as LaTeX: c = 299792458 m/s, M_Na = 22.990 g/mol. */
 const constantTex = (c: BuiltinConstant | NamespaceConstant) => {
   const digits = isNamespaceConstant(c) ? c.written : String(c.value).replace('e+', 'e')
-  return `${c.tex} = ${numberTex(digits)}${c.unit ? `\\,${unitTex(c.unit)}` : ''}`
+  return `${c.tex} = ${numberTex(digits)}${c.unit ? `\\,${unitTex(c.unit, shownOutside())}` : ''}`
 }
 
 /**
@@ -607,7 +607,7 @@ export function hoverAt(state: EditorState, pos: number): HoverInfo | null {
   }
   // A unit: a word of a unit, as the tree reads one (after a number or `to`: m/s^2).
   if (parent?.kind === NODE_KIND.unit) {
-    return isUnitName(name) ? show(at, infoNode(unitTex(name), describeUnit(name) ?? `${name} (an SI unit)`)) : null
+    return isUnitName(name) ? show(at, infoNode(unitTex(name, shownOutside()), describeUnit(name) ?? `${name} (an SI unit)`)) : null
   }
 
   // A namespace's member, `a.x_1`, `r.H2O.m`: a word after a name and a dot (each a member's, back to the first).

@@ -12,7 +12,7 @@ import {
   convert, exprTex, formatValue, isQuantity, isValueMatrix, magnitude, multiply, parse, valuesOf, withFixedPrefix, type Quantity, type Value, type ValueMatrix,
 } from '../../maths/library/index.ts'
 import { isTuple } from './math.ts'
-import { firstAnswer, tupleLooksOf, withModuleTokens, type EngineModule, type TupleLook } from './module.ts'
+import { firstAnswer, tupleLooksOf, withModuleTokens, type EngineModule, type Shown, type TupleLook } from './module.ts'
 import { AUTO_PRECISION, FIXED_UNCERTAINTY_SIG_FIGS, type CalcOptions } from './results.ts'
 import { attachUnit, numberTex, unitTex } from './tex.ts'
 import { stringTex } from './text.ts'
@@ -23,6 +23,8 @@ import { EXACT_DISPLAY_DIGITS, FIXED_FORMAT, FLOAT_NOISE, PERCENT_SCALE, TINY } 
 export interface ValueTexHost {
   options(): CalcOptions
   modules(): readonly EngineModule[]
+  /** Where the values are shown (a unit's labels are shown by it). */
+  shown(): Shown
 }
 
 export class ValueTex {
@@ -176,7 +178,7 @@ export class ValueTex {
       const f = formatWithUncertainty(dx, dx, this.uncSigFigs(uncSf), this.notation)
       num = f.unc + (f.exp !== undefined ? ` \\times 10^{${f.exp}}` : '')
     }
-    return attachUnit(num, p.unit ? unitTex(p.unit) : '')
+    return attachUnit(num, p.unit ? unitTex(p.unit, this.host.shown()) : '')
   }
 
   /** A fraction shown as a percentage (`… to percent`, a product's yield): ×100, with a %; stored as the fraction, so later lines calculate with it. */
@@ -191,7 +193,7 @@ export class ValueTex {
     const u = unc !== undefined ? this.uncertainParts(value, unc, uncSf) : null
     if (u) {
       const exp = u.exp !== undefined ? ` \\times 10^{${u.exp}}` : ''
-      const unit = u.unit ? unitTex(u.unit) : ''
+      const unit = u.unit ? unitTex(u.unit, this.host.shown()) : ''
       // (Without its ±: the value as its uncertainty rounds it.)
       if (!this.withUncertainty) return attachUnit(numberTex(u.num) + exp, unit)
       const core = `${numberTex(u.num)} \\pm ${numberTex(u.unc)}`
@@ -199,9 +201,9 @@ export class ValueTex {
       return attachUnit(`\\left(${core}\\right)${exp}`, unit)
     }
     const parts = this.split(value, sf, forced)
-    if (parts) return attachUnit(numberTex(parts.num), parts.unit ? unitTex(parts.unit) : '')
+    if (parts) return attachUnit(numberTex(parts.num), parts.unit ? unitTex(parts.unit, this.host.shown()) : '')
     if (typeof value === 'boolean') return `\\text{${value}}`
-    if (typeof value === 'string') return stringTex(value, (text) => withModuleTokens(text, this.host.modules()))
+    if (typeof value === 'string') return stringTex(value, (text) => withModuleTokens(text, this.host.shown()))
     if (isTuple(value)) return this.tupleTex(value, sf, forced)
     if (isValueMatrix(value) || Array.isArray(value)) {
       try {
@@ -257,7 +259,7 @@ export class ValueTex {
     const each = values.map((v, i) => (shared
       ? numberTex(parts[i]!.num)
       : this.inNotation(shown[i].notation, () => this.valueTex(v, shown[i].sf, undefined, undefined, shown[i].forced))))
-    const sharedUnit = shared && unit ? unitTex(unit) : ''
+    const sharedUnit = shared && unit ? unitTex(unit, this.host.shown()) : ''
     // A tuple with a look is drawn by the module that gave it (a vector, ⟨3.0, 4.0⟩ N).
     const drawn = look === undefined ? undefined : firstAnswer(tupleLooksOf(this.host.modules()), (l) => l.tex(each, sharedUnit, look))
     if (drawn !== undefined) return drawn

@@ -8,6 +8,7 @@ import { quantityUnitWords } from './unitWords.ts'
 import { INV_FUNCTION, TUPLE_FUNCTION } from '../../sheet/names.ts'
 import { CALL, SIGIL } from '../../syntax.ts'
 import { isLabelUnit } from './module.ts'
+import { WordedError } from './results.ts'
 
 /** A one-dimensional matrix: a tuple like (x, y, z). */
 export { isTuple }
@@ -134,9 +135,9 @@ for (const name of [FN.sin, FN.cos, FN.tan] as const) {
       if (isAngle(unit)) return original(inRadians(x), unit)
       // (The library's own message for this is about argument types.)
       if (typeof x === 'number' && isQuantity(unit)) {
-        throw new Error(`${x} has no unit, so it can't be converted to ${quantityUnitWords(unit)}: give it one (3.0 m to cm).`)
+        throw new WordedError((shown) => `${x} has no unit, so it can't be converted to ${quantityUnitWords(unit, shown)}: give it one (3.0 m to cm).`)
       }
-      // A label unit is kept (see EngineModule.isLabelUnit): mol NaOH to mmol is mmol NaOH.
+      // A label unit is kept (see LabelUnit): mol NaOH to mmol is mmol NaOH.
       const labels = isQuantity(x) ? unitParts(x).filter((p) => isLabelUnit(p.name)) : []
       if (labels.length && isQuantity(unit) && !unitParts(unit).some((p) => isLabelUnit(p.name))) {
         const tag = labels.map((p) => (p.power === 1 ? p.name : `${p.name}^${p.power}`)).join(' ')

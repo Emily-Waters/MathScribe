@@ -55,12 +55,36 @@ export class SeriesAggregates {
     this.host = host
   }
 
+  /**
+   * Each scope's series' members as last found from it, with how many times the
+   * series had changed then (Scope.seriesChanges): found again only once it's
+   * changed since. (Looking a member of a slice or a condition up asks for its
+   * series' members, so finding them each time made a long series' slice cost
+   * the square of its length.)
+   */
+  private readonly kept = new WeakMap<Variables, Map<string, { changes: number; members: readonly string[]; rows?: ReadonlyMap<number, string> }>>()
+
+  /** What's kept of series `base`'s members, as seen from here: found again if the series has changed since. */
+  private keptOf(base: string): { changes: number; members: readonly string[]; rows?: ReadonlyMap<number, string> } {
+    const vars = this.host.variables()
+    let here = this.kept.get(vars)
+    if (!here) this.kept.set(vars, here = new Map())
+    const changes = vars.seriesChanges(base)
+    let kept = here.get(base)
+    if (kept?.changes !== changes) here.set(base, kept = { changes, members: this.found(vars, base) })
+    return kept
+  }
+
   /** Series `base`'s members, t__1, t__2, … (`t[1]`, `t[2]`, …), visible from here, in index order. */
-  members(base: string): string[] {
+  members(base: string): readonly string[] {
     // A selection's series: its members are its numbers (each a lookup; see Views).
     const view = this.host.selection(base)
     if (view) return view.flatMap((name, i) => (name ? [seriesMemberName(base, i + 1)] : []))
-    const vars = this.host.variables()
+    return this.keptOf(base).members
+  }
+
+  /** Series `base`'s members, found from `vars`' levels. */
+  private found(vars: Variables, base: string): string[] {
     const found = new Map<string, number>()
     // Each level's members, from its series index (an inner level's hide an outer's of the same name).
     for (let s: Variables | undefined = vars; s; s = s.parent) {
@@ -74,8 +98,11 @@ export class SeriesAggregates {
   }
 
   /** A series' values by number: t[1], t[2], … as 1 → "t__1", 2 → "t__2", …. */
-  rows(base: string): Map<number, string> {
-    return new Map(this.members(base).map((m) => [nameAs(m, NAME_KIND.row)!.n, m]))
+  rows(base: string): ReadonlyMap<number, string> {
+    const numbered = (members: readonly string[]) => new Map(members.map((m) => [nameAs(m, NAME_KIND.row)!.n, m]))
+    if (this.host.selection(base)) return numbered(this.members(base))
+    const kept = this.keptOf(base)
+    return kept.rows ??= numbered(kept.members)
   }
 
   /**
@@ -171,7 +198,7 @@ export class SeriesAggregates {
   }
 
   /** Uncertainty of a sum: each member's contributions added source by source. */
-  private mergedContributions(members: string[]): Contributions {
+  private mergedContributions(members: readonly string[]): Contributions {
     const out: Contributions = new Map()
     for (const m of members) {
       for (const [source, c] of this.host.variables().get(m)?.contributions ?? []) {
@@ -182,7 +209,7 @@ export class SeriesAggregates {
   }
 
   /** Sig figs of a series total by the addition rule (least precise decimal place). */
-  private seriesSigFigs(members: string[], total: unknown): number {
+  private seriesSigFigs(members: readonly string[], total: unknown): number {
     const place = Math.max(...members.map((m) =>
       lastPlace(magnitudeOf(this.host.value(m)), this.host.variables().get(m)?.sf ?? EXACT)))
     const sf = sigFigsFromPlace(magnitudeOf(total), place)

@@ -65,7 +65,7 @@ export interface ModuleHost extends InScope {
   /** Remove a variable, and everything kept about it. */
   forget(name: string): void
   /** A series' values by number: t[1], t[2], … as 1 → "t__1", 2 → "t__2". */
-  seriesRows(base: string): Map<number, string>
+  seriesRows(base: string): ReadonlyMap<number, string>
   /** Make `base` a series that looks up these variables (a selection; see Views), or forget those under a namespace. */
   setView(base: string, names: (string | undefined)[]): void
   /** The variable a lookup's member is, through every lookup (a slice's, a condition's): t[2:3]'s second, t__3; undefined if it isn't one. */

@@ -25,6 +25,26 @@ export class Scope<T = unknown> extends Map<string, T> {
     super()
     this.parent = parent
     this.views = views ?? parent?.views
+    this.changes = parent?.changes ?? new Map()
+  }
+
+  /**
+   * How many times each series' members have changed, shared by every scope
+   * inside the outermost: a member stored (anew or again), forgotten or hidden,
+   * at any level. What's kept of a series' members, with the count it was made
+   * at, is still right while the count is the same (SeriesAggregates.members).
+   */
+  private readonly changes: Map<string, number>
+
+  /** How many times series `base`'s members have changed, here or in any scope around or inside this one (see changes). */
+  seriesChanges(base: string): number {
+    return this.changes.get(base) ?? 0
+  }
+
+  /** Count a change to `key`'s series, if it's a series' member. */
+  private changed(key: string): void {
+    const base = nameAs(key, NAME_KIND.row)?.of
+    if (base !== undefined) this.changes.set(base, this.seriesChanges(base) + 1)
   }
 
   get(key: string): T | undefined {
@@ -75,6 +95,7 @@ export class Scope<T = unknown> extends Map<string, T> {
   /** Hide `base`, and the members of any series `base`, outside this scope: in it, `base` is a lookup's (Views), as a function's parameter is. */
   shadowSeries(base: string): void {
     this.shadowed.add(base)
+    this.changes.set(base, this.seriesChanges(base) + 1)
   }
 
   private shadows(key: string): boolean {
@@ -103,11 +124,14 @@ export class Scope<T = unknown> extends Map<string, T> {
 
   set(key: string, value: T): this {
     if (this.series && !super.has(key)) this.indexName(key)
+    // (Stored again too: what's kept about a member, whether it's a statistic, decides if it's one.)
+    this.changed(key)
     return super.set(key, value)
   }
 
   delete(key: string): boolean {
     const had = super.delete(key)
+    if (had) this.changed(key)
     if (had && this.series) {
       const numbered = nameAs(key, NAME_KIND.row)
       if (numbered) this.series.get(numbered.of)?.delete(key)
@@ -219,9 +243,20 @@ export class Views {
     }
     const slice = isSliceName(base) ? nameAs(base, NAME_KIND.slice) : null
     if (!slice) return undefined
-    const of = [...this.rowsOf(slice.of)].sort((a, b) => a[0] - b[0])
-    return sliceOf(of, slice.spec)
+    const rows = this.rowsOf(slice.of)
+    let slices = this.slices.get(rows)
+    if (!slices) this.slices.set(rows, slices = new Map())
+    let picked = slices.get(base)
+    if (!picked) slices.set(base, picked = sliceOf([...rows].sort((a, b) => a[0] - b[0]), slice.spec))
+    return picked
   }
+
+  /**
+   * Each slice's members, kept with the rows of its series they were taken from:
+   * while the series is the same (its rows are kept until it changes:
+   * SeriesAggregates.rows), so is the slice.
+   */
+  private readonly slices = new WeakMap<ReadonlyMap<number, string>, Map<string, (string | undefined)[]>>()
 
   /** The variable a lookup's member is: a__x_3 → x_7 (undefined if it isn't one). */
   resolve(key: string): string | undefined {

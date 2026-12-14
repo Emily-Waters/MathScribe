@@ -192,11 +192,11 @@ function rowsOf(value: readonly Part[], host: ModuleHost, params: ReadonlySet<st
   { values: (readonly Part[])[]; rule: string; count: number } | { error: string } | undefined {
   // (Row by row, as the lexer reads the value: rowValuesWritten.)
   const lexed = unreadExpression(value)
-  const inRow = (series: Map<string, Map<number, string>>, n: number) => {
+  const inRow = (series: Map<string, ReadonlyMap<number, string>>, n: number) => {
     const written = rowValuesWritten(lexed, series, n)
     return written === lexed ? value : written
   }
-  const ruleOf = (series: Map<string, Map<number, string>>) => typedOf(rowValuesWritten(lexed, series, 0))
+  const ruleOf = (series: Map<string, ReadonlyMap<number, string>>) => typedOf(rowValuesWritten(lexed, series, 0))
   const given = symbolsIn(value).filter((id) => params.has(id))
   if (given.length) return { values: [value], rule: ruleOf(inRowI(host, given)), count: SOME_ROWS }
   const used = new Map([...seriesUsedIn(host, value)].filter(([id]) => !params.has(id)))

@@ -146,7 +146,7 @@ export const seriesNameTex = (host: ModuleHost, name: string) => {
  * row i + 1) and t[::2] is t_{2i−1}, in `[pH[2:] - pH[:31]]` written
  * pH_{i+1} − pH_i. (Each such name is described with how it's typeset.)
  */
-export function inRowI(host: ModuleHost, ids: Iterable<string>): Map<string, Map<number, string>> {
+export function inRowI(host: ModuleHost, ids: Iterable<string>): Map<string, ReadonlyMap<number, string>> {
   const row = (id: string) => {
     const slice = nameAs(id, NAME_KIND.slice)
     // (A from counted from the end, `pH[-3:]`, as the member it is.)

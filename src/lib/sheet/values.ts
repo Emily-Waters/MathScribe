@@ -62,7 +62,7 @@ export interface Aggregate {
   kind: AggregateKind
   base: string
   /** Member variable names, in index order. */
-  members: string[]
+  members: readonly string[]
 }
 
 /** Everything kept about a variable, as it's given when the variable is stored. */

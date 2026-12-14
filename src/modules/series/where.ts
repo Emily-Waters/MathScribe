@@ -85,7 +85,7 @@ export class WhereStep extends LineStep {
    * whole number): its name; or what's wrong. `worked` is the condition as it's
    * worked out, a series' `max(D)` already its member; `condition` as typed.
    */
-  private where(base: string, rows: Map<number, string>, condition: string, worked: string, host: ModuleHost): { name: string } | { error: string } {
+  private where(base: string, rows: ReadonlyMap<number, string>, condition: string, worked: string, host: ModuleHost): { name: string } | { error: string } {
     const typed = `${typedName(base)}${MEMBER_INDEX.open}${condition}${MEMBER_INDEX.close}`
     const expanded = host.expandConstants(worked)
     if (expanded.error) return { error: expanded.error }

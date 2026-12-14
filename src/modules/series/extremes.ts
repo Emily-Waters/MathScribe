@@ -103,7 +103,7 @@ export class ExtremeStep extends LineStep {
 }
 
 /** The member of a series with the largest (or smallest) value, the first if two share it; or what's wrong. */
-function pick(extreme: SeriesExtreme, base: string, rows: Map<number, string>, host: ModuleHost): { name: string } | { error: string } {
+function pick(extreme: SeriesExtreme, base: string, rows: ReadonlyMap<number, string>, host: ModuleHost): { name: string } | { error: string } {
   const typed = `${extreme}${ROUND_BRACKETS.open}${typedName(base)}${ROUND_BRACKETS.close}`
   const members = [...rows].sort((a, b) => a[0] - b[0]).map(([, name]) => name)
   const values = members.map((m) => host.value(m))

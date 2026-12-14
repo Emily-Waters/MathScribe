@@ -79,15 +79,13 @@ would time something else.
    few of them (`r.KAlSO4212H2O / r.Al`, `X.M`). Setting an amount
    (`r.H2.m = 4.0 g`, `amounts.ts`) works every member out again: 23 hidden
    lines each, ≈ 25 ms of showcase's.
-2. **A series' members are listed again on every lookup** (≈ 85% of
-   `large-data`, 2.6 s). `SeriesAggregates.members`
-   (`src/lib/engine/core/aggregates.ts`) finds a series' members by going
-   through every level's names, reading each one's number (`nameAs`) and
-   sorting them; and it's asked again for each member looked up: a slice's
-   (`Views.get`, `src/lib/engine/core/scope.ts`, makes and sorts its series'
-   rows each time), a condition's, a statistic's. So a series of n rows costs
-   n² and more: 240 rows take seconds. On titration's 31 rows, `dV =
-   [V_b[2:] - V_b[:-2]]` takes 22 to 28 ms, ≈ 3× an ordinary series.
+2. **Each row of a series worked out as a line of its own** (most of what's
+   left of `large-data`, ≈ 0.94 s for ≈ 900 rows, ≈ 1 ms a row). A rule,
+   `lnV = [ln(V / 1 V)]`, is written out for each row and worked out as the
+   sheet's lines are: read, built, its sig figs, uncertainty and working. Nothing
+   stands out in the profile: it's the whole line's cost, once per row. (A
+   series' members were found again for each member looked up, which made a
+   long series cost the square of its length: step 2, done.)
 3. **A derivative worked out again for each `delta X =`** (≈ 40% of
    `uncertainty`). The working of an uncertainty by partial derivatives
    (`propagation.ts`) asks the library for each derivative, which simplifies
@@ -95,8 +93,7 @@ would time something else.
    same derivative every run.
 4. **Spread throughout:** mathjs reading unit text as it works (`Unit.parse`,
    `_bestPrefix`, ≈ 15% of the alum sheet); hidden lines written as text and
-   read again; each row of a series worked out as a whole line (≈ 0.3 ms a row,
-   fine).
+   read again.
 5. **Drawing.** Each `Tex` keeps its own KaTeX (`src/components/blocks/shared.tsx`),
    so blocks that move (a line added above) are typeset again. Not yet
    measured in the browser.
@@ -203,14 +200,9 @@ Each step is behaviour-neutral and measured: `npm run perf` before and after
 (every output the same, the times compared with the `baseline`), the golden
 tests and the whole suite, and we check in between steps.
 
-Step 1 (one command for the timings: `npm run perf`) is done: see
-`CHANGELOG.md`, "Performance".
+Steps 1 (one command for the timings: `npm run perf`) and 2 (a series' members
+kept) are done: see `CHANGELOG.md`, "Performance".
 
-- [ ] `[high]` **2. A series' members kept.** A series' members, in order, kept
-      until a member of it is stored or forgotten (or a level it's in ends),
-      instead of found and sorted for each member looked up; a slice's rows
-      from them, kept the same way. Expected: `large-data` from ≈ 2.6 s to
-      well under 0.5 s, titration ≈ 45 ms less.
 - [ ] `[high]` **3. Work kept between runs, by what it read.** A core hook on
       `ModuleHost`: a module hands it a piece of work (a reaction's members);
       the first time, the work runs and the hook records what it read (each
@@ -250,6 +242,12 @@ Step 1 (one command for the timings: `npm run perf`) is done: see
       again. Each measured first. The four caches that take their oldest out
       first (lexer, scan, builder, parse) made least recently used, as
       principle 7 says.
+- [ ] `[medium]` **10. A series' rule worked out for its rows together.**
+      Each row of `[ln(V / 1 V)]` is a whole line now (≈ 1 ms a row): read,
+      built, its sig figs, uncertainty and working. Worked out once for every
+      row (the expression built once, each row's values put in), with the
+      working of the rows that are shown. Measured first: how much of a row's
+      millisecond is reading and building, and how much the maths.
 - [ ] `[low]` **9. Later, if needed: single lines reused below an edit.** Step
       3's hook for every line, so a change to one value works out only the
       lines that use it. Needs uncertainty sources named in a stable way (by

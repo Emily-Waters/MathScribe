@@ -16,7 +16,7 @@ export interface SeriesColumn {
   /** Its series' display name, `t:"Time" = …`, if it has one (then its header too). */
   label?: DisplayName
   header: string
-  rows: Map<number, string>
+  rows: ReadonlyMap<number, string>
 }
 
 /** A column of a table worked out row by row, with a name, `v = x / t`, by its parts: the name, and the expression's parts; undefined if it isn't one. */
@@ -32,7 +32,7 @@ function namedColumn(parts: readonly Part[]): { name: string; expr: readonly Par
  * that row's value's name (`x / t` → `x__3 / t__3`, x[3] / t[3]), by its
  * parts (rowValuesWritten).
  */
-export function withRowValues(expr: string, series: Map<string, Map<number, string>>, n: number): string {
+export function withRowValues(expr: string, series: Map<string, ReadonlyMap<number, string>>, n: number): string {
   const parts = lexExpression(expr)
   const written = rowValuesWritten(parts, series, n)
   return written === parts ? expr : written.map(textOf).join('')
@@ -48,7 +48,7 @@ const NOT_SERIES: ReadonlySet<string> = new Set([NODE_KIND.unit, NODE_KIND.built
  * (`2.0 m/s`), or a name after a number (`2 t`, as a unit is); the same parts
  * if none is.
  */
-export function rowValuesWritten(parts: readonly Part[], series: Map<string, Map<number, string>>, n: number): readonly Part[] {
+export function rowValuesWritten(parts: readonly Part[], series: Map<string, ReadonlyMap<number, string>>, n: number): readonly Part[] {
   let changed = false
   const out: Part[] = []
   // (The last part before this one that isn't a space.)
@@ -84,8 +84,8 @@ export function rowValuesWritten(parts: readonly Part[], series: Map<string, Map
  * The series an expression uses, each with its rows: every name in it that's a
  * series (t in `x / t`) and not a variable of its own (`g` stays a value).
  */
-export function seriesUsedIn(host: ModuleHost, expr: string | readonly Part[]): Map<string, Map<number, string>> {
-  const used = new Map<string, Map<number, string>>()
+export function seriesUsedIn(host: ModuleHost, expr: string | readonly Part[]): Map<string, ReadonlyMap<number, string>> {
+  const used = new Map<string, ReadonlyMap<number, string>>()
   for (const id of symbolsIn(expr)) {
     if (used.has(id) || (host.has(id) && !host.variable(id)?.agg)) continue
     const rows = host.seriesRows(id)
@@ -95,7 +95,7 @@ export function seriesUsedIn(host: ModuleHost, expr: string | readonly Part[]): 
 }
 
 /** The rows every one of these series has, in order. */
-export const sharedRows = (used: Map<string, Map<number, string>>): number[] => {
+export const sharedRows = (used: Map<string, ReadonlyMap<number, string>>): number[] => {
   const all = [...used.values()]
   return all.length ? [...all[0].keys()].filter((n) => all.every((rows) => rows.has(n))).sort((a, b) => a - b) : []
 }

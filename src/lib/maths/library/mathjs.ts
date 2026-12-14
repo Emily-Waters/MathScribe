@@ -632,13 +632,21 @@ export const unitParts = (q: Quantity): UnitPart[] => partsOf(q)
  * (`(J celsius) / g`), read into its units in the order it writes them;
  * undefined if it isn't a unit.
  */
-export function unitPartsOf(text: string): UnitPart[] | undefined {
+export function unitPartsOf(text: string): readonly UnitPart[] | undefined {
+  let parts = PARTS_OF_TEXT.get(text)
+  if (parts !== undefined) return parts
   try {
-    return unremembered(() => partsOf(math.Unit.parse(text)))
+    parts = unremembered(() => partsOf(math.Unit.parse(text)))
   } catch {
     return undefined
   }
+  // (Kept only once it's a unit: a species' unit is made as the sheet names it.)
+  PARTS_OF_TEXT.set(text, parts)
+  return parts
 }
+
+/** Each unit's text read so far, and its parts (unitPartsOf): each read once. */
+const PARTS_OF_TEXT = new Map<string, readonly UnitPart[]>()
 
 /**
  * What `read` gives, the library's "auto" unit system left as it was. The
@@ -723,7 +731,7 @@ const NUMBER_THEN_UNIT = ' '
  * (the unit it's shown in, whose prefix the library picks): `2 mm` → 2, [mm].
  * A value without a unit is all number.
  */
-export function formattedParts(v: unknown, format?: ValueFormat): { number: string; unit?: UnitPart[] } {
+export function formattedParts(v: unknown, format?: ValueFormat): { number: string; unit?: readonly UnitPart[] } {
   const text = formatValue(v, format)
   const gap = isQuantity(v) ? text.indexOf(NUMBER_THEN_UNIT) : -1
   const unit = gap < 0 ? undefined : unitPartsOf(text.slice(gap + NUMBER_THEN_UNIT.length))

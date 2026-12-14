@@ -6,7 +6,7 @@
  * (plotFigure.ts).
  */
 import {
-  type DisplayName, GREEK_BY_NAME, GREEK_CHARS, SUBSCRIPT, UNIT_LOOKS, UNIT_PREFIX, type UnitPart, inClass, memberOf, regex, src, typedName,
+  type DisplayName, GREEK_BY_NAME, SUBSCRIPT, readName, UNIT_LOOKS, UNIT_PREFIX, type UnitPart, inClass, memberOf, regex, src, typedName,
   texSvg, unitPartsOf, unitSides, labelUnitText, unescapeMathsMarks, unescapeUnderscores, wordPieces,
 } from '../../lib/plugin.ts'
 import {
@@ -310,10 +310,6 @@ const superscript = (n: number | string) => [...String(n)].map((c) => SUPERSCRIP
 const SVG_ESCAPED = regex(src`[${inClass(...Object.keys(SVG_ESCAPES))}]`, 'g')
 const escapeXml = (s: string) => s.replace(SVG_ESCAPED, (c) => SVG_ESCAPES[c])
 
-/** A name's base and subscript as SVG text: `v_f` → v with f lowered, `theta` → θ; one letter in italics. */
-/** A letter, then a number (and maybe letters), with no underscore: `m1`, `v1x` (1: the letter, 2: the rest). */
-const LETTER_THEN_NUMBER = regex(src`^([A-Za-z${GREEK_CHARS}])(\d+[A-Za-z]*)$`)
-
 /**
  * A display name's words as SVG text, each subscript lowered as in names
  * (`Speed v_0` → Speed v with 0 below); `\_` a plain underscore, `\$` a plain dollar.
@@ -329,6 +325,7 @@ function wordsSvg(words: string): string {
 /** A name as plain text, for its length: its display name's words, its name as typed, or its expression. */
 const plainName = (p: PlotName) => p.label?.words ?? (p.name ? typedName(p.name) : p.expr ?? '')
 
+/** A name's base and subscript as SVG text: `v_f` → v with f lowered, `theta` → θ; one letter in italics. */
 export function nameSvg(p: PlotName): string {
   // A display name as it's typeset (its maths, `$\Delta V$`, and a module's notation, `{NaOH}`, as well as its words).
   if (p.label) return texSvg(p.label.tex) ?? wordsSvg(p.label.words)
@@ -336,9 +333,9 @@ export function nameSvg(p: PlotName): string {
   // A namespace's series, a.x, reads x with a lowered, as in the equations.
   const member = memberOf(p.name)
   const own = member?.path.join(SUBSCRIPT) ?? p.name
-  // A letter then a number, without an underscore (`m1`, `v1x`), is the letter with the rest lowered.
-  const numbered = LETTER_THEN_NUMBER.exec(own)
-  const [base, ...rest] = numbered ? [numbered[1], numbered[2]] : own.split(SUBSCRIPT)
+  // Its base, with its subscripts lowered (readName): `m1`, `v1x`, `v_0`.
+  const { base, subscripts } = readName(own)
+  const rest = subscripts.map((s) => s.text)
   const subs = member ? [member.namespace, ...rest] : rest
   const part = (s: string) => GREEK_BY_NAME.get(s) ?? s
   const shownBase = part(base)

@@ -241,6 +241,23 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **8c. A name read by one reader** (2026-12-13, from `TOKENS.md`, step
+      8): "A name (`θ_max`: its letters, its subscript) … each is read by one
+      function or one node, which everything that needs its pieces uses."
+      Resolved: `syntax/nameParts.ts` reads a name into its base and
+      subscripts (`readName`: trailing digits `a2`, a numbered label `v1x`,
+      written subscripts `F_net_x`, a base's digits first `T2_i`), each
+      subscript marked with how it was written (`NAME_SUBSCRIPT`), and a word
+      into its pieces at typed Greek letters (`namePieces`: `Δtheta`).
+      `symbolTex`'s plain names, `namePart` and the plot's `nameSvg` use them,
+      so tex.ts's `GREEK_LETTER`, `TRAILING_DIGITS` and `NUMBERED_LABEL` and
+      the plot's `LETTER_THEN_NUMBER` are gone; the adapter keeps a unit's
+      parts by its text (`unitPartsOf`'s cache, moved from tex.ts). Side by
+      side first: the old and new typesetting of every name over the suite
+      and the whole outputs: no difference. Whole outputs compared before and
+      after: unchanged. A plot's axis now reads `ab2` and `T2_i` as an
+      equation does (`ab` with 2 lowered; `T` with `2,i`).
+
 - [x] **8b. A unit as typed read into parts; species named in messages from
       parts** (2026-12-13, from `TOKENS.md`, step 8, and decided with Emily):
       "how `readUnit` joins a unit's pieces … `readableMessage` and

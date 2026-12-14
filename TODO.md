@@ -379,6 +379,29 @@ tests, or the Create prompt:
 
 ## 8. Architecture and polish
 
+- [ ] `[high]` **Input lag on a long chemistry sheet** (2026-12-13; after the
+      tokens refactor, `TOKENS.md`, is done). A lab report of 12 reactions and
+      8 substances (the alum synthesis) takes ≈ 385 ms to work out, so once
+      typing pauses the editor freezes for ≈ 0.4 s (an evaluation over 25 ms
+      waits for a 150 ms pause, then runs on the main thread: `EVALUATION`,
+      src/config.ts). Measured: KaTeX for every equation ≈ 28 ms, reading and
+      formatting ≈ 3 ms, the sheet index ≈ 2 ms; ≈ 80% is chemistry working
+      out every member of every species up front, each as a hidden line
+      through the whole engine (`reaction.ts` `define`, `substance.ts`
+      `definitions`, `amounts.ts` defaults: 576 of the sheet's 695 hidden
+      lines from its reactions, 22 for each appearance of alum), when the
+      sheet uses a few (`r.KAlSO4212H2O`, `r.Al`). Showing no working for
+      them barely helps (≈ 340 ms): it's working them out. In order:
+      - Members worked out when first used: a reaction or substance lists its
+        members (for suggestions and hover), each worked out the first time a
+        line refers to it (a core hook for a variable worked out on first
+        use). Expected ≈ 100 ms for that sheet.
+      - The sheet worked out in a Web Worker, so typing never waits, however
+        long a sheet takes (the engine and its modules run in the worker).
+      - Unchanged blocks reused: only what's after an edit worked out again.
+      (Done already: the adapter reads each unit's text once, `unitPartsOf`,
+      which had cost ≈ 20 ms a run.)
+
 - [ ] `[medium]` **Rough edges seen in the titration report** (2026-12-09,
       `visual/titration.txt`, `VISUAL_SHEET=titration npm run visual`):
       - A long series line runs past the LaTeX page's right margin (`X = (…,

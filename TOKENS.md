@@ -665,9 +665,12 @@ each as it says.
         value in a message is written from its parts (core/unitWords.ts), a
         label unit as its module names it (`EngineModule.labelUnitText`), so
         the `readableMessage` hook and chemistry's regex for its inside names
-        are gone; a plot's axis names a species by its formula. Left: the
-        readers of names, numbers and formulas, and the hooks asked with text,
-        above.
+        are gone; a plot's axis names a species by its formula.
+      - 8c. Done (see `CHANGELOG.md`): a name is read by one reader
+        (`syntax/nameParts.ts`: `readName` for its base and subscripts,
+        `namePieces` for its typed Greek letters), which equations and plots
+        typeset from. Left: the readers of numbers and formulas, and the
+        hooks asked with text, above.
 - [ ] `[low]` **Later: the exports' LaTeX as a tree.** The exports build LaTeX
       as strings and inspect it by regex (`products.ts`'s edges, `brackets.ts`);
       the same principles, applied to output.

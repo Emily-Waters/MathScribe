@@ -11,6 +11,7 @@
  *   markdown.ts   Markdown as documents are written in it: fences, tables, headings, escaping, anchors
  *   lexical.ts   names, numbers, the sheet's own words, @, calls, members
  *   greek.ts      Greek letters
+ *   nameParts.ts  a name read into its base and subscripts, and a word of it into pieces
  *   settings.ts   what follows a `:`, display names, uncertainty and series words
  *   text.ts       comments, and markup in text: subscripts, {{values}}, $maths$
  *   blocks.ts     braces, @latex { }, the import line, indentation
@@ -27,6 +28,7 @@ export * from './syntax/numbers.ts'
 export * from './syntax/markdown.ts'
 export * from './syntax/lexical.ts'
 export * from './syntax/greek.ts'
+export * from './syntax/nameParts.ts'
 export * from './syntax/settings.ts'
 export * from './syntax/text.ts'
 export * from './syntax/blocks.ts'

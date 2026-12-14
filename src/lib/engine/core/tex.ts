@@ -2,7 +2,8 @@
 import { AGGREGATE_KIND } from '../../sheet/values.ts'
 import { builtinConstant } from '../../builtins.ts'
 import {
-  GREEK_BY_CHAR, GREEK_BY_NAME, GREEK_CHARS, IS_DIGITS, OPERATOR, ROUND_BRACKETS, SCIENTIFIC, SERIES_SUFFIXES, inClass, lit, regex, src, type SeriesSuffix,
+  IS_DIGITS, NAME_SUBSCRIPT, OPERATOR, ROUND_BRACKETS, SCIENTIFIC, SERIES_SUFFIXES, inClass, lit, namePieces, readName, regex, src,
+  type NamePiece, type NameSubscript, type SeriesSuffix,
 } from '../../syntax.ts'
 import {
   ENDS_IN_BARE_SUBSCRIPT, SUBSCRIPT_TAIL, endingSubscript, TEX_GROUP, TEX_LIST, TEX_SUPERSCRIPT, TEX_THIN_SPACE, TEX_UNIT_DOT,
@@ -17,30 +18,17 @@ import { isLabelUnit, labelUnitTex, moduleMemberTex, moduleNameSubscriptTex } fr
 // LaTeX helpers
 // ---------------------------------------------------------------------------
 
-/** A Greek letter in a name, as a piece of its own (to split `ΔE` into Δ and E). */
-export const GREEK_LETTER = regex(src`([${GREEK_CHARS}])`)
+/** One piece of a name's word as LaTeX: a Greek letter as its command, a single letter or digits as they are, a word upright. */
+const pieceTex = (p: NamePiece) =>
+  (p.greek !== undefined ? `\\${p.greek}` : [...p.text].length === 1 || IS_DIGITS.test(p.text) ? p.text : `\\mathrm{${p.text}}`)
 
 /**
- * One part of a name, as LaTeX: Greek letters (spelled out, `theta`, or typed,
- * θ) as their commands, single letters and digits as they are, words upright.
- * A typed Greek letter goes in front of the rest: `ΔE` → \Delta E, `Δforce` →
- * \Delta \mathrm{force}.
+ * One part of a name, as LaTeX, from its pieces (namePieces): Greek letters
+ * (spelled out, `theta`, or typed, θ) as their commands, single letters and
+ * digits as they are, words upright. A typed Greek letter goes in front of the
+ * rest: `ΔE` → \Delta E, `Δforce` → \Delta \mathrm{force}.
  */
-export function namePart(s: string): string {
-  if (GREEK_BY_NAME.has(s)) return `\\${s}`
-  if (GREEK_LETTER.test(s)) {
-    return s.split(GREEK_LETTER).filter(Boolean).map((piece) => {
-      if (!GREEK_LETTER.test(piece)) return namePart(piece)
-      const name = GREEK_BY_CHAR.get(piece)
-      return name ? `\\${name}` : piece
-    }).join(' ')
-  }
-  if (s.length === 1 || IS_DIGITS.test(s)) return s
-  return `\\mathrm{${s}}`
-}
-
-/** A name of letters then digits, `a2`, `ω1` (1: the letters, 2: the digits), which reads a₂. */
-export const TRAILING_DIGITS = regex(src`^([A-Za-z${GREEK_CHARS}]+?)(\d+)$`)
+export const namePart = (s: string): string => namePieces(s).map(pieceTex).join(' ')
 
 /**
  * How a name is shown in place of its symbol, if it is: its display name
@@ -116,21 +104,17 @@ export function symbolTex(name: string, shown?: ShownName): string {
       return memberTex(moduleNameSubscriptTex(made.namespace, true) ?? namePart(made.namespace), made.path)
     }
   }
-  const trailingDigits = TRAILING_DIGITS.exec(name)
-  if (trailingDigits) return `${namePart(trailingDigits[1])}_{${trailingDigits[2]}}`
-  // A letter, a number, then letters, `v1x`: v with 1x as its subscript.
-  const numberedLabel = NUMBERED_LABEL.exec(name)
-  if (numberedLabel) return `${namePart(numberedLabel[1])}_{${subscriptPart(numberedLabel[2])}}`
-  // More than one subscript (`F_net_x`, a component) reads F_{net,x}.
-  const [base, ...rest] = name.split('_')
-  const subs = rest.filter(Boolean)
-  // (A module's notation first: a formula, `n_H2O`, drawn as chemistry.)
-  const sub = (s: string) => moduleNameSubscriptTex(s) ?? subscriptPart(s)
-  if (!subs.length) return namePart(base)
-  // (A base ending in digits keeps them first in the subscript, as it alone reads: T2 is T₂, so T2_i is T_{2,i}.)
-  const digits = TRAILING_DIGITS.exec(base)
-  const [letters, first] = digits ? [digits[1], [digits[2]]] : [base, []]
-  return `${namePart(letters)}_{${[...first, ...subs.map(sub)].join(TEX_LIST)}}`
+  return plainNameTex(name)
+}
+
+/** A name made for nothing, from its parts (readName): its base, then its subscripts, `F_{\\mathrm{net},x}`. */
+function plainNameTex(name: string): string {
+  const { base, subscripts } = readName(name)
+  if (!subscripts.length) return namePart(base)
+  // (Digits as they are; labels each as itself; a written one as a module shows it, a formula, `n_H2O`, or as itself.)
+  const sub = (s: NameSubscript) => (s.kind === NAME_SUBSCRIPT.digits ? s.text
+    : s.kind === NAME_SUBSCRIPT.labels ? subscriptPart(s.text) : moduleNameSubscriptTex(s.text) ?? subscriptPart(s.text))
+  return `${namePart(base)}_{${subscripts.map(sub).join(TEX_LIST)}}`
 }
 
 /**
@@ -153,9 +137,6 @@ export function statisticTex(suffix: SeriesSuffix, base: string, named: boolean)
   }
 }
 
-/** One letter, then a number and letters, without an underscore: `v1x` (1: the letter, 2: the rest). */
-export const NUMBERED_LABEL = regex(src`^([A-Za-z${GREEK_CHARS}])(\d+[A-Za-z]+)$`)
-
 /**
  * A short subscript made of labels rather than a word: a number and a letter
  * (`1x`, `x1`), a letter and a component (`fx`, `tx`), a capital and initial or
@@ -173,17 +154,6 @@ export function numberTex(s: string): string {
   return m ? `${m[1]} \\times 10^{${Number(m[2])}}` : s
 }
 
-/** A unit's parts, as text read into them (unitPartsOf), each text read once; undefined if it isn't a unit. */
-const PARTS_OF_TEXT = new Map<string, readonly UnitPart[]>()
-function partsOfText(text: string): readonly UnitPart[] | undefined {
-  let parts = PARTS_OF_TEXT.get(text)
-  if (parts === undefined) {
-    // (Not kept when it isn't a unit yet: a species' unit is made as the sheet names it.)
-    parts = unitPartsOf(text)
-    if (parts) PARTS_OF_TEXT.set(text, parts)
-  }
-  return parts
-}
 
 /** A unit's parts above its line and below it, each with its power as it's shown there (s^-2 below as s^2). */
 export interface UnitSides {
@@ -250,13 +220,13 @@ export function unitPartsTex(parts: readonly UnitPart[]): string {
  * library (unitPartsOf), then as unitPartsTex. Text that isn't a unit is upright as it is.
  */
 export function unitTex(text: string): string {
-  const parts = partsOfText(text.trim())
+  const parts = unitPartsOf(text.trim())
   return parts ? unitPartsTex(parts) : `\\mathrm{${text}}`
 }
 
 /** A unit written as text, its parts above and below its line, if it has both (`kg / m^3`, `g H2O / mol H2O`); undefined if not. */
 export function splitUnit(text: string): UnitSides | undefined {
-  const parts = partsOfText(text.trim())
+  const parts = unitPartsOf(text.trim())
   const sides = parts && unitSides(parts)
   return sides?.below.length ? sides : undefined
 }

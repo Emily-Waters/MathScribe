@@ -104,7 +104,7 @@ export type { Contributions, VariableFields } from './sheet/values.ts'
 export * from './maths/library/index.ts'
 // (declareUnit: a unit added to the maths library when a sheet first needs it, as a species is; a module's units
 // known from the start are its Unit parts.)
-export { declareUnit, labelUnitText, type UnitDeclaration } from './engine/core/module.ts'
+export { declareUnit, labelUnitText, type LabelUnit, type UnitDeclaration } from './engine/core/module.ts'
 export { EXACT } from './maths/sigfigs.ts'
 // (tupleOfValues: a tuple, as @tuple and a vector make one: a 0 among quantities in their unit.)
 export { tupleOfValues } from './engine/core/math.ts'

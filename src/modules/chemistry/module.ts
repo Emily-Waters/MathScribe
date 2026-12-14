@@ -11,8 +11,8 @@ import {
 import { REACTION_MEMBER } from './amounts.ts'
 
 
-import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, isSpeciesUnit, setSpeciesNames, showSpeciesOnLine, speciesOf, speciesTex, speciesText, usesFormulas } from './chemistry.ts'
-import { SPECIES_RATIO_UNIT, isOneMole, isSpeciesCount, speciesProblem, withSpecies, withoutSpecies, withoutSpeciesUnits } from './species.ts'
+import { SpeciesNames, formulaTex, isFormulaSubscript, isNameFormula, setSpeciesNames, showSpeciesOnLine, usesFormulas } from './chemistry.ts'
+import { isOneMole, isSpeciesCount, speciesProblem, withSpecies, withoutSpecies, withoutSpeciesUnits } from './species.ts'
 import { chemNamespace } from './namespace.ts'
 import { isElement } from './elements.ts'
 import { CHEM_ID } from './grammar.ts'
@@ -101,18 +101,6 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
     ]
   }
 
-  override isLabelUnit(unitName: string): boolean {
-    return isSpeciesUnit(unitName)
-  }
-
-  override labelUnitTex(unitName: string, alone: boolean): string | undefined {
-    const species = speciesOf(unitName)
-    if (!species) return undefined
-    // A ratio of species alone: mol X / mol EDTA, or g Cl / g AgCl.
-    // (A named species is shown by its name, or its formula, as its declaration or the line says: speciesTex.)
-    return alone ? `\\mathrm{${SPECIES_RATIO_UNIT[species.kind]}}\\,${speciesTex(species.formula)}` : speciesTex(species.formula)
-  }
-
   override subscriptTex(subscript: string): string | undefined {
     return isFormulaSubscript(subscript) ? formulaTex(subscript) : undefined
   }
@@ -138,11 +126,6 @@ export class ChemistryModule extends EngineModule implements ReadsLines {
   /** Formulas, `\ce{…}`, need mhchem. */
   override latexPreamble(tex: string): string[] {
     return usesFormulas(tex) ? ['% Chemical formulas, \\ce{…}.', '\\usepackage[version=4]{mhchem}'] : []
-  }
-
-  override labelUnitText(unitName: string): string | undefined {
-    const species = speciesOf(unitName)
-    return species && speciesText(species.formula)
   }
 
   override readonly unitMismatchNote = 'That includes amounts of different species (mol {Na^+} and mol {Cl^-}).'

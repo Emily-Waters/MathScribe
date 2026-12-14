@@ -241,6 +241,21 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **8f. A label unit declared with what it labels** (2026-12-13, from
+      `TOKENS.md`, step 8): "a label unit … asked of their node's kind, not
+      as text (`isLabelUnit`, `labelUnitTex`, which the engine asks with
+      text)". Resolved: a unit that labels a quantity is declared with its
+      label (`UnitDeclaration.label`: a `LabelUnit`, which typesets itself,
+      `tex(alone)`, and names itself in words, `text()`); the core keeps
+      each by its unit's name, so the `isLabelUnit`, `labelUnitTex` and
+      `labelUnitText` hooks, each asked of every module, are gone, and
+      chemistry declares each species' unit with a `SpeciesLabel`. A name's
+      subscript is a formula if it reads as one with nothing wrong
+      (`isNameFormula` on `readFormula`), so `PLAIN_FORMULA` and
+      `ELEMENT_COUNT` go. Side by side first for the subscripts (with a
+      sheet of them, `n_He`, `c_Hex`, `x_Ab`, `k_2H`): no difference. Whole
+      outputs compared before and after: unchanged.
+
 - [x] **8e. A formula read by one reader** (2026-12-13, from `TOKENS.md`,
       step 8, and section 6): "Chemistry reads what's inside it … (elements,
       counts, charge, state) once." Resolved: chemistry/formula.ts reads

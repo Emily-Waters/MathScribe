@@ -642,35 +642,15 @@ export abstract class EngineModule {
   install(): void {}
 
   // -------------------------------------------------------------------------
-  // Hooks still asked with text (a unit's or a name's, a message), which no
-  // part is about yet: they move to the kind of their node when names and
-  // units are read as nodes (TOKENS.md, step 8), and the line's settings and
-  // the sheet's species names are handed to chemistry where they're asked.
+  // Hooks asked with text (a name's subscript, a message), which no part is
+  // about: a subscript's text is read by one reader (syntax/nameParts.ts),
+  // the module judging what it is. (A label unit answers for itself:
+  // LabelUnit, declared with its unit.)
   // -------------------------------------------------------------------------
 
   // -------------------------------------------------------------------------
   // Units
   // -------------------------------------------------------------------------
-
-  /**
-   * Whether a unit labels a quantity rather than measuring it, as a species
-   * does (mol EDTA). A label unit is worth exactly 1 and has no prefix: it's kept
-   * through a conversion (mol EDTA to mmol is mmol EDTA), and set aside while a
-   * unit is tidied.
-   */
-  isLabelUnit(_unitName: string): boolean {
-    return false
-  }
-
-  /** A label unit as LaTeX (undefined if it isn't this module's); `alone`: the unit has nothing else, so it's a ratio of them. */
-  labelUnitTex(_unitName: string, _alone: boolean): string | undefined {
-    return undefined
-  }
-
-  /** A label unit in words, for a message or plain text (undefined if it isn't this module's): a species by its formula, H2O. */
-  labelUnitText(_unitName: string): string | undefined {
-    return undefined
-  }
 
   /** A sentence added to the explanation of units that don't match. */
   readonly unitMismatchNote: string | undefined = undefined
@@ -747,7 +727,7 @@ export abstract class EngineModule {
     return parts
   }
 
-  /** Before a line is worked out. (These three go with the text hooks above: step 8.) */
+  /** Before a line is worked out. (These three go when the line's settings reach chemistry's typesetting: TOKENS.md, step 8.) */
   beginLine(): void {}
 
   /** The line's settings that are this module's (its LineSettings), once its declaration is read. */
@@ -885,7 +865,26 @@ export interface UnitDeclaration {
   readonly name: string
   readonly definition?: string
   readonly prefixes?: boolean
+  /** What it labels, if it labels a quantity rather than measuring it (a species, mol EDTA): see LabelUnit. */
+  readonly label?: LabelUnit
 }
+
+/**
+ * A unit that labels a quantity rather than measuring it, as a species does
+ * (mol EDTA), declared with it (UnitDeclaration.label), and how it's shown. A
+ * label unit is worth exactly 1 and has no prefix: it's kept through a
+ * conversion (mol EDTA to mmol is mmol EDTA), and set aside while a unit is
+ * tidied.
+ */
+export interface LabelUnit {
+  /** As LaTeX; `alone`: the unit has nothing else, so it's a ratio of them (mol X / mol EDTA). */
+  tex(alone: boolean): string
+  /** In words, for a message or plain text: a species by its formula, H2O. */
+  text(): string
+}
+
+/** Each label unit declared so far, by its name. */
+const labelUnits = new Map<string, LabelUnit>()
 
 /** The units declared so far, by name: declaring one again does nothing. */
 const declaredUnits = new Set<string>()
@@ -899,16 +898,18 @@ const declaredUnits = new Set<string>()
 export function declareUnit(unit: UnitDeclaration): void {
   if (declaredUnits.has(unit.name)) return
   declaredUnits.add(unit.name)
+  if (unit.label) labelUnits.set(unit.name, unit.label)
   defineUnit(unit.name, unit.definition, unit.prefixes ?? false)
 }
 
-export const isLabelUnit = (unitName: string) => shared().some((m) => m.isLabelUnit(unitName))
+/** Whether a unit, by its name, labels a quantity (see LabelUnit). */
+export const isLabelUnit = (unitName: string) => labelUnits.has(unitName)
 
-export const labelUnitTex = (unitName: string, alone: boolean) =>
-  sharedAnswer((m) => m.labelUnitTex(unitName, alone))
+/** A label unit as LaTeX (LabelUnit.tex); undefined if it isn't one. */
+export const labelUnitTex = (unitName: string, alone: boolean) => labelUnits.get(unitName)?.tex(alone)
 
-/** A label unit in words, as its module names it (EngineModule.labelUnitText); undefined if none does. */
-export const labelUnitText = (unitName: string) => sharedAnswer((m) => m.labelUnitText(unitName))
+/** A label unit in words (LabelUnit.text); undefined if it isn't one. */
+export const labelUnitText = (unitName: string) => labelUnits.get(unitName)?.text()
 
 /** A module's parts, by what they are: its kinds and their extensions, by kind; its kinds of block and figure, by type; the rest in order. */
 interface PartIndex {

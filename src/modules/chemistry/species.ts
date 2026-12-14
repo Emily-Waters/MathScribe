@@ -1,10 +1,10 @@
 /** Species in units: giving a value its species, taking them off, and the strict rules. */
 import {
-  BASE_DIMENSION, declareUnit, type Expr, isConstant, isQuantity,
+  BASE_DIMENSION, declareUnit, type Expr, type LabelUnit, isConstant, isQuantity,
   isUnitCall, magnitude, mapValues, multiply, parse, quantity, type Quantity, sameDimension, source, transform,
   UNIT, type UnitPart, unitCallText, unitParts, unitPartsOf, unitText, type Value, valuesOf, dimensionPower, isValueMatrix, typedNumber, readNumber, hasPointOrPower, exprMark,
 } from '../../lib/plugin.ts'
-import { SPECIES_KINDS, SpeciesError, isSpeciesUnit, speciesOf, speciesPowers, speciesUnit, type SpeciesKind } from './chemistry.ts'
+import { SPECIES_KINDS, SpeciesError, isSpeciesUnit, speciesOf, speciesPowers, speciesTex, speciesText, speciesUnit, type SpeciesKind } from './chemistry.ts'
 
 /**
  * A species' unit of a kind (see chemistry.ts): a unit of its own, a new kind
@@ -13,8 +13,32 @@ import { SPECIES_KINDS, SpeciesError, isSpeciesUnit, speciesOf, speciesPowers, s
  */
 export function speciesUnitName(formula: string, kind: SpeciesKind): string {
   const { name, isNew } = speciesUnit(formula, kind)
-  if (isNew) declareUnit({ name })
+  if (isNew) declareUnit({ name, label: new SpeciesLabel(speciesOf(name)!.formula, kind) })
   return name
+}
+
+/**
+ * A species' unit as the label it is (LabelUnit): shown by its formula, or by
+ * its name if the sheet names it (as its declaration or the line says: speciesTex).
+ */
+class SpeciesLabel implements LabelUnit {
+  private readonly formula: string
+  private readonly kind: SpeciesKind
+
+  constructor(formula: string, kind: SpeciesKind) {
+    this.formula = formula
+    this.kind = kind
+  }
+
+  /** A ratio of species alone: mol X / mol EDTA, or g Cl / g AgCl. */
+  tex(alone: boolean): string {
+    const species = speciesTex(this.formula)
+    return alone ? `\\mathrm{${SPECIES_RATIO_UNIT[this.kind]}}\\,${species}` : species
+  }
+
+  text(): string {
+    return speciesText(this.formula)
+  }
 }
 
 /** Each kind of species' base dimension in a unit: mass, or amount of substance. */

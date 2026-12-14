@@ -23,13 +23,13 @@
  * the sum of its elements' (see formula.ts, and elements.ts): `@chem.mm.Na`,
  * the module's own constants.
  */
-import { isElement, type ElementSymbol } from './elements.ts'
+import { type ElementSymbol } from './elements.ts'
 import { addAtoms, readFormula, readTerm, speciesKey, type AtomCounts } from './formula.ts'
 import { ExplainedError, MEMBER_DOT, isTokenOf, oneOf, regex, rewriteParts, SIGIL, src, TEX_GROUP, token, type Part } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
 import {
-  AFTER_A_NAME, BETWEEN_SPECIES, CE_COMMAND, CHEM_FUNCTION, CHEM_NAMESPACE, COUNT, ELECTRON, ELEMENT_COUNT, FORMULA_MARK, FORMULA_SPACE,
-  FORMULA_SUBSCRIPT, PLAIN_FORMULA, REACTION_ARROW, SPECIES_BRACES, SUM_ARROW, SPECIES_DISPLAY, SPECIES_FUNCTION, type SpeciesDisplay,
+  AFTER_A_NAME, BETWEEN_SPECIES, CE_COMMAND, CHEM_FUNCTION, CHEM_NAMESPACE, COUNT, ELECTRON, FORMULA_MARK, FORMULA_SPACE,
+  FORMULA_SUBSCRIPT, REACTION_ARROW, SPECIES_BRACES, SUM_ARROW, SPECIES_DISPLAY, SPECIES_FUNCTION, type SpeciesDisplay,
 } from './syntax.ts'
 
 /** A formula as LaTeX, drawn by mhchem: `Ca^2+` → \ce{Ca^2+}. */
@@ -40,13 +40,13 @@ export const isFormulaSubscript = (subscript: string) => FORMULA_SUBSCRIPT.test(
 
 /**
  * Whether a subscript of a variable's name is a formula: two or more
- * characters of element symbols and counts (`n_H2`, `n_H2O`, `c_NaCl`, `m_Na`).
+ * characters of element symbols and counts (`n_H2`, `n_H2O`, `c_NaCl`, `m_Na`),
+ * which read as a formula (readFormula) with nothing wrong.
  * A single letter (`F_N`, `T_C`) or labels that aren't elements (`v_AB`) stay
  * as the physics they usually are.
  */
 export function isNameFormula(subscript: string): boolean {
-  if (subscript.length < 2 || !PLAIN_FORMULA.test(subscript)) return false
-  return [...subscript.matchAll(ELEMENT_COUNT)].every((m) => isElement(m[1]))
+  return subscript.length >= 2 && !('error' in readFormula(subscript).atoms)
 }
 
 /**

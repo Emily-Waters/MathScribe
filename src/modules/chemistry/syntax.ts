@@ -115,10 +115,9 @@ export const CE_COMMAND = texCommand('ce')
 /** A product's yield, `r.H2O.py`, as it's typeset: % yield. */
 export const YIELD_TEX = `${TEX_PERCENT}${TEX_THIN_SPACE}${texCommand('mathrm')}${TEX_GROUP.open}yield${TEX_GROUP.close}`
 
-/** An element's symbol starts with a capital, then a small letter or none; a formula's count is digits. */
+/** An element's symbol starts with a capital, then small letters (an element's has one or none: elements.ts says which are). */
 const CAPITAL = src`[A-Z]`
 const SMALL = src`[a-z]`
-const ELEMENT_SYMBOL = src`${CAPITAL}${SMALL}?`
 
 /** A charge's sign. */
 const CHARGE_SIGN = src`[${inClass(FORMULA_MARK.plus, FORMULA_MARK.minus)}]`
@@ -133,12 +132,6 @@ const FORMULA_START = src`[A-Z${inClass(ROUND_BRACKETS.open, SQUARE_BRACKETS.ope
  * a capitalised word with no digits or charge (`m_Ball`) looks the same either way.
  */
 export const FORMULA_SUBSCRIPT = regex(src`^${CAPITAL}`)
-
-/** Each element symbol in a formula without brackets or charge, with its count: `H2O` → H2, O (1: the symbol). */
-export const ELEMENT_COUNT = regex(src`(${ELEMENT_SYMBOL})\d*`, 'g')
-
-/** A formula of element symbols and counts alone: `H2O`, `NaCl`. */
-export const PLAIN_FORMULA = regex(src`^(?:${ELEMENT_SYMBOL}\d*)+$`)
 
 /** Between a salt and its water of crystallization. */
 export const HYDRATE_DOT = regex(src`[${inClass(...FORMULA_MARK.hydrate)}]`)

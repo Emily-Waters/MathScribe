@@ -677,9 +677,15 @@ each as it says.
       - 8e. Done (see `CHANGELOG.md`): a formula is read by one reader
         (chemistry/formula.ts: `readFormula` for the species it is, its
         charge, atoms and member name; `readTerm` for a coefficient before
-        it), which substances, reactions and species' names ask. Left: the
-        hooks asked with text, above (a name's subscript read as a formula,
-        `isNameFormula`, goes with them), and the line's globals.
+        it), which substances, reactions and species' names ask.
+      - 8f. Done (see `CHANGELOG.md`): a label unit is declared with what it
+        labels (`UnitDeclaration.label`, a `LabelUnit` that typesets and
+        names itself: chemistry's `SpeciesLabel`), so the `isLabelUnit`,
+        `labelUnitTex` and `labelUnitText` hooks go; a name's subscript is a
+        formula if it reads as one (`isNameFormula` on `readFormula`). Left:
+        the line's settings and the sheet's species names handed to
+        chemistry's typesetting where it's asked, so `beginLine`,
+        `useLineSettings`, `endLine` and their globals go.
 - [ ] `[low]` **Later: the exports' LaTeX as a tree.** The exports build LaTeX
       as strings and inspect it by regex (`products.ts`'s edges, `brackets.ts`);
       the same principles, applied to output.

@@ -57,7 +57,7 @@ export class SheetConstants {
     if (this.kept.version !== this.version) {
       this.kept = {
         version: this.version,
-        text: JSON.stringify([[...this.custom].map(([name, c]) => [name, variableKey(c as unknown as Variable, true)]), [...this.precision], [...this.unit]]),
+        text: JSON.stringify([[...this.custom].map(([name, c]) => [name, variableKey(c as unknown as Variable)]), [...this.precision], [...this.unit]]),
       }
     }
     return this.kept.text

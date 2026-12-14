@@ -12,8 +12,8 @@ import { NAME_KIND, nameAs, JOIN, isSliceName, memberOf, seriesMemberName, slice
  * Scope.startWatching): kept.ts's, for work kept between runs.
  */
 export interface Recording {
-  /** A name read (or asked about), in a scope, and what it was: undefined if it wasn't there. */
-  read(name: string, value: unknown, scope: Scope<unknown>): void
+  /** A name read (or asked about), in a scope, and what it was: undefined if it wasn't there; `variable`, the variable it is (another, for a lookup's member: p.x[3]). */
+  read(name: string, value: unknown, scope: Scope<unknown>, variable: string): void
   /** A series' members read, in order (a statistic of them, a slice, a condition is of these). */
   readSeries(base: string, members: readonly string[]): void
   /** A name set, in a scope. */
@@ -24,8 +24,12 @@ export interface Recording {
   readAll(): void
   /** Something done that can't be kept (a line worked out by a step that can't say what lasts of it: LineStep.keepable). */
   notKeepable(): void
-  /** Something else done that lasts, as the Calculator says it (its effects), to do again when the work is kept. */
-  effect(effect: unknown): void
+  /**
+   * Something else done that lasts, as the Calculator says it (its effects), to
+   * do again when the work is kept; `defines`, the names it gives a meaning to
+   * (a lookup's series, and so its members), whose reads after it are the work's own.
+   */
+  effect(effect: unknown, defines?: readonly string[]): void
 }
 
 /**
@@ -91,8 +95,12 @@ export class Scope<T = unknown> extends Map<string, T> {
   }
 
   get(key: string): T | undefined {
-    const value = this.unwatched(key)
-    this.watch.recording?.read(key, value, this)
+    const recording = this.watch.recording
+    if (!recording) return this.unwatched(key)
+    const { name, caller } = this.spelling(key)
+    const value = caller ? caller.getExactly(name, true) as T | undefined : this.getExactly(name)
+    // (Through a call's lookup, a parameter's x[1], what's read is the caller's variable, t[1], where the call was made.)
+    recording.read(caller ? name : key, value, caller ?? this, name)
     return value
   }
 
@@ -107,7 +115,7 @@ export class Scope<T = unknown> extends Map<string, T> {
     const has = caller ? caller.hasExactly(name, true) : this.hasExactly(name)
     // (What it is, not just whether it's here: what's kept of work reading it is checked by that.)
     const recording = this.watch.recording
-    if (recording) recording.read(key, has ? (caller ? caller.getExactly(name, true) : this.getExactly(name)) : undefined, this)
+    if (recording) recording.read(caller ? name : key, has ? (caller ? caller.getExactly(name, true) : this.getExactly(name)) : undefined, caller ?? this, name)
     return has
   }
 
@@ -263,6 +271,12 @@ export class Views {
     if (base === undefined) return undefined
     for (let i = this.levels.length - 1; i >= 0; i--) if (this.levels[i].has(base)) return this.finals[i].get(base)
     return undefined
+  }
+
+  /** Whether series `base` is a final lookup (see set): a function's parameter given a series, for its call alone. */
+  isFinalSeries(base: string): boolean {
+    for (let i = this.levels.length - 1; i >= 0; i--) if (this.levels[i].has(base)) return this.finals[i].has(base)
+    return false
   }
 
   /** Whether a lookup's member is of a final lookup (see set). */

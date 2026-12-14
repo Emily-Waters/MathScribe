@@ -52,7 +52,7 @@ import { explainedSyntaxError } from './syntaxErrors.ts'
 import { textOf } from '../../tree/codec.ts'
 import { normalise, sameValue } from './normalise.ts'
 import { Scope, Views, type InScope, type Variables, Values, innerValues } from './scope.ts'
-import { SOURCE_JOIN, WorkRecording, keepWork, keptCheck, keptWork, membersKey, sourceName, variableKey, workKey, type KeptWork } from './kept.ts'
+import { SOURCE_JOIN, WorkRecording, keepWork, keptCheck, keptWork, membersKey, readsHold, sourceName, variableKey, workKey, type KeptWork } from './kept.ts'
 import {
   ARGUMENT_KEY_SEPARATOR, MAX_CALL_DEPTH, MAX_TRACE_DEPTH, RETURN_OUTSIDE, RETURN_WITHOUT_VALUE, givesNothing, tooDeep, type CallFrame, type FunctionBody, type Returned, type UserFunction,
 } from './functions.ts'
@@ -205,6 +205,7 @@ export class Calculator {
     variables: () => this.vars,
     isSheetFunction: (name) => this.functions.has(name),
     selection: (base) => this.views.get(base),
+    givenToCall: (base) => this.views.isFinalSeries(base),
     totalUncertainty: (contributions, like) => this.uncertainty.total(contributions, like),
     uncertainSigFigs: (value, unc) => this.display.uncertainParts(value, unc)?.sf,
     tex: (node) => this.working.tex(node),
@@ -548,13 +549,15 @@ export class Calculator {
    * `multiline`: it's inside an `@multiline` block, so every line
    * calling it is laid out that way; `steps`: the chains of the `@show` blocks
    * around it (its default steps: see UserFunction.steps). Its result: the
-   * function's signature as LaTeX, or what's wrong with its head.
+   * function's signature as LaTeX, or what's wrong with its head. `written`:
+   * its lines as written, and where (the same exactly when what a call reads is),
+   * so work calling it is kept by them (keyFunction).
    */
-  defineFunctionBlock(opener: string, body: FunctionBody, multiline: boolean, steps: readonly StepsChain[] = []): LineResult {
+  defineFunctionBlock(opener: string, body: FunctionBody, multiline: boolean, steps: readonly StepsChain[], written: string): LineResult {
     const { target } = lineShape(opener)
     // (The tree opens a function's block only after a function's head: this is a safeguard.)
     if (target?.kind !== NODE_KIND.functionHead) return { tex: '', error: `${opener} isn't a function's head: f(x, y) =.` }
-    return this.functions.defineBlock(target.name, target.entries!.filter(Boolean), body, multiline, steps, target.settings)
+    return this.functions.defineBlock(target.name, target.entries!.filter(Boolean), body, multiline, steps, target.settings, written)
   }
 
   /**
@@ -848,9 +851,11 @@ export class Calculator {
   /**
    * Evaluate one line. `steps`: the chains of the `@show` blocks around it,
    * outermost first, which say the steps it shows (stepsOf). `multiline`:
-   * `.multiline` on a block around it; `notation`: `.sci` or `.dec`.
+   * `.multiline` on a block around it; `notation`: `.sci` or `.dec`. `display`:
+   * how a block around it says to show it (hidden), which the blocks of calls on
+   * it are shown as too: what's kept for the line is kept apart for each.
    */
-  evaluate(input: string, steps: readonly StepsChain[] = [], multiline = false, notation: LineNotation = {}): CalcResult {
+  evaluate(input: string, steps: readonly StepsChain[] = [], multiline = false, notation: LineNotation = {}, display = ''): CalcResult {
     const shown = stepsOf(steps, this.sheetSteps)
     // (A line in a block that chose its steps: a variable it defines and shows no value of stays a symbol later.)
     const explicit = steps.length > 0
@@ -879,7 +884,7 @@ export class Calculator {
       }
       // (Each of the sheet's lines kept between runs by what it reads, as a module's work is: PERFORMANCE.md, step 9.)
       const work = () => this.evaluateLine(this.rewriteLine(input), shown, explicit)
-      const worked = nested ? work() : this.keep(workKey(SHEET_LINE, input, String(explicit), ...shown), work)
+      const worked = nested ? work() : this.keep(workKey(SHEET_LINE, input, String(explicit), display, ...shown), work)
       const { tex, warning, info, trace, calls, shownByCall, figure, block, defines, parts } = worked
       // (A line the library couldn't read: what's wrong, from the line as typed.)
       const error = explainedSyntaxError(worked.error, input)
@@ -1149,15 +1154,15 @@ export class Calculator {
   /** While a formula is drawn (formulaTex): no name is shown by a display name. */
   private namesAsSymbols = false
 
-  /** Remove a variable, and everything kept about it. */
   /**
    * Work kept between runs (ModuleHost.keep, and each of the sheet's lines:
    * kept.ts): done and recorded the first time; after that, while it's asked
-   * for in the same mode and every name it read holds the same, what it stored
-   * is stored again in place of doing it. Kept only if storing is all it did
-   * that lasts: no lookup, constant, display name or series' display name set,
-   * no line's failure noted, nothing a module holds changed (lastingState), and
-   * nothing done by a step that doesn't say it can be (LineStep.keepable).
+   * for in the same mode and every name it read holds the same, what it forgot
+   * is forgotten, its effects done (apply) and what it stored stored again, in
+   * place of doing it. Kept only if that's all it did that lasts: no constant
+   * or display name set, no line's failure noted, nothing a module holds
+   * changed (lastingState), and nothing done by a step that doesn't say it can
+   * be (LineStep.keepable).
    * Each piece of work is its own source of uncertainties, named by its key and
    * how many times it's been asked for before in this run (withSources), so
    * what it makes is the same whether it's done or kept.
@@ -1178,7 +1183,7 @@ export class Calculator {
     const known = keptWork(full)
     const holds = known !== undefined && this.stillHolds(known)
     if (holds && !keptCheck.on) {
-      outer?.readKept(known)
+      outer?.readKept(known, this.vars)
       for (const name of known.forgotten) this.forget(name)
       for (const effect of known.effects) this.apply(effect as SheetEffect)
       for (const [name, v] of known.stored) this.vars.set(name, v)
@@ -1195,8 +1200,8 @@ export class Calculator {
       else this.vars.stopWatching()
     }
     if (!recording.keepable || this.lastingState() !== before) return answer
-    const { reads, series, forgotten, stored, effects } = recording
-    const done: KeptWork = { reads, series, forgotten, stored, effects, answer }
+    const { reads, above, series, forgotten, stored, effects } = recording
+    const done: KeptWork = { reads, above, series, forgotten, stored, effects, answer }
     if (holds) Calculator.checkKept(key, known, done)
     keepWork(full, done)
     return answer
@@ -1246,7 +1251,7 @@ export class Calculator {
 
   /** Whether everything kept work read is as it was. */
   private stillHolds(known: KeptWork): boolean {
-    for (const [name, was] of known.reads) if (variableKey(this.vars.get(name), true) !== was) return false
+    if (!readsHold(known, this.vars)) return false
     for (const [base, was] of known.series) if (membersKey(this.aggregates.members(base)) !== was) return false
     return true
   }
@@ -1271,7 +1276,7 @@ export class Calculator {
     else if (effect.kind === EFFECT.clearViews) this.views.clear(effect.namespace)
     else if (effect.name) this.seriesNames.set(effect.base, effect.name)
     else this.seriesNames.delete(effect.base)
-    this.vars.watched?.effect(effect)
+    this.vars.watched?.effect(effect, effect.kind === EFFECT.view ? [effect.base] : undefined)
   }
 
   private forget(name: string): void {

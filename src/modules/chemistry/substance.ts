@@ -211,6 +211,9 @@ export class SubstanceForm extends LineForm {
     this.substances = substances
   }
 
+  /** (What it holds is in the module's keptState: a line it works out can be kept between runs.) */
+  override readonly keepable = true
+
   /** A substance in text, `{{alum}}`: its formula. */
   override inlineTex(name: string, host: ModuleHost): string | undefined {
     return this.substances.inlineTex(name, host)

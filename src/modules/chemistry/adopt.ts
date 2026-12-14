@@ -49,6 +49,8 @@ const speciesCount = (v: unknown) =>
 
 export class SpeciesAdoption extends LineStep {
   readonly stage = LINE_STAGE.check
+  /** (It only reads, and rewrites the line: a line it works out can be kept between runs.) */
+  override readonly keepable = true
 
   run(line: LineInProgress, host: ModuleHost): LineResult | undefined {
     const parts = line.parts

@@ -240,6 +240,23 @@ Finished steps from `PERFORMANCE.md`, each with its timings before and after.
       27 → 4.6, showcase 65 → 30 / 18 → 4.5, prose 16 → 7 / 9.5 → 4.9, alum
       49 → 37 / 16 → 12, stoichiometry 54 → 48 / 38 → 37; cold ≈ 5 to 12%
       slower (recording every line), which the first load can bear.
+      Then, from a profile of what a warm run still works out: chemistry's
+      steps keep too (a reaction's amounts set are in its `keptState`, so a
+      line that sets one is done, and one after it kept by them); a line
+      reading through a lookup it made itself (`early = V[t < 1 s]`) reads
+      the variable that is (it missed on every run before); a call's lookup,
+      a parameter given a series, is read as the caller's variable, and its
+      members aren't checked as a series of the sheet's; a function's block
+      has a key (its lines as written, and where), so work calling it is
+      kept; a read where the work's scope isn't around it (a call reading
+      where its function was defined) is kept as read so many scopes up, and
+      a function's read says how far up it was defined, so a line kept at the
+      top isn't reused inside a `@scope` block whose names differ; and a line
+      is kept apart for each display (a call's card is hidden with it).
+      `kept.test.ts` edits short sheets of each at every line. `npm run perf`
+      against the run before, every output the same (warm): functions 36 →
+      8 ms, series 31 → 19, titration 25 → 18, showcase 30 → 24 (the machine
+      ran ≈ 20% slower this time, cold).
 - [x] **Input lag on a long chemistry sheet** (2026-12-13; after the
       tokens refactor, `TOKENS.md`, is done). A lab report of 12 reactions and
       8 substances (the alum synthesis) takes ≈ 385 ms to work out, so once

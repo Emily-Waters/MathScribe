@@ -137,10 +137,14 @@ core's `host.keep`.
   gives the same (a sheet function read by its key: keyFunction, step 11).
   Work inside work is recorded for both. A value with an uncertainty is kept
   too: its sources are named by the work that made them (`sourceName`), the
-  same every run. Not kept: a line worked out by a step that hasn't said it
-  can be (`LineStep.keepable`; chemistry's, whose registries change as it
-  reads), one reading a function without a key (a function's block) or
-  storing one, or listing every name. `KEPT_CHECK=1` works it out each time
+  same every run. A read through a lookup the work made is of the variable it
+  is; one where the work's scope isn't around it (a call reading where its
+  function was defined) is kept as read so many scopes up, and a function's
+  read says how far up it was defined. Not kept: a line worked out by a step
+  that hasn't said it can be (`LineStep.keepable`), one that changes what a
+  module holds (a substance or reaction defined, an amount set: its
+  `keptState`), one storing a function, or listing every name (a named
+  `@plot`). `KEPT_CHECK=1` works it out each time
   and checks it against what was kept; `src/lib/sheet/kept.test.ts` edits
   every benchmark and visual sheet in four places and checks each.
 

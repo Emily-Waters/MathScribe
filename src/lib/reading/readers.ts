@@ -505,6 +505,11 @@ function openGroup(sheet: SheetReader, line: Line, written: string, note: Segmen
   sheet.calc.pushScope()
 }
 
+/** Items' lines as written, each with its index: every line of each, its body's, its closer and its rows. */
+const writtenLines = (items: readonly TreeItem[]): (string | number)[] => items.flatMap((i) => [
+  i.line.index, i.line.raw, ...writtenLines(i.body), ...(i.closer ? [i.closer.index, i.closer.raw] : []), ...i.rows.flatMap((r) => [r.index, r.raw]),
+])
+
 /**
  * `f(x, y) = { … }`: a function's block (see SheetFunctions' defineBlock), a
  * `{ }` block with a name and parameters. Where it's written, it's a card
@@ -544,10 +549,12 @@ class FunctionReader extends NodeReader {
       }
       return call
     }
-    const { tex: signature, error } = sheet.calc.defineFunctionBlock(head, body, sheet.context.multiline, defined)
-    const written = new Written(sheet, head, signature, end < 0 ? undefined : item.body[end])
+    // (Its lines as written, and where, are what a call reads: work calling it is kept by them.)
+    const written = JSON.stringify(writtenLines([item]))
+    const { tex: signature, error } = sheet.calc.defineFunctionBlock(head, body, sheet.context.multiline, defined, written)
+    const shown = new Written(sheet, head, signature, end < 0 ? undefined : item.body[end])
     sheet.add({
-      kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: mathsSegments(signature), note, children: written.blocks(item.body), locals: [],
+      kind: BLOCK_KIND.group, line: line.number, endLine: item.closer?.number, title: mathsSegments(signature), note, children: shown.blocks(item.body), locals: [],
       display: sheet.hiddenHere, defines: { head, tex: signature },
       error: error ?? (item.closer ? undefined : `${head} ${BLOCK_OPEN} on line ${line.number} is missing its closing ${BLOCK_CLOSE}.`),
     })
@@ -643,7 +650,7 @@ class CalcReader extends NodeReader {
     }
     const settings = [sheet.context.steps, sheet.context.multiline, { block: sheet.context.notation }] as const
     const open = sheet.open.at(-1)
-    const { calls, ...result } = node.kind !== NODE_KIND.functionReturn ? sheet.calc.evaluate(body, ...settings)
+    const { calls, ...result } = node.kind !== NODE_KIND.functionReturn ? sheet.calc.evaluate(body, ...settings, sheet.context.display)
       // (A return line counts on its function's block's own lines in a call, not in a block inside it, nor elsewhere.)
       : open && open === sheet.functionCall ? sheet.calc.returnLine(returnedBy(node), ...settings)
         : { tex: '', error: RETURN_OUTSIDE }

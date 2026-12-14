@@ -35,6 +35,8 @@ export interface AggregatesHost extends InScope, ValuesInWorking {
   isSheetFunction(name: string): boolean
   /** The variables a selection's series picks, if `base` is one. */
   selection(base: string): readonly (string | undefined)[] | undefined
+  /** Whether a selection's series is a call's own: a function's parameter given a series (Views.isFinalSeries). */
+  givenToCall(base: string): boolean
   /** Combined (quadrature) uncertainty from contributions, in the same quantity as `like`. */
   totalUncertainty(contributions: Contributions, like: unknown): unknown
   /** The sig figs a value has when shown with its uncertainty, if it can be. */
@@ -76,7 +78,10 @@ export class SeriesAggregates {
   members(base: string): readonly string[] {
     // A selection's series: its members are its numbers (each a lookup; see Views).
     const view = this.host.selection(base)
-    return this.noted(base, view ? view.flatMap((name, i) => (name ? [seriesMemberName(base, i + 1)] : [])) : this.keptOf(base).members)
+    if (!view) return this.noted(base, this.keptOf(base).members)
+    const members = view.flatMap((name, i) => (name ? [seriesMemberName(base, i + 1)] : []))
+    // (A parameter's, given a series: its call's alone, made from what the call was given, which work being kept has read.)
+    return this.host.givenToCall(base) ? members : this.noted(base, members)
   }
 
   /**

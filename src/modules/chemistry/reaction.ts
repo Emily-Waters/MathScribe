@@ -125,10 +125,13 @@ export class ReactionForm extends LineForm {
     this.names = names
   }
 
-  /** The reactions made, as text, for the module's keptState: each name, as written, and the member it's known by. */
+  /** The reactions made, as text, for the module's keptState: each name, as written, the member it's known by, and what's set of its amounts. */
   keptState(): string {
-    return JSON.stringify([...this.reactions].map(([name, r]) => [name, r.written, r.member]))
+    return JSON.stringify([...this.reactions].map(([name, r]) => [name, r.written, r.member, r.amounts.keptState()]))
   }
+
+  /** (What it holds is in the module's keptState: a line it works out can be kept between runs.) */
+  override readonly keepable = true
 
   /** A reaction by name, if it's one here (made, and its members in scope). */
   private known(name: string, host: ModuleHost) {

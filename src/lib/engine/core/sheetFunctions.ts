@@ -184,7 +184,7 @@ export class SheetFunctions {
     const def = { ...head, head: head.signature, expression, definition, byRow: byRow && expressionParts, definedIn, multiline, steps, ownSteps, deltas }
     this.keep(name, fn, def)
     // (Work that calls it is kept by what it is, as for any variable it reads: the same everything but where it was defined, whose names a call reads as it goes.)
-    keyFunction(fn, JSON.stringify({ ...def, definedIn: undefined, worked }))
+    keyFunction(fn, JSON.stringify({ ...def, definedIn: undefined, worked }), definedIn)
     return { tex: definition }
   }
 
@@ -197,8 +197,9 @@ export class SheetFunctions {
    * Calculator makes each call (traceCall, and callQuietly for a call it isn't
    * showing); what the definition shows is the reader's. Its result:
    * the function's signature as LaTeX, or what's wrong with its head.
+   * `written`: its lines as written, and where: its key (keyFunction).
    */
-  defineBlock(name: string, paramSpecs: readonly string[], body: FunctionBody, multiline: boolean, steps: readonly StepsChain[], returnSettings: readonly TargetSetting[]): LineResult {
+  defineBlock(name: string, paramSpecs: readonly string[], body: FunctionBody, multiline: boolean, steps: readonly StepsChain[], returnSettings: readonly TargetSetting[], written: string): LineResult {
     const head = this.head(name, paramSpecs, returnSettings, '')
     if ('failed' in head) return head.failed
     const definedIn = this.host.variables()
@@ -206,7 +207,10 @@ export class SheetFunctions {
       if (args.length !== head.params.length) throw new Error(wrongArguments(name, head.params, args))
       return this.host.callQuietly(name, this.of(fn)!, args)
     }
-    this.keep(name, fn, { ...head, head: head.signature, expression: '', definition: head.signature, body, definedIn, multiline, steps, deltas: [] })
+    const def = { ...head, head: head.signature, expression: '', definition: head.signature, body, definedIn, multiline, steps, deltas: [] }
+    this.keep(name, fn, def)
+    // (Work that calls it is kept by its lines as written, as a one-line function's is by its formula: what a call reads, it reads as it goes.)
+    keyFunction(fn, JSON.stringify({ ...def, body: undefined, definedIn: undefined, written }), definedIn)
     return { tex: head.signature }
   }
 

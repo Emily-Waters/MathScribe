@@ -18,6 +18,18 @@ const WHOLE_SHEET_TIMEOUT_MS = 240_000
 /** The benchmark's and the visual check's sheets: long, and every module's. */
 const LONG = import.meta.glob<string>(['../../../performance/*.txt', '../../../visual/*.txt'], { query: '?raw', import: 'default', eager: true })
 
+/**
+ * Short sheets, each of a way one line depends on another that a line kept must
+ * see: edited at every line.
+ */
+const SMALL: Record<string, string> = {
+  'a function given a series': ['t = [1 s, 2 s, 3 s]', 'x = [2 m, 4 m, 7 m]', 'slope(a, b) = [(a - a.avg)(b - b.avg)].sum / [(a - a.avg)^2].sum', 'v = slope(t, x)', 'v2 = slope(t, x)'].join('\n'),
+  'a block function': ['k = 3', 'f(x) = {', '  y = x * k', '  return y + 1', '}', 'f(2)', '@hidden {', '  f(2)', '}', 'f(2)'].join('\n'),
+  'a function called in a block': ['k = 2', 'g(x) = x + k', 'w = g(1)', '@scope(Box) {', '  k = 5', '  w = g(1)', '}', 'w = g(1)'].join('\n'),
+  'a condition': ['t = [1 s, 2 s, 3 s, 4 s]', 'V = [9 V, 8 V, 7 V, 6 V]', 'early = V[t < 3 s]', 'm = early.avg', 'late = V[t >= 3 s]', 'n = late.sum'].join('\n'),
+  'amounts of a reaction': ['r = @chem.reaction({2 H2 + O2 -> 2 H2O})', 'r.H2.m = 4.0 g', 'x = r.H2O.m', 'r.O2.m = 40.0 g', 'y = r.H2O.m', 'w = @chem.substance({H2O})', 'w.m = 9.0 g', 'z = w.n'].join('\n'),
+}
+
 /** How many places each sheet is edited at. */
 const PLACES = 4
 
@@ -37,11 +49,11 @@ function edits(lines: readonly string[], at: number): string[] {
 }
 
 /** Each sheet the edits make gives, with what's kept, what it gives worked out afresh. */
-function editsGiveTheSame(source: string): void {
+function editsGiveTheSame(source: string, places = PLACES): void {
   const lines = source.split('\n')
   evaluateSheet(source, OPTIONS)
-  for (let p = 0; p < PLACES; p++) {
-    const at = Math.round((p / Math.max(1, PLACES - 1)) * (lines.length - 1))
+  for (let p = 0; p < places; p++) {
+    const at = Math.round((p / Math.max(1, places - 1)) * (lines.length - 1))
     for (const text of edits(lines, at)) {
       const kept = shown(evaluateSheet(text, OPTIONS))
       cacheCheck.on = true
@@ -60,6 +72,8 @@ describe('what is kept between runs', { timeout: WHOLE_SHEET_TIMEOUT_MS }, () =>
   })
 
   it.each(Object.entries(LONG))('changes nothing, editing %s', (_name, source) => editsGiveTheSame(source))
+
+  it.each(Object.entries(SMALL))('changes nothing, editing every line of %s', (_name, source) => editsGiveTheSame(source, source.split('\n').length))
 
   it('changes nothing, editing every sheet of the corpus', () => {
     for (const s of corpus()) editsGiveTheSame(s.source)

@@ -110,6 +110,14 @@ export class ReactionAmounts {
     this.species = species
   }
 
+  /** What's set, as text, for the module's keptState: each species' amount or mass as set, and each yield. */
+  keptState(): string {
+    return JSON.stringify([
+      [...this.given].map(([member, g]) => [member, g.by, g.held, saidTimes(g, 1), g.sf, g.amount, g.spread]),
+      [...this.yields].map(([member, y]) => [member, y.value, y.spread]),
+    ])
+  }
+
   /** A species' (or its member's) inside name: OH → r__OH, [OH, m] → r__OH__m. */
   private at(member: string, own?: string): string {
     const species = memberName(this.name, member)

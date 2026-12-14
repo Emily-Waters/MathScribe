@@ -28,7 +28,7 @@ import {
   ASSIGN, type Definition, layoutEquation, SHOWN_STEPS, type ShownSteps, STEP_KIND, type FormLine, IS_NAME, LineForm, type LineResult, MEMBER_INDEX, type ModuleHost, NODE_KIND,
   SEPARATOR, SETTING_MARK, SLICE_COLON, SUBSCRIPT, TOKEN_KIND, attachUnit, isCoreKind, inUnit, lexExpression, lineShape, magnitude, tokensIn, tokensOf, unitsIn,
   quantity, regex, sliceBounds, SIGNED_NUMBER, src, seriesMemberName, symbolTex, typedName, unitTex, withSubscriptTex,
-  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, memberName, OPERATOR, describeName, closingIndex, heldName, soleCall, piecesOf, type FunctionBodyRewrite, type Part, DECIMAL_POINT, EXPONENT_AT, LEADING_MINUS, SETTING_SHAPE, WHOLE_ENDING_IN_ZERO,
+  ROW_SEPARATOR, ROUND_BRACKETS, TERNARY, memberName, OPERATOR, describeName, closingIndex, heldName, soleCall, piecesOf, type FunctionBodyRewrite, type Part, readNumber, significandDigits, endsInUncountedZeros, SETTING_SHAPE,
   KEYWORD, unreadExpression, argumentParts, pmSides, textOf as textOfPart, token, trimmed, isToken, isTokenOf,
 } from '../../lib/plugin.ts'
 import { rowErrors, rowValuesWritten, seriesUsedIn, sharedRows } from './columns.ts'
@@ -60,12 +60,6 @@ const MATRIX_ROWS = ROW_SEPARATOR
 
 /** A ternary's `?`, whose `:` isn't a range's. */
 const CONDITION = TERNARY.condition
-
-/** A whole number ending in a 0 (not 0 itself), whose 0s a range means: 10, 200. */
-const TRAILING_ZERO = WHOLE_ENDING_IN_ZERO
-
-/** A number's sign. */
-const SIGN = LEADING_MINUS
 
 /** Text that's a number and nothing else: `2`, `-0.5`. */
 const NUMBER_ONLY = regex(src`^${SIGNED_NUMBER}$`)
@@ -338,8 +332,8 @@ const piecesAt = (parts: readonly Part[], delimiter: string): string[] => pieces
 
 /** Decimal places a number has as typed, or as worked out (to a sensible precision): 0.10 → 2, 2 → 0. */
 const decimalsOf = (n: string) => {
-  const point = n.indexOf(DECIMAL_POINT)
-  return point < 0 || EXPONENT_AT.test(n) ? 0 : n.length - point - DECIMAL_POINT.length
+  const parts = readNumber(n)
+  return parts?.power === undefined ? parts?.fraction?.length ?? 0 : 0
 }
 
 /**
@@ -378,7 +372,10 @@ function rangeValues(parts: string[]): { values: string[]; figures: (number | un
   const values = typed.map((n) => `${n}${unit ? ` ${unit}` : ''}`)
   // A whole number with a unit ending in 0 has every digit significant, as the range counts in ones (10 s, not 1 × 10¹ s).
   // (Without a unit, a whole number is exact already.)
-  const figures = typed.map((n) => (decimals === 0 && unit && TRAILING_ZERO.test(n) ? n.replace(SIGN, '').length : undefined))
+  const figures = typed.map((n) => {
+    const parts = readNumber(n)!
+    return decimals === 0 && unit && endsInUncountedZeros(parts) ? significandDigits(parts).length : undefined
+  })
   return { values, figures }
 }
 

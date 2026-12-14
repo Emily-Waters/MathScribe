@@ -49,9 +49,6 @@ export const LOOSE_SIGNED_NUMBER = src`${SIGNS}?${LOOSE_NUMBER}`
 /** Exactly a number, sign and all. */
 export const IS_SIGNED_NUMBER = regex(src`^${SIGNED_NUMBER}$`)
 
-/** A number's sign, at its start. */
-export const LEADING_SIGN = regex(src`^${SIGNS}`)
-
 /** A minus sign at the start of some text, or of a number. */
 export const LEADING_MINUS = regex(src`^${lit(SIGN.minus)}`)
 
@@ -61,14 +58,8 @@ export const LEADING_PLUS = regex(src`^${lit(SIGN.plus)}`)
 /** Its exponent's mark, either case: where a number's mantissa ends. */
 export const EXPONENT_AT = regex(EXPONENT)
 
-/** Anything that makes a number more than digits: a decimal point or an exponent. */
-export const NOT_JUST_DIGITS = regex(src`[${inClass(DECIMAL_POINT)}${EXPONENT_MARK}${EXPONENT_MARK.toUpperCase()}]`)
-
 /** Digits only: a whole number with no sign, `12`. */
 export const IS_DIGITS = regex(src`^\d+$`)
-
-/** A whole number ending in a 0 (not 0 itself), whose 0s count as typed in a range: `10`, `-200`. */
-export const WHOLE_ENDING_IN_ZERO = regex(src`^${lit(SIGN.minus)}?[1-9]\d*${ZERO}$`)
 
 /** A value as written with its unit after it: `9.81 m/s^2` (1: the number, 2: the unit). */
 export const VALUE_THEN_UNIT = regex(src`^(\S+)\s+(.+)$`)
@@ -79,13 +70,6 @@ export const STARTS_WITH_DIGIT = regex(src`^${lit(SIGN.minus)}?\d`)
 // ---------------------------------------------------------------------------
 // Counting and tidying figures
 // ---------------------------------------------------------------------------
-
-/** A number's leading zeros, and its trailing ones. */
-export const LEADING_ZEROS = regex(src`^${ZERO}+`)
-export const TRAILING_ZEROS = regex(src`${ZERO}+$`)
-
-/** A whole number whose trailing zeros might or might not count: `300`, `-1500`. */
-export const AMBIGUOUS_ZEROS = regex(src`^${SIGNS}?\d*[1-9]${ZERO}+$`)
 
 /** A power of ten that says nothing, as JavaScript writes it: the `e+0` of `2.5e+0`. */
 export const ZERO_POWER = regex(src`${EXPONENT_MARK}${lit(SIGN.plus)}${ZERO}$`)

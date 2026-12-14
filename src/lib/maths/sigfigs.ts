@@ -1,6 +1,6 @@
 import {
-  AMBIGUOUS_ZEROS, DECIMAL_POINT, EXPONENT_AT, EXPONENT_MARK, LEADING_SIGN, LEADING_ZEROS, NOT_JUST_DIGITS, NOTATION, TRAILING_FRACTION_ZEROS,
-  TRAILING_POINT, TRAILING_ZEROS, ZERO, ZERO_POWER, ZEROS_BEFORE_POWER, type Notation,
+  DECIMAL_POINT, EXPONENT_AT, EXPONENT_MARK, NOTATION, TRAILING_FRACTION_ZEROS, TRAILING_POINT, ZERO, ZERO_POWER, ZEROS_BEFORE_POWER,
+  endsInUncountedZeros, hasPointOrPower, readNumber, significandDigits, trailingZerosOf, type Notation,
 } from '../syntax.ts'
 
 /**
@@ -39,35 +39,38 @@ const SHARED_EXPONENT_FROM = { above: 5, below: -4 }
  */
 const PLAIN_WHOLE_BELOW = 1e6
 
-/** Count the significant figures in a number as typed, e.g. "0.0250" → 3. */
+/**
+ * Count the significant figures in a number as typed, e.g. "0.0250" → 3 (its
+ * parts read by readNumber). Text that isn't a number has none to count: EXACT.
+ */
 export function countSigFigs(literal: string): number {
-  const mantissa = literal.trim().replace(LEADING_SIGN, '').split(EXPONENT_AT)[0]
-  const hasPoint = mantissa.includes(DECIMAL_POINT)
-  const digits = mantissa.replace(DECIMAL_POINT, '').replace(LEADING_ZEROS, '')
-  if (!digits) {
-    // All zeros: "0" → 1, "0.00" → 2
-    return Math.max(1, hasPoint ? mantissa.split(DECIMAL_POINT)[1].length : 0)
-  }
-  return hasPoint ? digits.length : digits.replace(TRAILING_ZEROS, '').length
+  const n = readNumber(literal)
+  if (!n) return EXACT
+  const digits = significandDigits(n)
+  // All zeros: "0" → 1, "0.00" → 2
+  if (!digits) return Math.max(1, n.fraction?.length ?? 0)
+  return n.fraction !== undefined ? digits.length : digits.length - trailingZerosOf(digits).length
 }
 
 /**
  * The decimal place of a number's last significant digit, as typed (as
  * lastPlace counts it: -1 for tenths): "75.0" → -1, "300" → 2, "1.5e2" → 1;
- * and, unlike lastPlace, a zero's: "0" → 0, "0.00" → -2.
+ * and, unlike lastPlace, a zero's: "0" → 0, "0.00" → -2. Text that isn't a
+ * number has no last place (-Infinity).
  */
 export function decimalPlaceOf(literal: string): number {
-  const [mantissa, exponent] = literal.trim().replace(LEADING_SIGN, '').split(EXPONENT_AT)
-  const power = exponent ? Number(exponent) : 0
-  const value = Number(mantissa)
-  if (value !== 0) return lastPlace(value, countSigFigs(mantissa)) + power
-  const decimals = mantissa.includes(DECIMAL_POINT) ? mantissa.split(DECIMAL_POINT)[1].length : 0
-  return power - decimals
+  const n = readNumber(literal)
+  if (!n) return -Infinity
+  // (A whole number's trailing zeros don't count, so its last place is above them: "300" → 2.)
+  const digits = significandDigits(n)
+  const uncounted = n.fraction === undefined && digits ? trailingZerosOf(digits).length : 0
+  return (n.power ?? 0) - (n.fraction?.length ?? 0) + uncounted
 }
 
 /** True for whole numbers like "300" whose trailing zeros are ambiguous. */
 export function hasAmbiguousZeros(literal: string): boolean {
-  return AMBIGUOUS_ZEROS.test(literal.trim())
+  const n = readNumber(literal)
+  return !!n && endsInUncountedZeros(n)
 }
 
 /**
@@ -229,5 +232,6 @@ export function formatWithUncertainty(
  * exponent marks a measured value. Numbers with a unit are always measured.
  */
 export function isMeasuredLiteral(literal: string): boolean {
-  return NOT_JUST_DIGITS.test(literal)
+  const n = readNumber(literal)
+  return !!n && hasPointOrPower(n)
 }

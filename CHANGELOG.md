@@ -241,6 +241,23 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **8d. A number read by one reader** (2026-12-13, from `TOKENS.md`,
+      step 8): "numbers (digits, decimals, exponent, for sig figs)" read by one
+      function. Resolved: `syntax/numberParts.ts` reads a number into its
+      sign, whole digits, fraction (if it has a point) and power of ten
+      (`readNumber`, kept by its text), with what figures need of it
+      (`hasPointOrPower`, `significandDigits`, `endsInUncountedZeros`).
+      `countSigFigs`, `decimalPlaceOf`, `hasAmbiguousZeros` and
+      `isMeasuredLiteral` work on its parts, as do a setting's `:sf` shape, a
+      species' exact count, a product's power of ten and a range's decimals
+      and figures, so `NOT_JUST_DIGITS`, `WHOLE_ENDING_IN_ZERO`,
+      `AMBIGUOUS_ZEROS`, `LEADING_ZEROS`, `TRAILING_ZEROS` and `LEADING_SIGN`
+      are gone. Side by side first: every answer of the old and new over the
+      suite and the whole outputs (with a sheet of numbers' edge cases
+      added): no difference, and no text that wasn't a number. Whole outputs
+      compared before and after: unchanged. (Formatting a number, which
+      tidies what JavaScript writes, is writing, not reading, and stays.)
+
 - [x] **8c. A name read by one reader** (2026-12-13, from `TOKENS.md`, step
       8): "A name (`θ_max`: its letters, its subscript) … each is read by one
       function or one node, which everything that needs its pieces uses."

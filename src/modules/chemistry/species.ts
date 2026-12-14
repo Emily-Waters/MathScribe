@@ -2,7 +2,7 @@
 import {
   BASE_DIMENSION, declareUnit, type Expr, isConstant, isQuantity,
   isUnitCall, magnitude, mapValues, multiply, parse, quantity, type Quantity, sameDimension, source, transform,
-  UNIT, type UnitPart, unitCallText, unitParts, unitPartsOf, unitText, type Value, valuesOf, dimensionPower, isValueMatrix, NOT_JUST_DIGITS, typedNumber, exprMark,
+  UNIT, type UnitPart, unitCallText, unitParts, unitPartsOf, unitText, type Value, valuesOf, dimensionPower, isValueMatrix, typedNumber, readNumber, hasPointOrPower, exprMark,
 } from '../../lib/plugin.ts'
 import { SPECIES_KINDS, SpeciesError, isSpeciesUnit, speciesOf, speciesPowers, speciesUnit, type SpeciesKind } from './chemistry.ts'
 
@@ -169,7 +169,8 @@ export const SPECIES_UNIT = exprMark<true>()
  */
 export function isSpeciesCount(number: Expr, unit: Expr): boolean {
   if (!isConstant(number) || typeof number.value !== 'number' || !Number.isInteger(number.value)) return false
-  if (NOT_JUST_DIGITS.test(typedNumber(number) ?? '')) return false
+  const typed = readNumber(typedNumber(number) ?? '')
+  if (typed && hasPointOrPower(typed)) return false
   // (Its unit says so as it's built, not by reading the library's unit: SPECIES_UNIT.)
   return SPECIES_UNIT.get(unit) === true
 }

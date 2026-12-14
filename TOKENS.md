@@ -669,7 +669,11 @@ each as it says.
       - 8c. Done (see `CHANGELOG.md`): a name is read by one reader
         (`syntax/nameParts.ts`: `readName` for its base and subscripts,
         `namePieces` for its typed Greek letters), which equations and plots
-        typeset from. Left: the readers of numbers and formulas, and the
+        typeset from.
+      - 8d. Done (see `CHANGELOG.md`): a number is read by one reader
+        (`syntax/numberParts.ts`: `readNumber` for its sign, whole digits,
+        fraction and power of ten), which counting its figures, its last
+        place and its decimals asks. Left: chemistry's formula node, and the
         hooks asked with text, above.
 - [ ] `[low]` **Later: the exports' LaTeX as a tree.** The exports build LaTeX
       as strings and inspect it by regex (`products.ts`'s edges, `brackets.ts`);

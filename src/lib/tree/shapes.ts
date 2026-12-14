@@ -10,7 +10,7 @@
  * A line whose left side is none of these (`x + 1 = 2`, `delta F =`) keeps its
  * tokens as they are. Like the lexer, it depends on the text alone.
  */
-import { APOSTROPHE, ASSIGN, CALL, IS_NAME, KEYWORD, MEMBER_DOT, NOT_JUST_DIGITS, QUOTE, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL } from '../syntax.ts'
+import { APOSTROPHE, ASSIGN, CALL, IS_NAME, KEYWORD, MEMBER_DOT, QUOTE, readNumber, hasPointOrPower, ROUND_BRACKETS, SEPARATOR, SETTING_MARK, SIGIL } from '../syntax.ts'
 import { lexExpression, isTokenOf, node, partText as textOf } from './lexer.ts'
 import { NODE_KIND, TOKEN_KIND, builtinName, builtinPrecision, isBuiltinPart, isToken, type Part, type SyntaxNode, type Token } from './nodes.ts'
 import { matchesDelimiter, splitParts, trimmed } from './topLevel.ts'
@@ -219,7 +219,7 @@ function settingOf(setting: SyntaxNode): TargetSetting {
     const args = splitAt(argumentsOf(only), SEPARATOR).map((a) => a.trim())
     return { shape: SETTING_SHAPE.template, text, template: (only.parts[0] as Token).text, args }
   }
-  if (isTokenOf(only, TOKEN_KIND.number) && !NOT_JUST_DIGITS.test(text)) return { shape: SETTING_SHAPE.figures, text }
+  if (isTokenOf(only, TOKEN_KIND.number) && !hasPointOrPower(readNumber(text)!)) return { shape: SETTING_SHAPE.figures, text }
   return { shape: SETTING_SHAPE.written, text }
 }
 

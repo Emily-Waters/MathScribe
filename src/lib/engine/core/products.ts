@@ -12,7 +12,7 @@ import { INV_FUNCTION } from '../../sheet/names.ts'
 import { symbolTex, isUnitCall, unitCallText, isLitCall } from './tex.ts'
 import { unwrap, seeThrough } from './nodes.ts'
 import { TEX_ANGLE, TEX_NORM, TEX_ROUND, TEX_SIZED, TEX_SQUARE, TEX_THIN_SPACE, TEX_UPRIGHT } from '../../latex/syntax.ts'
-import { EXPONENT_AT, STARTS_WITH_DIGIT, lit, oneOf, regex, src } from '../../syntax.ts'
+import { readNumber, STARTS_WITH_DIGIT, lit, oneOf, regex, src } from '../../syntax.ts'
 
 /** A number followed by its unit: `2.0 kg`. */
 export const isNumberWithUnit = (n: Expr): n is OperatorExpr =>
@@ -140,7 +140,7 @@ export function inScientificNotation(node: Expr): boolean {
   let n = unwrap(node)
   if (isNumberWithUnit(n)) n = unwrap(n.args[0])
   if (isSymbol(n) && n.name.startsWith(RAW)) return n.name.includes('\\times') && !n.name.startsWith(`${RAW}\\left`)
-  if (isLitCall(n)) return EXPONENT_AT.test(unitCallText(n))
+  if (isLitCall(n)) return readNumber(unitCallText(n))?.power !== undefined
   return false
 }
 

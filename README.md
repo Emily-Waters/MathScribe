@@ -328,10 +328,10 @@ renamed, change it there too.
 ## Structure
 
 - `src/config.ts`: app-wide settings in one place: browser storage keys, default
-  and example calculation options, when a sheet is worked out while typing
-  (`EVALUATION`), sheet file type, timings, the pane divider's limits;
-  `src/useSettled.ts`: a value once it stops changing (for working out slow sheets
-  after a pause)
+  and example calculation options, sheet file type, timings, the pane divider's limits;
+  `src/sheetWorker.ts`: the Web Worker sheets are worked out in, so typing never
+  waits (its work is `lib/sheet/worker.ts`), and `src/useSheetWorker.ts`, the
+  app's side of it
 - `src/lib/` is in folders by what each part is for: `syntax/` (the sheet
   language's words and patterns), `tree/` (a sheet as a tree of nodes),
   `reading/` (the tree read into blocks), `engine/` (working lines out),
@@ -417,12 +417,15 @@ renamed, change it there too.
   the editor colours by), the names its blocks define (`CardBlock.defines`), and
   whether a line form's name is a namespace (`LineForm.assignsNamespace`). A
   module can have kinds of block of its own (a `BlockKind` among its parts: a `CustomBlock`'s
-  construct and view) and add to the editor (`editorExtensions`: series' ⚙
-  menus, `modules/series/tableMenu.ts`).
+  construct). What it shows on the page is its folder's `page.ts`, a
+  `ModulePage` (with `lib/pluginPage.ts`, the module API's page side): how its
+  blocks and figures are drawn, and what it adds to the editor (series' ⚙
+  menus, `modules/series/tableMenu.ts`); `modules/pages.ts` finds them. The
+  worker sheets are worked out in never loads a page.
   `src/lib/engine/boundaries.test.ts` checks all of it: the core needs no module,
   a module imports only the module API, its own folder and what it requires, and
   the rest of the app uses the engine through `index.ts` and a module through its
-  `public.ts`. `src/lib/plugin.test.ts` is a module written that way, as an example.
+  `public.ts`, and the worker reaches nothing of the page. `src/lib/plugin.test.ts` is a module written that way, as an example.
 - `src/lib/data/csv.ts`: reading imported data (columns, units, uncertainty columns);
   `src/editor/dataBlocks.ts`, `dataBlockLines.ts`: an import's rows in the editor
   (row numbers, folding, the table look, moving and deleting them as one)

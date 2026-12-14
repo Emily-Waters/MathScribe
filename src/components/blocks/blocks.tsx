@@ -10,7 +10,8 @@ import {
 } from '../../lib/sheet/blocks.ts'
 import { DIAGNOSTIC_KIND } from '../../lib/sheet/sheetIndex.ts'
 import { DISPLAY } from '../../lib/syntax.ts'
-import { moduleBlockKind, shownOutside, symbolTex, unitTex } from '../../lib/engine/index.ts'
+import { shownOutside, symbolTex, unitTex } from '../../lib/engine/index.ts'
+import { blockView } from '../modulePages.ts'
 import { BlockMessages, LineMessage, Segments, Tex } from './shared.tsx'
 import { titleSegments, type Segments as SegmentList } from '../../lib/sheet/segments.ts'
 import { ImportFile, useLineLink } from './context.ts'
@@ -147,11 +148,10 @@ export function GroupView({ block }: { block: GroupBlock }) {
   )
 }
 
-/** A block of a module's own kind: drawn by the view its module gives for its `type` (a BlockKind). */
+/** A block of a module's own kind: drawn by the view its module's page gives for its `type` (ModulePage). */
 export function CustomView({ block }: { block: CustomBlock }) {
-  const kind = moduleBlockKind(block.type)
+  const View = blockView(block.type)
   if (block.hidden && !block.error) return null
-  if (!kind) return <BlockMessages line={block.line} error={`No module installed has the kind of block ${block.type}.`} />
-  const View = kind.view
+  if (!View) return <BlockMessages line={block.line} error={`No module installed has the kind of block ${block.type}.`} />
   return <View block={block} />
 }

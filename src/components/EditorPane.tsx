@@ -12,7 +12,7 @@ import { highlightSelectionMatches, search, searchKeymap } from '@codemirror/sea
 import type { Diagnostic, SheetSymbol } from '../lib/sheet/sheetIndex.ts'
 import { INDENT, regex, src } from '../lib/syntax.ts'
 import { THEME_ROOT } from '../editor/syntax.ts'
-import { moduleEditorExtensions } from '../lib/engine/index.ts'
+import { pageEditorExtensions } from './modulePages.ts'
 import { mathscribeFolding, mathscribeIndent, mathscribeLanguage } from '../editor/language.ts'
 import { SYNTAX_TOKENS, mathscribeHighlight, type Palette, type SyntaxThemeId } from '../editor/themes.ts'
 import { gotoDefinition, setDefinitions, setNavigationSymbols } from '../editor/gotoDefinition.ts'
@@ -238,7 +238,7 @@ function extensions(
     foldGutter(),
     codeFolding(foldingSettings),
     // (What the modules add: series' ⚙ menu after a table or plot.)
-    ...moduleEditorExtensions(),
+    ...pageEditorExtensions(),
     history(),
     drawSelection(),
     highlightActiveLine(),

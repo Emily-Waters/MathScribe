@@ -237,7 +237,7 @@ default to saying nothing (so a part writes only what differs):
 | `LineKind` | A kind of line: when a line is one, its reader, its context | `syntaxes`, `contexts` |
 | `Member` | An `@` member (as now) | `builtinMembers()` |
 | `LineForm`, `LineStep` | What a line becomes, a step at a stage (as now) | (already classes) |
-| `BlockKind`, `FigureKind` | A block or figure: its construct, view, caption, LaTeX | `blockKinds()`, `figureKinds()` |
+| `BlockKind`, `FigureKind` | A block or figure: its construct, caption, LaTeX (its view, its module's page's: `ModulePage`) | `blockKinds()`, `figureKinds()` |
 | `Setting` | A setting on a line or name: its name, description, problem | `lineSettings`, `settingProblem` |
 | `Unit`, `MathsFunction` | What a module adds to the maths library | `units()`, `functions()` |
 | `Topic` | What a user writes, in the language tree (as now, placed) | `languageTopics()` |

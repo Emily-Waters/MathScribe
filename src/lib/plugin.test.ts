@@ -12,6 +12,7 @@ import {
   type CustomBlock, type LineInProgress, type LineResult, BlockKind, type ModulePart, NodeKind,
   type NodeReader as Reader, type ReadsLines, type SheetReader, type TreeItem, LineSetting, MathsFunction, Unit,
 } from './plugin.ts'
+import { ModulePage, registerModulePages } from './pluginPage.ts'
 import { Calculator, moduleSettingWords, sheetModules } from './engine/index.ts'
 import { evaluateSheet } from './sheet/document.ts'
 import { toLatexDocument } from './output/latex.ts'
@@ -54,12 +55,14 @@ class OrbitReader extends NodeReader {
   }
 }
 
-/** Its kind of block, a part of it too: written by its construct, drawn by its view. */
-const ORBIT_KIND = new BlockKind({
-  type: ORBIT.block,
-  construct: new OrbitConstruct(),
-  view: ({ block }) => createElement('p', { className: 'orbit' }, `Orbit of ${(block.data as Orbit).moon}`),
+/** Its kind of block, a part of it too: written by its construct (and drawn by its page's view, below). */
+const ORBIT_KIND = new BlockKind({ type: ORBIT.block, construct: new OrbitConstruct() })
+
+/** What it shows on the page (as its folder's page.ts would): its block, drawn. */
+const MARS_PAGE = new ModulePage({
+  blockViews: { [ORBIT.block]: ({ block }) => createElement('p', { className: 'orbit' }, `Orbit of ${(block.data as Orbit).moon}`) },
 })
+registerModulePages([MARS_PAGE])
 
 /** Its kind of node, a part of its own: a kind of line, told by how it starts (its rules, if it had any, with it). */
 const PARTS: readonly ModulePart[] = [

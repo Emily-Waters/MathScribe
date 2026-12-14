@@ -4,7 +4,10 @@
  * others centred, the header bold, its lines as its settings say, its note under
  * it, and the line's messages.
  */
-import { BlockMessages, SegmentsView, Tex, Title, useCaptionNumber, useLineLink, type CustomBlock } from '../../lib/plugin.ts'
+import {
+  type CustomBlock,
+} from '../../lib/plugin.ts'
+import { BlockMessages, SegmentsView, Tex, Title, useCaptionNumber, useLineLink } from '../../lib/pluginPage.ts'
 import { TABLE_CAPTION, TABLE_TEX, groupColumns, isEmptyCell, spansBothRows, type TableData } from './tableData.ts'
 import './tableView.css'
 

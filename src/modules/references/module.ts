@@ -7,20 +7,18 @@
  * Output pane's place to edit it (editor.tsx).
  */
 import {
-  BlockMember, EngineModule, type Extension, BlockKind, type ModulePart, type NodeReader, topicParts,
+  BlockMember, EngineModule, BlockKind, type ModulePart, type NodeReader, topicParts,
   type ReadsLines,
 } from '../../lib/plugin.ts'
 import { REFERENCES_TYPE, ReferencesConstruct } from './block.ts'
 import { REFERENCES_ID } from './grammar.ts'
 import { referencesParts } from './kinds.ts'
 import { REFERENCES_TOPICS } from './language.ts'
-import { referencesMenu } from './menu.ts'
 import { ReferencesReader, SheetReferences } from './reader.ts'
 import { REFERENCES_BLOCK } from './syntax.ts'
-import { ReferencesView } from './view.tsx'
 
 /** The list of references, as a block of its own (block.ts). */
-const REFERENCES_BLOCK_KIND = new BlockKind({ type: REFERENCES_TYPE, construct: new ReferencesConstruct(), view: ReferencesView })
+const REFERENCES_BLOCK_KIND = new BlockKind({ type: REFERENCES_TYPE, construct: new ReferencesConstruct() })
 
 /** Its topics of the language tree. */
 const REFERENCES_TOPIC_PARTS = topicParts(REFERENCES_TOPICS)
@@ -42,10 +40,5 @@ export class ReferencesModule extends EngineModule implements ReadsLines {
       ...referencesParts(this.references), REFERENCES_BLOCK_KIND, ...REFERENCES_TOPIC_PARTS,
       new BlockMember(REFERENCES_BLOCK, 'The sheet’s references, a line each, listed on a page of their own at the end; cite them in text with @cite[1]'),
     ]
-  }
-
-  /** A ⚙ after the list's `{`, which opens its panel (menu.ts). */
-  override editorExtensions(): readonly Extension[] {
-    return [referencesMenu]
   }
 }

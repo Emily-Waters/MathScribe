@@ -28,8 +28,6 @@ import type { PlacedTopic } from '../../language/tree.ts'
 import type { Notation, Precision } from '../../syntax.ts'
 import type { formatWithUncertainty } from '../../maths/sigfigs.ts'
 import type { LineResult, ParsedLine, ShownSteps } from './results.ts'
-import type { ReactNode } from 'react'
-import type { Extension } from '@codemirror/state'
 import type { Construct } from '../../output/constructs/construct.ts'
 import type { CaptionKind, CustomBlock } from '../../sheet/blocks.ts'
 
@@ -373,7 +371,6 @@ export interface BlockKindDeclared {
   /** Its `type`, a `CustomBlock`'s, which the module's readers make. */
   readonly type: string
   readonly construct: Construct<CustomBlock>
-  readonly view: (props: { block: CustomBlock }) => ReactNode
   /**
    * The kind of numbered caption a block of it has, if it has one (a table with
    * a title: `Table 2: Runs`), so the Rendered tab numbers it among the sheet's
@@ -384,19 +381,17 @@ export interface BlockKindDeclared {
 
 /**
  * A module's own kind of block, a part of it: its `type`, how a block of it is
- * written to LaTeX and Word (its construct) and drawn in the Rendered tab (its
- * view), and its caption, if it has one.
+ * written to LaTeX and Word (its construct), and its caption, if it has one.
+ * (How it's drawn in the Rendered tab is the module's page's: ModulePage.)
  */
 export class BlockKind implements BlockKindDeclared {
   readonly type: string
   readonly construct: Construct<CustomBlock>
-  readonly view: (props: { block: CustomBlock }) => ReactNode
   readonly caption?: (block: CustomBlock) => CaptionKind | undefined
 
   constructor(declared: BlockKindDeclared) {
     this.type = declared.type
     this.construct = declared.construct
-    this.view = declared.view
     this.caption = declared.caption
   }
 }
@@ -413,8 +408,6 @@ export interface FigurePicture {
 export interface FigureKindDeclared {
   /** Its `type`, a line form's `figure`'s (a plot line's). */
   readonly type: string
-  /** In the Rendered tab. */
-  readonly view: (props: { data: unknown }) => ReactNode
   /** As LaTeX (a pgfplots graph). */
   readonly latex: (data: unknown) => string
   /** What a LaTeX document with one in it needs in its preamble (pgfplots). */
@@ -427,18 +420,16 @@ export interface FigureKindDeclared {
  * A module's own kind of figure, a part of it: a drawing it makes of a line (a
  * plot), shown above the line's equation (CalcResult.figure). The line stays a
  * calculation, with its equation, note and messages; the figure is how its
- * data is drawn in each output.
+ * data is drawn in each output. (In the Rendered tab, by the module's page: ModulePage.)
  */
 export class FigureKind implements FigureKindDeclared {
   readonly type: string
-  readonly view: (props: { data: unknown }) => ReactNode
   readonly latex: (data: unknown) => string
   readonly preamble: readonly string[]
   readonly picture: (data: unknown) => FigurePicture
 
   constructor(declared: FigureKindDeclared) {
     this.type = declared.type
-    this.view = declared.view
     this.latex = declared.latex
     this.preamble = declared.preamble
     this.picture = declared.picture
@@ -716,18 +707,6 @@ export abstract class EngineModule {
    */
   memberTex(_path: readonly string[], _ns: string): string | undefined {
     return undefined
-  }
-
-  // -------------------------------------------------------------------------
-  // The editor (the module's, not a part's: extensions over the whole editor)
-  // -------------------------------------------------------------------------
-
-  /**
-   * What it adds to the editor, for its own syntax: CodeMirror extensions
-   * (series' ⚙ menu after a table or plot, which edits its settings).
-   */
-  editorExtensions(): readonly Extension[] {
-    return []
   }
 
   // =========================================================================
@@ -1112,9 +1091,6 @@ export const moduleBlockKind = (type: string): BlockKind | undefined =>
 /** A module's own kind of figure, by its type: how it's drawn (undefined if no module installed has it). */
 export const moduleFigureKind = (type: string): FigureKind | undefined =>
   sharedAnswer((m) => partIndex(m).figures.get(type))
-
-/** What the modules add to the editor. */
-export const moduleEditorExtensions = (): Extension[] => shared().flatMap((m) => [...m.editorExtensions()])
 
 /** Every installed module's topics of the language tree, in the order the modules are installed (its Topics). */
 export const moduleLanguageTopics = (): PlacedTopic[] => shared().flatMap((m) => [...partIndex(m).topics])

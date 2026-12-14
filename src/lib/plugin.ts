@@ -15,9 +15,10 @@
  *   the tree               nodes and tokens, lex and text rules, contexts, line shapes
  *   reading a sheet        NodeReader, SheetWideReader, blocks
  *   working lines out      the maths library's interface (values, expressions, units), results, sig figs, LaTeX
- *   its own kinds of block a construct (LaTeX and Word, with the kits `latexKit` and `docxKit`) and a
- *                          view (the Rendered tab, with Tex, Title, BlockMessages, useLineLink)
- *   the editor             CodeMirror extensions (`Extension`)
+ *   its own kinds of block a construct (LaTeX and Word, with the kits `latexKit` and `docxKit`)
+ *
+ * What it shows on the page (its views, what it adds to the editor) is its
+ * folder's `page.ts`, with the page side of the API: pluginPage.ts.
  */
 
 // The language's settings: a call's settings declared once, each a kind of Setting (lib/language/settings.ts),
@@ -133,20 +134,11 @@ export { attachUnit, isLitCall, isUnitCall, numberTex, symbolTex, unitCallText, 
 export { nestBrackets } from './maths/brackets.ts'
 // (Text not from a sheet's line, read as a line's text is: its inline maths, a display name's subscripts (wordPieces).)
 export { outsideMaths, wordPieces } from './tree/text.ts'
-// A module's own kinds of block: a construct for the exports, and a view for the Rendered tab.
+// A module's own kinds of block: a construct for the exports (its view, the Rendered tab's, is its page's: pluginPage.ts).
 // (And of figure, a drawing above a line's equation: FigureKind, from the engine.)
 export { Construct, type DocxOut, type LatexOut } from './output/constructs/construct.ts'
 export * as latexKit from './output/latexKit.ts'
 export * as docxKit from './output/docxKit.ts'
 // (texSvg: LaTeX as SVG text, for a picture's labels: a plot's display names, their maths and a module's notation.)
 export { texSvg } from './output/svgText.ts'
-export { BlockMessages, Segments as SegmentsView, Tex, Title } from '../components/blocks/shared.tsx'
-export { useCaptionNumber, useLineLink } from '../components/blocks/context.ts'
-// (A panel of a module's own in the Output pane's place, to edit what the sheet says another way: series' grid for a table.)
-export { outputPanel, showOutputPanel, type OutputPanel, type OutputPanelProps } from '../components/outputPanel.ts'
 
-// The editor.
-export type { Extension } from '@codemirror/state'
-export { closeOnPressOutside, fixedPanelPosition, placeFixedPanel, type PanelAnchor, type PanelAlignment } from '../editor/popover.ts'
-// (inlineHintsShown: whether the editor shows its faint hints, a line's result after it and the like: a module's hints follow it.)
-export { inlineHintsShown } from '../editor/inlineResults.ts'

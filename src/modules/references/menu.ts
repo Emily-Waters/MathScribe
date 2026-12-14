@@ -6,7 +6,7 @@
  */
 import { type EditorState, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType } from '@codemirror/view'
-import { outputPanel, showOutputPanel } from '../../lib/plugin.ts'
+import { outputPanel, showOutputPanel } from '../../lib/pluginPage.ts'
 import { REFERENCES_PANEL_KEY, referencesPanel } from './editor.tsx'
 import { sheetLists } from './text.ts'
 

@@ -4,7 +4,8 @@
  */
 import { BLOCK_KIND, type Block, type CalcBlock, type HeadingBlock, type LatexBlock, type RuleBlock, type TextBlock } from '../../lib/sheet/blocks.ts'
 import { alignedRows } from '../../lib/output/latexKit.ts'
-import { moduleFigureKind, splitInlineMath, type ResultBlock } from '../../lib/engine/index.ts'
+import { splitInlineMath, type ResultBlock } from '../../lib/engine/index.ts'
+import { figureView } from '../modulePages.ts'
 import { BlockMessages, Segments, Tex, Title } from './shared.tsx'
 import { useLineLink } from './context.ts'
 
@@ -56,11 +57,10 @@ export function SpacerView() {
   return <div className="doc__spacer" aria-hidden="true" />
 }
 
-/** A figure a module makes of a line (a plot), drawn by its kind's view. */
+/** A figure a module makes of a line (a plot), drawn by the view its module's page gives for its kind. */
 function FigureView({ figure }: { figure: ResultBlock }) {
-  const kind = moduleFigureKind(figure.type)
-  if (!kind) return <p className="calc__msg calc__msg--error">{`No module installed has the kind of figure ${figure.type}.`}</p>
-  const View = kind.view
+  const View = figureView(figure.type)
+  if (!View) return <p className="calc__msg calc__msg--error">{`No module installed has the kind of figure ${figure.type}.`}</p>
   return <View data={figure.data} />
 }
 

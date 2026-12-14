@@ -7,7 +7,7 @@
  * ModuleHost.
  */
 import {
-  EngineModule, LINE_STAGE, type Extension, LineFormMember, BlockKind, type ModulePart,
+  EngineModule, LINE_STAGE, LineFormMember, BlockKind, type ModulePart,
   type NodeReader, type ReadsLines,
 } from '../../lib/plugin.ts'
 import { TypedTableReader } from './typedTable.ts'
@@ -17,7 +17,6 @@ import { StrayBracketsStep } from './brackets.ts'
 import { SERIES_PARTS, SERIES_ID } from './grammar.ts'
 import { SHADING_PREAMBLE, TABLE_PREAMBLE, TableConstruct, usesShading, usesTables } from './tableBlock.ts'
 import { SERIES_BLOCK, TABLE_CAPTION, type TableData } from './tableData.ts'
-import { TableView } from './tableView.tsx'
 import { SERIES_CALL } from './syntax.ts'
 import { PlotForm, PlotFunction } from './plot.ts'
 import { SeriesForm, SeriesShownForm, UnpackedSeriesForm, rowFunctionBody } from './series.ts'
@@ -26,8 +25,6 @@ import { WhereStep } from './where.ts'
 import { ExtremeStep, PICKED_FUNCTIONS, pickedNamed, pickedTex } from './extremes.ts'
 import { InterpFunction, InterpStep } from './interp.ts'
 import { LIST_STAT_FUNCTIONS, ListStatStep, listStatNamed, listStatTex } from './listStats.ts'
-import { tableMenu } from './tableMenu.ts'
-import { memberLabelsExtension } from './memberLabels.ts'
 import { SERIES_TOPICS } from './language.ts'
 import { CallTex, mathsFunctions, topicParts, type FunctionBodyRewrite, type ModuleHost, type Part } from '../../lib/plugin.ts'
 
@@ -35,7 +32,6 @@ import { CallTex, mathsFunctions, topicParts, type FunctionBodyRewrite, type Mod
 const TABLE_BLOCK = new BlockKind({
   type: SERIES_BLOCK.table,
   construct: new TableConstruct(),
-  view: TableView,
   // (A table with a title has a numbered caption: `Table 2: Runs`.)
   caption: (block) => ((block.data as TableData).title === undefined ? undefined : TABLE_CAPTION),
 })
@@ -85,12 +81,6 @@ export class SeriesModule extends EngineModule implements ReadsLines {
       new PlotFunction(),
       new InterpFunction(),
     ]
-  }
-
-  /** A ⚙ after a table or plot in the editor, whose panel edits its settings. */
-  override editorExtensions(): readonly Extension[] {
-    // (A table's and plot's ⚙, and a series' members' names before its values.)
-    return [tableMenu, memberLabelsExtension]
   }
 
   /** A named plot's missing p.slope explained: a plot has one only with a fit (fitNames.ts). */

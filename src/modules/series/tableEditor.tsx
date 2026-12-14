@@ -14,7 +14,10 @@
  * Either's settings are above it, their controls as declared (settingsPanel.ts).
  */
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Tex, Title, type CustomBlock, type OutputPanel, type OutputPanelProps } from '../../lib/plugin.ts'
+import {
+  type CustomBlock,
+} from '../../lib/plugin.ts'
+import { Tex, Title, type OutputPanel, type OutputPanelProps } from '../../lib/pluginPage.ts'
 import { DOM_PANEL } from './settingsPanel.ts'
 import { SERIES_BLOCK, TABLE_TEX, type TableData } from './tableData.ts'
 import { TABLE_SETTINGS, TYPED_TABLE_SETTINGS } from './tableSettings.ts'

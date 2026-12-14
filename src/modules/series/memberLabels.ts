@@ -18,9 +18,9 @@ import katex from 'katex'
 import { Decoration, EditorView, WidgetType, type DecorationSet } from '@codemirror/view'
 import type { EditorState, Extension, Range } from '@codemirror/state'
 import {
-  ASSIGN, MEMBER_DOT, MEMBER_INDEX, SEPARATOR, TOKEN_KIND, closingIndex, encode, inlineHintsShown, seriesMemberName,
-  isLayout, sheetStatements, sheetTokens, splitWithin, symbolTex, type SheetToken,
+  ASSIGN, MEMBER_DOT, MEMBER_INDEX, SEPARATOR, TOKEN_KIND, closingIndex, encode, seriesMemberName, isLayout, sheetStatements, sheetTokens, splitWithin, symbolTex, type SheetToken,
 } from '../../lib/plugin.ts'
+import { inlineHintsShown } from '../../lib/pluginPage.ts'
 
 /** A token of a statement, and where it starts in the sheet's text. */
 type Placed = SheetToken

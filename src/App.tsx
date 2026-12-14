@@ -7,7 +7,6 @@ import { EditorPane } from './components/EditorPane.tsx'
 import { PreviewPane } from './components/PreviewPane.tsx'
 import { showOutputPanel, useOutputPanel } from './components/outputPanel.ts'
 import { SplitPane } from './components/SplitPane.tsx'
-import { SheetSession, evaluateSheetTimed } from './lib/sheet/document.ts'
 import { collectDefinitions, collectDiagnostics, collectResults, collectSymbols } from './lib/sheet/sheetIndex.ts'
 import { loadInlineResultsShown, saveInlineResultsShown } from './editor/inlineResults.ts'
 import type { LineValue } from './lib/engine/index.ts'
@@ -28,11 +27,10 @@ import { ThemeMenu } from './components/ThemeMenu.tsx'
 import { CreateDialog } from './components/CreateDialog.tsx'
 import { ExportDialog } from './components/ExportDialog.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
-import { EVALUATION, OUTPUT_VIEW, PANE, loadCalcOptions, saveCalcOptions, type OutputView, type Pane } from './config.ts'
+import { OUTPUT_VIEW, PANE, loadCalcOptions, saveCalcOptions, type OutputView, type Pane } from './config.ts'
 import { useNarrow } from './useNarrow.ts'
 import { Icon, IconLabel } from './components/icons.tsx'
-import { useSettled } from './useSettled.ts'
-import { useWhileIdle } from './useWhileIdle.ts'
+import { useSheetWorker } from './useSheetWorker.ts'
 import { copyText, useFlash } from './useFlash.ts'
 import { MAX_SHARE_LINK, shareLink, sharedSheet } from './lib/data/share.ts'
 import './App.css'
@@ -151,20 +149,9 @@ export default function App() {
   // The Export dialog (the sheet as a Word or LaTeX document).
   const [exporting, setExporting] = useState(false)
 
-  // The sheet, worked out on every keystroke if that's quick; if the last time
-  // was slow, once typing pauses (see EVALUATION), so the editor never waits.
-  // (A sheet switched to is worked out at once: useSettled's key.)
-  const [slow, setSlow] = useState(false)
-  const evaluated = useSettled(source, slow ? EVALUATION.pauseMs : 0, file.active.id)
-  // (Worked out from above where it was last edited, where it can be: the session keeps a reading of
-  // the sheet paused there, taken down to it while the page is idle.)
-  const session = useMemo(() => new SheetSession(), [])
-  const evaluation = useMemo(() => evaluateSheetTimed(evaluated, options, session), [evaluated, options, session])
-  useWhileIdle((stop) => session.prepare(stop), [session, evaluation])
-  // (Kept from the last evaluation: React re-renders straight away when it changes.)
-  const nowSlow = evaluation.ms >= EVALUATION.instantBelowMs
-  if (nowSlow !== slow) setSlow(nowSlow)
-  const { sheet } = evaluation
+  // The sheet, worked out in a Web Worker on every change, so the editor never waits; what's shown
+  // catches up as it's worked out (from above where it was last edited, where it can be: SheetSession).
+  const { sheet, source: evaluated } = useSheetWorker(source, options, file.active.id)
   const diagnostics = useMemo(() => collectDiagnostics(sheet.blocks), [sheet.blocks])
   const results = useMemo(() => (inlineShown ? collectResults(sheet.blocks) : NO_RESULTS), [sheet.blocks, inlineShown])
   const definitions = useMemo(() => collectDefinitions(sheet.blocks), [sheet.blocks])

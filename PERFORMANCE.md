@@ -21,10 +21,10 @@ the sheet, and what's shown catches up within a moment of a pause.
 - **The first load matters less** (decided 2026-12-13): a sheet can take a
   moment to open, as long as working with it after that is quick.
 
-Today a sheet is worked out whole on the main thread, after every edit. One
-that took under 25 ms last time is worked out on every key; a slower one waits
-for a 150 ms pause in typing (`EVALUATION`, `src/config.ts`), then freezes the
-editor while it's worked out.
+Before step 5, a sheet was worked out whole on the main thread, after every
+edit: one that took under 25 ms was worked out on every key, a slower one once
+typing paused for 150 ms, freezing the editor while it was. Since step 5 it's
+worked out in a Web Worker on every change, and the editor never waits.
 
 ## Measuring
 
@@ -119,7 +119,7 @@ core's `host.keep`.
 
 - **A reading paused above the last edit** (`SheetSession`,
   `src/lib/sheet/document.ts`, the app's): after each evaluation, while the
-  page is idle (`useWhileIdle`), the sheet is read again down to the item at
+  worker is otherwise idle (a slice at a time, `lib/sheet/worker.ts`), the sheet is read again down to the item at
   the top the edit was in, and paused; the next evaluation continues it if
   every item read is as it was and so is what's read ahead
   (`SheetReader.continuesWith`). One at a time, made again after each edit.
@@ -222,6 +222,15 @@ core's `host.keep`.
   which items it reads there (`NodeReader.readsAhead`), and a reading is only
   continued if they're as they were. Captions and references are numbered
   after the sheet is read, so need nothing.
+- **A module's page apart from what it works out** (2026-12-14, step 5). A
+  Web Worker has no page, so what works sheets out mustn't load what draws
+  them. A module's views and editor extensions were parts of its class; they
+  became its page (`ModulePage`, its folder's `page.ts`, with the module
+  API's page side, `pluginPage.ts`), loaded only by the page. Chosen over
+  views loaded when first shown (`React.lazy`), which would have kept them on
+  the class but made the tests that draw them wait for them, and over stand-in
+  `window` and `document` in the worker, which would depend on how Vite and
+  React load. `boundaries.test.ts` checks the worker reaches nothing of the page.
 - **Results kept between runs, before members worked out on first use**
   (2026-12-13). Keeping a reaction's members as they were worked out leaves
   their values the same by construction, and changes nothing about how names
@@ -240,14 +249,9 @@ tests and the whole suite, and we check in between steps.
 
 Steps 1 (one command for the timings: `npm run perf`), 2 (a series' members
 kept), 3 (work kept between runs, by what it read), 4 (worked out from above
-the edit) and 6 (setting an amount, by step 3) are done: see `CHANGELOG.md`, "Performance".
+the edit), 5 (worked out in a Web Worker) and 6 (setting an amount, by step 3)
+are done: see `CHANGELOG.md`, "Performance".
 
-- [ ] `[medium]` **5. Worked out in a Web Worker.** The engine and its modules
-      run in a worker, so typing never waits, however long a sheet takes.
-      Results cross to the page as plain data (a variable's LaTeX is worked
-      out lazily today, through a getter), and the 25 ms / 150 ms timing
-      (`EVALUATION`) is rethought for work that no longer blocks. After steps
-      2 to 4, so what's shown still catches up quickly.
 - [ ] `[medium]` **7. A formula's derivatives kept.** The partial derivatives
       `delta X =` shows, kept by the formula and the name (a parsed formula
       is the same object for the same text: the adapter keeps it), so each is

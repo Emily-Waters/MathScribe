@@ -76,6 +76,18 @@ const ENGINE_ENTRY = 'lib/engine/index.ts'
 const MODULE_API = 'lib/plugin.ts'
 const MODULES = 'modules/'
 const MODULE_LIST = 'modules/index.ts'
+/** The modules' pages, found as the modules are: what only the page loads. */
+const MODULE_PAGES = 'modules/pages.ts'
+/** The module API's page side, which a module's page uses. */
+const MODULE_PAGE_API = 'lib/pluginPage.ts'
+/** The worker sheets are worked out in, and what's only the page's: a component, styles, the Output pane's and the editor's files. */
+const WORKER = 'sheetWorker.ts'
+const PAGE_FILE = '.tsx'
+/** A module's page (its folder's page.ts). */
+const MODULE_PAGE = '/page.ts'
+const STYLES = '.css'
+const COMPONENTS = 'components/'
+const EDITOR = 'editor/'
 
 /** A module's folder, from the path of a file in it: modules/chemistry/… → chemistry. */
 const folderOf = (path: string) => (path.startsWith(MODULES) ? /^modules\/([^/]+)\//.exec(path)?.[1] : undefined)
@@ -127,7 +139,7 @@ describe('the engine and the modules, from the rest of the app', () => {
   // public face, never the core's or a module's own files: so those can change freely.
   it('uses the engine only through its entry, and a module only through its public face', () => {
     const inside = rest.flatMap((file) => importsOf(file)
-      .filter((p) => (p.startsWith(ENGINE) && p !== ENGINE_ENTRY) || (p.startsWith(MODULES) && p !== MODULE_LIST && !isPublicFace(p)))
+      .filter((p) => (p.startsWith(ENGINE) && p !== ENGINE_ENTRY) || (p.startsWith(MODULES) && p !== MODULE_LIST && p !== MODULE_PAGES && !isPublicFace(p)))
       .filter((p) => !REACHES_INSIDE.get(file)?.(p))
       .map((p) => `${file} → ${p}`))
     expect(inside).toEqual([])
@@ -188,16 +200,27 @@ describe('modules', () => {
     const required = new Set(module.requires.map((r) => MODULE_FOLDERS.get(r.name)))
     const files = [...SOURCES.keys()].filter((p) => folderOf(p) === own)
     const outside = files.flatMap((file) => importsOf(file)
-      .filter((p) => p !== MODULE_API && folderOf(p) !== own && !(isPublicFace(p) && required.has(folderOf(p))))
+      .filter((p) => p !== MODULE_API && p !== MODULE_PAGE_API && folderOf(p) !== own && !(isPublicFace(p) && required.has(folderOf(p))))
       .map((p) => `${file} → ${p}`))
     expect(outside).toEqual([])
   })
 
   // (The engine's entry doesn't load them: a module loads the module API, which mustn't load every module back.)
-  it('are registered from src/modules/, through its list, which the app and the tests load first', () => {
-    expect(importsOf('main.tsx')[0]).toBe(MODULE_LIST)
+  it('are registered from src/modules/, through its list, which the app, its worker and the tests load first', () => {
+    expect(importsOf('main.tsx').slice(0, 2)).toEqual([MODULE_LIST, MODULE_PAGES])
+    expect(importsOf('sheetWorker.ts')[0]).toBe(MODULE_LIST)
+    expect(importsOf('sheetWorker.ts')).not.toContain(MODULE_PAGES)
     expect(importsOf('test/setup.ts')).toContain(MODULE_LIST)
+    expect(importsOf('test/setup.ts')).toContain(MODULE_PAGES)
     expect(importsOf(ENGINE_ENTRY)).not.toContain(MODULE_LIST)
+  })
+
+  // The worker that works sheets out has no page: what it loads draws nothing (no view, no styles,
+  // nothing of the editor's or the Output pane's), so a module's page side is its page.ts's alone.
+  it('leave what they show on the page out of what works sheets out (the worker)', () => {
+    const onPage = (p: string) => p.endsWith(PAGE_FILE) || p.endsWith(MODULE_PAGE) || p === MODULE_PAGES || p.endsWith(STYLES) || p.startsWith(COMPONENTS) || p.startsWith(EDITOR)
+    const worker = [...reachable(WORKER).entries()].filter(([p]) => onPage(p)).map(([, chain]) => chain.join(' → '))
+    expect(worker).toEqual([])
   })
 
   it('orders modules after those they require', () => {

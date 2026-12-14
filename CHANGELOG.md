@@ -118,6 +118,44 @@ Finished steps from `PERFORMANCE.md`, each with its timings before and after.
       18); near the top, and warm, unchanged. What's done while idle after an
       edit near the end is about a whole reading (`idle`: `alum` 40 ms,
       `series` 990 ms), a slice at a time; step 5 takes it off the page.
+- [x] **5. Worked out in a Web Worker** (2026-12-14, from `PERFORMANCE.md`):
+      The engine and its modules run in a worker, so typing never waits,
+      however long a sheet takes. Results cross to the page as plain data (a
+      variable's LaTeX is worked out lazily today, through a getter), and the
+      25 ms / 150 ms timing (`EVALUATION`) is rethought for work that no
+      longer blocks. After steps 2 to 4, so what's shown still catches up
+      quickly.
+      Resolved: the app's sheet is worked out in `src/sheetWorker.ts`, whose
+      work is `SheetWork` (`lib/sheet/worker.ts`, tested in node with what's
+      waiting in a list: `worker.test.ts`). The page asks on every change
+      (`useSheetWorker`); the worker works out the latest it's asked for,
+      passing over those in between, answers with the blocks (plain data,
+      ≈ 1 ms to clone) and then, unless another's waiting, the variables with
+      their LaTeX worked out (1 to 34 ms on the benchmark's sheets, off the
+      page); between requests it reads ahead for the next (step 4's
+      `SheetSession.prepare`) in 8 ms slices, a request coming meanwhile
+      answered first. An answer for another file than the one shown is never
+      taken for it. `EVALUATION`, `useSettled` (waiting for a pause in typing)
+      and step 4's `useWhileIdle` went: nothing on the page waits for the
+      sheet. For the worker to load nothing of the page, a module's page is
+      apart from its class (PERFORMANCE.md, Decisions): `BlockKind` and
+      `FigureKind` lost their `view` and `EngineModule` its
+      `editorExtensions`; a module's views and editor extensions are its
+      `ModulePage`, the default export of its folder's `page.ts`
+      (`components/modulePages.ts`), found by `modules/pages.ts` (loaded by
+      `main.tsx` and the tests' setup, not the worker), with the module API's
+      page side in `lib/pluginPage.ts` (`Tex`, `Title`, `BlockMessages`,
+      output panels, popovers, `Extension`), out of `plugin.ts`; series' and
+      references' pages; `boundaries.test.ts` checks the worker reaches no
+      `.tsx`, styles, `components/` or `editor/`. Checked in headless Chrome
+      over its debugging protocol, built and with the dev server: the sample,
+      a table, a plot and a references list drawn, their ⚙ menus in the
+      editor; typing 19 keys 120 ms apart at the end of `series` (≈ 1 s to
+      work out) and `alum`, and at the top of `series`, every key reached the
+      screen within 37 ms, with no task over 50 ms on the page but one of
+      55 ms (drawing the whole output again, at the top of `series`: the
+      browser's side, an open question). `npm run perf` times the engine
+      alone, so is unchanged.
 - [x] **6. Setting an amount without working every member out again**
       (2026-12-13, from `PERFORMANCE.md`): `r.X.m = …` (`amounts.ts`) works
       out every member of every species again. Either step 3's hook (its reads
@@ -127,6 +165,27 @@ Finished steps from `PERFORMANCE.md`, each with its timings before and after.
       what's limiting, what's set (by what, and its held name) and which yields
       are, and read the amount set, so they're worked out again only when it,
       or what it follows from, changes (`stoichiometry` −90%, above).
+- [x] **Input lag on a long chemistry sheet** (2026-12-13; after the
+      tokens refactor, `TOKENS.md`, is done). A lab report of 12 reactions and
+      8 substances (the alum synthesis) takes ≈ 385 ms to work out, so once
+      typing pauses the editor freezes for ≈ 0.4 s (an evaluation over 25 ms
+      waits for a 150 ms pause, then runs on the main thread: `EVALUATION`,
+      src/config.ts). Measured: KaTeX for every equation ≈ 28 ms, reading and
+      formatting ≈ 3 ms, the sheet index ≈ 2 ms; ≈ 80% is chemistry working
+      out every member of every species up front, each as a hidden line
+      through the whole engine (`reaction.ts` `define`, `substance.ts`
+      `definitions`, `amounts.ts` defaults: 576 of the sheet's 695 hidden
+      lines from its reactions, 22 for each appearance of alum), when the
+      sheet uses a few (`r.KAlSO4212H2O`, `r.Al`). Showing no working for
+      them barely helps (≈ 340 ms): it's working them out. The plan, with
+      what's measured and cached, is `PERFORMANCE.md` (its steps 2 to 4 for
+      this sheet). (Done already: the adapter reads each unit's text once,
+      `unitPartsOf`, which had cost ≈ 20 ms a run.)
+      Resolved: by `PERFORMANCE.md`'s steps 3 to 5 (above): the alum sheet's
+      reactions are kept between runs (step 3: an edit ≈ 49 ms, from ≈ 385),
+      an edit is worked out from above it (step 4: ≈ 2 ms near the end), and
+      the sheet is worked out in a Web Worker (step 5), so the editor never
+      freezes, wherever the edit is.
 
 ## Tokens and the tree
 

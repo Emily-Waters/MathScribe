@@ -18,7 +18,7 @@ const DISABLED_MODULES: readonly string[] = []
 const ENTRIES = import.meta.glob<{ default: InstallableModule }>('./*/index.ts', { eager: true })
 
 /** A module's folder's name, from its entry's path: `./chemistry/index.ts` → chemistry. */
-const folderOf = (path: string) => path.split(PATH_SEPARATOR)[1]
+export const folderOf = (path: string) => path.split(PATH_SEPARATOR)[1]
 
 /** The modules found, each by its folder's name, those left out by DISABLED_MODULES aside. */
 export const MODULE_CLASSES: ReadonlyMap<string, InstallableModule> = new Map(

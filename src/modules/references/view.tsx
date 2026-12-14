@@ -3,7 +3,10 @@
  * after the rest of the sheet, below a line for the page it starts, its heading
  * as a section's, and each reference with a hanging indent.
  */
-import { BlockMessages, Title, useLineLink, type CustomBlock } from '../../lib/plugin.ts'
+import {
+  type CustomBlock,
+} from '../../lib/plugin.ts'
+import { BlockMessages, Title, useLineLink } from '../../lib/pluginPage.ts'
 import type { ReferencesData } from './block.ts'
 import './view.css'
 

@@ -11,7 +11,7 @@
  * under them. The boxes are the same whatever the style.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Title, type OutputPanel, type OutputPanelProps } from '../../lib/plugin.ts'
+import { Title, type OutputPanel, type OutputPanelProps } from '../../lib/pluginPage.ts'
 import { CITATION_STYLES, REFERENCE_SETTINGS, REFERENCE_TYPES, WORD_FIELDS, emptyReference, type Reference } from './entries.ts'
 import { CITATION_STYLES_BY_NAME } from './styles.ts'
 import { NAME_SEPARATOR, REFERENCE_TYPE, REFERENCES_NAME, citationText, type CitationStyleName, type ReferenceType } from './syntax.ts'

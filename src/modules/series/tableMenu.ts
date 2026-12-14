@@ -15,7 +15,10 @@
 import { type EditorState, type Extension } from '@codemirror/state'
 import { Decoration, EditorView, WidgetType } from '@codemirror/view'
 import { PLOT_SETTINGS, SERIES_CALL, splitCallArgs, withSettingsText } from './public.ts'
-import { ROUND_BRACKETS, closeOnPressOutside, outputPanel, placeFixedPanel, showOutputPanel } from '../../lib/plugin.ts'
+import {
+  ROUND_BRACKETS,
+} from '../../lib/plugin.ts'
+import { closeOnPressOutside, outputPanel, placeFixedPanel, showOutputPanel } from '../../lib/pluginPage.ts'
 import { DOM_PANEL } from './settingsPanel.ts'
 import { settingsCalls, sheetTables } from './tableText.ts'
 import { tableEditorPanel, tablePanelKey } from './tableEditor.tsx'

@@ -12,13 +12,13 @@ import {
   ASSIGN, MEMBER_DOT, NODE_KIND, OPERATOR, ROUND_BRACKETS, SIGIL, TOKEN_KIND, builtinName, isBuiltinPart, isLayout, isNameAt, isToken, type Part, saidParts, tokensOf,
 } from '../../lib/plugin.ts'
 import {
-  SPECIES_KIND, formulaTex, parseReaction, type Reaction, type ReactionInSum, reactionImbalance, reactionMemberName, reactionText,
+  SPECIES_KIND, formulaTex, parseReaction, type Reaction, type ReactionInSum, reactionImbalance, reactionText,
   type ReactionTerm, type SpeciesNames, sumReactions,
 } from './chemistry.ts'
 import { speciesUnitName } from './species.ts'
 import { SUBSTANCE_MEMBER, definitions, memberLineOf } from './substance.ts'
 import { ReactionAmounts, type ReactionSpecies } from './amounts.ts'
-import { speciesKey } from './chemistry.ts'
+import { readFormula, speciesKey } from './formula.ts'
 import { CHEM_FUNCTION, CHEM_NAMESPACE, FORMULA_SPACE } from './syntax.ts'
 import { CHEM_TOKEN } from './grammar.ts'
 
@@ -190,7 +190,7 @@ export class ReactionForm extends LineForm {
     const members = new Map<string, ReactionTerm>()
     const species = new Map<string, ReactionSpecies>()
     for (const t of [...reaction.reactants, ...reaction.products]) {
-      const member = this.names.nameOf(t.formula)?.name ?? reactionMemberName(t.formula)
+      const member = this.names.nameOf(t.formula)?.name ?? readFormula(t.formula).memberName
       const other = members.get(member)
       if (other && other.formula !== t.formula) {
         return { tex, error: `${other.formula} and ${t.formula} would both be ${name}.${member}: write one of them differently.` }

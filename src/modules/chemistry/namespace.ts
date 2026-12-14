@@ -17,7 +17,8 @@ import { CHEM_TOKEN } from './grammar.ts'
 import { withSpecies } from './species.ts'
 import { ANY_SPECIES_FUNCTION, CHEM_FUNCTION, CHEM_NAMESPACE, SPECIES_BLOCK, SPECIES_BRACES, STOICHIOMETRIC_COEFFICIENT } from './syntax.ts'
 import { ELEMENTS, MOLAR_MASS_UNIT, elementDescription, type ElementSymbol } from './elements.ts'
-import { type SpeciesNames, formulaTex, parseFormula, parseReaction, reactionMemberName, splitCoefficient } from './chemistry.ts'
+import { type SpeciesNames, formulaTex, parseReaction } from './chemistry.ts'
+import { readFormula, readTerm } from './formula.ts'
 import { ELEMENT_MEMBER, SUBSTANCE_MEMBER } from './substance.ts'
 import { REACTION_MEMBER } from './amounts.ts'
 
@@ -75,7 +76,7 @@ class SubstanceFunction extends LineFormMember {
   /** Typeset as its formula (M with H₂O below); its members, and each of its elements'. */
   override made(call: SyntaxNode): MadeByCall {
     const formula = bracedFormula(call) ?? ''
-    const atoms = parseFormula(splitCoefficient(formula).compound)
+    const atoms = readTerm(formula).formula.atoms
     const elements = 'error' in atoms ? [] : [...atoms.keys()]
     return {
       tex: formulaTex(formula),
@@ -131,7 +132,7 @@ class ReactionFunction extends FunctionMember {
     const parsed = written === undefined ? undefined : parseReaction(written, (formula) => this.names.nameOf(formula) !== undefined)
     const terms = !parsed || 'error' in parsed ? [] : [...parsed.reactants, ...parsed.products]
     const reactants = !parsed || 'error' in parsed ? [] : parsed.reactants
-    const named = terms.map((t) => ({ term: t, name: this.names.nameOf(t.formula)?.name ?? reactionMemberName(t.formula), reactant: reactants.includes(t) }))
+    const named = terms.map((t) => ({ term: t, name: this.names.nameOf(t.formula)?.name ?? readFormula(t.formula).memberName, reactant: reactants.includes(t) }))
     const members = named.map(({ term, name }) => ({ name, description: `${term.coefficient} mol ${term.formula}, its coefficient`, detail: MEMBER_DETAIL.coefficient }))
     // (Each species has a substance's members too, from its coefficient, and each of its elements': an electron has none.)
     const ownMembers = ([species, element, ...more]: readonly string[]): readonly MadeMember[] => {

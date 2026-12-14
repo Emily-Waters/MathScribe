@@ -26,7 +26,8 @@ import {
   TOKEN_KIND, textOf, type Part, saidParts,
 } from '../../lib/plugin.ts'
 import { CHEM_TOKEN } from './grammar.ts'
-import { formulaTex, isSpeciesUnit, molarMassSum, parseFormula, speciesKey, splitCoefficient, type AtomCounts } from './chemistry.ts'
+import { formulaTex, isSpeciesUnit, molarMassSum } from './chemistry.ts'
+import { readTerm, type AtomCounts } from './formula.ts'
 import { CHEM_FUNCTION, CHEM_NAMESPACE, SPECIES_BRACES, SPECIES_FUNCTION } from './syntax.ts'
 import type { ElementSymbol } from './elements.ts'
 
@@ -226,12 +227,12 @@ export class SubstanceForm extends LineForm {
   private define(name: string, written: string | undefined, line: FormLine, host: ModuleHost): LineResult {
     // (The call alone, as it's written on its line or read inline, `@chem.substance({H2O}).M`.)
     if (written === undefined) return { tex: '', error: `A substance is one formula, in braces: ${SUBSTANCE_CALL}({H2SO4}).` }
-    const { coefficient, compound } = splitCoefficient(written.trim())
+    const { coefficient, formula } = readTerm(written.trim())
     const tex = formulaTex(written)
-    if (coefficient) return { tex, error: `A substance is one formula, without a count: ${SUBSTANCE_CALL}({${compound}}).` }
-    const atoms = parseFormula(compound)
+    if (coefficient) return { tex, error: `A substance is one formula, without a count: ${SUBSTANCE_CALL}({${formula.written}}).` }
+    const { atoms } = formula
     if ('error' in atoms) return { tex, error: atoms.error }
-    const s: Substance = { formula: speciesKey(compound), atoms }
+    const s: Substance = { formula: formula.key, atoms }
     this.substances.define(name, s)
     const defs = definitions(name, s)
     const M = inside(name, SUBSTANCE_MEMBER.molarMass)

@@ -20,7 +20,8 @@ import {
   EXACT, KEYWORD, MEMBER_DOT, type LineResult, type ModuleHost, PERCENT, SHOWN_STEPS, UNIT, heldName, isQuantity, magnitudeOf, memberName, quantity,
   magnitude, sameDimension, symbolTex, unitParts, withSubscriptTex, type Quantity, type ShownSteps, type VariableFields,
 } from '../../lib/plugin.ts'
-import { isSpeciesUnit, SPECIES_KIND, speciesKey, type ReactionTerm } from './chemistry.ts'
+import { isSpeciesUnit, SPECIES_KIND, type ReactionTerm } from './chemistry.ts'
+import { speciesKey } from './formula.ts'
 import { speciesUnitName } from './species.ts'
 import { SUBSTANCE_MEMBER, definitions, setValue } from './substance.ts'
 

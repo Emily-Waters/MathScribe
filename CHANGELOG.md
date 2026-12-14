@@ -241,6 +241,22 @@ Finished steps from `TOKENS.md`, and items from `TODO.md` taken into it.
   before its `(`, isn't a call in the tree (as no other `@` call is), so it's
   now a calculation saying how to write an import, not an import.
 
+- [x] **8e. A formula read by one reader** (2026-12-13, from `TOKENS.md`,
+      step 8, and section 6): "Chemistry reads what's inside it … (elements,
+      counts, charge, state) once." Resolved: chemistry/formula.ts reads
+      what's in a species' braces once (`readFormula`, kept by its text): the
+      species it is (`key`, its formula without spaces), its charge, whether
+      it's an electron, its member name and its atoms (or what's wrong with
+      it); `readTerm` takes a coefficient off first. A substance, a reaction's
+      terms, a reaction's member names and a species' name (which mustn't be
+      a formula) ask it, so `parseFormula`, `splitCoefficient`, `chargeOf`
+      and `reactionMemberName` are gone, and each formula is read once
+      however often it's asked. Side by side first: atoms, charge, electron,
+      member name and coefficient of every formula over the suite and the
+      whole outputs (with a sheet of formulas' edge cases and the alum lab
+      sheet added): no difference. Whole outputs compared before and after:
+      unchanged.
+
 - [x] **8d. A number read by one reader** (2026-12-13, from `TOKENS.md`,
       step 8): "numbers (digits, decimals, exponent, for sig figs)" read by one
       function. Resolved: `syntax/numberParts.ts` reads a number into its

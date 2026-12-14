@@ -673,8 +673,13 @@ each as it says.
       - 8d. Done (see `CHANGELOG.md`): a number is read by one reader
         (`syntax/numberParts.ts`: `readNumber` for its sign, whole digits,
         fraction and power of ten), which counting its figures, its last
-        place and its decimals asks. Left: chemistry's formula node, and the
-        hooks asked with text, above.
+        place and its decimals asks.
+      - 8e. Done (see `CHANGELOG.md`): a formula is read by one reader
+        (chemistry/formula.ts: `readFormula` for the species it is, its
+        charge, atoms and member name; `readTerm` for a coefficient before
+        it), which substances, reactions and species' names ask. Left: the
+        hooks asked with text, above (a name's subscript read as a formula,
+        `isNameFormula`, goes with them), and the line's globals.
 - [ ] `[low]` **Later: the exports' LaTeX as a tree.** The exports build LaTeX
       as strings and inspect it by regex (`products.ts`'s edges, `brackets.ts`);
       the same principles, applied to output.
